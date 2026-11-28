@@ -1,3 +1,9 @@
+## v0.2.242
+
+- Add published-catalog coverage transfer engine and UI: sequential missing-state downloads, pause/resume and retry, immutable hash-addressed raw SQLite artifacts, byte progress, SHA-256 and compact schema/integrity checks, no-clobber installation and standalone activation.
+- Local compiler drafts remain read-only; no default public source or authorization claimed. Existing active/inactive/original packs are never replaced. Partial bytes persist across restarts; reselect to resume. Updates/removal, compressed transport, remote catalog discovery and trip selection remain future work.
+- No compiler algorithm or renderer changes.
+
 ## v0.2.241
 
 - Add read-only Offline coverage downloads panel under Map layers → Cellular infrastructure & coverage: individual state, Census region and nationwide selection; active/inactive/original pack inventory, date comparison, known installed and transport sizes, and available drive space.

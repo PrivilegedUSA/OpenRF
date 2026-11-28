@@ -1,4 +1,4 @@
-## OpenRF v0.2.241 — Offline coverage download planner
+## OpenRF v0.2.242 — Offline coverage download planner
 
 Plan and batch-build state-specific standalone compact H3 packs from local archives or the credentialed FCC public data API. Resume completed archives and states; produce local checksum manifests. See docs/FCC_NATIONWIDE.md. No map styling changes or public hosting.
 

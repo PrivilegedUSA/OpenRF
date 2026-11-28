@@ -90,6 +90,8 @@ DEFAULT_DB = Path.home() / '.local' / 'share' / 'openrf' / 'openrf.sqlite3'
 
 class OpenRFHTTPServer(ThreadingHTTPServer):
     def server_close(self):
+        if hasattr(self, "coverage_transfers"):
+            self.coverage_transfers.close()
         if hasattr(self, "mesh_monitor"):
             self.mesh_monitor.close()
         if hasattr(self, "surveillance_schedules"):
@@ -818,6 +820,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, self.repo.stats())
         if path == '/api/radio/status':
             return self._json(200, self.server.radio_receiver.status())
+        if path == '/api/cellular/coverage/downloads/job':
+            return self._json(200, self.server.coverage_transfers.snapshot())
         if path == '/api/cellular/coverage/downloads/status':
             from .coverage_downloads import inventory
             try: return self._json(200, inventory(self.server.cellular_catalog.path.parent/'fcc-coverage'))
@@ -1074,6 +1078,18 @@ class Handler(BaseHTTPRequestHandler):
         if not self._allowed_host() or not self._allowed_origin() or self.headers.get('Sec-Fetch-Site') == 'cross-site':
             return self._error(HTTPStatus.FORBIDDEN, 'Cross-origin requests are not allowed')
         path = urlparse(self.path).path
+        if path in ('/api/cellular/coverage/downloads/start','/api/cellular/coverage/downloads/pause','/api/cellular/coverage/downloads/resume'):
+            try:
+                if self.headers.get('Content-Type','').split(';')[0].lower() != 'application/json':
+                    return self._error(415,'JSON required')
+                body=self._decode_body()
+                start=path.endswith('/start')
+                if not isinstance(body,dict) or set(body)!=({'confirm','states'} if start else {'confirm'}) or body['confirm'] is not True:
+                    raise ValueError('Explicit confirmation required')
+                manager=self.server.coverage_transfers
+                return self._json(202,manager.start(body['states']) if start else manager.pause() if path.endswith('/pause') else manager.resume())
+            except ValueError as exc: return self._error(400,str(exc))
+            except (OSError,sqlite3.Error): return self._error(503,'Coverage storage unavailable')
         if path == '/api/cellular/reference/coverage/import':
             from .cellular_catalog import MAX_FILE, CARRIERS
             from datetime import date
@@ -2309,6 +2325,8 @@ def create_server(repository: Repository, port: int = 8765) -> ThreadingHTTPServ
     server.public_meshtastic = PublicMeshDirectory(repository.path.parent / 'public-meshtastic.json', fetch_meshtastic, normalizer=normalize_meshtastic, provider='MeshMap.net', max_cache_age=7*86400)
     from .cellular_catalog import Catalog
     server.cellular_catalog = Catalog(repository.path.parent / 'cellular-reference.sqlite3')
+    from .coverage_transfer import Manager as CoverageTransferManager
+    server.coverage_transfers = CoverageTransferManager(repository.path.parent / 'fcc-coverage')
     server.public_mesh = PublicMeshDirectory(repository.path.parent / 'public-meshcore.json')
     server.mesh_snapshot = SnapshotCoordinator(lambda: dashboard(server.mesh_manager, server.meshcore_manager, server.reticulum_manager))
     if server.mesh_history is not None:

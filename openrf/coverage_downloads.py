@@ -1,4 +1,4 @@
-"""Read-only coverage download planning; no network or mutations of compiler data."""
+"""Coverage inventory and trusted local distribution catalog parsing."""
 from __future__ import annotations
 import json
 import os
@@ -46,7 +46,7 @@ def catalog(path):
     for row in data['packs']:
         if not isinstance(row, dict): raise ValueError('Invalid coverage catalog entry')
         state = row.get('state')
-        if not isinstance(state,str) or state not in NAMES or state in result or row.get('file') != f'fcc-{state}-shared.sqlite3' or type(row.get('bytes')) is not int or row['bytes'] <= 0 or not re.fullmatch('[a-fA-F0-9]{64}', str(row.get('sha256',''))) or not iso(row.get('vintage')):
+        if not isinstance(state,str) or state not in NAMES or state in result or row.get('file') != f'fcc-{state}-shared.sqlite3' or type(row.get('bytes')) is not int or row['bytes'] <= 0 or not isinstance(row.get('sha256'),str) or not re.fullmatch('[a-fA-F0-9]{64}', row['sha256']) or not iso(row.get('vintage')):
             raise ValueError('Invalid or duplicate state catalog entry')
         profiles = row.get('profiles')
         if not isinstance(profiles,list) or not profiles or not all(isinstance(p,dict) and isinstance(p.get('carrier'),str) for p in profiles):
@@ -54,7 +54,7 @@ def catalog(path):
         # Download sizes are known only for an explicitly described transport artifact.
         transport = row.get('download_bytes')
         if type(transport) is not int or transport <= 0: transport = None
-        result[state] = dict(bytes=row['bytes'], download_bytes=transport, vintage=row['vintage'], filing=str(row.get('filing','')), carriers=sorted({p['carrier'] for p in profiles}))
+        result[state] = dict(bytes=row['bytes'], download_bytes=transport, vintage=row['vintage'], filing=str(row.get('filing','')), carriers=sorted({p['carrier'] for p in profiles}), sha256=row['sha256'].lower())
     return data['format'], result
 
 
@@ -103,4 +103,6 @@ def inventory(folder, manifest_path=None):
     disk = root
     while not disk.exists() and disk != disk.parent: disk = disk.parent
     free = shutil.disk_usage(disk).free
-    return dict(states=rows,regions=list(REGIONS),catalog=source,catalog_error=error,free_bytes=free,downloads_enabled=False)
+    from .coverage_transfer import base_url, transport_ready
+    enabled = source == 'openrf-coverage-distribution' and bool(base_url(os.environ.get('OPENRF_COVERAGE_BASE_URL'))) and any(transport_ready(o) for o in available.values())
+    return dict(states=rows,regions=list(REGIONS),catalog=source,catalog_error=error,free_bytes=free,downloads_enabled=enabled)
