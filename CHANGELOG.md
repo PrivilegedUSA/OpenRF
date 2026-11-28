@@ -1,3 +1,8 @@
+## v0.2.241
+
+- Add read-only Offline coverage downloads panel under Map layers → Cellular infrastructure & coverage: individual state, Census region and nationwide selection; active/inactive/original pack inventory, date comparison, known installed and transport sizes, and available drive space.
+- Read the adjacent nationwide compiler distribution draft or a locally configured catalog without modifying the compilation workspace. Drafts are not public downloads; unknown sizes are not guessed. No actual downloads, updates, removal, trip-based selection or publication in this release. No renderer or database format changes.
+
 ## v0.2.240
 
 - Normalize legacy FCC date-specific viewport selectors on the server as well as the browser, preserving explicit manual import selections. Report selected state pack sources in viewport status for diagnostics. No renderer or coverage pack changes.
