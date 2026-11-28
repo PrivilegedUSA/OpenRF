@@ -1,6 +1,6 @@
-## OpenRF v0.2.242 — Offline coverage download planner
+## OpenRF v0.2.243 — Installed coverage management
 
-Plan and batch-build state-specific standalone compact H3 packs from local archives or the credentialed FCC public data API. Resume completed archives and states; produce local checksum manifests. See docs/FCC_NATIONWIDE.md. No map styling changes or public hosting.
+Inspect installed state packs and storage, remove eligible standalone packs, and download verified newer revisions from an operator-configured published catalog. Compiler activity blocks maintenance; legacy originals remain protected. See docs/COVERAGE_DOWNLOADS.md. No map styling changes or public hosting.
 
 ## OpenRF v0.2.237 — Restore v0.2.233 coverage rendering
 

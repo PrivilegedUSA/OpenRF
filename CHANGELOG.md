@@ -1,3 +1,8 @@
+## v0.2.243
+
+- Add installed state inventory with storage and revision comparison, explicit removal of active standalone packs without legacy originals, and separately confirmed verified updates from an authorized published catalog. Preserve existing profiles; backup and rollback on replacement failure; interrupted maintenance requires review.
+- Disable updates/removal while a local compiler or known compiler workspace is active. No changes to the nationwide compiler, renderer or database schema. Legacy originals, FCC archives and overview caches remain untouched. No public catalog configured; trip integration remains future work.
+
 ## v0.2.242
 
 - Add published-catalog coverage transfer engine and UI: sequential missing-state downloads, pause/resume and retry, immutable hash-addressed raw SQLite artifacts, byte progress, SHA-256 and compact schema/integrity checks, no-clobber installation and standalone activation.

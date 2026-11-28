@@ -6,7 +6,7 @@
     const active=chosen.filter(r=>r.status==='active');
     const updates=active.filter(r=>r.update==='newer_revision');
     const missing=chosen.filter(r=>r.status==='missing');
-    const review=chosen.filter(r=>r.status==='inactive'||r.status==='originals');
+    const review=chosen.filter(r=>r.status==='inactive'||r.status==='originals'||r.status==='review');
     const candidates=[...missing,...updates];
     const known=candidates.filter(r=>r.offer);
     const transfers=known.filter(r=>Number.isSafeInteger(r.offer.download_bytes));
@@ -16,17 +16,19 @@
       transferKnown:transfers.length,transferEstimate:transfers.reduce((n,r)=>n+r.offer.download_bytes,0)};
   }
   function downloadable(rows,mode,selected){return rows.filter(r=>(mode==='nation'||selected.includes(mode==='region'?r.region:r.state))&&r.status==='missing'&&r.offer&&r.offer.sha256&&r.offer.download_bytes===r.offer.bytes);}
+  function updatable(rows,mode,selected){return rows.filter(r=>(mode==='nation'||selected.includes(mode==='region'?r.region:r.state))&&r.can_update);}
   function size(n){if(n===0)return '0 B';const units=['B','KiB','MiB','GiB','TiB'];let i=0;while(n>=1024&&i<units.length-1){n/=1024;i++;}return `${n.toFixed(i?1:0)} ${units[i]}`;}
-  if(typeof module!=='undefined'&&module.exports)module.exports={plan,size,downloadable};
+  if(typeof module!=='undefined'&&module.exports)module.exports={plan,size,downloadable,updatable};
   if(typeof document==='undefined')return;
   const el=id=>document.getElementById(id),panel=el('coverage-download-manager');
   if(!panel)return;
   const mode=el('coverage-download-mode'),root=el('coverage-download-choices'),status=el('coverage-download-status'),summary=el('coverage-download-plan');
   let data=null,busy=false,job={status:'idle',items:[]},acting=false,polling=false;
   const start=el('coverage-transfer-start'),pause=el('coverage-transfer-pause'),resume=el('coverage-transfer-resume'),jobStatus=el('coverage-transfer-status'),bar=el('coverage-transfer-progress');
+  const update=el('coverage-transfer-update'),manageList=el('coverage-management-list'),manageStatus=el('coverage-management-status');
   const selected=()=>[...(selections[mode.value]||[])];
   const running=()=>['running','pausing'].includes(job.status);
-  function controls(){start.disabled=acting||running()||!data?.downloads_enabled||!downloadable(data.states,mode.value,selected()).length;pause.disabled=acting||job.status!=='running';resume.disabled=acting||!data?.downloads_enabled||!['paused','failed'].includes(job.status);}
+  function controls(){update.disabled=acting||running()||!data?.downloads_enabled||!updatable(data.states,mode.value,selected()).length;for(const b of manageList.querySelectorAll('button'))b.disabled=acting||running()||b.dataset.allowed!=='true';start.disabled=acting||running()||!data?.downloads_enabled||!downloadable(data.states,mode.value,selected()).length;pause.disabled=acting||job.status!=='running';resume.disabled=acting||!data?.downloads_enabled||!['paused','failed'].includes(job.status);}
   const selections={state:new Set(),region:new Set()};
   function line(parent,label,value){const row=document.createElement('div');const a=document.createElement('span'),b=document.createElement('strong');a.textContent=label;b.textContent=value;row.append(a,b);parent.append(row);}
   function showPlan(){
@@ -47,13 +49,26 @@
   function render(){
     root.replaceChildren();if(!data)return;
     const m=mode.value;el('coverage-download-all').disabled=m==='nation';el('coverage-download-none').disabled=m==='nation';
-    const rows=m==='region'?data.regions.map(region=>({key:region,label:region,detail:`${data.states.filter(r=>r.region===region).length} jurisdictions`})):data.states.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>({key:r.state,label:r.name,detail:`${({active:'Active',inactive:'Inactive pack',originals:'Original packs',missing:'Not installed'})[r.status]}${r.vintage?' · '+r.vintage:''}${r.update==='newer_revision'?' · Newer revision available':''}${r.bytes?' · '+size(r.bytes):''}`}));
+    const rows=m==='region'?data.regions.map(region=>({key:region,label:region,detail:`${data.states.filter(r=>r.region===region).length} jurisdictions`})):data.states.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(r=>({key:r.state,label:r.name,detail:`${({active:'Active',inactive:'Inactive pack',originals:'Original packs',review:'Recovery required',missing:'Not installed'})[r.status]}${r.vintage?' · '+r.vintage:''}${r.update==='newer_revision'?' · Newer revision available':''}${r.bytes?' · '+size(r.bytes):''}`}));
     if(m==='nation'){const p=document.createElement('p');p.textContent='All 50 states and Washington, DC selected.';root.append(p);}else for(const item of rows){
       const label=document.createElement('label'),input=document.createElement('input'),content=document.createElement('span'),small=document.createElement('small');
       input.type='checkbox';input.checked=selections[m].has(item.key);input.onchange=()=>{if(input.checked)selections[m].add(item.key);else selections[m].delete(item.key);showPlan();};
       content.textContent=item.label;small.textContent=item.detail;content.append(small);label.append(input,content);root.append(label);
-    }showPlan();
+    }showPlan();renderManagement();
   }
+  function renderManagement(){
+    manageList.replaceChildren();if(!data)return;
+    const installed=data.states.filter(r=>r.status!=='missing').sort((a,b)=>a.name.localeCompare(b.name));
+    manageStatus.textContent=`${installed.length} local jurisdictions · ${size(installed.reduce((n,r)=>n+(r.bytes||0)+r.original_bytes,0))} database storage. ${data.maintenance_blocker||'Original FCC archives and overview caches are not included or removed.'}`;
+    for(const r of installed){
+      const row=document.createElement('div'),label=document.createElement('span'),detail=document.createElement('small'),b=document.createElement('button');
+      label.textContent=r.name;detail.textContent=`${r.status} · ${r.vintage||'Revision unavailable'} · ${size((r.bytes||0)+r.original_bytes)}${r.offer?' · Catalog: '+r.offer.vintage:''}${r.recovery?' · Recovery backup present':r.original_bytes?' · Legacy originals protected':''}`;
+      label.append(detail);b.type='button';b.className='btn outline';b.textContent='Remove';b.dataset.allowed=String(r.can_remove===true);b.onclick=()=>{if(window.confirm(`Remove offline coverage for ${r.name} (${size(r.bytes||0)})? You may need to download it again. Source archives are kept.`))remove(r.state);};row.append(label,b);manageList.append(row);
+    }controls();
+  }
+  async function remove(state){if(acting)return;acting=true;controls();try{
+    const res=await fetch('/api/cellular/coverage/downloads/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true,state})});const result=await res.json();if(!res.ok)throw Error(result.error||'Removal failed');await refresh();el('cellular-reload')?.click();jobStatus.textContent=`Removed ${size(result.removed_bytes)} of coverage.`;
+    }catch(e){jobStatus.textContent=e.message;}finally{acting=false;controls();}}
   async function refresh(){if(busy)return;busy=true;status.textContent='Checking local coverage inventory…';try{
     const res=await fetch('/api/cellular/coverage/downloads/status',{cache:'no-store'});if(!res.ok)throw Error('Inventory unavailable');data=await res.json();
     const count=data.states.filter(r=>r.status==='active').length;
@@ -62,7 +77,7 @@
   }catch(e){status.textContent='Could not refresh coverage inventory.';if(!data)summary.replaceChildren();}finally{busy=false;}}
   function showJob(){
     const items=job.items||[],current=items.find(i=>['downloading','hashing','validating','installing','paused','failed'].includes(i.status));
-    const done=items.filter(i=>['installed','skipped'].includes(i.status)).length;
+    const done=items.filter(i=>['installed','updated','skipped'].includes(i.status)).length;
     bar.hidden=!current;bar.max=current?.total||1;bar.value=current?.received||0;
     const name=current&&(data?.states.find(r=>r.state===current.state)?.name||current.state);
     jobStatus.textContent=job.status==='idle'?'':`${job.status} · ${done}/${items.length} resolved${current?' · '+name+': '+current.status+' · '+size(current.received)+' / '+size(current.total)+(current.message?' · '+current.message:''):''}`;
@@ -71,12 +86,13 @@
   async function poll(){if(polling)return;polling=true;try{
     const r=await fetch('/api/cellular/coverage/downloads/job',{cache:'no-store'});if(!r.ok)throw Error('Job status unavailable');
     const old=job.status;job=await r.json();showJob();
-    if(['running','pausing'].includes(old)&&!running()){await refresh();if(job.status==='complete')el('cellular-reload')?.click();}
+    if(['running','pausing'].includes(old)&&!running()){await refresh();el('cellular-reload')?.click();}
   }catch(e){jobStatus.textContent='Transfer status unavailable; refresh to reconnect.';}finally{polling=false;}}
   async function action(name,body){if(acting)return;acting=true;controls();try{
     const r=await fetch('/api/cellular/coverage/downloads/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true,...body})});const result=await r.json();if(!r.ok)throw Error(result.error||'Transfer request failed');job=result;showJob();if(job.status==='complete'){await refresh();el('cellular-reload')?.click();}
   }catch(e){jobStatus.textContent=e.message;}finally{acting=false;controls();}}
   start.onclick=()=>{if(!data)return;const rows=data.states.filter(r=>mode.value==='nation'||selected().includes(mode.value==='region'?r.region:r.state));const ready=downloadable(data.states,mode.value,selected());if(ready.length&&window.confirm(`Download ${ready.length} missing coverage pack(s)? Existing packs will be kept.`))action('start',{states:rows.map(r=>r.state)});};
+  update.onclick=()=>{if(!data)return;const rows=updatable(data.states,mode.value,selected());if(rows.length&&window.confirm(`Update ${rows.length} installed state pack(s)? Existing coverage is retained until replacements validate.`))action('update',{states:rows.map(r=>r.state)});};
   pause.onclick=()=>action('pause',{});resume.onclick=()=>action('resume',{});
   setInterval(()=>{if(panel.open||running())poll();},2000);
   mode.onchange=render;el('coverage-download-all').onclick=()=>{if(!data||mode.value==='nation')return;const m=mode.value;selections[m]=new Set(m==='region'?data.regions:data.states.map(r=>r.state));render();};

@@ -1078,16 +1078,18 @@ class Handler(BaseHTTPRequestHandler):
         if not self._allowed_host() or not self._allowed_origin() or self.headers.get('Sec-Fetch-Site') == 'cross-site':
             return self._error(HTTPStatus.FORBIDDEN, 'Cross-origin requests are not allowed')
         path = urlparse(self.path).path
-        if path in ('/api/cellular/coverage/downloads/start','/api/cellular/coverage/downloads/pause','/api/cellular/coverage/downloads/resume'):
+        if path in ('/api/cellular/coverage/downloads/start','/api/cellular/coverage/downloads/pause','/api/cellular/coverage/downloads/resume','/api/cellular/coverage/downloads/update','/api/cellular/coverage/downloads/remove'):
             try:
                 if self.headers.get('Content-Type','').split(';')[0].lower() != 'application/json':
                     return self._error(415,'JSON required')
                 body=self._decode_body()
-                start=path.endswith('/start')
-                if not isinstance(body,dict) or set(body)!=({'confirm','states'} if start else {'confirm'}) or body['confirm'] is not True:
+                action=path.rsplit('/',1)[-1]
+                start=action in ('start','update')
+                if not isinstance(body,dict) or set(body)!=({'confirm','states'} if start else {'confirm','state'} if action=='remove' else {'confirm'}) or body['confirm'] is not True:
                     raise ValueError('Explicit confirmation required')
                 manager=self.server.coverage_transfers
-                return self._json(202,manager.start(body['states']) if start else manager.pause() if path.endswith('/pause') else manager.resume())
+                if action=='remove': return self._json(200,manager.remove(body['state']))
+                return self._json(202,manager.start(body['states'],update=action=='update') if start else manager.pause() if action=='pause' else manager.resume())
             except ValueError as exc: return self._error(400,str(exc))
             except (OSError,sqlite3.Error): return self._error(503,'Coverage storage unavailable')
         if path == '/api/cellular/reference/coverage/import':

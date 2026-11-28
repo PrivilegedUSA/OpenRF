@@ -75,6 +75,10 @@ def inventory(folder, manifest_path=None):
         except (OSError, ValueError, TypeError, KeyError) as exc:
             error = 'Coverage catalog could not be read or validated.'
             break
+    from .coverage_manage import maintenance_blocker, recovery_dir
+    from .coverage_transfer import base_url, transport_ready
+    blocker = maintenance_blocker(folder)
+    published = source == 'openrf-coverage-distribution' and bool(base_url(os.environ.get('OPENRF_COVERAGE_BASE_URL')))
     rows = []
     for state in STATES:
         target = compact.compact_target(folder,state)
@@ -96,13 +100,23 @@ def inventory(folder, manifest_path=None):
             if iso(meta['vintage']) and offer['vintage'] > meta['vintage']: update = 'newer_revision'
             elif offer['vintage'] == meta['vintage']: update = 'same_revision'
             else: update = 'older_or_unknown'
+        recovery = recovery_dir(folder,state).exists()
+        if recovery: status = 'review'
+        standalone = False
+        if meta and not originals and not recovery and not target.is_symlink() and not target.with_suffix('.active').is_symlink():
+            try:
+                marker = json.loads(target.with_suffix('.active').read_text())
+                standalone = isinstance(marker,dict) and marker.get('mode') == 'standalone'
+            except (OSError,ValueError): pass
+        can_remove = standalone and not blocker
+        can_update = bool(can_remove and published and update == 'newer_revision' and transport_ready(offer))
         rows.append(dict(state=state,name=NAMES[state],region=STATE_REGION[state],status=status,
                          bytes=size,original_bytes=original_bytes,vintage=meta['vintage'] if meta else None,
-                         carriers=sorted({p['carrier'] for p in meta['layers']}) if meta else [],offer=offer,update=update))
+                         carriers=sorted({p['carrier'] for p in meta['layers']}) if meta else [],offer=offer,update=update,
+                         can_remove=can_remove,can_update=can_update,recovery=recovery))
     # disk_usage must use an existing parent, not create anything during a scan.
     disk = root
     while not disk.exists() and disk != disk.parent: disk = disk.parent
     free = shutil.disk_usage(disk).free
-    from .coverage_transfer import base_url, transport_ready
     enabled = source == 'openrf-coverage-distribution' and bool(base_url(os.environ.get('OPENRF_COVERAGE_BASE_URL'))) and any(transport_ready(o) for o in available.values())
-    return dict(states=rows,regions=list(REGIONS),catalog=source,catalog_error=error,free_bytes=free,downloads_enabled=enabled)
+    return dict(states=rows,regions=list(REGIONS),catalog=source,catalog_error=error,free_bytes=free,downloads_enabled=enabled,maintenance_blocker=blocker)
