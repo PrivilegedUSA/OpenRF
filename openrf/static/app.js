@@ -3172,12 +3172,18 @@ const tripMapController=window.OpenRFTripMaps?.init({
   api,
   refreshMaps:refreshOfflineMaps,
 });
+const tripCoverageController=window.OpenRFTripCoverage?.init({
+  getRoute:()=>state.navPreview,api,
+  openDownloads:states=>{showPage('map',{autoLocate:false});setMapSurveyOpen(true);
+    if(window.OpenRFCoverageDownloads?.selectStates(states))$('coverage-download-manager')?.scrollIntoView?.({block:'nearest'});},
+});
 $('map-trip-offline').addEventListener('toggle',()=>{
   if($('map-trip-offline').open)tripMapController?.poll();
 });
 function renderDirectionsReview(route) {
   const pane=$('map-directions-review');
   if(typeof tripMapController!=='undefined')tripMapController?.routeChanged();
+  if(typeof tripCoverageController!=='undefined')tripCoverageController?.routeChanged();
   if(route?.type!=='ROAD_ROUTE'){pane.hidden=true;pane.open=false;$('map-walking-follow-actions').hidden=true;return;}
   $('map-route-elevation-chart').hidden=true;
   $('map-route-elevation-chart').replaceChildren();

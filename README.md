@@ -1,3 +1,7 @@
+## OpenRF v0.2.244 — Trip-based cellular coverage downloads
+
+Check a planned driving or walking route from Directions or Trips & Maps, then review suggested state packs in Offline coverage downloads. No route data leaves the local API. No coverage database rebuild. See docs/COVERAGE_DOWNLOADS.md.
+
 ## OpenRF v0.2.243 — Installed coverage management
 
 Inspect installed state packs and storage, remove eligible standalone packs, and download verified newer revisions from an operator-configured published catalog. Compiler activity blocks maintenance; legacy originals remain protected. See docs/COVERAGE_DOWNLOADS.md. No map styling changes or public hosting.

@@ -1,3 +1,8 @@
+## v0.2.244
+
+- Phase 4: use current planned road/walking route geometry to suggest offline cellular state packs locally, from Directions and Trips & Maps. Generalized buffered state outlines, segment intersection (not endpoint-only), editable selections handed to existing verified downloader, installed/missing/review status and known download sizes.
+- No automatic downloads, no route persistence or external route lookup. No compiler, renderer, transfer or database schema changes. Public distribution catalog still required. Boundary data are approximate and may include nearby states; review manually.
+
 ## v0.2.243
 
 - Add installed state inventory with storage and revision comparison, explicit removal of active standalone packs without legacy originals, and separately confirmed verified updates from an authorized published catalog. Preserve existing profiles; backup and rollback on replacement failure; interrupted maintenance requires review.

@@ -97,5 +97,9 @@
   setInterval(()=>{if(panel.open||running())poll();},2000);
   mode.onchange=render;el('coverage-download-all').onclick=()=>{if(!data||mode.value==='nation')return;const m=mode.value;selections[m]=new Set(m==='region'?data.regions:data.states.map(r=>r.state));render();};
   el('coverage-download-none').onclick=()=>{if(mode.value==='nation')return;selections[mode.value].clear();render();};
+  window.OpenRFCoverageDownloads=Object.freeze({selectStates(states){
+    if(!Array.isArray(states)||states.some(s=>!/^\d{2}$/.test(s)))return false;
+    mode.value='state';selections.state=new Set(states);panel.open=true;render();refresh();poll();return true;
+  }});
   el('coverage-download-refresh').onclick=()=>{refresh();poll();};panel.addEventListener('toggle',()=>{if(panel.open){refresh();poll();}});
 })();
