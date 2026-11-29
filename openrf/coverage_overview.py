@@ -10,6 +10,7 @@ import hashlib
 import json
 import math
 import os
+import re
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -48,7 +49,92 @@ def wide_view(bounds):
 
 def _fingerprint(path):
     st=path.stat()
-    return [st.st_size,st.st_mtime_ns,st.st_ino,st.st_dev]
+    return [st.st_size,st.st_mtime_ns,st.st_ino,st.st_dev,st.st_ctime_ns]
+
+
+# Only manage our own derived JSON entries, never source databases, staging or keys.
+_ENTRY = re.compile(r'[0-9a-f]{24}\.json')
+_MAX_ENTRY_BYTES = 64 * 1024 * 1024
+
+
+def disk_budget():
+    try: return max(0,min(4096,int(os.environ.get('OPENRF_COVERAGE_CACHE_MIB','256'))))*1024*1024
+    except ValueError: return 256*1024*1024
+
+
+def cache_entries(folder):
+    if folder.is_symlink() or not folder.is_dir(): return []
+    result=[]
+    for path in folder.iterdir():
+        try:
+            if _ENTRY.fullmatch(path.name) and not path.is_symlink() and path.is_file():
+                st=path.stat(); result.append((st.st_mtime_ns,st.st_size,path))
+        except OSError: pass
+    return sorted(result)
+
+
+def trim_cache(folder, budget, protected=None):
+    entries=cache_entries(folder); total=sum(size for _,size,_ in entries)
+    for _,size,path in entries:
+        if total<=budget: break
+        if path==protected: continue
+        try: path.unlink(); total-=size
+        except OSError: pass
+    return total
+
+
+def _load_cells(cache, stamp, key, factor):
+    try:
+        if not disk_budget() or cache.is_symlink() or cache.parent.is_symlink() or cache.stat().st_size>min(_MAX_ENTRY_BYTES,disk_budget()): return None
+        with cache.open('rb') as f: raw=f.read(min(_MAX_ENTRY_BYTES,disk_budget())+1)
+        if len(raw)>min(_MAX_ENTRY_BYTES,disk_budget()): return None
+        saved=json.loads(raw)
+        if saved['source']!=stamp or saved['profile']!=key or saved.get('factor',1)!=factor: return None
+        cells=saved['cells']
+        if not isinstance(cells,list) or not all(isinstance(row,list) and len(row)==3 and all(type(v) is int for v in row) and 0<=row[0]<(360*BASE+factor-1)//factor and 0<=row[1]<(180*BASE+factor-1)//factor and row[2]>0 for row in cells): return None
+        return cells
+    except (OSError,ValueError,KeyError,TypeError): return None
+
+
+def _save_cells(cache, stamp, key, factor, cells):
+    budget=disk_budget(); folder=cache.parent; tmp=None
+    if not budget or folder.is_symlink(): return
+    try:
+        folder.mkdir(exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode='w',dir=folder,prefix='.build-',delete=False) as out:
+            tmp=Path(out.name)
+            json.dump({'source':stamp,'profile':key,'factor':factor,'cells':cells},out,separators=(',',':'))
+        size=tmp.stat().st_size
+        if size>min(budget,_MAX_ENTRY_BYTES): return
+        if trim_cache(folder,budget-size,protected=cache)>budget-size:
+            # Existing destination will be replaced, so its own bytes do not count.
+            prior=cache.stat().st_size if cache.is_file() and not cache.is_symlink() else 0
+            if sum(v for _,v,_ in cache_entries(folder))-prior+size>budget: return
+        os.replace(tmp,cache)
+    except OSError: pass
+    finally:
+        if tmp is not None: tmp.unlink(missing_ok=True)
+
+
+def _scaled_cells(path, layer, factor):
+    if factor==1: return _base_cells(path,layer)
+    path=Path(path); stamp=_fingerprint(path)
+    key=[layer[k] for k in ('carrier','technology','environment')]
+    memkey=(str(path.resolve()),tuple(stamp),tuple(key),factor)
+    token=hashlib.sha256(json.dumps([path.name,key,factor]).encode()).hexdigest()[:24]
+    cache=path.parent/'.overview-v1'/(token+'.json')
+    with _LOCK:
+        if memkey in _MEMORY:
+            _MEMORY.move_to_end(memkey); return _MEMORY[memkey]
+        saved=_load_cells(cache,stamp,key,factor)
+        if saved is not None: return _remember(memkey,saved)
+    bins=defaultdict(int)
+    for x,y,count in _base_cells(path,layer): bins[x//factor,y//factor]+=count
+    cells=[[x,y,count] for (x,y),count in sorted(bins.items())]
+    if _fingerprint(path)!=stamp: raise OSError('FCC pack changed while preparing overview; reload saved data')
+    with _LOCK:
+        _save_cells(cache,stamp,key,factor,cells)
+        return _remember(memkey,cells)
 
 
 def _base_cells(path, layer):
@@ -63,11 +149,8 @@ def _base_cells(path, layer):
         if memkey in _MEMORY:
             _MEMORY.move_to_end(memkey)
             return _MEMORY[memkey]
-        try:
-            saved=json.loads(cache.read_text())
-            if saved['source']==stamp and saved['profile']==key:
-                return _remember(memkey,saved['cells'])
-        except (OSError,ValueError,KeyError,TypeError): pass
+        saved=_load_cells(cache,stamp,key,1)
+        if saved is not None: return _remember(memkey,saved)
         with open_pack(path) as db:
             all_outdoor=key[2]=='Outdoor stationary (all)'
             env='' if all_outdoor else ' AND p.environment=?'
@@ -83,18 +166,7 @@ def _base_cells(path, layer):
         if _fingerprint(path)!=stamp:
             raise OSError('FCC pack changed while preparing overview; reload saved data')
         cells=[[min(360*BASE-1,max(0,x)),min(180*BASE-1,max(0,y)),count] for x,y,count in rows]
-        tmp=None
-        try:
-            folder.mkdir(exist_ok=True)
-            with tempfile.NamedTemporaryFile(mode='w',dir=folder,prefix='.build-',delete=False) as out:
-                tmp=Path(out.name)
-                json.dump({'source':stamp,'profile':key,'cells':cells},out,separators=(',',':'))
-            os.replace(tmp,cache)
-        except OSError:
-            # Read-only installations can still display a freshly computed view.
-            pass
-        finally:
-            if tmp is not None: tmp.unlink(missing_ok=True)
+        _save_cells(cache,stamp,key,1,cells)
         return _remember(memkey,cells)
 
 
@@ -125,8 +197,8 @@ def overview(packs,bounds,budget):
     all_bins=defaultdict(int)
     for path,layer in packs:
         if _has_spatial_candidates(path,bounds):
-            for x,y,count in _base_cells(path,layer):
-                all_bins[x//factor,y//factor]+=count
+            for x,y,count in _scaled_cells(path,layer,factor):
+                all_bins[x,y]+=count
     while True:
         step=factor/BASE
         bins={}

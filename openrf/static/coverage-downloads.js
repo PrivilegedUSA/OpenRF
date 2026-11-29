@@ -80,7 +80,7 @@
   async function refresh(){if(busy)return;busy=true;status.textContent='Checking local coverage inventory…';try{
     const res=await fetch('/api/cellular/coverage/downloads/status',{cache:'no-store'});if(!res.ok)throw Error('Inventory unavailable');data=await res.json();
     const count=data.states.filter(r=>r.status==='active').length;
-    const source=data.catalog==='openrf-coverage-distribution-draft'?'Local compiler draft; not a public download catalog.':data.catalog==='openrf-coverage-distribution'?(data.downloads_enabled?'Published catalog configured.':'Published catalog; downloads unavailable. Check HTTPS source, transport metadata and storage.'):'No distribution catalog available yet.';
+    const source=data.catalog==='openrf-coverage-distribution-draft'?'Local compiler draft; not a public download catalog.':data.catalog==='openrf-coverage-distribution'?(data.downloads_enabled?(data.catalog_signature_verified?'Signed catalog verified with pinned key.':'Unsigned legacy catalog configured; publisher identity not signature-verified.'):'Published catalog; downloads unavailable. Check HTTPS source, transport metadata and storage.'):'No distribution catalog available yet.';
     status.textContent=`${count} active state packs. ${source}${data.catalog_error?' '+data.catalog_error:''}`;render();
   }catch(e){status.textContent='Could not refresh coverage inventory.';if(!data)summary.replaceChildren();}finally{busy=false;}}
   function showJob(){

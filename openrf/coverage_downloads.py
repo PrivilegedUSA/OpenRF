@@ -30,16 +30,17 @@ def iso(value):
         return None
 
 
-def catalog(path):
+def catalog(path, public_key=None):
     """Read atomic compiler draft or a future locally provisioned published catalog.
 
     A catalog is informational only: no supplied URL or pathname is ever opened.
     """
-    with Path(path).open('rb') as f:
-        raw = f.read(8 * 1024 * 1024 + 1)
-    if len(raw) > 8 * 1024 * 1024:
-        raise ValueError('Coverage catalog exceeds size limit')
-    data = json.loads(raw)
+    from .coverage_signing import read
+    data, _ = read(path, public_key)
+    return parse_catalog(data)
+
+
+def parse_catalog(data):
     if not isinstance(data, dict) or data.get('version') != 1 or data.get('format') not in ('openrf-coverage-distribution-draft', 'openrf-coverage-distribution') or not isinstance(data.get('packs'), list):
         raise ValueError('Invalid coverage distribution catalog')
     result = {}
@@ -71,10 +72,13 @@ def inventory(folder, manifest_path=None):
     root = folder.resolve()
     configured = manifest_path or os.environ.get('OPENRF_COVERAGE_CATALOG')
     candidates = [Path(configured)] if configured else [root/'distribution-manifest.json', root.parent/'fcc-nationwide'/'distribution-manifest.json']
-    source, available, error = 'none', {}, None
+    source, available, error, verified = 'none', {}, None, False
     for candidate in candidates:
         try:
-            source, available = catalog(candidate)
+            from .coverage_signing import read
+            raw, signed = read(candidate)
+            source, available = parse_catalog(raw)
+            verified = signed
             break
         except FileNotFoundError:
             continue
@@ -126,4 +130,4 @@ def inventory(folder, manifest_path=None):
     disconnected=folder.is_symlink() and not folder.exists()
     free = 0 if disconnected else shutil.disk_usage(disk).free
     enabled = not disconnected and source == 'openrf-coverage-distribution' and bool(base_url(os.environ.get('OPENRF_COVERAGE_BASE_URL'))) and any(transport_ready(o) for o in available.values())
-    return dict(states=rows,regions=list(REGIONS),catalog=source,catalog_error=error,free_bytes=free,storage_disconnected=disconnected,downloads_enabled=enabled,maintenance_blocker=blocker)
+    return dict(states=rows,regions=list(REGIONS),catalog=source,catalog_error=error,catalog_signature_verified=verified,free_bytes=free,storage_disconnected=disconnected,downloads_enabled=enabled,maintenance_blocker=blocker)

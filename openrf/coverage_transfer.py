@@ -87,7 +87,7 @@ def fetch_pack(folder, state, offer, base, stop, report, opener=None, update=Fal
         check()
         if offset<total:
             url=f'{base}/{wire_digest}/{wire.name}'
-            headers={'Accept-Encoding':'identity','User-Agent':'OpenRF/0.2.247'}
+            headers={'Accept-Encoding':'identity','User-Agent':'OpenRF/0.2.249'}
             if offset: headers['Range']=f'bytes={offset}-'
             open_request=opener or build_opener(NoRedirect()).open
             with open_request(Request(url,headers=headers),timeout=15) as response:

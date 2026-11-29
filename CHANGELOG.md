@@ -1,3 +1,15 @@
+## v0.2.249
+
+- Phase 10: cache exact preaggregated overview grids by power-of-two scale, profile and source fingerprint, in RAM and on disk. Preserve prior grid results, polygon budgets, provider report density semantics and detailed H3 geometry.
+- Cap disposable disk cache writes per directory (default 256 MiB; configurable), reject malformed cache entries, invalidate on source identity changes, and expose read-only storage inspection, selective prewarming and explicit cache trimming via a local CLI. Never delete source packs, compiler staging or unrelated files.
+- No compiler or pack schema changes. Cold cache generation still needs source SQLite queries; physical Raspberry Pi benchmarks and nationwide acceptance testing remain pending. See docs/COVERAGE_DOWNLOADS.md.
+
+## v0.2.248
+
+- Phase 9: single-file signed coverage catalogs using OpenSSL SHA-256 signatures and an independently pinned public key. Reject tampering, missing keys and unsigned downgrade when pinned; local drafts and labeled legacy unsigned catalogs remain compatible.
+- Add signing and public HTTPS endpoint audit commands: first/last byte ranges and optional streaming full wire checksum. Preserve objects-first R2 publication and approval gate. No production key or endpoint provisioned; no actual publication or live R2 testing.
+- Correct stale weather JavaScript version marker exposed by the full v0.2.247 regression suite. Compiler and database schema unchanged. See docs/COVERAGE_DISTRIBUTION.md.
+
 ## v0.2.247
 
 - Persist coverage transfer queues atomically on the coverage drive, including completed states and pinned artifact metadata. Restore interrupted jobs as paused, requiring explicit resume; reject changed catalog offers or source URLs. Cancel a queue without deleting installed packs or reusable partial data.

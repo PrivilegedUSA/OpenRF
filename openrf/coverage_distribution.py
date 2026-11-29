@@ -16,6 +16,7 @@ from . import coverage_downloads as downloads
 from .coverage_nationwide import digest, write_json
 from .coverage_transfer import base_url, NoRedirect, transport_ready
 from .fcc_coverage import SOURCE
+from . import coverage_signing as signing
 
 DRAFT = 'distribution-draft.json'
 PUBLISHED = 'catalog.json'
@@ -94,9 +95,9 @@ def upload(output, account, bucket, profile, prefix='coverage', execute=False, r
     if not re.fullmatch(r'[a-fA-F0-9]{32}',account) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{1,61}[a-z0-9]',bucket) or not re.fullmatch(r'[A-Za-z0-9_-]+',profile) or not re.fullmatch(r'[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*',prefix):
         raise ValueError('Invalid R2 account, bucket, profile or object prefix')
     output=Path(output); catalog_path=output/PUBLISHED
-    fmt, rows=downloads.catalog(catalog_path)
+    data, verified=signing.read(catalog_path)
+    fmt, rows=downloads.parse_catalog(data)
     if fmt!='openrf-coverage-distribution' or not rows: raise ValueError('No approved catalog')
-    data=json.loads(catalog_path.read_text())
     if data.get('publication')!='Operator-approved distribution': raise ValueError('Expected approved distribution catalog')
     common=['aws','--profile',profile,'--region','auto','--endpoint-url',f'https://{account}.r2.cloudflarestorage.com','s3','cp']
     commands=[]
@@ -117,7 +118,7 @@ def fetch_catalog(base, output, opener=None):
     base=base_url(base)
     if not base: raise ValueError('Expected a trusted HTTPS catalog base URL')
     open_request=opener or build_opener(NoRedirect()).open
-    with open_request(Request(base+'/catalog.json',headers={'Accept-Encoding':'identity','User-Agent':'OpenRF/0.2.247'}),timeout=15) as res:
+    with open_request(Request(base+'/catalog.json',headers={'Accept-Encoding':'identity','User-Agent':'OpenRF/0.2.249'}),timeout=15) as res:
         if res.status!=200 or res.headers.get('Content-Encoding','identity').lower()!='identity': raise ValueError('Unexpected catalog response')
         raw=res.read(8*1024*1024+1)
     if len(raw)>8*1024*1024: raise ValueError('Catalog exceeds size limit')
@@ -132,12 +133,56 @@ def fetch_catalog(base, output, opener=None):
     return len(rows)
 
 
+def sign_catalog(output, private_key, public_key):
+    path=Path(output)/PUBLISHED
+    with path.open('rb') as f: raw=f.read(signing.MAX_BYTES+1)
+    if len(raw)>signing.MAX_BYTES: raise ValueError('Catalog exceeds size limit')
+    downloads.parse_catalog(json.loads(raw))
+    envelope=signing.sign(raw,private_key)
+    signing.decode(json.dumps(envelope).encode(),public_key)
+    write_json(path,envelope)
+
+
+def audit(base, catalog_path, full=False, opener=None, progress=print):
+    """Probe the exact public immutable URLs; optional full wire digest verification."""
+    base=base_url(base)
+    if not base: raise ValueError('Expected HTTPS distribution base')
+    fmt,rows=downloads.catalog(catalog_path)
+    if fmt!='openrf-coverage-distribution' or not rows: raise ValueError('Expected published catalog')
+    request=opener or build_opener(NoRedirect()).open
+    for state,row in rows.items():
+        if not transport_ready(row): raise ValueError('Missing transport metadata')
+        compressed=row['compression']=='gzip'
+        wire=row['download_sha256'] if compressed else row['sha256']
+        total=row['download_bytes']; suffix='.gz' if compressed else ''
+        url=f'{base}/objects/{wire}/fcc-{state}-shared.sqlite3{suffix}'
+        # Verify first and last byte requests, including total size and exact range.
+        for offset in sorted({0,total-1}):
+            with request(Request(url,headers={'Range':f'bytes={offset}-{offset}','Accept-Encoding':'identity'}),timeout=30) as res:
+                if (res.status!=206 or res.headers.get('Content-Encoding','identity').lower()!='identity'
+                    or res.headers.get('Content-Range')!=f'bytes {offset}-{offset}/{total}' or len(res.read(2))!=1):
+                    raise ValueError(f'{state}: range or size check failed')
+        if full:
+            h=hashlib.sha256(); count=0
+            with request(Request(url,headers={'Accept-Encoding':'identity'}),timeout=30) as res:
+                if res.status!=200 or res.headers.get('Content-Encoding','identity').lower()!='identity': raise ValueError('Unexpected object response')
+                for block in iter(lambda:res.read(1024*1024),b''):
+                    count+=len(block)
+                    if count>total: raise ValueError('Object exceeds declared size')
+                    h.update(block)
+            if count!=total or h.hexdigest()!=wire: raise ValueError(f'{state}: wire checksum failed')
+        progress(f'{state}: ranges and size verified'+('; full wire hash verified' if full else ' (not a full checksum)'))
+    return len(rows)
+
+
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__); sub=p.add_subparsers(dest='command',required=True)
     build=sub.add_parser('prepare'); build.add_argument('--folder',type=Path,required=True); build.add_argument('--output',type=Path,required=True); build.add_argument('--state',action='append',choices=downloads.NAMES)
     release=sub.add_parser('approve'); release.add_argument('--output',type=Path,required=True); release.add_argument('--rights-confirmed',action='store_true')
     push=sub.add_parser('upload'); push.add_argument('--output',type=Path,required=True); push.add_argument('--account',required=True); push.add_argument('--bucket',required=True); push.add_argument('--profile',required=True); push.add_argument('--prefix',default='coverage'); push.add_argument('--execute',action='store_true')
     fetch=sub.add_parser('fetch-catalog'); fetch.add_argument('--base-url',required=True); fetch.add_argument('--output',type=Path,required=True)
+    sig=sub.add_parser('sign'); sig.add_argument('--output',type=Path,required=True); sig.add_argument('--private-key',type=Path,required=True); sig.add_argument('--public-key',type=Path,required=True)
+    check=sub.add_parser('audit'); check.add_argument('--base-url',required=True); check.add_argument('--catalog',type=Path,required=True); check.add_argument('--full',action='store_true')
     args=p.parse_args(argv)
     try:
         if args.command=='prepare':
@@ -147,6 +192,10 @@ def main(argv=None):
         elif args.command=='upload':
             upload(args.output,args.account,args.bucket,args.profile,args.prefix,args.execute)
             print('Upload complete' if args.execute else 'Dry run only; add --execute to upload')
+        elif args.command=='sign':
+            sign_catalog(args.output,args.private_key,args.public_key); print('Signed approved catalog locally')
+        elif args.command=='audit':
+            print(f'{audit(args.base_url,args.catalog,args.full)} public objects checked')
         else: print(f'{fetch_catalog(args.base_url,args.output)} catalog packs saved')
     except (OSError,ValueError,TypeError,KeyError,subprocess.CalledProcessError) as exc: p.exit(1,f'Coverage distribution: {exc}\n')
 
