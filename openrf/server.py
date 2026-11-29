@@ -1090,7 +1090,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, trip_plan(body['points'], inventory(self.server.cellular_catalog.path.parent/'fcc-coverage')))
             except (ValueError, TypeError, OverflowError) as exc: return self._error(400, str(exc))
             except (OSError, sqlite3.Error): return self._error(503, 'Local coverage inventory unavailable')
-        if path in ('/api/cellular/coverage/downloads/start','/api/cellular/coverage/downloads/pause','/api/cellular/coverage/downloads/resume','/api/cellular/coverage/downloads/update','/api/cellular/coverage/downloads/remove'):
+        if path in ('/api/cellular/coverage/downloads/start','/api/cellular/coverage/downloads/pause','/api/cellular/coverage/downloads/resume','/api/cellular/coverage/downloads/update','/api/cellular/coverage/downloads/remove','/api/cellular/coverage/downloads/cancel'):
             try:
                 if self.headers.get('Content-Type','').split(';')[0].lower() != 'application/json':
                     return self._error(415,'JSON required')
@@ -1101,7 +1101,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError('Explicit confirmation required')
                 manager=self.server.coverage_transfers
                 if action=='remove': return self._json(200,manager.remove(body['state']))
-                return self._json(202,manager.start(body['states'],update=action=='update') if start else manager.pause() if action=='pause' else manager.resume())
+                return self._json(202,manager.start(body['states'],update=action=='update') if start else manager.pause() if action=='pause' else manager.cancel() if action=='cancel' else manager.resume())
             except ValueError as exc: return self._error(400,str(exc))
             except (OSError,sqlite3.Error): return self._error(503,'Coverage storage unavailable')
         if path == '/api/cellular/reference/coverage/import':

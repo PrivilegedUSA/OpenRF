@@ -1,3 +1,9 @@
+## v0.2.247
+
+- Persist coverage transfer queues atomically on the coverage drive, including completed states and pinned artifact metadata. Restore interrupted jobs as paused, requiring explicit resume; reject changed catalog offers or source URLs. Cancel a queue without deleting installed packs or reusable partial data.
+- Add a queue detail list, update-all eligible installed states, and conservative additional-space estimates. Report disconnected coverage symlinks instead of internal-drive free space. Retain per-artifact disk checks and verified installation/rollback.
+- No per-carrier replacement (state packs contain multiple profiles), public catalog publication, compiler or rendering changes. No automatic network request after a restart. Interrupted database/marker replacement still needs manual recovery. See docs/COVERAGE_DOWNLOADS.md.
+
 ## v0.2.246
 
 - Prepare immutable gzip distribution artifacts from active standalone FCC packs; no recompilation.

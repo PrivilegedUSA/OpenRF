@@ -123,6 +123,7 @@ def inventory(folder, manifest_path=None):
     # disk_usage must use an existing parent, not create anything during a scan.
     disk = root
     while not disk.exists() and disk != disk.parent: disk = disk.parent
-    free = shutil.disk_usage(disk).free
-    enabled = source == 'openrf-coverage-distribution' and bool(base_url(os.environ.get('OPENRF_COVERAGE_BASE_URL'))) and any(transport_ready(o) for o in available.values())
-    return dict(states=rows,regions=list(REGIONS),catalog=source,catalog_error=error,free_bytes=free,downloads_enabled=enabled,maintenance_blocker=blocker)
+    disconnected=folder.is_symlink() and not folder.exists()
+    free = 0 if disconnected else shutil.disk_usage(disk).free
+    enabled = not disconnected and source == 'openrf-coverage-distribution' and bool(base_url(os.environ.get('OPENRF_COVERAGE_BASE_URL'))) and any(transport_ready(o) for o in available.values())
+    return dict(states=rows,regions=list(REGIONS),catalog=source,catalog_error=error,free_bytes=free,storage_disconnected=disconnected,downloads_enabled=enabled,maintenance_blocker=blocker)

@@ -1,3 +1,7 @@
+## OpenRF v0.2.247 — Persistent coverage download queues
+
+Resume a saved download/update queue after restarting OpenRF, cancel remaining work without deleting installed packs, and update all eligible installed states from a configured trusted catalog. Storage estimates and state-by-state queue status are shown in Offline coverage downloads. Existing coverage does not need to be rebuilt. See docs/COVERAGE_DOWNLOADS.md.
+
 ## OpenRF v0.2.246 — Coverage distribution staging
 
 Prepare compressed coverage packs, publish only after rights confirmation, and fetch a trusted catalog explicitly. See docs/COVERAGE_DISTRIBUTION.md. No existing coverage rebuild.

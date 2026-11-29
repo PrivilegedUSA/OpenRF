@@ -117,7 +117,7 @@ def fetch_catalog(base, output, opener=None):
     base=base_url(base)
     if not base: raise ValueError('Expected a trusted HTTPS catalog base URL')
     open_request=opener or build_opener(NoRedirect()).open
-    with open_request(Request(base+'/catalog.json',headers={'Accept-Encoding':'identity','User-Agent':'OpenRF/0.2.246'}),timeout=15) as res:
+    with open_request(Request(base+'/catalog.json',headers={'Accept-Encoding':'identity','User-Agent':'OpenRF/0.2.247'}),timeout=15) as res:
         if res.status!=200 or res.headers.get('Content-Encoding','identity').lower()!='identity': raise ValueError('Unexpected catalog response')
         raw=res.read(8*1024*1024+1)
     if len(raw)>8*1024*1024: raise ValueError('Catalog exceeds size limit')

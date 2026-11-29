@@ -87,7 +87,7 @@ def fetch_pack(folder, state, offer, base, stop, report, opener=None, update=Fal
         check()
         if offset<total:
             url=f'{base}/{wire_digest}/{wire.name}'
-            headers={'Accept-Encoding':'identity','User-Agent':'OpenRF/0.2.246'}
+            headers={'Accept-Encoding':'identity','User-Agent':'OpenRF/0.2.247'}
             if offset: headers['Range']=f'bytes={offset}-'
             open_request=opener or build_opener(NoRedirect()).open
             with open_request(Request(url,headers=headers),timeout=15) as response:
@@ -165,70 +165,211 @@ def fetch_pack(folder, state, offer, base, stop, report, opener=None, update=Fal
 
 
 class Manager:
+    """One explicitly started queue, journaled on the coverage drive.
+
+    A restarted process never automatically contacts the network. Resume checks
+    the currently trusted catalog against the pinned artifact metadata.
+    """
+    pending = ('queued','downloading','hashing','unpacking','validating','installing','paused','failed')
+
     def __init__(self,folder):
         self.folder=Path(folder); self.lock=threading.Lock(); self.stop=threading.Event(); self.thread=None; self.closed=False
-        self.job={'status':'idle','items':[]}
+        self.job={'status':'idle','items':[]}; self.offers={}; self.base=None; self.cancel_requested=False
+        self.owner=None; self.journal=None
+        try: self._load()
+        except (OSError,ValueError,TypeError,KeyError,AttributeError):
+            self.job={'status':'review','items':[],'message':'Coverage queue journal unavailable; inspect local storage before starting another job.'}
+
+    def _path(self):
+        return compact.compact_target(self.folder,'06').parent/'.transfer-job.json'
+
+    def _load(self):
+        from .coverage_downloads import NAMES
+        if self.folder.is_symlink() and not self.folder.exists(): raise ValueError('Coverage storage disconnected')
+        path=self._path()
+        try:
+            with path.open('rb') as f: raw=f.read(512*1024+1)
+        except FileNotFoundError:
+            self.job={'status':'idle','items':[]}; self.offers={}; self.base=None; return
+        if len(raw)>512*1024: raise ValueError('Coverage queue journal too large')
+        record=json.loads(raw); job=record['job']; offers=record['offers']; base=record['base']
+        if record.get('version')!=1 or job['status'] not in ('running','pausing','cancelling','paused','failed','complete','cancelled') or job['mode'] not in ('update','download') or not base_url(base) or not isinstance(job['items'],list) or not 1<=len(job['items'])<=51 or not isinstance(offers,dict): raise ValueError('Invalid coverage queue journal')
+        seen=set()
+        for item in job['items']:
+            state=item['state']; status=item['status']
+            if state not in NAMES or state in seen or status not in self.pending+('installed','updated','skipped','cancelled') or any(type(item[k]) is not int or item[k]<0 for k in ('received','total')): raise ValueError('Invalid queue item')
+            seen.add(state)
+            if status in self.pending and not transport_ready(offers.get(state)): raise ValueError('Missing pinned offer')
+        if not set(offers)<=seen: raise ValueError('Invalid queue offers')
+        if job['status'] in ('running','pausing','cancelling'):
+            cancelled=job['status']=='cancelling'
+            for item in job['items']:
+                if item['status'] in self.pending: item['status']='cancelled' if cancelled else 'queued'
+            job['status']='cancelled' if cancelled else 'paused'
+            job['message']='Interrupted queue recovered. Partial bytes will be checked on explicit resume.' if not cancelled else 'Interrupted cancellation recovered; partial files retained.'
+        self.job=job; self.offers=offers; self.base=base
+
+    def _acquire(self):
+        if self.closed or (self.thread and self.thread.is_alive()): raise ValueError('A coverage transfer is already running or stopping')
+        if self.folder.is_symlink() and not self.folder.exists(): raise ValueError('Coverage storage disconnected')
+        path=self._path(); path.parent.mkdir(parents=True,exist_ok=True)
+        lock=(path.parent/'.transfer-job.lock').open('a+b')
+        try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:
+            lock.close(); raise ValueError('Another OpenRF process owns the coverage queue') from None
+        self.owner=lock; self.journal=path.resolve()
+        try: self._load()
+        except (ValueError,TypeError,KeyError,AttributeError) as exc:
+            self._release(); raise ValueError("Invalid coverage queue journal; manual review required") from exc
+        except BaseException:
+            self._release(); raise
+
+    def _release(self):
+        if self.owner: self.owner.close(); self.owner=None
+        self.journal=None
+
+    def _save(self):
+        if not self.journal or self._path().resolve()!=self.journal or (self.folder.is_symlink() and not self.folder.exists()): raise OSError('Coverage storage changed')
+        import tempfile
+        fd,name=tempfile.mkstemp(prefix='.transfer-job-',dir=self.journal.parent)
+        try:
+            with os.fdopen(fd,'w') as out:
+                json.dump(dict(version=1,job=self.job,offers=self.offers,base=self.base),out); out.flush(); os.fsync(out.fileno())
+            os.replace(name,self.journal)
+            # Directory sync may not be supported by all external/WSL filesystems.
+            try:
+                fd=os.open(self.journal.parent,os.O_RDONLY|os.O_DIRECTORY)
+                try: os.fsync(fd)
+                finally: os.close(fd)
+            except OSError: pass
+        finally: Path(name).unlink(missing_ok=True)
 
     def snapshot(self):
         with self.lock: return json.loads(json.dumps(self.job))
 
+    def _inventory(self,update):
+        from .coverage_downloads import inventory
+        data=inventory(self.folder); base=base_url(os.environ.get('OPENRF_COVERAGE_BASE_URL'))
+        if not data['downloads_enabled'] or not base: raise ValueError('No authorized published coverage source configured')
+        if update: manage.guard(self.folder)
+        return {r['state']:r for r in data['states']},base
+
+    def _launch(self,queue,update):
+        self.job['status']='running'; self.job.pop('message',None); self.stop=threading.Event(); self.cancel_requested=False
+        self._save()
+        self.thread=threading.Thread(target=self._run,args=(queue,self.base,update),daemon=True); self.thread.start()
+
     def start(self,states,update=False):
-        from .coverage_downloads import inventory, NAMES
+        from .coverage_downloads import NAMES
         if not isinstance(states,list) or not states or len(states)>51 or any(not isinstance(s,str) or s not in NAMES for s in states) or len(set(states))!=len(states): raise ValueError('Select valid unique state codes')
         with self.lock:
-            if self.closed or (self.thread and self.thread.is_alive()): raise ValueError('A coverage transfer is already running or stopping')
-            data=inventory(self.folder)
-            base=base_url(os.environ.get('OPENRF_COVERAGE_BASE_URL'))
-            if not data['downloads_enabled'] or not base: raise ValueError('No authorized published coverage source configured')
-            if update: manage.guard(self.folder)
-            rows={r['state']:r for r in data['states']}; queue=[]; items=[]
-            for s in states:
-                r=rows[s]; offer=r['offer']; ready=(r['can_update'] if update else r['status']=='missing') and transport_ready(offer)
-                item=dict(state=s,status='queued' if ready else 'skipped',received=0,total=offer['download_bytes'] if ready else 0,
-                          message='' if ready else ('Existing coverage retained' if r['status']!='missing' else 'No downloadable pack in catalog'))
-                items.append(item)
-                if ready: queue.append((item,offer))
-            if not queue: raise ValueError('No eligible newer packs selected' if update else 'No missing downloadable packs selected')
-            self.job=dict(status='running',items=items,mode='update' if update else 'download'); self.stop=threading.Event()
-            self.thread=threading.Thread(target=self._run,args=(queue,base,update),daemon=True); self.thread.start()
+            self._acquire()
+            try:
+                if self.job['status'] in ('paused','failed'): raise ValueError('Resume or cancel the saved queue before starting a new one')
+                rows,base=self._inventory(update); queue=[]; items=[]; offers={}
+                for s in states:
+                    r=rows[s]; offer=r['offer']; ready=(r['can_update'] if update else r['status']=='missing') and transport_ready(offer)
+                    item=dict(state=s,status='queued' if ready else 'skipped',received=0,total=offer['download_bytes'] if ready else 0,
+                              message='' if ready else ('Existing coverage retained' if r['status']!='missing' else 'No downloadable pack in catalog'))
+                    items.append(item)
+                    if ready: queue.append((item,offer)); offers[s]=offer
+                if not queue: raise ValueError('No eligible newer packs selected' if update else 'No missing downloadable packs selected')
+                self.job=dict(status='running',items=items,mode='update' if update else 'download'); self.offers=offers; self.base=base
+                self._launch(queue,update)
+            except BaseException:
+                self._release(); raise
         return self.snapshot()
 
+    def _finish_cancel(self):
+        for item in self.job['items']:
+            if item['status'] in self.pending: item['status']='cancelled'
+        self.job['status']='cancelled'; self.job['message']='Cancelled. Installed packs and reusable partial files retained.'
+
     def _run(self,queue,base,update=False):
-        for item,offer in queue:
-            def report(status,n,total):
-                with self.lock: item.update(status=status,received=n,total=total)
-            try:
-                if self.stop.is_set(): raise Paused()
-                result=fetch_pack(self.folder,item['state'],offer,base,self.stop,report,update=True) if update else fetch_pack(self.folder,item['state'],offer,base,self.stop,report)
-                with self.lock: item['status']=result
-            except Paused:
-                with self.lock: item['status']='paused'; self.job['status']='paused'
-                return
-            except Exception as exc:
-                # Avoid returning URLs, local paths or HTTP credentials in diagnostics.
-                with self.lock:
-                    item.update(status='failed',message=str(exc)[:160] if isinstance(exc,ValueError) else f'{type(exc).__name__}: transfer or installation failed; existing packs retained')
-                    self.job['status']='failed'
-                return
-        with self.lock: self.job['status']='complete'
+        try:
+            for item,offer in queue:
+                def report(status,n,total):
+                    with self.lock:
+                        previous=item['status']; item.update(status=status,received=n,total=total)
+                        if previous!=status: self._save()
+                try:
+                    if self.stop.is_set(): raise Paused()
+                    result=fetch_pack(self.folder,item['state'],offer,base,self.stop,report,update=True) if update else fetch_pack(self.folder,item['state'],offer,base,self.stop,report)
+                    with self.lock: item['status']=result; self._save()
+                except Paused:
+                    with self.lock:
+                        if self.cancel_requested: self._finish_cancel()
+                        else: item['status']='paused'; self.job['status']='paused'
+                        self._save()
+                    return
+                except Exception as exc:
+                    with self.lock:
+                        if self.cancel_requested: self._finish_cancel()
+                        else:
+                            item.update(status='failed',message=str(exc)[:160] if isinstance(exc,ValueError) else f'{type(exc).__name__}: transfer or installation failed; existing packs retained')
+                            self.job['status']='failed'
+                        self._save()
+                    return
+            with self.lock:
+                if self.cancel_requested: self._finish_cancel()
+                else: self.job['status']='complete'
+                self._save()
+        except OSError:
+            with self.lock:
+                self.job['status']='failed'; self.job['message']='Queue journal could not be saved; reconnect storage and review before resuming.'
+        finally:
+            with self.lock: self._release()
 
     def pause(self):
         with self.lock:
-            if self.job['status']=='running': self.stop.set(); self.job['status']='pausing'
+            if self.job['status']=='running':
+                self.job['status']='pausing'; self.stop.set(); self._save()
+        return self.snapshot()
+
+    def cancel(self):
+        with self.lock:
+            if self.thread and self.thread.is_alive() and self.job['status'] in ('running','pausing','cancelling'):
+                self.cancel_requested=True; self.stop.set(); self.job['status']='cancelling'; self._save()
+            else:
+                self._acquire()
+                try:
+                    if self.job['status'] not in ('paused','failed'): raise ValueError('No unfinished queue to cancel')
+                    self._finish_cancel(); self._save()
+                finally: self._release()
         return self.snapshot()
 
     def resume(self):
         with self.lock:
-            if self.job['status'] not in ('paused','failed'): raise ValueError('No paused or failed transfer to resume')
-            states=[i['state'] for i in self.job['items'] if i['status'] in ('paused','failed','queued')]
-            update=self.job.get('mode')=='update'
-        return self.start(states,update=update)
+            self._acquire()
+            try:
+                if self.job['status'] not in ('paused','failed'): raise ValueError('No paused or failed transfer to resume')
+                update=self.job['mode']=='update'; rows,base=self._inventory(update)
+                if base!=self.base: raise ValueError('Coverage source changed; cancel and review a new queue')
+                queue=[]; resolved=[]
+                for item in self.job['items']:
+                    if item['status'] not in self.pending: continue
+                    s=item['state']; r=rows[s]; offer=self.offers[s]
+                    if r['status']=='active' and r['vintage']>=offer['vintage']:
+                        resolved.append(item); continue
+                    if r['offer']!=offer: raise ValueError('Coverage catalog changed; cancel and review a new queue')
+                    if not (r['can_update'] if update else r['status']=='missing'): raise ValueError('Coverage inventory changed; review installed packs before retrying')
+                    queue.append((item,offer))
+                for item in resolved: item.update(status='skipped',message='An equal or newer active revision is already present')
+                for item,_ in queue: item.update(status='queued',message='')
+                if queue: self._launch(queue,update)
+                else: self.job['status']='complete'; self.job.pop('message',None); self._save(); self._release()
+            except BaseException:
+                self._release(); raise
+        return self.snapshot()
 
     def remove(self,state):
         with self.lock:
-            if self.closed or (self.thread and self.thread.is_alive()): raise ValueError('Finish or pause the current coverage transfer first')
-            if not isinstance(state,str): raise ValueError('Invalid state')
-            return {'state':state,'removed_bytes':manage.remove_pack(self.folder,state)}
+            self._acquire()
+            try:
+                if self.job['status'] in ('paused','failed'): raise ValueError('Resume or cancel the saved queue before removing packs')
+                if not isinstance(state,str): raise ValueError('Invalid state')
+                return {'state':state,'removed_bytes':manage.remove_pack(self.folder,state)}
+            finally: self._release()
 
     def close(self):
         with self.lock: self.closed=True; self.stop.set()
