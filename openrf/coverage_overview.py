@@ -5,7 +5,7 @@ inside a grid cell. They do not assert coverage throughout that square or a
 coverage probability. Detailed geometry remains authoritative at local scales.
 Derived caches are disposable, source-fingerprinted and atomically published.
 """
-from collections import defaultdict
+from collections import defaultdict, OrderedDict
 import hashlib
 import json
 import math
@@ -20,6 +20,25 @@ from .fcc_coverage import open_pack
 BASE = 32  # cells per degree; grid is anchored at (-180, -90)
 MAX_CELLS = 9000
 _LOCK = threading.Lock()
+# Bound RAM use by cell count as well as entry count (especially on a Pi).
+_MEMORY = OrderedDict()
+_MEMORY_MAX_CELLS = 100_000
+_MEMORY_MAX_ENTRIES = 32
+_MEMORY_CELLS = 0
+
+
+def _remember(key, cells):
+    global _MEMORY_CELLS
+    if key in _MEMORY:
+        _MEMORY_CELLS -= len(_MEMORY.pop(key))
+    if len(cells) > _MEMORY_MAX_CELLS:
+        return cells
+    _MEMORY[key] = cells
+    _MEMORY_CELLS += len(cells)
+    while _MEMORY_CELLS > _MEMORY_MAX_CELLS or len(_MEMORY) > _MEMORY_MAX_ENTRIES:
+        _, old = _MEMORY.popitem(last=False)
+        _MEMORY_CELLS -= len(old)
+    return cells
 
 
 def wide_view(bounds):
@@ -40,10 +59,14 @@ def _base_cells(path, layer):
     cache=folder/(token+'.json')
     with _LOCK:
         stamp=_fingerprint(path)
+        memkey=(str(path.resolve()),tuple(stamp),tuple(key))
+        if memkey in _MEMORY:
+            _MEMORY.move_to_end(memkey)
+            return _MEMORY[memkey]
         try:
             saved=json.loads(cache.read_text())
             if saved['source']==stamp and saved['profile']==key:
-                return saved['cells']
+                return _remember(memkey,saved['cells'])
         except (OSError,ValueError,KeyError,TypeError): pass
         with open_pack(path) as db:
             all_outdoor=key[2]=='Outdoor stationary (all)'
@@ -72,7 +95,7 @@ def _base_cells(path, layer):
             pass
         finally:
             if tmp is not None: tmp.unlink(missing_ok=True)
-        return cells
+        return _remember(memkey,cells)
 
 
 def _intersects(w,s,e,n,bounds):
@@ -96,20 +119,27 @@ def overview(packs,bounds,budget):
     span=max(e-w if e>=w else e-w+360,n-s)
     factor=1
     while span*BASE/factor>180: factor*=2
-    sources=[]
+    # Aggregate at the initial display scale as each source is loaded; do not
+    # retain every state's full base grid during a national overview. Keep bins
+    # outside the viewport until final coarsening, since their parent can overlap.
+    all_bins=defaultdict(int)
     for path,layer in packs:
-        if _has_spatial_candidates(path,bounds): sources.append(_base_cells(path,layer))
+        if _has_spatial_candidates(path,bounds):
+            for x,y,count in _base_cells(path,layer):
+                all_bins[x//factor,y//factor]+=count
     while True:
-        bins=defaultdict(int)
         step=factor/BASE
-        for cells in sources:
-            for x,y,count in cells:
-                ix,iy=x//factor,y//factor
-                west=ix*step-180; south=iy*step-90
-                east=min(180,west+step); north=min(90,south+step)
-                if _intersects(west,south,east,north,bounds): bins[ix,iy]+=count
+        bins={}
+        for (ix,iy),count in all_bins.items():
+            west=ix*step-180; south=iy*step-90
+            east=min(180,west+step); north=min(90,south+step)
+            if _intersects(west,south,east,north,bounds): bins[ix,iy]=count
         if len(bins)<=limit: break
         factor*=2
+        coarser=defaultdict(int)
+        for (ix,iy),count in all_bins.items():
+            coarser[ix//2,iy//2]+=count
+        all_bins=coarser
     polygons=[]
     for (ix,iy),count in sorted(bins.items()):
         west=ix*step-180; south=iy*step-90

@@ -1,3 +1,7 @@
+## OpenRF v0.2.245 — Coverage map performance
+
+Skip verified out-of-view FCC packs, reuse read-side metadata and overview caches, and display completed carrier layers progressively. Coverage styling and existing state packs are unchanged. No recompilation needed. See docs/COVERAGE_DOWNLOADS.md.
+
 ## OpenRF v0.2.244 — Trip-based cellular coverage downloads
 
 Check a planned driving or walking route from Directions or Trips & Maps, then review suggested state packs in Offline coverage downloads. No route data leaves the local API. No coverage database rebuild. See docs/COVERAGE_DOWNLOADS.md.

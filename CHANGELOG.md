@@ -1,3 +1,9 @@
+## v0.2.245
+
+- Phase 5: prune FCC packs outside the viewport only after indexed R-tree probes verify a conservative geographic envelope. Cache active pack metadata and verified extents by file identity, refreshing on activation, replacement or removal. Explicit reload refreshes metadata; unexpected geographic data falls back to the existing query path.
+- Load selected reference/coverage layers progressively in serial requests, publish completed carriers, report progress and reject stale partial results. Keep the original per-carrier budget, profile selection, polygon colors and grid density semantics. Bound the in-memory overview cache; stream grid aggregation instead of retaining all source state grids.
+- No source pack rebuild, format change, compiler change or network dependency. Cold national overview generation and single-carrier queries can still take time; state-by-state streaming and full-size Raspberry Pi/WSL benchmarks remain future work.
+
 ## v0.2.244
 
 - Phase 4: use current planned road/walking route geometry to suggest offline cellular state packs locally, from Directions and Trips & Maps. Generalized buffered state outlines, segment intersection (not endpoint-only), editable selections handed to existing verified downloader, installed/missing/review status and known download sizes.

@@ -167,6 +167,8 @@ def coverage_records(path):
 class Catalog:
     def __init__(self,path):
         self.path=Path(path); self.path.parent.mkdir(parents=True,exist_ok=True)
+        from .coverage_read_cache import PackMetadataCache
+        self._pack_metadata = PackMetadataCache()
         self.lock=threading.Lock(); self.job={'phase':'idle'}
         with self.connect() as db:
             db.executescript('''CREATE TABLE IF NOT EXISTS points (kind TEXT,id TEXT,lon REAL,lat REAL,detail TEXT,PRIMARY KEY(kind,id));
@@ -183,14 +185,13 @@ class Catalog:
             with db: yield db
         finally: db.close()
 
-    def metadata(self):
-        from .fcc_coverage import pack_metadata
+    def metadata(self, force=False):
         with self.connect() as db: result={k:json.loads(m) for k,m in db.execute('SELECT key,meta FROM datasets')}
-        result.update(pack_metadata(self.path.parent/'fcc-coverage'))
+        result.update(self._pack_metadata.get(self.path.parent/'fcc-coverage', force=force))
         return result
 
     def status(self):
-        return {'datasets':self.metadata(),'job':dict(self.job)}
+        return {'datasets':self.metadata(force=True),'job':dict(self.job)}
 
     def _meta(self,db,key,info):
         db.execute('INSERT OR REPLACE INTO datasets VALUES (?,?)',(key,json.dumps(info)))
@@ -273,8 +274,13 @@ class Catalog:
                 from .fcc_coverage import view_pack
                 fcc=[k for k in packs if meta[k].get('fcc_file')]
                 manual=[k for k in packs if k not in fcc]
+                has_fcc=bool(fcc)
                 coverage_sources[carrier]=[{'pack':name,'vintage':date} for name,date in sorted({(meta[k]['pack'],meta[k]['vintage']) for k in packs})]
                 box=(w,s,e,n)
+                # Preserve the full profile source list for diagnostics, but skip
+                # packs whose verified geographic envelope cannot intersect.
+                from .coverage_read_cache import may_intersect
+                fcc=[k for k in fcc if may_intersect(self.path.parent/'fcc-coverage'/meta[k]['fcc_file'],meta[k]['pack'].removeprefix('FCC state '),box)]
                 total=0; current=[]; overflow=False
                 use_overview=bool(fcc and wide_view(box))
                 if not use_overview:
@@ -303,7 +309,7 @@ class Catalog:
                         manual_rows.append({'carrier':carrier,'pack':pack,'polygon':json.loads(raw)})
                     if total+cost>MAX_VIEW_VERTICES:
                         overflow=True
-                        if not fcc: current=[]; break
+                        if not has_fcc: current=[]; break
                     else: total+=cost; current.extend(manual_rows)
                 if overflow: limited.append('coverage:'+carrier)
                 polygons.extend(current)

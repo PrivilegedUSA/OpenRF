@@ -34,23 +34,43 @@
     return {options,selected};
   }
   function rasterPath(polygon,project){return polygon.map(r=>r.map((p,i)=>{const q=project(...p);return `${i?'L':'M'}${q.x.toFixed(1)} ${q.y.toFixed(1)}`;}).join(' ')+' Z').join(' ');}
+  // The server budgets coverage separately for every carrier. Fetch those
+  // same layers sequentially so completed layers need not wait for slow ones.
+  // A single carrier still uses the original complete multi-state response.
+  async function progressiveView(key,fetchView,publish,isCurrent){
+    const q=new URLSearchParams(key),kinds=q.getAll('kind'),carriers=q.getAll('carrier'),profiles=q.getAll('profile');
+    const tasks=[];
+    if(kinds.length){const part=new URLSearchParams({bbox:q.get('bbox')});kinds.forEach(k=>part.append('kind',k));tasks.push({key:part.toString(),label:'Reference points'});}
+    for(const c of carriers){const part=new URLSearchParams({bbox:q.get('bbox'),carrier:c});for(const p of profiles){if(JSON.parse(p)[0]===c)part.append('profile',p);}tasks.push({key:part.toString(),label:labels[c]||c});}
+    if(tasks.length<=1)return fetchView(key);
+    let combined={points:[],coverage:[],limited:[],overviews:[],coverage_sources:{}};
+    for(let i=0;i<tasks.length;i++){
+      if(!isCurrent())return combined;
+      const data=await fetchView(tasks[i].key);
+      if(!isCurrent())return combined;
+      combined={points:[...combined.points,...data.points],coverage:[...combined.coverage,...data.coverage],limited:[...combined.limited,...data.limited],overviews:[...combined.overviews,...(data.overviews||[])],coverage_sources:{...combined.coverage_sources,...data.coverage_sources}};
+      if(i+1<tasks.length)publish(combined,{completed:i+1,total:tasks.length,next:tasks[i+1].label});
+    }
+    return combined;
+  }
   // Keep at most one database request in flight. A newer viewport replaces queued
   // work, not an active query. Never commit obsolete results or cache failures.
-  function viewportLoader({load,onLoading,onSuccess,onFailure,onRestored,delay=180,retryDelays=[1000,3000],setTimer=setTimeout,clearTimer=clearTimeout}){
+  function viewportLoader({load,onLoading,onSuccess,onFailure,onRestored,onPartial,delay=180,retryDelays=[1000,3000],setTimer=setTimeout,clearTimer=clearTimeout}){
     let desired=null,loaded=null,flight=null,timer=null,generation=0,attempt=0,failed=false;
     function cancelTimer(){if(timer!==null){clearTimer(timer);timer=null;}}
     function queue(wait=delay){cancelTimer();if(flight||desired===null||desired===loaded||failed)return;timer=setTimer(run,wait);}
     async function run(){timer=null;if(flight||desired===null||desired===loaded||failed)return;
       const key=desired,rev=generation;flight={key,rev};
       let retry=null;
-      try{const data=await load(key);if(rev===generation&&key===desired){loaded=key;attempt=0;onSuccess(data);}}
+      const isCurrent=()=>rev===generation&&key===desired;
+      try{const data=await load(key,(partial,progress)=>{if(isCurrent()&&onPartial){loaded=null;onPartial(partial,progress);}},isCurrent);if(isCurrent()){loaded=key;attempt=0;onSuccess(data);}}
       catch(error){if(rev===generation&&key===desired){retry=retryDelays[attempt++]??null;failed=retry===null;onFailure(error,!failed);}}
       finally{flight=null;if(desired!==null&&desired!==loaded&&!failed)queue(retry??delay);}
     }
     return {request(key){if(key===desired)return;generation++;desired=key;attempt=0;failed=false;cancelTimer();if(key!==null&&key!==loaded){onLoading();queue();}else if(key!==null){onRestored?.();}},
       invalidate(){generation++;desired=loaded=null;attempt=0;failed=false;cancelTimer();}};
   }
-  if(typeof module!=='undefined'){module.exports={bounds,pointFeatures,coverageFeatures,rasterPath,carrierInfoText,bindCarrierInfo,colors,viewportLoader,profileOptions};return;}
+  if(typeof module!=='undefined'){module.exports={bounds,pointFeatures,coverageFeatures,rasterPath,carrierInfoText,bindCarrierInfo,colors,viewportLoader,profileOptions,progressiveView};return;}
   const el=id=>document.getElementById(id), api='/api/cellular/reference';
   const inputs=()=>[...document.querySelectorAll('[data-cellular-kind],[data-cellular-carrier]')];
   const selection=()=>({kinds:inputs().filter(e=>e.checked&&e.dataset.cellularKind).map(e=>e.dataset.cellularKind),carriers:inputs().filter(e=>e.checked&&e.dataset.cellularCarrier).map(e=>e.dataset.cellularCarrier),profiles:{...chosen}});
@@ -70,11 +90,12 @@
   function coverageAvailability(){const packs=Object.values(datasets).filter(d=>d.carrier),selected=selection().carriers;const missing=selected.filter(c=>!packs.some(d=>d.carrier===c));const node=el('cellular-coverage-selection');if(node)node.textContent=missing.length?'No saved coverage pack for '+missing.map(c=>labels[c]).join(', ')+'. Build or import a pack below; blank does not mean no service.':'';for(const i of inputs().filter(i=>i.dataset.cellularCarrier)){const available=packs.some(d=>d.carrier===i.dataset.cellularCarrier);i.title=available?'Show saved modeled coverage':'No saved pack — import coverage first';}}
   function updateLegend(){coverageAvailability();const {kinds,carriers}=selection();const legend=el('cellular-map-legend'),credits=el('cellular-credits');if(legend){const parts=[];if(kinds.includes('towers'))parts.push('FCC/HIFLD tower records');if(kinds.includes('estimates'))parts.push('OpenCellID estimates · CC BY-SA 4.0');if(carriers.length)parts.push('FCC modeled coverage (not measured)');if(result.overviews?.some(o=>carriers.includes(o.carrier)))parts.push('Coverage overview · coarse cells contain reports, not full-cell coverage');if(result.limited.length)parts.push('Zoom in for limited layers');legend.textContent=parts.join(' · ');legend.hidden=!parts.length;}if(credits)credits.hidden=!kinds.length&&!carriers.length;}
   const loader=viewportLoader({
-    async load(key){const response=await fetch(api+'/view?'+key,{cache:'no-store'});const data=await response.json();if(!response.ok)throw Error(data.error||`HTTP ${response.status}`);return data;},
+    async load(key,publish,isCurrent){return progressiveView(key,async part=>{const response=await fetch(api+'/view?'+part,{cache:'no-store'});const data=await response.json();if(!response.ok)throw Error(data.error||`HTTP ${response.status}`);return data;},publish,isCurrent);},
+    onPartial(data,progress){result=data;updateLegend();el('cellular-view-status').textContent=`Loading coverage layers: ${progress.completed}/${progress.total} ready · next: ${progress.next}. Partial view; blank areas may still be loading.`;redraw?.();},
     onLoading(){el('cellular-view-status').textContent='Loading offline cellular data (first coverage overview may take longer)… Showing previous viewport until ready.';},
     onSuccess(data){result=data;updateLegend();const notes=[];if(data.overviews?.length)notes.push('Coverage overview: coarse grid cells contain reported H3 coverage; shading is report density, not full-cell coverage. Zoom in for original polygons.');if(data.limited.length)notes.push('Zoom in for '+data.limited.map(k=>labels[k.replace('coverage:','')]||k).join(', ')+'; oversized layers hidden, not sampled.');const sources=Object.entries(data.coverage_sources||{}).map(([c,rows])=>`${labels[c]}: ${rows.map(r=>r.pack.replace('FCC state ','state ')).join(', ')||'no matching pack'}`);if(sources.length)notes.push('Selected coverage sources (not viewport counts): '+sources.join(' · ')+'.');notes.push(`${data.points.length.toLocaleString()} reference records · ${data.coverage.length.toLocaleString()} coverage display features. Blank areas are not a no-service claim.`);el('cellular-view-status').textContent=notes.join(' ');redraw?.();},
     onRestored(){el('cellular-view-status').textContent='Showing saved coverage for the current viewport. Blank areas are not a no-service claim.';},
-    onFailure(error,retrying){el('cellular-view-status').textContent='Local cellular request failed: '+error.message+'. Previous viewport retained. '+(retrying?'Retrying…':'Move the map or use Reload saved cellular data to retry.');}
+    onFailure(error,retrying){el('cellular-view-status').textContent='Local cellular request failed: '+error.message+'. Last displayed coverage retained (may be partial). '+(retrying?'Retrying…':'Move the map or use Reload saved cellular data to retry.');}
   });
   function schedule(b){updateLegend();const {kinds,carriers}=selection();const q=new URLSearchParams({bbox:b.map(x=>x.toFixed(5)).join(',')});kinds.forEach(k=>q.append('kind',k));carriers.forEach(c=>q.append('carrier',c));for(const c of carriers)if(chosen[c])q.append('profile',chosen[c]);
     if(!kinds.length&&!carriers.length){loader.invalidate();result={points:[],coverage:[],limited:[]};updateLegend();el('cellular-view-status').textContent='';return;}
