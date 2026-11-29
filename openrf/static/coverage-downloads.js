@@ -15,7 +15,7 @@
       known:known.length,installedEstimate:known.reduce((n,r)=>n+r.offer.bytes,0),
       transferKnown:transfers.length,transferEstimate:transfers.reduce((n,r)=>n+r.offer.download_bytes,0)};
   }
-  function downloadable(rows,mode,selected){return rows.filter(r=>(mode==='nation'||selected.includes(mode==='region'?r.region:r.state))&&r.status==='missing'&&r.offer&&r.offer.sha256&&r.offer.download_bytes===r.offer.bytes);}
+  function downloadable(rows,mode,selected){return rows.filter(r=>(mode==='nation'||selected.includes(mode==='region'?r.region:r.state))&&r.status==='missing'&&r.offer&&r.offer.sha256&&(((!r.offer.compression||r.offer.compression==='none')&&r.offer.download_bytes===r.offer.bytes)|| (r.offer.compression==='gzip'&&Number.isSafeInteger(r.offer.download_bytes)&&r.offer.download_bytes>0&&/^[a-f0-9]{64}$/.test(r.offer.download_sha256))));}
   function updatable(rows,mode,selected){return rows.filter(r=>(mode==='nation'||selected.includes(mode==='region'?r.region:r.state))&&r.can_update);}
   function size(n){if(n===0)return '0 B';const units=['B','KiB','MiB','GiB','TiB'];let i=0;while(n>=1024&&i<units.length-1){n/=1024;i++;}return `${n.toFixed(i?1:0)} ${units[i]}`;}
   if(typeof module!=='undefined'&&module.exports)module.exports={plan,size,downloadable,updatable};
@@ -43,7 +43,7 @@
     line(summary,'Available coverage-drive space',size(data.free_bytes));
     const ready=downloadable(data.states,mode.value,selected());
     line(summary,'Missing packs ready to download',String(data.downloads_enabled?ready.length:0));
-    if(data.downloads_enabled)line(summary,'Download bytes for missing packs',size(ready.reduce((n,r)=>n+r.offer.bytes,0)));
+    if(data.downloads_enabled)line(summary,'Download bytes for missing packs',size(ready.reduce((n,r)=>n+r.offer.download_bytes,0)));
     controls();
   }
   function render(){
@@ -76,7 +76,7 @@
     status.textContent=`${count} active state packs. ${source}${data.catalog_error?' '+data.catalog_error:''}`;render();
   }catch(e){status.textContent='Could not refresh coverage inventory.';if(!data)summary.replaceChildren();}finally{busy=false;}}
   function showJob(){
-    const items=job.items||[],current=items.find(i=>['downloading','hashing','validating','installing','paused','failed'].includes(i.status));
+    const items=job.items||[],current=items.find(i=>['downloading','hashing','unpacking','validating','installing','paused','failed'].includes(i.status));
     const done=items.filter(i=>['installed','updated','skipped'].includes(i.status)).length;
     bar.hidden=!current;bar.max=current?.total||1;bar.value=current?.received||0;
     const name=current&&(data?.states.find(r=>r.state===current.state)?.name||current.state);

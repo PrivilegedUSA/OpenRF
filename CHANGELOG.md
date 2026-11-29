@@ -1,3 +1,11 @@
+## v0.2.246
+
+- Prepare immutable gzip distribution artifacts from active standalone FCC packs; no recompilation.
+- Add gzip transfer resume, wire and installed SHA-256 validation, bounded unpacking, and storage checks. Raw catalogs remain supported.
+- Explicit approval gate, dry-run-first R2 uploader (objects first, catalog last), and explicit trusted HTTPS catalog fetch. No public data uploaded.
+- Separate installed and compressed download sizes in the coverage manager.
+- Compiler and renderer unchanged. See docs/COVERAGE_DISTRIBUTION.md.
+
 ## v0.2.245
 
 - Phase 5: prune FCC packs outside the viewport only after indexed R-tree probes verify a conservative geographic envelope. Cache active pack metadata and verified extents by file identity, refreshing on activation, replacement or removal. Explicit reload refreshes metadata; unexpected geographic data falls back to the existing query path.

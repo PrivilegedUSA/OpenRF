@@ -1,3 +1,7 @@
+## OpenRF v0.2.246 — Coverage distribution staging
+
+Prepare compressed coverage packs, publish only after rights confirmation, and fetch a trusted catalog explicitly. See docs/COVERAGE_DISTRIBUTION.md. No existing coverage rebuild.
+
 ## OpenRF v0.2.245 — Coverage map performance
 
 Skip verified out-of-view FCC packs, reuse read-side metadata and overview caches, and display completed carrier layers progressively. Coverage styling and existing state packs are unchanged. No recompilation needed. See docs/COVERAGE_DOWNLOADS.md.

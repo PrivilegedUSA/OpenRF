@@ -54,7 +54,13 @@ def catalog(path):
         # Download sizes are known only for an explicitly described transport artifact.
         transport = row.get('download_bytes')
         if type(transport) is not int or transport <= 0: transport = None
-        result[state] = dict(bytes=row['bytes'], download_bytes=transport, vintage=row['vintage'], filing=str(row.get('filing','')), carriers=sorted({p['carrier'] for p in profiles}), sha256=row['sha256'].lower())
+        compression = row.get('compression', 'none')
+        transfer_hash = row.get('download_sha256')
+        if compression not in ('none', 'gzip') or (compression == 'gzip' and (not transport or not isinstance(transfer_hash,str) or not re.fullmatch('[a-fA-F0-9]{64}',transfer_hash))):
+            raise ValueError('Invalid compressed catalog entry')
+        if compression == 'none' and transfer_hash is not None and (not isinstance(transfer_hash,str) or transfer_hash.lower()!=row['sha256'].lower()):
+            raise ValueError('Invalid raw transport checksum')
+        result[state] = dict(compression=compression, download_sha256=transfer_hash.lower() if transfer_hash else None, bytes=row['bytes'], download_bytes=transport, vintage=row['vintage'], filing=str(row.get('filing','')), carriers=sorted({p['carrier'] for p in profiles}), sha256=row['sha256'].lower())
     return data['format'], result
 
 
