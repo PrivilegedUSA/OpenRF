@@ -20,6 +20,8 @@ class ReleaseVersionConsistencyTests(unittest.TestCase):
         lock=json.loads((ROOT/'tools/openrf-electron/package-lock.json').read_text('utf-8'))
         self.assertIn(f'FIELD CONSOLE · {version}',html)
         self.assertIn(f'/static/weather.js?v={version}',html)
+        weather=(ROOT/'openrf/static/weather.js').read_text('utf-8')
+        self.assertTrue(weather.startswith(f'/* OpenRF v{version} weather hub'), 'Weather source version marker must match release')
         self.assertIn(f"const EXPECTED_VERSION = '{version}';",backend)
         self.assertEqual(package['version'],version)
         self.assertEqual(lock['version'],version)

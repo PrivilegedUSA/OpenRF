@@ -1,4 +1,5 @@
 import json
+import re
 import tempfile
 import threading
 import unittest
@@ -20,8 +21,10 @@ class ApiTests(unittest.TestCase):
         for name,marker in [('emergency-tabs.js',b'OpenRFEmergencyTabs'),
                             ('breadcrumb_follow.js',b'OpenRFBreadcrumbFollow')]:
             with self.subTest(asset=name):
-                self.assertIn(f'/static/{name}?v=0.2.151'.encode(),html)
-                code,body=self.call('GET',f'/static/{name}?v=0.2.151')
+                # Use the actual versioned URL referenced by HTML, not a historical cache key.
+                match=re.search(rb'src="(/static/'+re.escape(name.encode())+rb'\?v=\d+\.\d+\.\d+)"',html)
+                self.assertIsNotNone(match, f'{name} must have a versioned script reference')
+                code,body=self.call('GET',match.group(1).decode('ascii'))
                 self.assertEqual(code,200)
                 self.assertIn(marker,body)
         self.assertEqual(self.call('GET','/static/not-permitted.js')[0],404)

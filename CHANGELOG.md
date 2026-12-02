@@ -1,3 +1,10 @@
+## v0.2.262 — CI and radio asset serving fixes
+
+- Allowlist the existing Hamlib CAT and Bluetooth radio scripts so the browser can load them.
+- Test the actual versioned emergency and breadcrumb script URLs instead of historical cache keys.
+- Synchronize the weather script version marker and add a release consistency guard.
+- Retain v0.2.261 tab styling, scroll behavior and radio hardware safety model; no coverage compiler or transmit changes.
+
 ## v0.2.261 — Radio hardware integration preparation and consistent tabs
 
 - Add host-tested C++ reference PTT safety state model, hardware integration plan and physical validation gates; no production firmware, physical wiring or app TX path.

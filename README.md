@@ -1,3 +1,7 @@
+## OpenRF v0.2.262 — CI and radio asset fixes
+
+Restores serving of the existing CAT and Bluetooth radio scripts, synchronizes the weather source version, and fixes the stale emergency asset regression assertion. Transmission remains locked.
+
 ## OpenRF v0.2.261 — Radio hardware validation preparation
 
 See `docs/HAM_HARDWARE_VALIDATION.md` for the reference controller, hardware design decisions and bench gates. The C++ host model has no device outputs; actual transmit integration remains locked and incomplete. Weather Station, Surveillance, Emergency, Hardware and Ham Radio use shared tabs; switching tabs resets scroll, while refresh restores the current tab and saved scroll.
