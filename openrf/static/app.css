@@ -3205,3 +3205,6 @@ body.map-workspace .topbar button {border:0!important;}
 .ham-op-grid label{display:block;min-width:0}.ham-op-grid .field{width:100%;box-sizing:border-box}.ham-op-grid fieldset{min-width:0;border:1px solid var(--line,#46535c);padding:8px;border-radius:6px}.ham-op-grid fieldset label{margin-bottom:8px}
 .ham-operating h4{margin:14px 0 6px}.ham-operating .button-line{flex-wrap:wrap}
 @media(max-width:480px){.ham-op-grid,.ham-frequency-display{grid-template-columns:1fr}}
+
+@media(min-width:881px){#page-hamradio .ham-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.ham-aprs-results{max-height:26rem;overflow:auto}.ham-aprs-results>div{padding:.65rem 0;border-bottom:1px solid var(--line, #29414a);overflow-wrap:anywhere;white-space:pre-wrap}

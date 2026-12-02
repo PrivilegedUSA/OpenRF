@@ -1,7 +1,7 @@
 /* Tab navigation only. Existing panels and inputs are never recreated. */
 (()=>{
   'use strict';
-  const keys=['console','scan','audio','interfaces','channels'];
+  const keys=['console','scan','audio','interfaces','aprs','channels'];
   const tabs=keys.map(k=>document.getElementById('ham-tab-'+k));
   const panels=keys.map(k=>document.getElementById('ham-panel-'+k));
   if([...tabs,...panels].some(n=>!n))return;

@@ -1,3 +1,9 @@
+## v0.2.257 — Ham Radio Phase 6A
+
+- Add shared-style APRS tab, bounded receive-only loopback KISS TCP listener, AX.25 UI/TNC2 decoding, message filter, and historical text import.
+- Decode simple messages, acknowledgement/rejection IDs, status and unambiguous uncompressed positions. No RF verification, map tracks, disk history, auto-ACK, beacon, internet connection or RF transmission.
+- Add tests and docs/HAM_APRS.md. Existing coverage/compiler and radio features unchanged.
+
 ## v0.2.256 — Ham Radio Phase 5B and shared tabs
 
 - Match Emergency, Hardware and Ham Radio tab styling; remove Emergency tab icons, use background-only inactive hover and active border.

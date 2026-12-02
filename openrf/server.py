@@ -36,6 +36,7 @@ from .radio import RadioReceiver, RadioError
 from .ham_transceiver import inspect_interfaces, receive_inputs
 from . import ham_operating
 from .ham_scan import HamScan
+from .ham_aprs import AprsReceiver
 from .ham_audio import HamAudioReceiver
 from .ham_live import HamLiveReceiver
 from .mesh import MeshManager, MeshError
@@ -122,6 +123,8 @@ class OpenRFHTTPServer(ThreadingHTTPServer):
             self.ham_live.close()
         if hasattr(self, 'ham_audio'):
             self.ham_audio.close()
+        if hasattr(self, 'ham_aprs'):
+            self.ham_aprs.close()
         if hasattr(self, 'ham_scan'):
             self.ham_scan.close()
         if hasattr(self, 'radio_receiver'):
@@ -198,6 +201,8 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get('Content-Length', '0'))
         request_path = urlparse(self.path).path
         max_size = 25*1024*1024 if request_path == '/api/emergency/backup/inspect' else (300000 if request_path == '/api/radio/profiles/import' else (200000 if request_path == '/api/emergency/packs/install' else (24576 if request_path == '/api/emergency/library' else 16384)))
+        if request_path == '/api/radio/aprs/import':
+            max_size = 200000  # Bounded 32 KiB TNC2 text plus JSON escaping.
         if request_path == '/api/reticulum/send':
             max_size = 180000  # One Base64-encoded 128 KiB LXMF attachment.
         if request_path == '/api/reticulum/files/send':
@@ -589,6 +594,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200,camera_catalog.list_sites(self.repo,bounds,types=types))
             except (ValueError,TypeError,json.JSONDecodeError) as exc:
                 return self._error(400,str(exc))
+        if path == '/api/radio/aprs/status':
+            return self._json(200, self.server.ham_aprs.status())
         if path == '/api/radio/ham-scan/status':
             return self._json(200, self.server.ham_scan.status())
         if path == '/api/radio/operating':
@@ -1092,7 +1099,7 @@ class Handler(BaseHTTPRequestHandler):
             file = STATIC_DIR / 'index.html'
         elif path == '/static/hardware-tabs.js':
             file = STATIC_DIR / 'hardware-tabs.js'
-        elif path in ('/static/app.css', '/static/app.js', '/static/app-settings.js', '/static/tab-session.js', '/static/browser-workspace.js', '/static/saved-trips.js', '/static/wifi-quick.js', '/static/map-elevation.js', '/static/battery-status.js', '/static/route-elevation.js', '/static/trip-map.js', '/static/field-breadcrumbs.js', '/static/breadcrumb_follow.js', '/static/emergency-tabs.js', '/static/emergency.js', '/static/emergency-library.js', '/static/emergency-sos.js', '/static/emergency-handoff.js', '/static/emergency-teams.js', '/static/emergency-checkins.js', '/static/emergency-inbox.js', '/static/emergency-protocol.js', '/static/emergency-dashboard.js', '/static/emergency-survival.js', '/static/emergency-backup.js', '/static/field-calendar.js', '/static/history-analysis.js', '/static/navigation.js', '/static/route_guidance.js', '/static/navigation_health.js', '/static/camera_alerts.js', '/static/offline_readiness.js', '/static/survey_map.js', '/static/spectrum.js', '/static/spectrum-analysis.js', '/static/sdr-history.js', '/static/radio.js', '/static/weather.js', '/static/mesh.js', '/static/meshcore.js', '/static/mesh-dashboard.js', '/static/public-mesh.js', '/static/cellular-map.js', '/static/coverage-downloads.js', '/static/coverage-trip.js', '/static/messaging-tabs.js', '/static/mesh_connections.js', '/static/field_network.js', '/static/field_hotspot.js', '/static/wifi_halow.js', '/static/reticulum.js', '/static/reticulum-files.js', '/static/reticulum-tabs.js', '/static/bluetooth-files.js', '/static/camera-layers.js', '/static/chirp-import.js', '/static/ham-transceiver.js', '/static/ham-audio.js', '/static/ham-live.js', '/static/ham-operating.js', '/static/ham-tabs.js', '/static/ham-scan.js', '/static/surveillance.js', '/static/surveillance.css'):
+        elif path in ('/static/app.css', '/static/app.js', '/static/app-settings.js', '/static/tab-session.js', '/static/browser-workspace.js', '/static/saved-trips.js', '/static/wifi-quick.js', '/static/map-elevation.js', '/static/battery-status.js', '/static/route-elevation.js', '/static/trip-map.js', '/static/field-breadcrumbs.js', '/static/breadcrumb_follow.js', '/static/emergency-tabs.js', '/static/emergency.js', '/static/emergency-library.js', '/static/emergency-sos.js', '/static/emergency-handoff.js', '/static/emergency-teams.js', '/static/emergency-checkins.js', '/static/emergency-inbox.js', '/static/emergency-protocol.js', '/static/emergency-dashboard.js', '/static/emergency-survival.js', '/static/emergency-backup.js', '/static/field-calendar.js', '/static/history-analysis.js', '/static/navigation.js', '/static/route_guidance.js', '/static/navigation_health.js', '/static/camera_alerts.js', '/static/offline_readiness.js', '/static/survey_map.js', '/static/spectrum.js', '/static/spectrum-analysis.js', '/static/sdr-history.js', '/static/radio.js', '/static/weather.js', '/static/mesh.js', '/static/meshcore.js', '/static/mesh-dashboard.js', '/static/public-mesh.js', '/static/cellular-map.js', '/static/coverage-downloads.js', '/static/coverage-trip.js', '/static/messaging-tabs.js', '/static/mesh_connections.js', '/static/field_network.js', '/static/field_hotspot.js', '/static/wifi_halow.js', '/static/reticulum.js', '/static/reticulum-files.js', '/static/reticulum-tabs.js', '/static/bluetooth-files.js', '/static/camera-layers.js', '/static/chirp-import.js', '/static/ham-transceiver.js', '/static/ham-audio.js', '/static/ham-live.js', '/static/ham-operating.js', '/static/ham-tabs.js', '/static/ham-scan.js', '/static/ham-aprs.js', '/static/surveillance.js', '/static/surveillance.css'):
             file = STATIC_DIR / Path(path).name
         elif path == '/static/offline-trails.js':
             file = STATIC_DIR / 'offline-trails.js'
@@ -1736,6 +1743,14 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(200, action(body))
                 except HotspotError as exc:
                     return self._error(exc.status, str(exc), exc.code)
+            if path.startswith('/api/radio/aprs/'):
+                action = path.rsplit('/', 1)[-1]
+                manager = self.server.ham_aprs
+                if action == 'start': return self._json(202, manager.start(body))
+                if action == 'import': return self._json(200, manager.import_text(body))
+                if action in ('stop', 'clear') and not body:
+                    return self._json(200, manager.stop() if action == 'stop' else manager.clear())
+                return self._error(400, 'Unsupported APRS operation')
             if path == '/api/radio/operating/vfo':
                 return self._json(200, ham_operating.save_vfo(self.repo, body))
             if path == '/api/radio/operating/memories':
@@ -2405,6 +2420,7 @@ def create_server(repository: Repository, port: int = 8765) -> ThreadingHTTPServ
     server.weather_serial_receipts = WeatherSerialReceipts()
     server.radio_receiver = RadioReceiver()
     server.ham_scan = HamScan(server.radio_receiver)
+    server.ham_aprs = AprsReceiver()
     server.ham_audio = HamAudioReceiver()
     server.ham_live = HamLiveReceiver()
     server.messaging_port_lock = threading.RLock()

@@ -4,7 +4,7 @@ const html=fs.readFileSync('openrf/static/index.html','utf8'),css=fs.readFileSyn
 assert(!html.includes('class="emergency-tab-symbol"'));
 assert(css.includes('#page-emergency .emergency-tabs>button:hover,#page-hardware .hardware-tabs>button:hover,#page-hamradio .ham-tabs>button:hover{background:#1b3a43;color:#e3fef6}'));
 assert(css.includes('border:1px solid transparent'));assert(!css.includes('.hardware-tab:hover,#page-hardware .hardware-tab:focus-visible'));
-const keys=['console','scan','audio','interfaces','channels'],nodes=new Map(),events={};
+const keys=['console','scan','audio','interfaces','aprs','channels'],nodes=new Map(),events={};
 for(const k of keys){assert(html.includes('id="ham-tab-'+k+'"'));assert(html.includes('id="ham-panel-'+k+'"'));for(const id of ['ham-tab-'+k,'ham-panel-'+k])nodes.set(id,{id,hidden:false,attrs:{},events:{},setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,v){this.events[k]=v;},focus(o){this.focusOptions=o;}});}
 const context={window:{},document:{getElementById:id=>nodes.get(id),addEventListener:(k,v)=>events[k]=v,dispatchEvent:e=>{if(events[e.type])events[e.type](e);}},CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts.detail;}}};
 vm.runInNewContext(fs.readFileSync('openrf/static/ham-tabs.js','utf8'),context);
