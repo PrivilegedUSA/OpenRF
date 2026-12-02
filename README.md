@@ -1,4 +1,4 @@
-## OpenRF v0.2.262 — CI and radio asset fixes
+## OpenRF v0.2.263 — CI and radio asset fixes
 
 Restores serving of the existing CAT and Bluetooth radio scripts, synchronizes the weather source version, and fixes the stale emergency asset regression assertion. Transmission remains locked.
 

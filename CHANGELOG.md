@@ -1,3 +1,8 @@
+## v0.2.263 — Sidebar navigation order
+
+- Move Web Browser directly below Saved as the final scrollable workspace link.
+- Preserve App Settings in the existing fixed sidebar footer and all other navigation ordering and behavior.
+
 ## v0.2.262 — CI and radio asset serving fixes
 
 - Allowlist the existing Hamlib CAT and Bluetooth radio scripts so the browser can load them.

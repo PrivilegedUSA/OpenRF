@@ -8,12 +8,15 @@ const order=[
   'data-page="overview"','id="messages-nav-toggle"','data-page="map"',
   'data-page="emergency"','data-page="scanner"','data-page="spectrum"',
   'data-page="radio"','data-page="hamradio"','data-page="sessions"',
-  'data-page="hardware"','data-page="browser"','data-page="weather"',
-  'data-page="trips"','data-page="discoveries"',
+  'data-page="hardware"','data-page="surveillance"','data-page="weather"',
+  'data-page="trips"','data-page="discoveries"','data-page="browser"',
 ];
 const positions=order.map(needle=>nav.indexOf(needle));
 assert(positions.every(position=>position>=0),'Every requested sidebar entry must exist');
 assert(positions.every((position,i)=>i===0||position>positions[i-1]),'Sidebar order must match user selection');
+assert(nav.trim().endsWith('<span class="nav-label">Web Browser</span></button>'),'Browser is the final scrollable workspace');
+assert(!nav.includes('data-page="settings"'),'App Settings stays outside the workspace list');
+assert(/<div class="sidebar-bottom">\s*<button class="nav-btn sidebar-settings-btn" data-page="settings"/.test(html),'App Settings remains in the fixed footer');
 assert.equal((nav.match(/id="messages-nav-toggle"/g)||[]).length,1);
 for (const protocol of ['Meshtastic','Reticulum','MeshCore']){
   assert(nav.includes(`<span class="nav-label">${protocol}</span>`));
