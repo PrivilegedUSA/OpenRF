@@ -34,6 +34,7 @@ from .sdr import capability_report as sdr_capability_report
 from .sdr_capture import SdrCaptureManager, CaptureError
 from .radio import RadioReceiver, RadioError
 from .ham_transceiver import inspect_interfaces, receive_inputs
+from . import ham_operating
 from .ham_audio import HamAudioReceiver
 from .ham_live import HamLiveReceiver
 from .mesh import MeshManager, MeshError
@@ -585,6 +586,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200,camera_catalog.list_sites(self.repo,bounds,types=types))
             except (ValueError,TypeError,json.JSONDecodeError) as exc:
                 return self._error(400,str(exc))
+        if path == '/api/radio/operating':
+            return self._json(200, ham_operating.status(self.repo))
         if path == '/api/radio/profiles':
             return self._json(200,{'profiles':chirp_channels.profiles(self.repo),
                 'mode':'IMPORT_ONLY','radio_write_enabled':False})
@@ -1084,7 +1087,7 @@ class Handler(BaseHTTPRequestHandler):
             file = STATIC_DIR / 'index.html'
         elif path == '/static/hardware-tabs.js':
             file = STATIC_DIR / 'hardware-tabs.js'
-        elif path in ('/static/app.css', '/static/app.js', '/static/app-settings.js', '/static/tab-session.js', '/static/browser-workspace.js', '/static/saved-trips.js', '/static/wifi-quick.js', '/static/map-elevation.js', '/static/battery-status.js', '/static/route-elevation.js', '/static/trip-map.js', '/static/field-breadcrumbs.js', '/static/breadcrumb_follow.js', '/static/emergency-tabs.js', '/static/emergency.js', '/static/emergency-library.js', '/static/emergency-sos.js', '/static/emergency-handoff.js', '/static/emergency-teams.js', '/static/emergency-checkins.js', '/static/emergency-inbox.js', '/static/emergency-protocol.js', '/static/emergency-dashboard.js', '/static/emergency-survival.js', '/static/emergency-backup.js', '/static/field-calendar.js', '/static/history-analysis.js', '/static/navigation.js', '/static/route_guidance.js', '/static/navigation_health.js', '/static/camera_alerts.js', '/static/offline_readiness.js', '/static/survey_map.js', '/static/spectrum.js', '/static/spectrum-analysis.js', '/static/sdr-history.js', '/static/radio.js', '/static/weather.js', '/static/mesh.js', '/static/meshcore.js', '/static/mesh-dashboard.js', '/static/public-mesh.js', '/static/cellular-map.js', '/static/coverage-downloads.js', '/static/coverage-trip.js', '/static/messaging-tabs.js', '/static/mesh_connections.js', '/static/field_network.js', '/static/field_hotspot.js', '/static/wifi_halow.js', '/static/reticulum.js', '/static/reticulum-files.js', '/static/reticulum-tabs.js', '/static/bluetooth-files.js', '/static/camera-layers.js', '/static/chirp-import.js', '/static/ham-transceiver.js', '/static/ham-audio.js', '/static/ham-live.js', '/static/surveillance.js', '/static/surveillance.css'):
+        elif path in ('/static/app.css', '/static/app.js', '/static/app-settings.js', '/static/tab-session.js', '/static/browser-workspace.js', '/static/saved-trips.js', '/static/wifi-quick.js', '/static/map-elevation.js', '/static/battery-status.js', '/static/route-elevation.js', '/static/trip-map.js', '/static/field-breadcrumbs.js', '/static/breadcrumb_follow.js', '/static/emergency-tabs.js', '/static/emergency.js', '/static/emergency-library.js', '/static/emergency-sos.js', '/static/emergency-handoff.js', '/static/emergency-teams.js', '/static/emergency-checkins.js', '/static/emergency-inbox.js', '/static/emergency-protocol.js', '/static/emergency-dashboard.js', '/static/emergency-survival.js', '/static/emergency-backup.js', '/static/field-calendar.js', '/static/history-analysis.js', '/static/navigation.js', '/static/route_guidance.js', '/static/navigation_health.js', '/static/camera_alerts.js', '/static/offline_readiness.js', '/static/survey_map.js', '/static/spectrum.js', '/static/spectrum-analysis.js', '/static/sdr-history.js', '/static/radio.js', '/static/weather.js', '/static/mesh.js', '/static/meshcore.js', '/static/mesh-dashboard.js', '/static/public-mesh.js', '/static/cellular-map.js', '/static/coverage-downloads.js', '/static/coverage-trip.js', '/static/messaging-tabs.js', '/static/mesh_connections.js', '/static/field_network.js', '/static/field_hotspot.js', '/static/wifi_halow.js', '/static/reticulum.js', '/static/reticulum-files.js', '/static/reticulum-tabs.js', '/static/bluetooth-files.js', '/static/camera-layers.js', '/static/chirp-import.js', '/static/ham-transceiver.js', '/static/ham-audio.js', '/static/ham-live.js', '/static/ham-operating.js', '/static/surveillance.js', '/static/surveillance.css'):
             file = STATIC_DIR / Path(path).name
         elif path == '/static/offline-trails.js':
             file = STATIC_DIR / 'offline-trails.js'
@@ -1728,6 +1731,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(200, action(body))
                 except HotspotError as exc:
                     return self._error(exc.status, str(exc), exc.code)
+            if path == '/api/radio/operating/vfo':
+                return self._json(200, ham_operating.save_vfo(self.repo, body))
+            if path == '/api/radio/operating/memories':
+                return self._json(200, ham_operating.save_memory(self.repo, body))
             if path == '/api/radio/profiles/import':
                 if set(body) != {'name','model','csv'}:
                     raise ValueError('Import only a named CHIRP CSV radio profile.')
@@ -2241,6 +2248,11 @@ class Handler(BaseHTTPRequestHandler):
             if not ident.isascii() or not ident.isdecimal() or len(ident)>10:
                 return self._error(400,'Invalid camera ID')
             return self._json(200,{'deleted':camera_catalog.remove(self.repo,int(ident))})
+        if path.startswith('/api/radio/operating/memories/') and path.count('/') == 5:
+            ident = path.rsplit('/',1)[1]
+            if not ident.isascii() or not ident.isdecimal() or len(ident)>9 or int(ident)<1:
+                return self._error(400,'Invalid memory ID')
+            return self._json(200, {'deleted': ham_operating.delete(self.repo,int(ident))})
         if path.startswith('/api/radio/profiles/') and path.count('/')==4:
             ident=path.rsplit('/',1)[1]
             if not ident.isascii() or not ident.isdecimal() or len(ident)>10:

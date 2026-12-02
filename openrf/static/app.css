@@ -3195,3 +3195,11 @@ body.map-workspace .topbar button {border:0!important;}
 #coverage-management-list>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 3px;font-size:12px}#coverage-management-list>div>span{min-width:0;overflow-wrap:anywhere}#coverage-management-list button{flex:none;font-size:11px;padding:5px 8px}#coverage-management-list button:disabled{opacity:.5;cursor:not-allowed}
 /* Saved coverage queue: keep state and outcome readable in the narrow map panel. */
 #coverage-transfer-items>div{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:5px 3px;font-size:12px}#coverage-transfer-items>div>span{flex:0 0 40%;overflow-wrap:anywhere}#coverage-transfer-items>div>strong{font-weight:500;text-align:right;overflow-wrap:anywhere;min-width:0}
+
+/* Offline ham operating console: compact two-column touchscreen controls. */
+.ham-frequency-display{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0;padding:12px;border:1px solid var(--line,#46535c);border-radius:8px}
+.ham-frequency-display strong{display:block;font-size:clamp(1.1rem,3.2vw,1.8rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ham-op-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0;align-items:end}
+.ham-op-grid label{display:block;min-width:0}.ham-op-grid .field{width:100%;box-sizing:border-box}.ham-op-grid fieldset{min-width:0;border:1px solid var(--line,#46535c);padding:8px;border-radius:6px}.ham-op-grid fieldset label{margin-bottom:8px}
+.ham-operating h4{margin:14px 0 6px}.ham-operating .button-line{flex-wrap:wrap}
+@media(max-width:480px){.ham-op-grid,.ham-frequency-display{grid-template-columns:1fr}}

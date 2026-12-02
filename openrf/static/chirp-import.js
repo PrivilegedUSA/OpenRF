@@ -29,7 +29,9 @@
             document.querySelector('.nav-btn[data-page="radio"]')?.click();
             get('radio-frequency').focus({preventScroll:true});
           });
-          row.append(desc,tune);rows.append(row);
+          const copy=document.createElement('button');copy.type='button';copy.className='btn mini outline';copy.textContent='Copy RX to radio console';
+          copy.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('openrf:ham-copy-frequency',{detail:{frequency_hz:Math.round(channel.frequency_mhz*1e6)}})));
+          row.append(desc,tune,copy);rows.append(row);
         }
         details.append(rows);
         const del=document.createElement('button');del.type='button';del.className='btn mini danger-outline';del.textContent='Delete local profile';

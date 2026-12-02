@@ -1,3 +1,9 @@
+## 0.2.255 — Ham radio operating console (Phase 5A)
+
+- Add local VFO planning with integer-Hz frequency entry/steps, simplex/repeater/receive-only modes, calculated TX, squelch, bandwidth, independent CTCSS/DCS and polarity fields.
+- Persist editable named memories and manual included-channel stepping in the existing private SQLite database; preserve CHIRP imports and provide explicit RX-frequency-only handoff to VFO/RTL-SDR.
+- No radio tuning, live scan, audio changes or transmit enablement. Coverage tools unchanged. See docs/HAM_OPERATING.md.
+
 ## 0.2.254 — Native ham radio bench driver
 
 - Added SA818S VHF/UHF variant profiles and bounded UART handshake/receive-configuration CLI (dry run by default).
