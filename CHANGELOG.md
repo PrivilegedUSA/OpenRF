@@ -1,3 +1,9 @@
+## v0.2.261 — Radio hardware integration preparation and consistent tabs
+
+- Add host-tested C++ reference PTT safety state model, hardware integration plan and physical validation gates; no production firmware, physical wiring or app TX path.
+- Share Emergency tab styling with Weather Station and Surveillance. All five workspaces reset document scroll on a different tab; restore the selected tab and its saved scroll on refresh.
+- Add hardware validation readiness card and regression tests. Existing coverage compiler unchanged.
+
 ## v0.2.260 — Ham Radio Phase 7B
 
 - Add opt-in Benlink BLE channel readback for an explicitly selected, OS-paired authorized radio. No writes to radio settings, PTT, audio, GPS or beaconing.

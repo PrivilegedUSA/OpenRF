@@ -551,6 +551,7 @@ function showPage(page, options = {}) {
   if (page === 'trips') document.dispatchEvent(new Event('openrf:trips-shown'));
   if (page === 'map') { document.dispatchEvent(new Event('openrf:map-shown')); startMap(); if (options.autoLocate !== false) locateMap(false); renderMapSurveyPanel(); setTimeout(() => { state.map?.resize(); state.rasterMap?.resize(); }, 80); }
   window.scrollTo(0, 0);
+  if(options.restoreTabScroll) window.OpenRFWorkspaceTabs?.restoreScroll(page);
 }
 
 async function refresh() {
@@ -5943,11 +5944,11 @@ $('clear-demo').addEventListener('click',()=>runAction(async()=>{const out=await
 // An unresponsive assets endpoint must not prevent the whole UI from opening.
 async function openInitialPage(){
   await Promise.race([refreshOpenRFVectorMapStatus(),new Promise(resolve=>setTimeout(resolve,1800))]);
-  showPage(rememberedPage());
+  showPage(rememberedPage(),{restoreTabScroll:true});
 }
 // Refresh restores this tab; a new launch or navigation starts on Overview. Vector source
 // preference is separate and persists across tabs without storing coordinates.
-openInitialPage().catch(error=>{console.warn('Vector readiness preflight:',error);showPage(rememberedPage());});
+openInitialPage().catch(error=>{console.warn('Vector readiness preflight:',error);showPage(rememberedPage(),{restoreTabScroll:true});});
 refresh().catch(e=>flash(`OpenRF data refresh failed: ${e.message}. The server may still be running.`,true));
 refreshOfflineMaps().catch(e=>{ $('offline-map-status').textContent = `Unable to list local maps: ${e.message}`; });
 refreshAreaPlans().catch(e=>{ $('area-saved-detail').textContent = `Saved area plans unavailable: ${e.message}`; });

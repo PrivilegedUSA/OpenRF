@@ -52,7 +52,6 @@
     const enteringOverview = activeTab !== 'overview' && tab === 'overview';
     if (activeTab === 'overview' && tab !== 'overview') stopView(); // Hidden previews may not keep capturing.
     activeTab = tab;
-    window.OpenRFWorkspaceTabs?.remember('surveillance', tab);
     for (const name of TAB_NAMES) {
       const chosen = name === tab;
       const button = $(`surveillance-tab-${name}`);
@@ -60,6 +59,7 @@
       button.tabIndex = chosen ? 0 : -1;
       $(`surveillance-panel-${name}`).hidden = !chosen;
     }
+    window.OpenRFWorkspaceTabs?.remember('surveillance', tab);
     if (tab === 'cameras') { refreshUsb(); refreshAudioDevices(); } // Inventory only; never opens video or audio capture.
     if (enteringOverview) { paused.clear(); autoPreviewInitialized = false; refresh(); } // User opened the Surveillance preview wall.
     if (focus) $(`surveillance-tab-${tab}`).focus({preventScroll:true});

@@ -49,7 +49,7 @@ pageData.set('openrf.selected-page.v1','not-a-page');
 assert.equal(pages(storage,'reload').getPage(),'overview','Invalid saved routes must be ignored');
 assert.equal(pages({getItem(){throw Error('denied')},setItem(){throw Error('denied')}},'reload').getPage(),'overview');
 assert.equal(pages({},'reload').getPage(),'overview','Storage is optional');
-assert(app.includes('showPage(rememberedPage());'),'Both desktop and touchscreen restore or default to Overview');
+assert(app.includes('showPage(rememberedPage(),{restoreTabScroll:true});'),'Both desktop and touchscreen restore or default to Overview');
 
 function inboxFixture(source,system,sessionStorage){
   const nodes={};

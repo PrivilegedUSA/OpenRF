@@ -13,5 +13,5 @@ assert(js.includes('if(node)directionsResizeObserver.observe(node);'),
   'missing optional DOM elements cannot crash the app during resize observer setup');
 assert(!/\.observe\(\$\('map-directions-actions'\)\)/.test(js),
   'never pass potentially null lookup to ResizeObserver.observe');
-assert(js.includes('showPage(rememberedPage());'), 'initial page selection preserved');
+assert(js.includes('showPage(rememberedPage(),{restoreTabScroll:true});'), 'initial page selection preserved');
 console.log('PASS v0.2.149 map startup contract and guarded resize observer');

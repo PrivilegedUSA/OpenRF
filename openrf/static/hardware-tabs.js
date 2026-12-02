@@ -40,7 +40,7 @@
       tabs.get(item).tabIndex=active?0:-1;
     }
     window.OpenRFWorkspaceTabs?.remember('hardware',name);
-    // No scrollIntoView or page navigation; touch and keyboard behave alike.
+    // Shared tab session helper handles scroll; touch and keyboard behave alike.
     if(focus)tabs.get(name).focus({preventScroll:true});
   }
   names.forEach((name,index)=>{

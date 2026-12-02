@@ -1,3 +1,7 @@
+## OpenRF v0.2.261 — Radio hardware validation preparation
+
+See `docs/HAM_HARDWARE_VALIDATION.md` for the reference controller, hardware design decisions and bench gates. The C++ host model has no device outputs; actual transmit integration remains locked and incomplete. Weather Station, Surveillance, Emergency, Hardware and Ham Radio use shared tabs; switching tabs resets scroll, while refresh restores the current tab and saved scroll.
+
 ## OpenRF v0.2.260 — Offline ham radio operating console
 
 Ham Radio → Inspect radio interfaces → Live external radio reception. Select the enumerated AIOC or manually confirmed DigiRig-style USB capture endpoint, confirm a physically receive-only setup, and start listening. Short samples remain available. Requires `alsa-utils` and Linux-visible radio audio hardware. The separate browser microphone meter and PTT rehearsal do not transmit. No hardware tuning or transmit control yet. See docs/AMATEUR_RADIO_ROADMAP.md.

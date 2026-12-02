@@ -11,7 +11,7 @@ for (const name of ['overview','cameras','recordings','events']) {
   assert.match(ui,new RegExp(`surveillance-tab-\\$\\{name\\}`));
 }
 assert.match(ui,/selectTab\('cameras'\)/);
-assert.match(css,/surveillance-tabs\{[^}]*margin:/);
+assert.match(fs.readFileSync('openrf/static/app.css','utf8'),/surveillance-tabs\{[^}]*margin:/);
 assert.match(css,/surveillance-tab-panel\[hidden\]/);
 assert.match(html,/id="surveillance-live-motion-status"/);
 assert.match(ui,/Start motion \+ clips/);

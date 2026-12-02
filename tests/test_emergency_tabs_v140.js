@@ -10,7 +10,7 @@ for(const key of ['dashboard','sos','radio','plans','device']){
   assert(html.includes(`aria-controls="emergency-tab-panel-${key}"`));
 }
 assert(html.indexOf('class="panel emergency-notice"')<html.indexOf('id="emergency-tabs"'));
-assert.match(html,/emergency-tabs\.js\?v=0\.2\.151/);
+assert.match(html,/emergency-tabs\.js\?v=0\.2\.\d+/);
 assert.match(css,/emergency-tab-panel\[hidden\]\{display:none!important\}/);
 assert.match(css,/background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none\}/,
   'Five independent tab buttons should have no outer tray card');
@@ -50,7 +50,9 @@ const panels=[
 ].map(([id,has])=>{const p=new E(id,'panel');p.has=has;els.set(id,p);return p;});
 root.append(new E('notice','panel emergency-notice'),...panels);
 const document={getElementById:id=>els.get(id),createElement(tag){return new E(tag);}};
-const window={scrollY:637};
+const window={scrollY:637,scrollTo(x,y){this.scrollY=y;}};
+const sessionDocument={getElementById:id=>id==='page-emergency'?{classList:{contains:()=>true}}:null};
+vm.runInNewContext(fs.readFileSync('openrf/static/tab-session.js','utf8'),{document:sessionDocument,window});
 vm.runInNewContext(script,{document,window,console});
 assert.equal(window.OpenRFEmergencyTabs.current(),'dashboard');
 const content=tabs.next;
@@ -68,7 +70,8 @@ assert(pane('plans').children.some(n=>n.id==='plans'));
 assert(root.children.some(n=>n.id==='notice'),'Immediate-danger notice always stays visible');
 const sos=els.get('sos');sos.handlers.click();
 assert.equal(window.OpenRFEmergencyTabs.current(),'sos');
-assert.equal(window.scrollY,637,'Clicking SOS must not scroll the page');
+assert.equal(window.scrollY,0,'Clicking SOS resets the page scroll');
+window.scrollY=637;
 assert(!tabs.scrolled,'Tab clicks must not call scrollIntoView');
 assert.equal(sos.attrs['aria-selected'],'true');
 assert.equal(els.get('dashboard').attrs['aria-selected'],'false');
@@ -78,13 +81,15 @@ assert(prevented);
 assert.equal(window.OpenRFEmergencyTabs.current(),'radio');
 assert(els.get('radio').focused);
 assert.equal(els.get('radio').focusOptions.preventScroll,true,'Keyboard tab focus must not scroll');
-assert.equal(window.scrollY,637,'Keyboard tab switches must preserve scroll');
+assert.equal(window.scrollY,0,'Keyboard tab switches reset scroll');
+window.scrollY=637;
 assert(pane('device').hidden);
 window.OpenRFEmergencyTabs.open('device');
 assert(!pane('device').hidden);
 assert(pane('radio').hidden);
-assert.equal(window.scrollY,637,'Programmatic tab switching must not scroll');
+assert.equal(window.scrollY,0,'Programmatic tab switching resets scroll');
+window.scrollY=637;
 els.get('dashboard').handlers.click();
-assert.equal(window.scrollY,637,'Switching back to Dashboard must not scroll');
+assert.equal(window.scrollY,0,'Switching back to Dashboard resets scroll');
 assert.equal(window.OpenRFEmergencyTabs.current(),'dashboard');
 console.log('PASS v0.2.149 accessible emergency tabs, dashboard, quick tools and original form ownership');

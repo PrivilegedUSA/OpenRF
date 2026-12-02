@@ -1,4 +1,4 @@
-/* OpenRF v0.2.142 — emergency tabs switch in place without forced page scrolling. */
+/* OpenRF v0.2.142 — emergency tabs retain forms and reset scroll on a different tab. */
 (() => {
   'use strict';
   const root=document.getElementById('page-emergency');
@@ -66,7 +66,7 @@
     if(focusTab)buttons[keys.indexOf(key)].focus({preventScroll:true});
   }
   for(const [index,button] of buttons.entries()){
-    // A tab click changes content only; never move the document to the tab row.
+    // The shared tab session helper resets scroll only on a different tab.
     button.addEventListener('click',()=>activate(keys[index]));
     button.addEventListener('keydown',event=>{
       let next;
@@ -84,7 +84,7 @@
     activate(action.dataset.emergencyOpen);
     const focus=document.getElementById(action.dataset.emergencyFocus);
     focus?.focus?.({preventScroll:true});
-    focus?.scrollIntoView?.({block:'center',behavior:'auto'});
+    // A quick-access action also follows the new-tab top-of-page rule.
   });
   activate(window.OpenRFWorkspaceTabs?.restore('emergency',keys,'dashboard') || 'dashboard');
   window.OpenRFEmergencyTabs=Object.freeze({open:key=>activate(key),current:()=>keys.find(key=>!panels.get(key).hidden)});

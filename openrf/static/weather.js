@@ -45,13 +45,13 @@
   function setTab(name,focus=false) {
     if (!groups.includes(name)) return;
     state.active = name;
-    window.OpenRFWorkspaceTabs?.remember('weather',name);
     for (const group of groups) {
       const button = el(`weather-tab-${group}`), panel = el(`weather-panel-${group}`);
       button.setAttribute('aria-selected',String(group===name));
       button.tabIndex = group===name ? 0 : -1;
       panel.hidden = group!==name;
     }
+    window.OpenRFWorkspaceTabs?.remember('weather',name);
     if (focus) el(`weather-tab-${name}`).focus({preventScroll:true});
     if (name==='history') loadHistory();
   }
