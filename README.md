@@ -1,3 +1,11 @@
+## OpenRF v0.2.254 — Live external radio reception and PTT rehearsal
+
+Ham Radio → Inspect radio interfaces → Live external radio reception. Select the enumerated AIOC or manually confirmed DigiRig-style USB capture endpoint, confirm a physically receive-only setup, and start listening. Short samples remain available. Requires `alsa-utils` and Linux-visible radio audio hardware. The separate browser microphone meter and PTT rehearsal do not transmit. No hardware tuning or transmit control yet. See docs/AMATEUR_RADIO_ROADMAP.md.
+
+## OpenRF v0.2.250 — Ham radio interface foundation
+
+Inspect passive Linux USB radio-interface readiness in Ham Radio. AIOC descriptor matching, generic USB audio/serial candidates, driver profiles and explicit transmit lockout. No live radio control or microphone/PTT yet. Existing CHIRP profiles and RTL-SDR receiver unchanged. See docs/AMATEUR_RADIO_ROADMAP.md.
+
 ## OpenRF v0.2.249 — Multiscale coverage cache and storage tools
 
 Resume a saved download/update queue after restarting OpenRF, cancel remaining work without deleting installed packs, and update all eligible installed states from a configured trusted catalog. Storage estimates and state-by-state queue status are shown in Offline coverage downloads. Existing coverage does not need to be rebuilt. See docs/COVERAGE_DOWNLOADS.md.

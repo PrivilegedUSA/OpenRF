@@ -1,0 +1,10 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const html=fs.readFileSync('openrf/static/index.html','utf8');
+const js=fs.readFileSync('openrf/static/ham-transceiver.js','utf8');
+for(const id of ['ham-interface-mode','ham-interface-detail','ham-interface-refresh','ham-interface-status','ham-interface-list'])assert(html.includes(`id="${id}"`));
+for(const id of ['rtl_sdr','aioc','digirig','native','hamlib'])assert(html.includes(`value="${id}"`));
+assert(js.includes("fetch('/api/radio/interfaces'"));
+assert(!/innerHTML|method\s*:|getUserMedia|\/api\/radio\/ptt/.test(js));
+assert(html.includes('TX LOCKED'));
+console.log('PASS ham interface passive discovery UI');

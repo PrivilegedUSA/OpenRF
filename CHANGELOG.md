@@ -1,3 +1,31 @@
+## 0.2.254 — Native ham radio bench driver
+
+- Added SA818S VHF/UHF variant profiles and bounded UART handshake/receive-configuration CLI (dry run by default).
+- Extended passive USB serial inventory and native radio guidance. No native audio or PTT; actual RF remains unverified.
+- Added isolated bench documentation and regression tests.
+
+## v0.2.253
+
+- Ham phase 3B bench foundation: local-only AIOC CM108 GPIO pulse and separate bounded PCM playback tools, explicit endpoint identity, dry-run default, interactive physical isolation confirmation, bounded pulse and best-effort release. No browser hardware PTT or RF transmission. No serial opening or automatic radio pairing.
+- Add isolated bench panel and validation checklist; independent hardware cutoff, real microphone-to-radio streaming, DigiRig PTT and physical tests remain pending. Existing live RX and CHIRP unchanged; no coverage/compiler changes.
+
+## v0.2.252
+
+- Ham phase 3A: explicit USB live receive session with bounded PCM ring, browser playback, token-scoped polling, six-second inactivity lease, five-minute maximum session, USB identity rechecks, stall detection and mutual exclusion with short samples.
+- Add browser-local microphone level check and clearly labeled hold-to-talk rehearsal, with cancellation, navigation cleanup and simulated timeout. No physical PTT, transmit audio or radio tuning. Phase 3B requires bench hardware validation.
+- Retain existing CHIRP profiles, RTL-SDR clips, coverage compiler and data formats. No new mandatory Python dependencies.
+
+## v0.2.251
+
+- Ham radio phase 2: explicit USB capture input selection for AIOC descriptor matches and manually confirmed DigiRig-style generic audio candidates. Connection identity and PCM endpoint are rechecked before and after each bounded capture; changed inputs and incomplete audio fail closed.
+- Add 5/10/15-second ALSA receive-only tests with browser playback, stop/discard and status. Samples are held in server memory only, not saved automatically. Requires separately installed alsa-utils and Linux-visible hardware. No serial/HID open, PTT, tuning, transmit audio or live streaming.
+- Preserve CHIRP, RTL-SDR, coverage compiler and existing databases. Physical hardware validation is pending; see docs/AMATEUR_RADIO_ROADMAP.md.
+
+## v0.2.250
+
+- Ham radio phase 1: passive driver registry and local USB/ALSA/serial/HID inventory with AIOC descriptor matching and generic DigiRig component candidates. No device opens, live audio, tuning or PTT. Native radio and Hamlib profiles are planned only.
+- Add Ham Radio interface selector and readiness panel; preserve CHIRP import and RTL-SDR receive clips. Add fixture, API and frontend regression tests. No coverage compiler or database changes.
+
 ## v0.2.249
 
 - Phase 10: cache exact preaggregated overview grids by power-of-two scale, profile and source fingerprint, in RAM and on disk. Preserve prior grid results, polygon budgets, provider report density semantics and detailed H3 geometry.

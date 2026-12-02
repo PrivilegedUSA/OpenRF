@@ -33,6 +33,9 @@ from .hardware_manager import manager_report
 from .sdr import capability_report as sdr_capability_report
 from .sdr_capture import SdrCaptureManager, CaptureError
 from .radio import RadioReceiver, RadioError
+from .ham_transceiver import inspect_interfaces, receive_inputs
+from .ham_audio import HamAudioReceiver
+from .ham_live import HamLiveReceiver
 from .mesh import MeshManager, MeshError
 from .mesh import validate_send as validate_mesh_send
 from .meshcore_radio import MeshCoreManager, MeshCoreError
@@ -113,6 +116,10 @@ class OpenRFHTTPServer(ThreadingHTTPServer):
             self.national_traffic_manager.close()
         if hasattr(self, 'national_alpr_manager'):
             self.national_alpr_manager.close()
+        if hasattr(self, 'ham_live'):
+            self.ham_live.close()
+        if hasattr(self, 'ham_audio'):
+            self.ham_audio.close()
         if hasattr(self, 'radio_receiver'):
             self.radio_receiver.close()
         if hasattr(self, 'mesh_manager'):
@@ -820,6 +827,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {'captures': self.repo.captures()})
         if path == '/api/stats':
             return self._json(200, self.repo.stats())
+        if path == '/api/radio/interfaces':
+            report = inspect_interfaces()
+            report['receive_inputs'] = receive_inputs(report)
+            return self._json(200, report)
+        if path == '/api/radio/ham-live/status':
+            return self._json(200, self.server.ham_live.status())
+        if path == '/api/radio/ham-audio/status':
+            return self._json(200, self.server.ham_audio.status())
         if path == '/api/radio/status':
             return self._json(200, self.server.radio_receiver.status())
         if path == '/api/cellular/coverage/downloads/job':
@@ -951,6 +966,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, self.server.reticulum_manager.history_status())
         if path == '/api/mesh/nodes':
             return self._json(200, self.server.mesh_manager.nodes())
+        if path.startswith('/api/radio/ham-audio/clip/') and path.endswith('.wav'):
+            ident = path[len('/api/radio/ham-audio/clip/'):-len('.wav')]
+            try:
+                return self._send(200, self.server.ham_audio.audio(ident), 'audio/wav', cache_control='no-store')
+            except RadioError as exc:
+                return self._error(exc.status, str(exc), exc.code)
         if path.startswith('/api/radio/audio/') and path.endswith('.wav'):
             ident = path[len('/api/radio/audio/'):-len('.wav')]
             try:
@@ -1063,7 +1084,7 @@ class Handler(BaseHTTPRequestHandler):
             file = STATIC_DIR / 'index.html'
         elif path == '/static/hardware-tabs.js':
             file = STATIC_DIR / 'hardware-tabs.js'
-        elif path in ('/static/app.css', '/static/app.js', '/static/app-settings.js', '/static/tab-session.js', '/static/browser-workspace.js', '/static/saved-trips.js', '/static/wifi-quick.js', '/static/map-elevation.js', '/static/battery-status.js', '/static/route-elevation.js', '/static/trip-map.js', '/static/field-breadcrumbs.js', '/static/breadcrumb_follow.js', '/static/emergency-tabs.js', '/static/emergency.js', '/static/emergency-library.js', '/static/emergency-sos.js', '/static/emergency-handoff.js', '/static/emergency-teams.js', '/static/emergency-checkins.js', '/static/emergency-inbox.js', '/static/emergency-protocol.js', '/static/emergency-dashboard.js', '/static/emergency-survival.js', '/static/emergency-backup.js', '/static/field-calendar.js', '/static/history-analysis.js', '/static/navigation.js', '/static/route_guidance.js', '/static/navigation_health.js', '/static/camera_alerts.js', '/static/offline_readiness.js', '/static/survey_map.js', '/static/spectrum.js', '/static/spectrum-analysis.js', '/static/sdr-history.js', '/static/radio.js', '/static/weather.js', '/static/mesh.js', '/static/meshcore.js', '/static/mesh-dashboard.js', '/static/public-mesh.js', '/static/cellular-map.js', '/static/coverage-downloads.js', '/static/coverage-trip.js', '/static/messaging-tabs.js', '/static/mesh_connections.js', '/static/field_network.js', '/static/field_hotspot.js', '/static/wifi_halow.js', '/static/reticulum.js', '/static/reticulum-files.js', '/static/reticulum-tabs.js', '/static/bluetooth-files.js', '/static/camera-layers.js', '/static/chirp-import.js', '/static/surveillance.js', '/static/surveillance.css'):
+        elif path in ('/static/app.css', '/static/app.js', '/static/app-settings.js', '/static/tab-session.js', '/static/browser-workspace.js', '/static/saved-trips.js', '/static/wifi-quick.js', '/static/map-elevation.js', '/static/battery-status.js', '/static/route-elevation.js', '/static/trip-map.js', '/static/field-breadcrumbs.js', '/static/breadcrumb_follow.js', '/static/emergency-tabs.js', '/static/emergency.js', '/static/emergency-library.js', '/static/emergency-sos.js', '/static/emergency-handoff.js', '/static/emergency-teams.js', '/static/emergency-checkins.js', '/static/emergency-inbox.js', '/static/emergency-protocol.js', '/static/emergency-dashboard.js', '/static/emergency-survival.js', '/static/emergency-backup.js', '/static/field-calendar.js', '/static/history-analysis.js', '/static/navigation.js', '/static/route_guidance.js', '/static/navigation_health.js', '/static/camera_alerts.js', '/static/offline_readiness.js', '/static/survey_map.js', '/static/spectrum.js', '/static/spectrum-analysis.js', '/static/sdr-history.js', '/static/radio.js', '/static/weather.js', '/static/mesh.js', '/static/meshcore.js', '/static/mesh-dashboard.js', '/static/public-mesh.js', '/static/cellular-map.js', '/static/coverage-downloads.js', '/static/coverage-trip.js', '/static/messaging-tabs.js', '/static/mesh_connections.js', '/static/field_network.js', '/static/field_hotspot.js', '/static/wifi_halow.js', '/static/reticulum.js', '/static/reticulum-files.js', '/static/reticulum-tabs.js', '/static/bluetooth-files.js', '/static/camera-layers.js', '/static/chirp-import.js', '/static/ham-transceiver.js', '/static/ham-audio.js', '/static/ham-live.js', '/static/surveillance.js', '/static/surveillance.css'):
             file = STATIC_DIR / Path(path).name
         elif path == '/static/offline-trails.js':
             file = STATIC_DIR / 'offline-trails.js'
@@ -1860,6 +1881,33 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(202, self.server.camera_import_manager.start(body['bounds'], body.get('types')))
                 except RuntimeError as exc:
                     return self._error(409, str(exc))
+            if path in ('/api/radio/ham-live/start', '/api/radio/ham-live/poll', '/api/radio/ham-live/stop'):
+                try:
+                    if path.endswith('/start'):
+                        with self.server.receiver_start_lock:
+                            if self.server.ham_audio.status()['running']:
+                                raise RadioError('Stop the short receive test first.', 'ham_busy')
+                            return self._json(202, self.server.ham_live.start(body))
+                    if path.endswith('/poll'):
+                        return self._json(200, self.server.ham_live.poll(body))
+                    return self._json(200, self.server.ham_live.stop_live(body))
+                except RadioError as exc:
+                    return self._error(exc.status, str(exc), exc.code)
+            if path in ('/api/radio/ham-audio/start', '/api/radio/ham-audio/stop', '/api/radio/ham-audio/discard'):
+                try:
+                    if path.endswith('/start'):
+                        with self.server.receiver_start_lock:
+                            if self.server.ham_live.status()['running']:
+                                raise RadioError('Stop live reception first.', 'ham_busy')
+                            return self._json(202, {'radio': self.server.ham_audio.start(body)})
+                    if body:
+                        raise ValueError('Use an empty JSON object.')
+                    if path.endswith('/stop'):
+                        return self._json(200, {'radio': self.server.ham_audio.stop()})
+                    self.server.ham_audio.discard()
+                    return self._json(200, {'discarded': True})
+                except RadioError as exc:
+                    return self._error(exc.status, str(exc), exc.code)
             if path == '/api/radio/start':
                 if set(body) != {'frequency_mhz', 'mode', 'duration_seconds'}:
                     raise ValueError('Receive requests accept frequency_mhz, mode and duration_seconds only')
@@ -2321,6 +2369,8 @@ def create_server(repository: Repository, port: int = 8765) -> ThreadingHTTPServ
     server.weather_receiver = WeatherRtl433Manager()
     server.weather_serial_receipts = WeatherSerialReceipts()
     server.radio_receiver = RadioReceiver()
+    server.ham_audio = HamAudioReceiver()
+    server.ham_live = HamLiveReceiver()
     server.messaging_port_lock = threading.RLock()
     server.mesh_manager = MeshManager(history_path=repository.path.parent / 'mesh-history.sqlite3')
     server.meshcore_manager = MeshCoreManager()
