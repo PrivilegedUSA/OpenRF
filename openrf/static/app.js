@@ -2056,6 +2056,7 @@ function updateMap() {
   window.OpenRFMeshDashboard?.vector(state.map);
   window.OpenRFPublicMesh?.vector(state.map);
   window.OpenRFCellular?.vector(state.map);
+  window.OpenRFAprsMap?.vector(state.map);
 }
 function switchToRasterMap(reason) {
   closeMapFeatureInfo();
@@ -2284,6 +2285,7 @@ function startRasterMap(reason, view = null) {
       window.OpenRFMeshDashboard?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFPublicMesh?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFCellular?.raster(nextPins,raster,width,height,worldPixel,pixelWorld);
+      window.OpenRFAprsMap?.raster(nextPins,raster,width,height,worldPixel);
       pins.replaceChildren(nextPins);
       renderAreaOverlay();
       renderNavigationOverlay();
@@ -5956,3 +5958,5 @@ if(typeof window!=='undefined' && window.OpenRFMeshDashboard) window.OpenRFMeshD
 if(typeof window!=='undefined' && window.OpenRFPublicMesh) window.OpenRFPublicMesh.redraw=()=>{if(state.rasterMap)state.rasterMap.render();else if(state.mapReady)window.OpenRFPublicMesh.vector(state.map,true);};
 
 if(typeof window!=='undefined' && window.OpenRFCellular){window.OpenRFCellular.pickBlocked=()=>Boolean(state.navPicking||state.areaChoosing);window.OpenRFCellular.redraw=()=>{if(state.rasterMap)state.rasterMap.render();else if(state.mapReady)window.OpenRFCellular.vector(state.map,true);};}
+
+if(typeof window!=='undefined' && window.OpenRFAprsMap) window.OpenRFAprsMap.redraw=()=>{if(state.rasterMap)state.rasterMap.render();else if(state.mapReady)window.OpenRFAprsMap.vector(state.map);};

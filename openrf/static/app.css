@@ -3208,3 +3208,6 @@ body.map-workspace .topbar button {border:0!important;}
 
 @media(min-width:881px){#page-hamradio .ham-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .ham-aprs-results{max-height:26rem;overflow:auto}.ham-aprs-results>div{padding:.65rem 0;border-bottom:1px solid var(--line, #29414a);overflow-wrap:anywhere;white-space:pre-wrap}
+
+/* Explicit, unverified APRS snapshot (no tracking). */
+.aprs-layer-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#b5f35c}.aprs-snapshot-pin{display:block;padding:2px 5px;background:#b5f35c;color:#142414;font-size:10px;font-weight:700;border-radius:4px;pointer-events:none;white-space:nowrap}.aprs-snapshot-raster{position:absolute;transform:translate(-50%,-50%)}

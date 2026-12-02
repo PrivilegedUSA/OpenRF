@@ -1,3 +1,9 @@
+## v0.2.258 — Ham Radio Phase 6B
+
+- Add a private SQLite-backed APRS draft and own-station comment (manual-only reporting plan, disabled; no coordinates, outgoing queue or send).
+- Add an explicitly selected own/authorized station position snapshot to the vector and raster map, including provenance and receipt/import time. No automatic location updates, tracks, saved coordinates or internet service; clear or hide it at any time.
+- Preserve receive-only KISS, history and all existing radio/coverage features. No actual packet TX or physical testing.
+
 ## v0.2.257 — Ham Radio Phase 6A
 
 - Add shared-style APRS tab, bounded receive-only loopback KISS TCP listener, AX.25 UI/TNC2 decoding, message filter, and historical text import.

@@ -1,0 +1,25 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('openrf/static/index.html','utf8'),script=fs.readFileSync('openrf/static/ham-aprs.js','utf8');
+const app=fs.readFileSync('openrf/static/app.js','utf8');
+assert(html.indexOf('/static/ham-aprs.js?')<html.indexOf('/static/app.js?'));
+assert(app.includes('OpenRFAprsMap?.vector(state.map)'));assert(app.includes('OpenRFAprsMap?.raster(nextPins'));
+const nodes=new Map(),events={},calls=[],snaps=[],marks=[];
+class Node {constructor(){this.value='';this.checked=false;this.children=[];this.style={};this.classList={add(){}};}append(...xs){this.children.push(...xs);}replaceChildren(){this.children=[];}setAttribute(){} }
+for(const m of html.matchAll(/id="(ham-aprs-[^"]+)"/g))nodes.set(m[1],new Node());
+const n=k=>nodes.get('ham-aprs-'+k);n('filter').value='all';
+const packet={kind:'position',source:'N0CALL',position:{lat:39,lon:-120},origin:'HISTORICAL_IMPORT',observed_utc:'synthetic',text:'Reported position'};
+const state={state:'IDLE',running:false,packets:[packet],rejected:0,endpoint:'127.0.0.1:8001'};
+let plan={plan:{callsign:'',recipient:'',message:'',position_comment:''},saved_utc:null};
+const window={OpenRFMapFeatureInfo:{snap:(...v)=>snaps.push(v)},maplibregl:{Marker:class {constructor({element}){this.element=element;marks.push(this);}setLngLat(p){this.p=p;return this;}addTo(){return this;}remove(){this.removed=true;}}}};
+const context={window,document:{getElementById:id=>nodes.get(id),createElement:()=>new Node(),addEventListener:(k,v)=>events[k]=v},fetch:async(url,opts)=>{calls.push([url,opts.method||'GET']);if(url.endsWith('/plan')&&opts.method==='POST')plan={plan:JSON.parse(opts.body),saved_utc:'synthetic'};if(url.endsWith('/plan-clear'))plan={plan:{callsign:'',recipient:'',message:'',position_comment:''},saved_utc:null};return {ok:true,json:async()=>url.includes('/plan')?plan:url.endsWith('/clear')?{...state,packets:[]}:state};},setTimeout,clearTimeout};
+(async()=>{vm.runInNewContext(script,context);events['openrf:ham-tab']({detail:{key:'aprs'}});await new Promise(setImmediate);
+assert.equal(n('results').children[0].children.length,3);assert.equal(snaps.length,0);assert(n('map-visible').disabled!==false);
+n('map-confirm').checked=true;n('map-confirm').onchange();n('results').children[0].children[3].onclick();assert.deepEqual(snaps[0],[-120,39]);
+const map={on(){}};window.OpenRFAprsMap.vector(map);assert.equal(marks[0].element.textContent,'APRS HIST');assert.equal(marks[0].p[0],-120);assert(n('map-status').textContent.includes('unverified'));
+const parent=new Node();window.OpenRFAprsMap.raster(parent,{center:[-120,39],zoom:5},300,200,(x,y)=>[x,y]);assert.equal(parent.children.length,1);
+n('map-visible').checked=false;n('map-visible').onchange();window.OpenRFAprsMap.vector(map);assert(marks[0].removed);
+n('map-visible').checked=true;n('map-visible').onchange();window.OpenRFAprsMap.vector(map);assert.equal(marks.length,2);
+n('map-confirm').checked=false;n('map-confirm').onchange();assert(marks[1].removed);assert(n('map-visible').disabled);
+n('plan-message').value='Test';n('plan-message').oninput();assert.equal(n('plan-count').textContent,'4 / 67 characters');await n('plan-save').onclick();assert(n('plan-status').textContent.includes('NOT SENT'));await n('plan-clear').onclick();assert.equal(n('plan-message').value,'');
+assert(calls.every(([u])=>['/api/radio/aprs/status','/api/radio/aprs/plan','/api/radio/aprs/plan-clear'].includes(u)));console.log('PASS APRS draft, authorized snapshot, raster/vector and no send calls');})().catch(e=>{console.error(e);process.exitCode=1;});
