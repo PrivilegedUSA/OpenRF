@@ -30,8 +30,8 @@ DRIVERS = (
                   'Generic audio and serial chips are not unique to DigiRig. Confirm the exact interface and cable manually.'),
     DriverProfile('native', 'Internal VHF/UHF transceiver', 'SA818S USB UART (bench)', 'receive_configuration_bench',
                   'Separate VHF/UHF module variants; local CLI handshake and RX configuration only. Physical RX inhibit required. No live native audio or PTT.'),
-    DriverProfile('hamlib', 'CAT-controlled external radio', 'Hamlib', 'planned',
-                  'Model-specific tuning and audio/PTT integration are not implemented.'),
+    DriverProfile('hamlib', 'CAT-controlled external radio', 'Hamlib', 'read_only_cat_snapshot',
+                  'Read frequency, mode and reported PTT from a separately configured local rigctld. No tuning or transmit control.'),
 )
 
 HEX = re.compile(r'[0-9a-fA-F]{4}\Z')

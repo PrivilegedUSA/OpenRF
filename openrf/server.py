@@ -34,7 +34,7 @@ from .sdr import capability_report as sdr_capability_report
 from .sdr_capture import SdrCaptureManager, CaptureError
 from .radio import RadioReceiver, RadioError
 from .ham_transceiver import inspect_interfaces, receive_inputs
-from . import ham_operating, ham_aprs_plan
+from . import ham_operating, ham_aprs_plan, ham_cat
 from .ham_scan import HamScan
 from .ham_aprs import AprsReceiver
 from .ham_audio import HamAudioReceiver
@@ -594,6 +594,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200,camera_catalog.list_sites(self.repo,bounds,types=types))
             except (ValueError,TypeError,json.JSONDecodeError) as exc:
                 return self._error(400,str(exc))
+        if path == '/api/radio/cat/readiness':
+            return self._json(200, ham_cat.readiness())
         if path == '/api/radio/aprs/plan':
             return self._json(200, ham_aprs_plan.status(self.repo))
         if path == '/api/radio/aprs/status':
@@ -1745,6 +1747,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(200, action(body))
                 except HotspotError as exc:
                     return self._error(exc.status, str(exc), exc.code)
+            if path == '/api/radio/cat/snapshot':
+                if urlparse(self.path).query:
+                    raise ValueError('CAT snapshot accepts no query parameters')
+                return self._json(200, ham_cat.snapshot(body))
             if path == '/api/radio/aprs/plan':
                 return self._json(200, ham_aprs_plan.save(self.repo, body))
             if path == '/api/radio/aprs/plan-clear':

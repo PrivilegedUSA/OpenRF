@@ -1,3 +1,9 @@
+## v0.2.259 — Ham Radio Phase 7A
+
+- Add explicit loopback Hamlib CAT snapshots (frequency, mode, passband and reported PTT).
+- Add passive Bluetooth controller, BlueZ and optional Benlink readiness; no pairing or radio control.
+- Preserve transmit lockout and all prior radio features. See docs/HAM_CAT.md.
+
 ## v0.2.258 — Ham Radio Phase 6B
 
 - Add a private SQLite-backed APRS draft and own-station comment (manual-only reporting plan, disabled; no coordinates, outgoing queue or send).
