@@ -3211,3 +3211,16 @@ body.map-workspace .topbar button {border:0!important;}
 
 /* Explicit, unverified APRS snapshot (no tracking). */
 .aprs-layer-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#b5f35c}.aprs-snapshot-pin{display:block;padding:2px 5px;background:#b5f35c;color:#142414;font-size:10px;font-weight:700;border-radius:4px;pointer-events:none;white-space:nowrap}.aprs-snapshot-raster{position:absolute;transform:translate(-50%,-50%)}
+/* Ham Radio form rhythm (scoped to this workspace). */
+#page-hamradio .ham-check{display:flex;align-items:center;gap:9px;line-height:1.45;margin:12px 0;min-width:0;cursor:pointer}
+#page-hamradio .ham-check input[type=checkbox]{flex:0 0 auto;width:18px;height:18px;margin:0;accent-color:var(--accent)}
+#page-hamradio .ham-check span{min-width:0}
+#page-hamradio .ham-stored-memory{margin-top:16px;margin-bottom:0}
+#page-hamradio .ham-stored-memory select{min-width:0;text-overflow:ellipsis}
+#page-hamradio .ham-spaced-field,#page-hamradio .ham-spaced-label{display:block;margin-top:14px}
+#page-hamradio .ham-spaced-field .field{display:block;margin-top:6px}
+#page-hamradio .ham-control-actions{margin-top:12px}
+#page-hamradio #ham-mic-level{display:block;appearance:none;-webkit-appearance:none;width:100%;max-width:440px;height:14px;margin:8px 0 12px;border:1px solid #34505e;border-radius:5px;background:#071a24;overflow:hidden}
+#page-hamradio #ham-mic-level::-webkit-meter-bar{background:#071a24;border:0;border-radius:4px;height:100%;box-shadow:none}
+#page-hamradio #ham-mic-level::-webkit-meter-optimum-value{background:#34c9b1;border-radius:3px}
+#page-hamradio #ham-mic-level::-moz-meter-bar{background:#34c9b1;border-radius:3px}

@@ -1,0 +1,10 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const html=fs.readFileSync('openrf/static/index.html','utf8'),css=fs.readFileSync('openrf/static/app.css','utf8'),js=fs.readFileSync('openrf/static/ham-bluetooth.js','utf8');
+for(const id of ['address','confirm','read','copy','status','result'])assert(html.includes(`id="ham-ble-${id}"`));
+for(const cls of ['ham-check','ham-stored-memory','ham-spaced-field','ham-spaced-label','ham-control-actions'])assert(css.includes(`#page-hamradio .${cls}`)&&html.includes(cls));
+assert(css.includes('#page-hamradio #ham-mic-level::-webkit-meter-optimum-value'));
+assert(html.includes('class="ham-spaced-label" for="ham-audio-duration"'));
+assert(/ham-cat-confirm[^\n]+\n\s*<div class="button-line ham-control-actions"><button[^>]+id="ham-cat-read"/.test(html));
+assert(js.includes("'/api/radio/bluetooth/snapshot'"));assert(js.includes('confirm_receive_only:true'));assert(js.includes('openrf:ham-copy-frequency'));assert(!/innerHTML|\/api\/radio\/ptt/.test(js));
+console.log('PASS Bluetooth readback and scoped Ham Radio layout wiring');

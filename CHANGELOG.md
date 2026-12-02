@@ -1,3 +1,10 @@
+## v0.2.260 — Ham Radio Phase 7B
+
+- Add opt-in Benlink BLE channel readback for an explicitly selected, OS-paired authorized radio. No writes to radio settings, PTT, audio, GPS or beaconing.
+- Copy compatible CAT/BLE reported RX frequency into an unsaved receive-only VFO plan. HF readback is retained but outside the current VFO range.
+- Fix Ham Radio checkbox alignment, action rows, form spacing, stored-channel width, and microphone meter styling.
+- See docs/HAM_BLUETOOTH.md for limitations and setup.
+
 ## v0.2.259 — Ham Radio Phase 7A
 
 - Add explicit loopback Hamlib CAT snapshots (frequency, mode, passband and reported PTT).
