@@ -1,4 +1,4 @@
-## OpenRF v0.2.255 — Offline ham radio operating console
+## OpenRF v0.2.256 — Offline ham radio operating console
 
 Ham Radio → Inspect radio interfaces → Live external radio reception. Select the enumerated AIOC or manually confirmed DigiRig-style USB capture endpoint, confirm a physically receive-only setup, and start listening. Short samples remain available. Requires `alsa-utils` and Linux-visible radio audio hardware. The separate browser microphone meter and PTT rehearsal do not transmit. No hardware tuning or transmit control yet. See docs/AMATEUR_RADIO_ROADMAP.md.
 

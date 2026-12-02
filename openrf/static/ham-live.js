@@ -89,6 +89,7 @@
   hold.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();press();}});
   hold.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();release();}});
   function leave(){halt();micOff();}
+  document.addEventListener('openrf:ham-tab',e=>{if(e.detail?.key!=='audio')leave();});
   window.addEventListener('pagehide',leave);window.addEventListener('blur',release);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)leave();});
   const page=el('page-hamradio'); if(page && window.MutationObserver) new MutationObserver(()=>{if(!page.classList.contains('active'))leave();}).observe(page,{attributes:true,attributeFilter:['class','hidden']});

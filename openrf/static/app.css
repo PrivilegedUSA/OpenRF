@@ -2228,17 +2228,23 @@ body.map-workspace .topbar .messages-header-button{width:42px;height:42px}
 
 /* v0.2.140 — emergency information is never more than one tab away. The
    immediate-danger warning stays outside the tabpanels and is always shown. */
-#page-emergency .emergency-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+#page-emergency .emergency-tabs,#page-hardware .hardware-tabs,#page-hamradio .ham-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
   gap:8px;padding:0;margin:0 0 16px;position:sticky;top:4px;z-index:45;
   background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none}
-#page-emergency .emergency-tabs>button{display:flex;align-items:center;justify-content:center;
+#page-hardware .hardware-tabs{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1120px}
+#page-emergency .emergency-tabs>button,#page-hardware .hardware-tabs>button,#page-hamradio .ham-tabs>button{display:flex;align-items:center;justify-content:center;
   gap:8px;min-width:0;min-height:54px;padding:8px 7px;color:#a7c9d3;
   background:#102732;border:1px solid transparent;border-radius:8px;
-  font-size:12px;font-weight:750;line-height:1.25;text-align:center;white-space:normal}
-#page-emergency .emergency-tabs>button:hover{background:#1b3a43;color:#e3fef6}
-#page-emergency .emergency-tabs>button[aria-selected="true"]{background:#173e46;
+  font-size:12px;font-weight:750;line-height:1.25;text-align:center;white-space:normal;cursor:pointer;transition:background-color .15s,color .15s}
+#page-emergency .emergency-tabs>button:hover,#page-hardware .hardware-tabs>button:hover,#page-hamradio .ham-tabs>button:hover{background:#1b3a43;color:#e3fef6}
+#page-emergency .emergency-tabs>button[aria-selected="true"],#page-hardware .hardware-tabs>button[aria-selected="true"],#page-hamradio .ham-tabs>button[aria-selected="true"]{background:#173e46;
   border-color:#38bcae;color:#c5fff1;box-shadow:inset 0 -3px 0 #34c9b1}
-#page-emergency .emergency-tab-symbol{font-size:20px;font-weight:700;color:#5bd9c5;flex:none}
+#page-emergency .emergency-tabs>button:focus-visible,#page-hardware .hardware-tabs>button:focus-visible,#page-hamradio .ham-tabs>button:focus-visible{outline:2px solid #34c9b1;outline-offset:2px}
+#page-hamradio .ham-tab-panel[hidden]{display:none!important}
+#page-hamradio .ham-tab-panel>.panel{min-width:0;margin:0 0 16px}
+#ham-scan-results{display:grid;gap:6px;margin-top:12px}
+#ham-scan-player{max-width:100%;width:100%}
+@media(prefers-reduced-motion:reduce){#page-emergency .emergency-tabs>button,#page-hardware .hardware-tabs>button,#page-hamradio .ham-tabs>button{transition:none}}
 #page-emergency .emergency-tab-panel[hidden]{display:none!important}
 #page-emergency .emergency-tab-panel:focus-visible{outline:2px solid #34c9b1;outline-offset:4px}
 #page-emergency .emergency-quick-access{padding:14px 16px;margin:0 0 15px;
@@ -2253,8 +2259,8 @@ body.map-workspace .topbar .messages-header-button{width:42px;height:42px}
 #page-emergency>.emergency-notice{padding:13px 17px;margin-bottom:13px}
 #page-emergency>.emergency-notice p{margin:6px 0 0}
 @media(max-width:880px){
-  #page-emergency .emergency-tabs{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
-  #page-emergency .emergency-tabs>button{flex:0 0 154px}
+  #page-emergency .emergency-tabs,#page-hardware .hardware-tabs,#page-hamradio .ham-tabs{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+  #page-emergency .emergency-tabs>button,#page-hardware .hardware-tabs>button,#page-hamradio .ham-tabs>button{flex:0 0 154px}
   #page-emergency .emergency-quick-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:490px){#page-emergency .emergency-quick-buttons{grid-template-columns:1fr}}
@@ -2944,17 +2950,13 @@ body.map-workspace .topbar .header-wifi-button{background:#0c2833e8;color:#a9e7d
 /* v0.2.174: predictable card spacing on Ham Radio and Sessions. */
 #page-hamradio > .panel + .panel,#page-sessions > .panel + .panel{margin-top:16px}
 /* Hardware is organized by user-selected panels; underlying controls remain live. */
-#page-hardware .hardware-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:4px 0 16px;max-width:1120px}
-#page-hardware .hardware-tab{min-width:0;min-height:51px;padding:9px 6px;border:1px solid #294a57;border-radius:9px;background:#102a35;color:#b5d3d6;font-size:12px;font-weight:750;line-height:1.3;cursor:pointer}
-#page-hardware .hardware-tab:hover,#page-hardware .hardware-tab:focus-visible{border-color:#4acdbb;color:#e8fff8}
-#page-hardware .hardware-tab[aria-selected="true"]{background:#17444a;color:#e0fff7;border-color:#39c9b5;box-shadow:inset 0 -3px 0 #36c9b4}
 #page-hardware .hardware-tab-panel[hidden]{display:none!important}
 #page-hardware .hardware-tab-panel{max-width:1150px;min-width:0}
 #page-hardware .hardware-tab-panel > .panel{min-width:0;margin-top:0;margin-bottom:16px}
 #page-hardware .hardware-tab-panel > .hardware-grid{margin-top:16px}
 #page-hardware .hardware-tab-panel > .hardware-wifi-status{margin-top:0;margin-bottom:16px}
 #page-hardware .hardware-tab-panel > .usb-sensor-panel{margin-top:0}
-@media(max-width:650px){#page-hardware .hardware-tabs{gap:4px}#page-hardware .hardware-tab{font-size:10px;padding:8px 3px;overflow-wrap:anywhere}}
+
 
 /* Match the Surveillance camera glyph to the other line icons in the navigation. */
 .sidebar .nav-btn[data-page="surveillance"] .nav-icon svg{display:block;width:20px;height:20px;color:inherit}

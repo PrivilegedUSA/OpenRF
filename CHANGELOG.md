@@ -1,3 +1,10 @@
+## v0.2.256 — Ham Radio Phase 5B and shared tabs
+
+- Match Emergency, Hardware and Ham Radio tab styling; remove Emergency tab icons, use background-only inactive hover and active border.
+- Organize Ham Radio into Console, Scan, Audio, Interfaces and Channel Lists without replacing existing controls.
+- Add explicit saved VFO receive and bounded RTL-SDR memory scan with dwell, priority-first ordering, exclusions, optional audio-RMS hold and cancellation. No RF signal strength or transmitter claim.
+- Preserve coverage compiler and database formats. Hardware tuning validation remains outstanding.
+
 ## 0.2.255 — Ham radio operating console (Phase 5A)
 
 - Add local VFO planning with integer-Hz frequency entry/steps, simplex/repeater/receive-only modes, calculated TX, squelch, bandwidth, independent CTCSS/DCS and polarity fields.
