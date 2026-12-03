@@ -1,3 +1,9 @@
+## v0.2.281 — Survival Library hands-on UI refinements
+
+- Space handbook accordions and adjacent library panels. Put storage actions on a separate wrapping row under the full-width folder input.
+- Keep all six Emergency tabs on one row, with horizontal scrolling on narrow screens and an opaque sticky backing. Preserve tab state and scroll behavior.
+- Refresh library introduction and local path example. No backend feature changes.
+
 ## v0.2.280 — Survival Library Enhancement 8 (Phase 17)
 
 - Separate optional Kolibri education panel with CLI/home readiness, unverified loopback port check, home filesystem free space, installed channel inventory through `listchannels`, and native service/online discovery links.

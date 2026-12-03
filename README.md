@@ -1,3 +1,9 @@
+## OpenRF v0.2.281 — Survival Library hands-on UI refinements
+
+- Space handbook accordions and adjacent library panels. Put storage actions on a separate wrapping row under the full-width folder input.
+- Keep all six Emergency tabs on one row, with horizontal scrolling on narrow screens and an opaque sticky backing. Preserve tab state and scroll behavior.
+- Refresh library introduction and local path example. No backend feature changes.
+
 ## OpenRF v0.2.280 — Survival Library Enhancement 8 (Phase 17)
 
 Optional Kolibri channel inventory and trusted removable-media import through its native CLI; separate education panel, local service and home filesystem information, and links to native course administration and online channel discovery. See [Survival Library](docs/SURVIVAL_LIBRARY.md) and [validation checklist](docs/SURVIVAL_LIBRARY_VALIDATION.md).

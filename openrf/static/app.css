@@ -3224,3 +3224,16 @@ body.map-workspace .topbar button {border:0!important;}
 
 /* Offline guest connection QR: preserve a white quiet zone in either theme. */
 .survival-share-qr { display: block; width: auto; height: auto; max-width: 100%; image-rendering: pixelated; background: #fff; }
+
+/* v0.2.281 — Survival Library spacing and single-row Emergency navigation. */
+#page-emergency .emergency-tabs{grid-template-columns:repeat(6,minmax(0,1fr));top:0;
+  padding:4px 2px 8px;background:#070f16}
+@media(max-width:880px){
+  #page-emergency .emergency-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto}
+}
+#survival-library-handbook>[data-handbook-entry]{margin:0 0 10px}
+#survival-library-handbook>[data-handbook-entry]:last-child{margin-bottom:0}
+#survival-library-panel>details.emergency-record+details.emergency-record{margin-top:10px}
+#page-emergency #survival-library-form{grid-template-columns:minmax(0,1fr);gap:10px}
+#survival-library-form>.button-line{margin:0;justify-content:flex-start;align-items:stretch;gap:9px}
+#survival-library-form>.button-line>.btn{min-height:44px;white-space:normal;max-width:100%}

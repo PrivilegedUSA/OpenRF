@@ -1,4 +1,4 @@
-# Survival Library — cumulative hands-on validation (v0.2.280)
+# Survival Library — cumulative hands-on validation (v0.2.281)
 
 This is a test plan, not a claim of actual installation or hardware verification. Install the latest cumulative ZIP with the standard Windows updater. Restart OpenRF. Keep backups of important files; use internal WSL storage first, then a known healthy external drive. Never use valuable originals as destructive test fixtures.
 
@@ -83,3 +83,7 @@ This is a test plan, not a claim of actual installation or hardware verification
 - [ ] Test missing media and interrupted import using disposable test content, not the only copy. Check native logs and retry manually.
 - [ ] Confirm course administration, student privacy, and network permissions remain native Kolibri responsibilities.
 - [ ] Verify WSL and Pi browser launch and alternate-port behavior; no automatic Kolibri service start or install.
+
+## v0.2.281 — layout checks
+
+Confirm six Emergency tabs stay in one row (horizontal scroll at narrow widths); scroll and verify the sticky bar hides underlying content. Check handbook spacing, search filtering, the full-width folder field and separate wrapping storage action row. Use a healthy local filesystem for initial tests.
