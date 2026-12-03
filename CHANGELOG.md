@@ -1,3 +1,114 @@
+## v0.2.280 — Survival Library Enhancement 8 (Phase 17)
+
+- Separate optional Kolibri education panel with CLI/home readiness, unverified loopback port check, home filesystem free space, installed channel inventory through `listchannels`, and native service/online discovery links.
+- Discover trusted `KOLIBRI_DATA/content/databases` exports by channel ID; explicitly confirmed background disk import executes `importchannel` then `importcontent` with stage status and source identity checks. No shell, sudo, automatic online import, account changes, delete or reordering commands. One bridge operation at a time; normal shutdown terminates its active child. No persistent job/resume or per-resource verification.
+- Native Kolibri UI retains online discovery, content sizes, selection, course/user administration and updates. The CLI installation must use the same OS account and `KOLIBRI_HOME` as the service; home free space may differ from content storage. Actual Kolibri installation and ARM64 testing pending.
+- Add education backend/frontend tests and local/CI JavaScript preflight checks. Correct README release references.
+
+## v0.2.279 — Survival Library Enhancement 7 (Phase 16)
+
+- Add opt-in local Ollama model manager: curated Qwen2.5 0.5B, 1.5B and 7B presets, estimated registry sizes and conservative total-RAM planning guidance; list locally installed models and their on-disk sizes.
+- Explicitly confirmed background model pull via fixed loopback API, per-blob progress, inventory verification and explicit removal of a locally installed model. One model/reference operation at a time. No automatic downloads, arbitrary remote URLs, shell commands or cloud-model presets.
+- Ollama manages model files, registry access and any partial download reuse. Model-store location/free space cannot be verified by OpenRF. No pause/cancel or persistent OpenRF job across restart; refresh inventory and retry explicitly. No real registry, inference or Pi performance verification.
+
+## v0.2.278 — Survival Library Enhancement 6 (Phase 15)
+
+- Add explicit preview and one persistent background copy job for selected files or all present indexed resources (up to 10,000), with destination identity, storage capacity, conflict and stale selection checks. Copy only; no source removal or destination overwrite.
+- Pause/resume after restart; compare partial prefix to source, compute SHA-256 during copying and reread destination before publication. Identical existing files are reused after hashing; same-size different content stops the job. Destination hard links and directory fsync required. Abandon retains all partials and completed files. No network transfer or automatic retry.
+- Preserve titles/categories on the same device; write portable v1 manifests in batches of 40 for manual restoration on another device. No private notes/history/credentials. Manifest matching is filename/size/timestamp, not independent checksum verification on another device. Physical removable media/WSL/Pi performance unverified.
+
+## v0.2.277 — Survival Library Enhancement 5 (Phase 14)
+
+- Add optional TLS 1.2+ guest sharing using a fresh per-session self-signed certificate with the selected IPv4 SAN. Optional native OpenSSL; no internet, CA enrollment or persistent keys. HTTPS selected by default in the UI; legacy API requests without transport retain HTTP behavior. No silent downgrade on TLS failure.
+- Display exact SHA-256 certificate fingerprint and transport warning; QR encodes the HTTPS URL without credentials. Guests must independently verify the certificate before sending credentials. Mobile browser trust and fingerprint UI vary; do not bypass warnings blindly. HTTP remains explicit and unencrypted.
+- Preserve private address, password, selected-file, origin and session lifetime checks. TLS handshakes run in bounded worker threads with a timeout. Add real loopback TLS and frontend tests. No physical guest-device or Pi verification.
+
+## v0.2.276 — Survival Library Enhancement 4 (Phase 13)
+
+- Generate a local PNG QR code for the temporary guest library address using the vendored matrix-only python-qrcode 8.2 encoder (BSD; license retained). No external QR service, imaging dependency or additional installation.
+- QR contains only the guest URL, not session username/password, selected files or private metadata. Display while sharing is active; clear on stopped/failed status and panel close; warn when a loopback address cannot be reached from a phone.
+- Existing manual address and password controls remain available. HTTP remains unencrypted; QR does not join Wi-Fi or bypass authentication. Physical phone scanning, LAN and Raspberry Pi tests pending.
+
+## v0.2.275 — Survival Library Enhancement 3 (Phase 12)
+
+- Add authenticated guest ZIM keyword search, paginated results, text article pages and validated same-archive links on the existing temporary LAN server. No guest reader installation or full archive download required. Original file downloads remain available.
+- Reuse a separate, lazy, single-archive loopback Kiwix reader per sharing session; serialize guest archive operations and return a busy response instead of spawning additional readers. Stop the guest reader with the sharing session; preserve the host reader and history.
+- Regenerate inert HTML with escaped text and same-origin links only; no archive scripts, styles, images, external URLs, arbitrary proxy routes or redirects. Preserve password, private LAN, file revision and storage checks. HTTP remains unencrypted.
+- Add HTTP integration tests using simulated Kiwix processes. Native Kiwix compatibility, actual phone connectivity and Raspberry Pi performance remain unverified. Text-first browsing is not the full native Kiwix UI.
+
+## v0.2.274 — Survival Library Enhancement 2
+
+- Add optional multi-ZIM keyword retrieval via temporary loopback-only Kiwix readers, preserving the main reader. Up to four selected files total; top three HTML hits per archive; first 64 Ki characters per article, up to six ranked excerpts overall.
+- Model-independent search and AI source references with original archive/article locations, skip notices and revision checks. No external links fetched, no duplicate archive index, no automatic full-library scan.
+- Tests use simulated Kiwix HTTP subprocesses; real archive compatibility and live model performance remain unverified.
+
+## v0.2.273 — Survival Library Enhancement 1
+
+- Add bounded PDF/EPUB text extraction and revision-keyed persistent SQLite cache (32 entries / 32 MiB payload); explicitly selected files only, clearable without removing originals. Optional native Poppler `pdftotext` on Linux; no OCR.
+- Add model-independent local keyword search and page/chapter-linked excerpts; expand the optional AI assistant to the same PDF/EPUB sources. Up to four selected files, six ranked excerpts; PDF/EPUB first 100 pages/chapters and 2 MiB of extracted text. TXT/HTML retain first 512 KiB limit.
+- Fix local JavaScript preflight source-list drift from v0.2.272. Add actual PDF extraction fixture, EPUB cache/persistence/stale-file tests and same-origin endpoint tests.
+- No whole-ZIM AI search, OCR, full-library background index or live model/hardware verification.
+
+## v0.2.272 — Survival Library Phase 9
+
+- Add opt-in local Ollama model inventory, system architecture and total RAM indicators, bounded single-request inference and explicit confirmation. Only the fixed loopback API is used; no model installation or cloud API integration. Configure the daemon to disable cloud features separately.
+- Retrieve up to six relevant built-in handbook or explicitly selected TXT/HTML excerpts using keyword overlap. Show original source text, document links and publisher links, and warn on missing or invalid source IDs. AI is not a verified safety reference; no PDF/ZIM/EPUB retrieval, persistent chat history or model hardware validation.
+- Add optional Kolibri CLI/port readiness and default local launch link; educational channels and service administration remain in Kolibri. No course bundles or automatic setup.
+- Add cumulative hands-on validation checklist for all nine phases and record remaining live-device/third-party integration limits.
+
+## v0.2.271 — Survival Library Phase 8
+
+- Add explicit file selection (up to 40), separate temporary read-only guest listener on one private IPv4 address, strong session password, optional local address discovery, duration and stop controls. Sharing is off by default and never restarts automatically.
+- Guest page lists only selected basenames, supports inert text/HTML previews and original-file downloads with single-range requests, and cannot route to the main OpenRF API. Reject stale revisions, changed files, symlink traversal, foreign Host and cross-site requests. Stop on storage change, session expiry or normal shutdown.
+- Export selected portable metadata (relative filenames, sizes, timestamps, titles, categories; not notes), and explicitly restore labels for matching indexed files without overwriting existing labels or content. Actual files must be copied separately.
+- HTTP is not encrypted; use only a trusted private LAN or existing hotspot. No hotspot setup changes, QR generation, remote Kiwix article browsing, automatic file migration or cryptographic manifest verification. Phone/WSL/firewall and hardware testing pending.
+
+## v0.2.270 — Survival Library Phase 7
+
+- Add eight curated English Kiwix collections, compact/illustrated preferences, catalog-resolved editions and size estimates, explicit missing-family notices, and deduplication by exact archive filename across selected packs.
+- Preview and stage selected collections as persistent paused jobs. Existing local filename/size matches, destination conflicts and existing jobs are excluded; stale plans, insufficient storage and concurrent transfers are rejected. Resume jobs individually using the existing verified download worker.
+- Add publisher reference links for manually downloading and importing documents. No additional content is bundled, no automatic third-party downloads, and no change to the built-in survival handbook.
+- Live catalog matching, real downloads and physical testing remain unverified; conservative pending-space estimates may overcount partial downloads.
+
+## v0.2.269 — Survival Library Phase 6
+
+- Add local personal document imports (one file, up to 256 MiB), explicit no-overwrite installation and progress feedback; scan larger pre-copied files.
+- Read UTF-8 plain text and inert HTML text; preview unencrypted EPUB chapters in spine order without loading scripts, styles, images or remote references. Open PDFs in the browser viewer with save-original fallback; stream audio/video with HTTP single-range seeking.
+- Add persistent display titles, categories and notes, format/category filters and metadata search. Validate indexed file identity, reject symlink traversal and stale selections; private metadata remains outside source control.
+- Browser-native PDF/codec playback, WSL external storage and Raspberry Pi operation remain unverified. EPUB text-only, 64 MiB archive/2 MiB chapter limits; browser imports require hard links. No OCR or full document text search.
+
+## v0.2.268 — Survival Library Phase 5
+
+- Search the currently selected ZIM using the local Kiwix HTTP search endpoint; show article links and native search fallback.
+- Save article bookmarks and archive favorites to private SQLite, tied to original storage and archive identity. Open them after restart; clear or disable the local recent-opening history independently.
+- Preserve article navigation during reader status polling. Do not inspect the isolated reader frame or claim to track in-frame navigation.
+- No cross-archive search, full-text support on archives without an index, or live Kiwix verification in this build environment.
+
+## v0.2.267 — Survival Library Phase 4 and built-in handbook
+
+- Add explicit single-worker Kiwix archive downloads, persistent progress, pause/resume/cancel, restart recovery, free-space and storage identity checks, SHA-256 verification, no-overwrite publication and indexing.
+- Flag possible newer dated editions without deleting older files.
+- Ship twelve compact, searchable offline survival topics as application HTML, independent of Kiwix and storage setup.
+- Live Kiwix downloads and physical device behavior remain unverified.
+
+## v0.2.266 — Survival Library Phase 3
+
+- Add explicit background Kiwix OPDS catalog refresh and durable last-good snapshot.
+- Browse titles, descriptions, language, publisher categories and size limits offline. Show local filename/size matches without claiming integrity verification.
+- No archive downloads or automatic network requests; native reader and local inventory retained.
+
+## v0.2.265 — Survival Library Phase 2
+
+- Add optional native Kiwix reader with explicit start/stop, indexed archive validation, loopback-only binding, separate browser origin, process health and cleanup.
+- Create a default local library folder on request; retain custom storage and existing references.
+- No automatic package installation, catalog download or network sharing. See docs/SURVIVAL_LIBRARY.md.
+
+## v0.2.264 — Survival Library Phase 1
+
+- Add Emergency → Survival Library with dedicated storage selection, disk space and optional Kiwix executable detection.
+- Index local ZIM/PDF/EPUB/HTML/text filenames in a separate private SQLite database, with search, pagination, explicit bounded scans and missing/changed-storage status. No network downloads or file-content serving.
+- Keep existing Plans & References, starter packs, radio, mapping and coverage behavior. See docs/SURVIVAL_LIBRARY.md.
+
 ## v0.2.263 — Sidebar navigation order
 
 - Move Web Browser directly below Saved as the final scrollable workspace link.

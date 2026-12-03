@@ -1,3 +1,59 @@
+## OpenRF v0.2.280 — Survival Library Enhancement 8 (Phase 17)
+
+Optional Kolibri channel inventory and trusted removable-media import through its native CLI; separate education panel, local service and home filesystem information, and links to native course administration and online channel discovery. See [Survival Library](docs/SURVIVAL_LIBRARY.md) and [validation checklist](docs/SURVIVAL_LIBRARY_VALIDATION.md).
+
+## OpenRF v0.2.279 — Survival Library Enhancement 7 (Phase 16)
+
+Optional local Ollama model inventory, recommended model presets, explicitly confirmed model downloads and removal. See [Survival Library](docs/SURVIVAL_LIBRARY.md).
+
+## OpenRF v0.2.278 — Survival Library Enhancement 6 (Phase 15)
+
+Copy selected resources or all present indexed files to a separate mounted library directory with persistent pause/resume, SHA-256 verification, duplicate checks and portable labels. Original files are retained. See [Survival Library](docs/SURVIVAL_LIBRARY.md).
+
+## OpenRF v0.2.277 — Survival Library Enhancement 5
+
+Optional HTTPS for local guest library sharing, with offline per-session certificates and a displayed SHA-256 fingerprint. Requires OpenSSL. Verify the certificate on the guest device before entering credentials; never blindly accept a warning. See [Survival Library](docs/SURVIVAL_LIBRARY.md).
+
+## OpenRF v0.2.276 — Survival Library Enhancement 4
+
+Scan an offline-generated QR code to open a temporary shared library address on a nearby phone. Credentials remain separate. See [Survival Library](docs/SURVIVAL_LIBRARY.md).
+
+## OpenRF v0.2.275 — Survival Library Enhancement 3
+
+Browse selected shared ZIM archives from guest browsers via authenticated local keyword search and text articles with internal links. No guest Kiwix installation, no raw archive markup or remote content. See [Survival Library](docs/SURVIVAL_LIBRARY.md).
+
+## OpenRF v0.2.274 — Survival Library Enhancement 2
+
+Search selected ZIM archives via temporary native Kiwix readers and use bounded article excerpts as offline AI references. Source buttons reopen original articles. No duplicated ZIM index. See [Survival Library](docs/SURVIVAL_LIBRARY.md).
+
+## OpenRF v0.2.273 — Survival Library Enhancement 1
+
+Search selected PDF and EPUB text without AI, or use the same page/chapter-linked excerpts in the local reference assistant. Optional Poppler `pdftotext` for PDFs; private bounded extracted-text cache with a clear control. See [Survival Library](docs/SURVIVAL_LIBRARY.md).
+
+## OpenRF v0.2.272 — Survival Library Phase 9
+
+Optional local reference assistant for the built-in handbook and selected TXT/HTML references using a separately installed, cloud-disabled Ollama service. Displays original source excerpts and installed model readiness; no automatic model downloads. Optional Kolibri default-local-server link and readiness check. See [Survival Library](docs/SURVIVAL_LIBRARY.md) and [hands-on validation checklist](docs/SURVIVAL_LIBRARY_VALIDATION.md).
+
+## OpenRF v0.2.271 — Survival Library Phase 8
+
+Select indexed files for temporary password-protected, read-only sharing on a trusted local IPv4 network. A separate guest server offers text previews and file downloads; ZIMs require a compatible guest reader. Export a portable metadata manifest and restore matching labels after copying/scanning files. The main API stays loopback-only. See [Survival Library](docs/SURVIVAL_LIBRARY.md).
+
+## OpenRF v0.2.270 — Survival Library Phase 7
+
+Preview eight curated English offline reference packs, select compact or illustrated editions, and stage deduplicated archive downloads with a storage estimate. Resume staged jobs individually. Includes personal document readers, the built-in handbook, Kiwix search/bookmarks and all prior phases. See [Survival Library](docs/SURVIVAL_LIBRARY.md).
+
+## OpenRF v0.2.269 — Survival Library Phase 6
+
+Search inside a selected local ZIM, save article bookmarks and archive favorites, and reopen recent locations. Includes the built-in handbook, offline catalog and explicit resumable archive downloads from earlier phases. See [Survival Library](docs/SURVIVAL_LIBRARY.md).
+
+## OpenRF v0.2.265 — Survival Library Phase 2
+
+Open indexed local ZIM archives using optional native `kiwix-serve`, in an isolated loopback reader frame. Use the default local folder button for automatic directory creation. At this phase, downloads were not yet available. See `docs/SURVIVAL_LIBRARY.md`.
+
+## OpenRF v0.2.264 — Survival Library Phase 1
+
+Emergency → Survival Library inventories existing offline archives and documents in a dedicated local or external directory. Save the folder, scan explicitly, search filenames and check storage/Kiwix readiness. Readers and downloads are not yet implemented. See `docs/SURVIVAL_LIBRARY.md`.
+
 ## OpenRF v0.2.263 — CI and radio asset fixes
 
 Restores serving of the existing CAT and Bluetooth radio scripts, synchronizes the weather source version, and fixes the stale emergency asset regression assertion. Transmission remains locked.

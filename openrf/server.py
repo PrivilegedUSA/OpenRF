@@ -69,6 +69,14 @@ from .weather_rtl433 import WeatherRtl433Manager, WeatherReceiverError
 from .weather_serial import WeatherSerialReceipts, WeatherSerialError, query_weather_port
 from .weather_recording import WeatherRecorder, WeatherRecordingError
 from .emergency import EmergencyStore
+from .survival_library import Library as SurvivalLibrary
+from .survival_sharing import Sharing as SurvivalSharing
+from . import survival_portable, survival_ai, survival_models, survival_education
+from .survival_migration import Migration as SurvivalMigration
+from . import survival_documents as documents
+from .survival_kiwix import KiwixReader
+from .survival_catalog import Catalog as SurvivalCatalog
+from .survival_downloads import Downloads as SurvivalDownloads
 from .emergency_packs import STARTER_PACK
 from .emergency_sos import compose_draft
 from .emergency_protocol import compose as compose_checkin_frame, compose_ack, parse as parse_checkin_frame
@@ -96,6 +104,16 @@ DEFAULT_DB = Path.home() / '.local' / 'share' / 'openrf' / 'openrf.sqlite3'
 
 class OpenRFHTTPServer(ThreadingHTTPServer):
     def server_close(self):
+        if getattr(self, "survival_education", None) is not None:
+            self.survival_education.close()
+        if getattr(self, "survival_migration", None) is not None:
+            self.survival_migration.close()
+        if getattr(self, "survival_sharing", None) is not None:
+            self.survival_sharing.close()
+        if getattr(self, "survival_downloads", None) is not None:
+            self.survival_downloads.close()
+        if getattr(self, "survival_reader", None) is not None:
+            self.survival_reader.close()
         if hasattr(self, "coverage_transfers"):
             self.coverage_transfers.close()
         if hasattr(self, "mesh_monitor"):
@@ -162,7 +180,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('X-Frame-Options', 'DENY')
         self.send_header('Referrer-Policy', 'no-referrer')
-        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com 'unsafe-inline'; connect-src 'self' https://tiles.openfreemap.org https://unpkg.com https://*.openfreemap.org https://basemap.nationalmap.gov; img-src 'self' data: blob: https://*.openfreemap.org https://basemap.nationalmap.gov; font-src 'self' data: https://*.openfreemap.org; frame-src https:; worker-src 'self' blob:")
+        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com 'unsafe-inline'; connect-src 'self' https://tiles.openfreemap.org https://unpkg.com https://*.openfreemap.org https://basemap.nationalmap.gov; img-src 'self' data: blob: https://*.openfreemap.org https://basemap.nationalmap.gov; font-src 'self' data: https://*.openfreemap.org; frame-src https: http://127.0.0.1:*; worker-src 'self' blob:")
         for key, value in (extra_headers or {}).items():
             self.send_header(key, value)
         try:
@@ -215,6 +233,8 @@ class Handler(BaseHTTPRequestHandler):
             max_size = 1500000  # Bounded full planned route, never uploaded externally.
         if request_path == '/api/navigation/trails/import':
             max_size = 750000  # One explicitly chosen GPX file, capped again during parsing.
+        if request_path in ('/api/emergency/survival-library/sharing/start','/api/emergency/survival-library/portable/export','/api/emergency/survival-library/portable/restore','/api/emergency/survival-library/migration/preview','/api/emergency/survival-library/migration/start'):
+            max_size = 512*1024
         if length < 1 or length > max_size:
             raise ValueError(f'JSON request must be 1–{max_size} bytes')
         raw = self.rfile.read(length)
@@ -474,6 +494,126 @@ class Handler(BaseHTTPRequestHandler):
             raw = json.dumps(STARTER_PACK,ensure_ascii=False,indent=2).encode('utf-8')
             return self._send(200,raw,'application/json; charset=utf-8',
                               {'Content-Disposition':'attachment; filename="openrf-field-readiness-starter.json"'})
+        if path in ('/api/emergency/survival-library/document', '/api/emergency/survival-library/document/media'):
+            if self.headers.get('Sec-Fetch-Site', 'same-origin') not in ('same-origin','none'):
+                return self._error(403, 'Personal documents require same-origin access')
+            library = self.server.survival_library
+            if library is None:
+                return self._error(503, 'Survival Library unavailable')
+            try:
+                params = parse_qs(urlparse(self.path).query)
+                relative = params.get('file',[''])[0]
+                revision = params.get('revision',[''])[0]
+                if not re.fullmatch(r'[0-9a-f]{64}',revision):raise ValueError('Refresh document selection')
+                if path.endswith('/media'):
+                    with documents.indexed(library, relative, revision) as (stream,row,_):
+                        mime = documents.MEDIA.get(Path(relative).suffix.lower())
+                        if not mime or row['format'] not in ('pdf','audio','video'):
+                            raise ValueError('This format is not streamable')
+                        if row['format']=='pdf':
+                            if stream.read(5)!=b'%PDF-': raise ValueError('Invalid PDF header')
+                            stream.seek(0)
+                        size = row['size_bytes']
+                        header = self.headers.get('Range')
+                        try: start,end = documents.byte_range(header,size)
+                        except ValueError:
+                            return self._send(416,b'', 'text/plain', {'Content-Range':f'bytes */{size}'})
+                        self.send_response(206 if header else 200)
+                        self.send_header('Content-Type',mime)
+                        self.send_header('Content-Length',str(max(0,end-start+1)))
+                        self.send_header('Accept-Ranges','bytes')
+                        if header: self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
+                        self.send_header('Content-Disposition',('attachment' if params.get('download')==['1'] else 'inline')+"; filename*=UTF-8''"+quote(Path(relative).name,safe=''))
+                        self.send_header('Content-Security-Policy',"sandbox; default-src 'none'; frame-ancestors 'none'")
+                        self.send_header('X-Content-Type-Options','nosniff')
+                        self.send_header('X-Frame-Options','DENY')
+                        self.send_header('Cross-Origin-Resource-Policy','same-origin')
+                        self.send_header('Referrer-Policy','no-referrer')
+                        self.send_header('Cache-Control','no-store')
+                        self.end_headers()
+                        try:
+                            stream.seek(start);remaining=end-start+1
+                            while remaining>0:
+                                chunk=stream.read(min(65536,remaining))
+                                if not chunk:break
+                                self.wfile.write(chunk);remaining-=len(chunk)
+                        except OSError:self.close_connection=True
+                        return
+                return self._json(200,documents.preview(library,relative,int(params.get('chapter',['0'])[0]),revision))
+            except (ValueError,TypeError) as exc:
+                return self._error(400,str(exc))
+            except (OSError,sqlite3.Error):
+                return self._error(404,'Personal document unavailable; rescan')
+        if path == '/api/emergency/survival-library/education':
+            if self.headers.get('Sec-Fetch-Site','same-origin') not in ('same-origin','none'):
+                return self._error(403,'Education management requires same-origin access')
+            return self._json(200,self.server.survival_education.status())
+        if path == '/api/emergency/survival-library/ai/models':
+            if self.headers.get('Sec-Fetch-Site', 'same-origin') not in ('same-origin','none'):
+                return self._error(403, 'Local model management requires same-origin access')
+            return self._json(200, survival_models.status())
+        if path == '/api/emergency/survival-library/ai/status':
+            if self.headers.get('Sec-Fetch-Site', 'same-origin') not in ('same-origin','none'):
+                return self._error(403, 'Local AI requires same-origin access')
+            return self._json(200, survival_ai.status())
+        if path == '/api/emergency/survival-library/migration':
+            if self.headers.get('Sec-Fetch-Site','same-origin') not in ('same-origin','none') or not self._allowed_origin():
+                return self._error(403,'Library migration requires same-origin access')
+            manager = getattr(self.server,'survival_migration',None)
+            return self._json(200,manager.status()) if manager else self._error(503,'Library migration unavailable')
+        if path == '/api/emergency/survival-library/sharing':
+            manager = self.server.survival_sharing
+            return self._json(200,manager.status()) if manager else self._error(503,'Library sharing unavailable')
+        if path == '/api/emergency/survival-library/reader/saved':
+            try:
+                reader = self.server.survival_reader
+                if reader is None:
+                    return self._error(503, 'Survival reader unavailable')
+                return self._json(200, reader.reading.list())
+            except (OSError, sqlite3.Error):
+                return self._error(503, 'Reading list unavailable')
+        if path == '/api/emergency/survival-library/downloads':
+            manager = self.server.survival_downloads
+            if manager is None:
+                return self._error(503, 'Survival downloads unavailable')
+            return self._json(200, {'jobs': manager.jobs(), 'active': manager.active})
+        if path == '/api/emergency/survival-library/catalog':
+            try:
+                catalog = self.server.survival_catalog
+                if catalog is None:
+                    return self._error(503, 'Survival catalog unavailable')
+                params = parse_qs(urlparse(self.path).query)
+                def param(name, default=''):
+                    return params.get(name, [default])[0]
+                maximum = param('max_bytes')
+                return self._json(200, catalog.browse(param('q'), param('language'), param('category'),
+                    int(maximum) if maximum else None, int(param('offset','0'))))
+            except (ValueError, TypeError) as exc:
+                return self._error(400, str(exc))
+            except (OSError, sqlite3.Error):
+                return self._error(503, 'Survival catalog unavailable')
+        if path == '/api/emergency/survival-library':
+            try:
+                query = parse_qs(urlparse(self.path).query)
+                q = query.get('q', [''])[0]
+                offset = int(query.get('offset', ['0'])[0])
+                if len(q) > 120 or not 0 <= offset <= 10000:
+                    raise ValueError('Invalid search or page')
+                library = self.server.survival_library
+                if library is None:
+                    return self._error(503, 'Survival Library index unavailable')
+                reader = self.server.survival_reader.status()
+                with library.lock:
+                    category = query.get('category',[''])[0]
+                    fmt = query.get('format',[''])[0]
+                    if category not in ('',*documents.CATEGORIES) or fmt not in ('',*set(documents.FORMATS.values())):
+                        raise ValueError('Invalid document filter')
+                    items = library.resources(q, limit=101, offset=offset, category=category, format_filter=fmt)
+                    return self._json(200, {'status': library.status(), 'reader': reader, 'resources': items[:100], 'offset': offset, 'has_more': len(items) > 100})
+            except (ValueError, TypeError) as exc:
+                return self._error(400, str(exc))
+            except (OSError, sqlite3.Error):
+                return self._error(503, 'Survival Library storage unavailable')
         if path == '/api/emergency/library':
             query = parse_qs(urlparse(self.path).query).get('q',[''])[0]
             try:
@@ -1103,10 +1243,10 @@ class Handler(BaseHTTPRequestHandler):
             file = STATIC_DIR / 'index.html'
         elif path == '/static/hardware-tabs.js':
             file = STATIC_DIR / 'hardware-tabs.js'
-        elif path in ('/static/app.css', '/static/app.js', '/static/app-settings.js', '/static/tab-session.js', '/static/browser-workspace.js', '/static/saved-trips.js', '/static/wifi-quick.js', '/static/map-elevation.js', '/static/battery-status.js', '/static/route-elevation.js', '/static/trip-map.js', '/static/field-breadcrumbs.js', '/static/breadcrumb_follow.js', '/static/emergency-tabs.js', '/static/emergency.js', '/static/emergency-library.js', '/static/emergency-sos.js', '/static/emergency-handoff.js', '/static/emergency-teams.js', '/static/emergency-checkins.js', '/static/emergency-inbox.js', '/static/emergency-protocol.js', '/static/emergency-dashboard.js', '/static/emergency-survival.js', '/static/emergency-backup.js', '/static/field-calendar.js', '/static/history-analysis.js', '/static/navigation.js', '/static/route_guidance.js', '/static/navigation_health.js', '/static/camera_alerts.js', '/static/offline_readiness.js', '/static/survey_map.js', '/static/spectrum.js', '/static/spectrum-analysis.js', '/static/sdr-history.js', '/static/radio.js', '/static/weather.js', '/static/mesh.js', '/static/meshcore.js', '/static/mesh-dashboard.js', '/static/public-mesh.js', '/static/cellular-map.js', '/static/coverage-downloads.js', '/static/coverage-trip.js', '/static/messaging-tabs.js', '/static/mesh_connections.js', '/static/field_network.js', '/static/field_hotspot.js', '/static/wifi_halow.js', '/static/reticulum.js', '/static/reticulum-files.js', '/static/reticulum-tabs.js', '/static/bluetooth-files.js', '/static/camera-layers.js', '/static/chirp-import.js', '/static/ham-transceiver.js', '/static/ham-audio.js', '/static/ham-live.js', '/static/ham-operating.js', '/static/ham-tabs.js', '/static/ham-scan.js', '/static/ham-aprs.js', '/static/ham-cat.js', '/static/ham-bluetooth.js', '/static/surveillance.js', '/static/surveillance.css'):
+        elif path in ('/static/app.css', '/static/app.js', '/static/app-settings.js', '/static/tab-session.js', '/static/browser-workspace.js', '/static/saved-trips.js', '/static/wifi-quick.js', '/static/map-elevation.js', '/static/battery-status.js', '/static/route-elevation.js', '/static/trip-map.js', '/static/field-breadcrumbs.js', '/static/breadcrumb_follow.js', '/static/emergency-tabs.js', '/static/emergency.js', '/static/emergency-library.js', '/static/survival-library.js', '/static/emergency-sos.js', '/static/emergency-handoff.js', '/static/emergency-teams.js', '/static/emergency-checkins.js', '/static/emergency-inbox.js', '/static/emergency-protocol.js', '/static/emergency-dashboard.js', '/static/emergency-survival.js', '/static/emergency-backup.js', '/static/field-calendar.js', '/static/history-analysis.js', '/static/navigation.js', '/static/route_guidance.js', '/static/navigation_health.js', '/static/camera_alerts.js', '/static/offline_readiness.js', '/static/survey_map.js', '/static/spectrum.js', '/static/spectrum-analysis.js', '/static/sdr-history.js', '/static/radio.js', '/static/weather.js', '/static/mesh.js', '/static/meshcore.js', '/static/mesh-dashboard.js', '/static/public-mesh.js', '/static/cellular-map.js', '/static/coverage-downloads.js', '/static/coverage-trip.js', '/static/messaging-tabs.js', '/static/mesh_connections.js', '/static/field_network.js', '/static/field_hotspot.js', '/static/wifi_halow.js', '/static/reticulum.js', '/static/reticulum-files.js', '/static/reticulum-tabs.js', '/static/bluetooth-files.js', '/static/camera-layers.js', '/static/chirp-import.js', '/static/ham-transceiver.js', '/static/ham-audio.js', '/static/ham-live.js', '/static/ham-operating.js', '/static/ham-tabs.js', '/static/ham-scan.js', '/static/ham-aprs.js', '/static/ham-cat.js', '/static/ham-bluetooth.js', '/static/surveillance.js', '/static/surveillance.css'):
             file = STATIC_DIR / Path(path).name
-        elif path == '/static/offline-trails.js':
-            file = STATIC_DIR / 'offline-trails.js'
+        elif path in ('/static/offline-trails.js', '/static/survival-ai.js', '/static/survival-education.js'):
+            file = STATIC_DIR / Path(path).name
         else:
             return self._error(404, 'Not found')
         try:
@@ -1120,6 +1260,208 @@ class Handler(BaseHTTPRequestHandler):
         if not self._allowed_host() or not self._allowed_origin() or self.headers.get('Sec-Fetch-Site') == 'cross-site':
             return self._error(HTTPStatus.FORBIDDEN, 'Cross-origin requests are not allowed')
         path = urlparse(self.path).path
+        if path in tuple('/api/emergency/survival-library/education/'+a for a in ('inventory','scan','import')):
+            if self.headers.get('Sec-Fetch-Site','same-origin') not in ('same-origin','none'):
+                return self._error(403,'Education management requires same-origin access')
+            try:
+                body=self._decode_body();action=path.rsplit('/',1)[-1]
+                if action=='import':return self._json(202,self.server.survival_education.start(body))
+                if action=='inventory' and body=={'confirm':True} and body.get('confirm') is True:
+                    return self._json(200,self.server.survival_education.inventory())
+                if action=='scan' and isinstance(body,dict) and set(body)=={'path'}:
+                    return self._json(200,survival_education.scan(body['path']))
+                raise ValueError('Invalid education request')
+            except (ValueError,TypeError) as exc:return self._error(400,str(exc))
+            except (OSError,RuntimeError):return self._error(503,'Kolibri operation unavailable; check installation, media and native logs')
+        if path in ('/api/emergency/survival-library/ai/models/pull','/api/emergency/survival-library/ai/models/remove'):
+            if self.headers.get('Sec-Fetch-Site', 'same-origin') not in ('same-origin','none'):
+                return self._error(403, 'Local model management requires same-origin access')
+            try:
+                handler = survival_models.start if path.endswith('/pull') else survival_models.remove
+                return self._json(200, handler(self._decode_body()))
+            except (ValueError, TypeError) as exc:
+                return self._error(400, str(exc))
+            except (OSError, survival_models.HTTPException):
+                return self._error(503, 'Local model operation not confirmed; refresh inventory')
+        if path in tuple('/api/emergency/survival-library/ai/'+action for action in ('ask','search','clear-index')):
+            if self.headers.get('Sec-Fetch-Site', 'same-origin') not in ('same-origin','none'):
+                return self._error(403, 'Local AI requires same-origin access')
+            try:
+                handler = {'ask':survival_ai.ask,'search':survival_ai.search,'clear-index':survival_ai.clear_index}[path.rsplit('/',1)[-1]]
+                return self._json(200, handler(self.server.survival_library, self._decode_body()))
+            except (ValueError, TypeError) as exc:
+                return self._error(400, str(exc))
+            except (OSError, sqlite3.Error):
+                return self._error(503, 'Local AI or selected reference unavailable; check service and rescan')
+        if path in tuple('/api/emergency/survival-library/migration/'+a for a in ('preview','start','pause','resume','abandon')):
+            if self.headers.get('Sec-Fetch-Site','same-origin') not in ('same-origin','none'):
+                return self._error(403,'Library migration requires same-origin access')
+            manager=getattr(self.server,'survival_migration',None)
+            if manager is None:return self._error(503,'Library migration unavailable')
+            try:
+                body=self._decode_body();action=path.rsplit('/',1)[-1]
+                keys={'confirm','path','files','all_files'} if action in ('preview','start') else {'confirm'}
+                if action=='start':keys.add('token')
+                if not isinstance(body,dict) or set(body)!=keys or body['confirm'] is not True:raise ValueError('Explicit migration confirmation required')
+                if action=='preview':return self._json(200,manager.preview(body['path'],body['files'],body['all_files']))
+                if action=='start':return self._json(202,manager.start(body['path'],body['files'],body['all_files'],body['token']))
+                return self._json(200,getattr(manager,action)())
+            except (ValueError,TypeError) as exc:return self._error(400,str(exc))
+            except (OSError,sqlite3.Error):return self._error(503,'Migration storage unavailable')
+        if path in tuple('/api/emergency/survival-library/'+a for a in ('sharing/start','sharing/stop','portable/export','portable/restore')):
+            library = self.server.survival_library
+            manager = self.server.survival_sharing
+            if library is None or manager is None:return self._error(503,'Survival Library unavailable')
+            try:
+                body = self._decode_body()
+                action = path.rsplit('/',1)[-1]
+                keys = {'start':{'confirm','address','files','minutes'},'stop':{'confirm'},'export':{'confirm','files'},'restore':{'confirm','manifest'}}[action]
+                if not isinstance(body,dict) or (set(body)!=keys and not (action=='start' and set(body)==keys|{'transport'})) or body['confirm'] is not True:raise ValueError('Explicit confirmation required')
+                if action=='start':return self._json(200,manager.start(body['address'],body['files'],body['minutes'],body.get('transport','http')))
+                if action=='stop':return self._json(200,manager.stop())
+                if action=='export':return self._json(200,survival_portable.export(library,body['files']))
+                return self._json(200,survival_portable.restore(library,body['manifest']))
+            except (ValueError,TypeError) as exc:return self._error(400,str(exc))
+            except (OSError,sqlite3.Error):return self._error(503,'Local address, file or storage unavailable')
+        if path in ('/api/emergency/survival-library/document/import','/api/emergency/survival-library/document/metadata'):
+            library = self.server.survival_library
+            if library is None:return self._error(503,'Survival Library unavailable')
+            try:
+                if path.endswith('/import'):
+                    if self.headers.get('Content-Type')!='application/octet-stream' or self.headers.get('X-OpenRF-Import')!='confirmed' or self.headers.get('Transfer-Encoding'):
+                        return self._error(415,'Explicit raw file import required')
+                    params=parse_qs(urlparse(self.path).query)
+                    length=int(self.headers.get('Content-Length','0'))
+                    self.connection.settimeout(30)
+                    try:return self._json(201,documents.import_file(library,params.get('name',[''])[0],length,self.rfile))
+                    finally:self.close_connection=True
+                body=self._decode_body()
+                if not isinstance(body,dict) or set(body)!={'confirm','file','title','category','notes','revision'} or body['confirm'] is not True:
+                    raise ValueError('Explicit document metadata required')
+                return self._json(200,documents.set_metadata(library,body['file'],body['title'],body['category'],body['notes'],body['revision'] if isinstance(body['revision'],str) else ''))
+            except (ValueError,TypeError) as exc:return self._error(400,str(exc))
+            except (OSError,sqlite3.Error):return self._error(503,'Personal document operation failed; verify storage and rescan')
+        if path in tuple('/api/emergency/survival-library/reader/'+a for a in ('search','open','bookmark','remove','favorite','history')):
+            try:
+                if self.headers.get('Content-Type','').split(';')[0].lower() != 'application/json':
+                    return self._error(415, 'JSON required')
+                body = self._decode_body()
+                action = path.rsplit('/',1)[-1]
+                expected = {'search':{'query','offset'},'favorite':{'archive'},'history':{'enabled','clear'}}.get(action,{'entry'})
+                if not isinstance(body,dict) or set(body) != expected | {'confirm'} or body['confirm'] is not True:
+                    raise ValueError('Explicit confirmation and valid reader parameters required')
+                reader = self.server.survival_reader
+                if reader is None:
+                    return self._error(503, 'Survival reader unavailable')
+                if action == 'search':
+                    return self._json(200, reader.search(body['query'],body['offset']))
+                if action == 'history':
+                    if body['enabled'] is not None and type(body['enabled']) is not bool or type(body['clear']) is not bool:
+                        raise ValueError('Invalid history settings')
+                    return self._json(200, reader.reading.settings(enabled=body['enabled'],clear=body['clear']))
+                if action == 'favorite':
+                    return self._json(200, reader.location_action('bookmark',reader.archive_entry(body['archive'])))
+                return self._json(200, reader.location_action(action,body['entry']))
+            except (ValueError,TypeError) as exc:
+                return self._error(400,str(exc))
+            except (OSError,sqlite3.Error):
+                return self._error(503,'Survival reader or storage unavailable')
+        if path in ('/api/emergency/survival-library/packs/preview','/api/emergency/survival-library/packs/stage'):
+            try:
+                if self.headers.get('Content-Type','').split(';')[0].lower() != 'application/json':
+                    return self._error(415,'JSON required')
+                body = self._decode_body()
+                stage = path.endswith('/stage')
+                required = {'packs','profile','confirm','token'} if stage else {'packs','profile'}
+                if not isinstance(body,dict) or set(body)!=required or (stage and body['confirm'] is not True):
+                    raise ValueError('Invalid pack request or missing explicit confirmation')
+                manager = self.server.survival_downloads
+                if manager is None: return self._error(503,'Survival downloads unavailable')
+                return self._json(202 if stage else 200, manager.stage_pack(body['packs'],body['profile'],body['token']) if stage else manager.pack_plan(body['packs'],body['profile']))
+            except (ValueError,TypeError) as exc:
+                return self._error(400,str(exc))
+            except (OSError,sqlite3.Error):
+                return self._error(503,'Survival pack storage unavailable')
+        if path in tuple('/api/emergency/survival-library/downloads/'+a for a in ('start','pause','resume','cancel')):
+            try:
+                if self.headers.get('Content-Type','').split(';')[0].lower() != 'application/json':
+                    return self._error(415,'JSON required')
+                body = self._decode_body()
+                if not isinstance(body,dict) or set(body) != {'confirm','id'} or body['confirm'] is not True:
+                    raise ValueError('Explicit confirmation and ID required')
+                manager = self.server.survival_downloads
+                if manager is None: return self._error(503,'Survival downloads unavailable')
+                action = path.rsplit('/',1)[-1]
+                return self._json(202, manager.start(body['id']) if action=='start' else manager.action(action,body['id']))
+            except (ValueError,TypeError) as exc:
+                return self._error(400,str(exc))
+            except (OSError,sqlite3.Error):
+                return self._error(503,'Survival download storage unavailable')
+        if path == '/api/emergency/survival-library/catalog/refresh':
+            try:
+                body = self._decode_body()
+                if not isinstance(body, dict) or set(body) != {'confirm'} or body['confirm'] is not True:
+                    raise ValueError('Explicit confirmation required')
+                if self.server.survival_catalog is None:
+                    return self._error(503, 'Survival catalog unavailable')
+                return self._json(202, self.server.survival_catalog.start())
+            except (ValueError, TypeError) as exc:
+                return self._error(400, str(exc))
+        if path in ('/api/emergency/survival-library/reader/start', '/api/emergency/survival-library/reader/stop', '/api/emergency/survival-library/default-storage'):
+            try:
+                body = self._decode_body()
+                start = path.endswith('/start')
+                if not isinstance(body, dict) or set(body) != ({'confirm', 'archive'} if start else {'confirm'}) or body['confirm'] is not True:
+                    raise ValueError('Explicit confirmation required')
+                library = self.server.survival_library
+                reader = self.server.survival_reader
+                if library is None or reader is None:
+                    return self._error(503, 'Survival Library unavailable')
+                if path.endswith('/default-storage'):
+                    from contextlib import nullcontext
+                    manager = self.server.survival_downloads
+                    with manager.lock if manager else nullcontext():
+                        if manager and manager.active: raise ValueError('Pause the download before changing storage')
+                        self.server.survival_sharing.stop()
+                        reader.stop()
+                        default = library.db_path.parent / 'survival-library'
+                        default.mkdir(mode=0o700, exist_ok=True)
+                        if default.is_symlink() or not default.is_dir():
+                            raise ValueError('Default library folder is not a regular directory')
+                        return self._json(200, library.set_root(default.resolve()))
+                if start:
+                    with reader.lock:
+                        state = reader.start(body['archive'])
+                        entry = reader.archive_entry(body['archive'])
+                        reader.reading.put(**entry,opened=True)
+                        return self._json(200,state)
+                return self._json(200,reader.stop())
+            except (ValueError, TypeError) as exc:
+                return self._error(400, str(exc))
+            except (OSError, sqlite3.Error):
+                return self._error(503, 'Survival Library reader or storage unavailable')
+        if path in ('/api/emergency/survival-library/storage', '/api/emergency/survival-library/scan'):
+            try:
+                body = self._decode_body()
+                storage = path.endswith('/storage')
+                if not isinstance(body, dict) or set(body) != ({'confirm', 'path'} if storage else {'confirm'}) or body['confirm'] is not True:
+                    raise ValueError('Explicit confirmation required')
+                library = self.server.survival_library
+                if library is None:
+                    return self._error(503, 'Survival Library index unavailable')
+                if storage:
+                    from contextlib import nullcontext
+                    manager = self.server.survival_downloads
+                    with manager.lock if manager else nullcontext():
+                        if manager and manager.active: raise ValueError('Pause the download before changing storage')
+                        self.server.survival_sharing.stop()
+                        self.server.survival_reader.stop()
+                        return self._json(200, library.set_root(body['path']))
+                return self._json(200, library.scan())
+            except (ValueError, TypeError, FileNotFoundError, NotADirectoryError) as exc:
+                return self._error(400, str(exc))
+            except (OSError, sqlite3.Error):
+                return self._error(503, 'Survival Library storage unavailable')
         if path == '/api/cellular/coverage/downloads/trip-plan':
             from .coverage_trip import trip_plan
             from .coverage_downloads import inventory
@@ -2411,6 +2753,33 @@ def create_server(repository: Repository, port: int = 8765) -> ThreadingHTTPServ
     server.surveillance_probe_lock = threading.BoundedSemaphore(1)
     server.weather_store = WeatherStore(repository.path)
     server.emergency_store = EmergencyStore(repository.path)
+    try:
+        server.survival_library = SurvivalLibrary(repository.path.parent / 'survival-library.sqlite3')
+        server.survival_reader = KiwixReader(server.survival_library)
+    except (OSError, ValueError, sqlite3.Error):
+        logging.warning('Survival Library index unavailable; other workspaces remain available.')
+        server.survival_library = None
+        server.survival_reader = None
+    server.survival_education = survival_education.Education()
+    server.survival_sharing = SurvivalSharing(server.survival_library) if server.survival_library is not None else None
+    server.survival_migration = None
+    if server.survival_library is not None:
+        try:
+            server.survival_migration = SurvivalMigration(server.survival_library)
+        except (OSError, ValueError, sqlite3.Error):
+            logging.warning("Survival migration unavailable; library remains available.")
+    server.survival_catalog = None
+    if server.survival_library is not None:
+        try:
+            server.survival_catalog = SurvivalCatalog(server.survival_library)
+        except (OSError, sqlite3.Error):
+            logging.warning('Survival catalog unavailable; local library remains available.')
+    server.survival_downloads = None
+    if server.survival_catalog is not None:
+        try:
+            server.survival_downloads = SurvivalDownloads(server.survival_library)
+        except (OSError, sqlite3.Error):
+            logging.warning('Survival downloads unavailable; library remains available.')
     server.breadcrumb_store = BreadcrumbStore(repository.path)
     server.trail_store = TrailStore(repository.path.parent / 'imported-trails.sqlite3')
     server.map_directory = repository.path.parent / 'maps'

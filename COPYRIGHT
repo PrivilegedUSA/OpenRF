@@ -16,3 +16,6 @@ Separately licensed third-party libraries, fonts, maps, tiles, data, images
 and other assets retain their respective copyright and license terms. This
 notice does not relicense material owned by others. Review their license
 and attribution requirements before distributing packaged copies.
+
+Vendored python-qrcode 8.2 matrix encoder: copyright Lincoln Loop and
+contributors, BSD license and upstream attribution in openrf/vendor_qrcode/LICENSE.

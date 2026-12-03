@@ -17,7 +17,16 @@ assert(html.includes('/static/browser-workspace.js?v=0.2.151'));
 assert(html.includes('sandbox="allow-scripts allow-forms"'));
 assert(html.includes('referrerpolicy="no-referrer"'));
 assert(html.includes('rel="noopener noreferrer"'));
-assert(!html.includes('sandbox="allow-scripts allow-same-origin'));
+// Public website frame remains opaque. The separate loopback-only Kiwix frame
+// is allowed its own origin for native article navigation and search.
+const publicFrame=html.match(/<iframe id="browser-preview"[^>]*>/)[0];
+assert(!publicFrame.includes('allow-same-origin'));
+assert(publicFrame.includes('sandbox="allow-scripts allow-forms"'));
+const readerFrame=html.match(/<iframe id="survival-library-frame"[^>]*>/)[0];
+assert(readerFrame.includes('sandbox="allow-scripts allow-same-origin allow-forms"'));
+assert(!readerFrame.includes('allow-top-navigation'));
+assert(!readerFrame.includes('allow-popups'));
+assert(!readerFrame.includes(' src='));
 assert(app.includes("'browser'"));
 assert(css.includes('.browser-viewport'));
 assert(css.includes('max-width:720px'));

@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 const script=fs.readFileSync('openrf/static/emergency-tabs.js','utf8');
-for(const key of ['dashboard','sos','radio','plans','device']){
+for(const key of ['dashboard','sos','radio','plans','library','device']){
   assert(html.includes(`data-emergency-tab="${key}"`));
   assert(html.includes(`aria-controls="emergency-tab-panel-${key}"`));
 }
@@ -39,10 +39,10 @@ class E {
 }
 const root=new E('page-emergency'),tabs=new E('emergency-tabs');
 els.set(root.id,root);els.set(tabs.id,tabs);
-const keys=['dashboard','sos','radio','plans','device'];
+const keys=['dashboard','sos','radio','plans','library','device'];
 for(const key of keys)els.set(key,new E(`emergency-tab-${key}`));
 const panels=[
-  ['emergency-backup-panel',[]],['emergency-survival-panel',[]],['emergency-ops-panel',[]],
+  ['survival-library-panel',[]],['emergency-backup-panel',[]],['emergency-survival-panel',[]],['emergency-ops-panel',[]],
   ['readiness',['emergency-readiness']],['sos',['emergency-sos-form']],
   ['checkin',['emergency-checkin-form']],['protocol',['emergency-protocol-form']],
   ['inbox',['emergency-inbox-board']],['handoff',['emergency-handoff-form']],
@@ -67,6 +67,7 @@ assert(pane('sos').children.some(n=>n.id==='checkin'));
 assert(pane('radio').children.some(n=>n.id==='handoff'));
 assert.equal(pane('device').children[0].id,'emergency-backup-panel');
 assert(pane('plans').children.some(n=>n.id==='plans'));
+assert(pane('library').children.some(n=>n.id==='survival-library-panel'));
 assert(root.children.some(n=>n.id==='notice'),'Immediate-danger notice always stays visible');
 const sos=els.get('sos');sos.handlers.click();
 assert.equal(window.OpenRFEmergencyTabs.current(),'sos');

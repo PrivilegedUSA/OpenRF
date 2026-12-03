@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('openrf/static/survival-library.js','utf8'),html=fs.readFileSync('openrf/static/index.html','utf8');
+for(const id of ['packs-panel','pack-choices','pack-profile','pack-preview','pack-stage','pack-status','pack-results'])assert(html.includes(`id="survival-library-${id}"`));
+const nodes=new Map();const $=id=>{if(!nodes.has(id))nodes.set(id,{children:[],value:'compact',events:{},replaceChildren(){this.children=[];},append(...items){this.children.push(...items);},addEventListener(event,fn){this.events[event]=fn;},querySelectorAll(){return [{value:'medical'}];}});return nodes.get(id);};
+let requests=[],confirmed=false,refreshes=0;
+const payload={resources:[{title:'<img src=x onerror=alert(1)>',family:'Medical',filename:'test.zim',size_bytes:100,state:'ready'}],missing:[],total_bytes:100,additional_bytes:100,pending_bytes:0,free_bytes:1000,can_stage:true,token:'fixture',root:'/library'};
+const context={$,bytes:n=>String(n),document:{createElement:tag=>({tag,children:[],append(...x){this.children.push(...x);}})},api:async(path,body)=>{requests.push([path,body]);return path.endsWith('preview')?payload:{staged:1};},confirm:()=>confirmed,browseDownloads:()=>refreshes++};
+const start=source.indexOf('  // Preview is local'),end=source.indexOf("  document.addEventListener('openrf:emergency-shown',browseDownloads)");assert(start>=0&&end>start);
+vm.createContext(context);vm.runInContext(source.slice(start,end),context);
+(async()=>{await context.previewPack();assert.equal($('pack-stage').disabled,false);assert.equal($('pack-results').children[0].children[0].textContent,payload.resources[0].title);await $('pack-stage').events.click();assert.equal(requests.length,1);confirmed=true;await $('pack-stage').events.click();assert.equal(requests[1][0],'/packs/stage');assert.equal(requests[1][1].confirm,true);assert.equal(refreshes,1);assert.equal($('pack-stage').disabled,true);await context.previewPack();$('pack-profile').events.change();assert.equal($('pack-stage').disabled,true);console.log('PASS curated packs preview, inert text, explicit staging and invalidation');})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -28,6 +28,9 @@ jobs:
           node --check openrf/static/meshcore.js
           node --check openrf/static/messaging-tabs.js
           node --check openrf/static/weather.js
+          node --check openrf/static/survival-library.js
+          node --check openrf/static/survival-ai.js
+          node --check openrf/static/survival-education.js
           node --check openrf/static/hardware-tabs.js
           node --check openrf/static/field-breadcrumbs.js
           node --check openrf/static/offline-trails.js

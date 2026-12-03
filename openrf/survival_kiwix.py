@@ -1,0 +1,255 @@
+"""Manage one explicitly selected local ZIM using the optional system Kiwix server."""
+from __future__ import annotations
+import http.client
+import hashlib
+import json
+from .survival_reading import ReadingList, SearchHTML, article_path, search_location
+from pathlib import Path
+import shutil
+import socket
+import sqlite3
+import subprocess
+import threading
+import time
+import uuid
+
+
+class KiwixReader:
+    def __init__(self, library):
+        self.library = library
+        self.reading = ReadingList(library)
+        self.lock = threading.RLock()
+        self.process = None
+        self.port = None
+        self.session = None
+        self.selected = None
+        self.state = 'stopped'
+        self.error = None
+        self.closed = threading.Event()
+        self.worker = None
+
+    def _validate(self, relative):
+        if not isinstance(relative, str) or not relative or len(relative) > 4096:
+            raise ValueError('Select an indexed ZIM archive')
+        root = self.library.root()
+        if root is None or self.library.status()['storage'] != 'available':
+            raise ValueError('Library storage unavailable')
+        candidate = root / relative
+        if Path(relative).is_absolute() or '..' in Path(relative).parts or candidate.resolve() != candidate:
+            raise ValueError('Invalid archive path')
+        with self.library.connect() as db:
+            row = db.execute('SELECT * FROM resources WHERE root=? AND relative_path=?', (str(root), relative)).fetchone()
+        if not row or row['format'] != 'zim' or row['availability'] != 'present':
+            raise ValueError('Select a present indexed ZIM; rescan if necessary')
+        st = candidate.stat()
+        if not candidate.is_file() or st.st_size != row['size_bytes'] or st.st_mtime_ns != row['mtime_ns']:
+            raise ValueError('Archive changed or unavailable; rescan')
+        with candidate.open('rb') as file:
+            if file.read(4) != b'\x5a\x49\x4d\x04':
+                raise ValueError('File does not have a ZIM header')
+        return candidate, (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
+
+    def _stop(self):
+        proc = self.process
+        self.process = None
+        self.port = None
+        self.session = None
+        self.selected = None
+        if proc is not None:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=2)
+            else:
+                proc.wait()
+
+    def _check(self):
+        if self.process is None:
+            return
+        try:
+            if self.process.poll() is not None:
+                raise ValueError('Kiwix exited; reopen the archive')
+            path, identity = self._validate(self.selected[0])
+            if (path, identity) != self.selected[1:]:
+                raise ValueError('Archive or storage changed; reader stopped')
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            self._stop()
+            self.state, self.error = 'failed', str(exc)
+
+    def _watch(self):
+        while not self.closed.wait(3):
+            with self.lock:
+                self._check()
+
+    def status(self):
+        with self.lock:
+            self._check()
+            return {'state': self.state, 'error': self.error,
+                    'installed': bool(shutil.which('kiwix-serve')),
+                    'archive': self.selected[0] if self.selected else None,
+                    'session': self.session,
+                    'url': f'http://127.0.0.1:{self.port}/' if self.state == 'running' else None}
+
+    def start(self, relative):
+        with self.lock:
+            if self.closed.is_set():
+                raise ValueError('Reader is shutting down')
+            executable = shutil.which('kiwix-serve')
+            if not executable:
+                raise ValueError('Kiwix is not installed; the optional kiwix-tools system package is required')
+            path, identity = self._validate(relative)
+            self._stop()
+            self.state, self.error = 'starting', None
+            try:
+                # Reserve an available port briefly; a competing process may still win
+                # the bind race. Kiwix must remain alive and answer HTTP before ready.
+                with socket.socket() as reservation:
+                    reservation.bind(('127.0.0.1', 0))
+                    port = reservation.getsockname()[1]
+                self.process = subprocess.Popen([executable, '--address=127.0.0.1', f'--port={port}', str(path)],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    close_fds=True)
+                deadline = time.monotonic() + 8
+                while time.monotonic() < deadline:
+                    if self.process.poll() is not None:
+                        raise ValueError('Kiwix exited during startup; check archive and installed version')
+                    conn = http.client.HTTPConnection('127.0.0.1', port, timeout=0.4)
+                    try:
+                        conn.request('GET', '/')
+                        reply = conn.getresponse()
+                        if 200 <= reply.status < 400 and self.process.poll() is None:
+                            self.port = port
+                            self.session = uuid.uuid4().hex
+                            self.selected = (relative, path, identity)
+                            self.state = 'running'
+                            if self.worker is None:
+                                self.worker = threading.Thread(target=self._watch, daemon=True, name='openrf-kiwix-watch')
+                                self.worker.start()
+                            return self.status()
+                    except (OSError, http.client.HTTPException):
+                        pass
+                    finally:
+                        conn.close()
+                    time.sleep(0.1)
+                raise ValueError('Kiwix did not become ready; check archive and installed version')
+            except (ValueError, OSError) as exc:
+                self._stop()
+                self.state, self.error = 'failed', str(exc)
+                raise ValueError(self.error) from exc
+
+    def fingerprint(self, relative):
+        path, identity = self._validate(relative)
+        root = self.library.root()
+        if root is None or root / relative != path:
+            raise ValueError('Storage changed; reopen the archive')
+        value = json.dumps([self.library.identity(root), *identity], separators=(',', ':'))
+        return str(root), hashlib.sha256(value.encode()).hexdigest()
+
+    def search(self, query, offset=0):
+        with self.lock:
+            state = self.status()
+            if state['state'] != 'running':
+                raise ValueError('Open a local ZIM before searching')
+            archive = state['archive']
+            root, fingerprint = self.fingerprint(archive)
+            location = search_location(archive, query, offset)
+            conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=12)
+            origin = state['url'].rstrip('/')
+            try:
+                conn.request('GET', location, headers={'Accept':'text/html'})
+                reply = conn.getresponse()
+                if reply.status != 200:
+                    raise ValueError(f'Kiwix search returned HTTP {reply.status}; this archive may lack a search index. Try the native reader.')
+                raw = reply.read(2*1024*1024+1)
+                if len(raw) > 2*1024*1024:
+                    raise ValueError('Search response too large; use the native reader')
+                if 'text/html' not in reply.getheader('Content-Type','').lower():
+                    raise ValueError('Unrecognized Kiwix search response; use the native reader')
+            except (OSError, http.client.HTTPException) as exc:
+                raise ValueError('Local Kiwix search unavailable or timed out') from exc
+            finally:
+                conn.close()
+            parser = SearchHTML(archive, origin)
+            parser.feed(raw.decode('utf-8', errors='replace'))
+            parser.close()
+            self._check()
+            if not self.selected or self.fingerprint(archive) != (root, fingerprint):
+                raise ValueError('Archive changed during search')
+            return {'archive':archive,'root':root,'fingerprint':fingerprint,'results':parser.results,
+                    'session':state['session'],'offset':offset,'has_more':len(parser.results)==25,'native_path':location}
+
+    def article_html(self, location, root, fingerprint):
+        """Fetch inert HTML from this running archive only; never follow redirects."""
+        with self.lock:
+            state = self.status()
+            if state['state'] != 'running':
+                raise ValueError('Local archive reader unavailable')
+            archive = state['archive']
+            location = article_path(location, archive)
+            if location == '/' or self.fingerprint(archive) != (root, fingerprint):
+                raise ValueError('Article or archive revision changed')
+            conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=8)
+            try:
+                conn.request('GET', location, headers={'Accept':'text/html, application/xhtml+xml','Accept-Encoding':'identity'})
+                reply = conn.getresponse()
+                mime = reply.getheader('Content-Type','').split(';')[0].strip().lower()
+                if reply.status != 200 or mime not in ('text/html','application/xhtml+xml'):
+                    raise ValueError('Article unavailable or not HTML')
+                raw = reply.read(2*1024*1024+1)
+                if len(raw) > 2*1024*1024:
+                    raise ValueError('Article exceeds retrieval limit')
+            except (OSError, http.client.HTTPException) as exc:
+                raise ValueError('Local article retrieval failed') from exc
+            finally:
+                conn.close()
+            self._check()
+            if not self.selected or self.fingerprint(archive) != (root,fingerprint):
+                raise ValueError('Archive changed during retrieval')
+            return raw
+
+    def location_action(self, action, entry):
+        if not isinstance(entry, dict) or set(entry) != {'archive','root','fingerprint','path','title'}:
+            raise ValueError('A saved archive location is required')
+        archive, root, fingerprint, location, title = (entry[k] for k in ('archive','root','fingerprint','path','title'))
+        if not all(isinstance(x,str) for x in (archive,root,fingerprint,location,title)) or not title.strip() or len(title)>400 or len(root)>4096 or len(fingerprint)!=64 or not archive or len(archive)>4096:
+            raise ValueError('Invalid saved location')
+        location = article_path(location, archive)
+        with self.lock:
+            if action == 'remove':
+                self.reading.remove(root,fingerprint,archive,location)
+                return self.reading.list()
+            if self.fingerprint(archive) != (root,fingerprint):
+                raise ValueError('Saved archive has changed or is on a different drive; select the current edition')
+            if action == 'bookmark':
+                self.reading.put(root,fingerprint,archive,location,title,bookmark=True)
+                return self.reading.list()
+            if action != 'open':
+                raise ValueError('Unknown reader action')
+            state = self.status()
+            if state['state'] != 'running' or state['archive'] != archive:
+                state = self.start(archive)
+            if self.fingerprint(archive) != (root,fingerprint):
+                self.stop()
+                raise ValueError('Archive changed; reopen the current edition')
+            self.reading.put(root,fingerprint,archive,location,title,opened=True)
+            return {'reader':state,'path':location,'saved':self.reading.list()}
+
+    def archive_entry(self, archive):
+        with self.lock:
+            root, fingerprint = self.fingerprint(archive)
+            return {'root':root,'fingerprint':fingerprint,'archive':archive,'path':'/','title':Path(archive).name[:400]}
+
+    def stop(self):
+        with self.lock:
+            self._stop()
+            self.state, self.error = 'stopped', None
+            return self.status()
+
+    def close(self):
+        self.closed.set()
+        self.stop()
+        if self.worker:
+            self.worker.join(timeout=1)

@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('openrf/static/index.html','utf8'),script=fs.readFileSync('openrf/static/survival-ai.js','utf8');
+for(const id of ['panel','refresh','model','handbook','find','find-button','clear','selection','files','question','ask','clear-answer','result-status','answer','sources','status'])assert(html.includes(`id="survival-ai-${id}"`));
+assert(!script.includes('innerHTML'));
+const nodes=new Map();const node=()=>({value:'',textContent:'',children:[],events:{},append(...items){this.children.push(...items)},replaceChildren(){this.children=[]},addEventListener(e,fn){this.events[e]=fn}});
+const $=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)};
+let confirmed=false,calls=[];
+const document={getElementById:id=>$(id.replace('survival-ai-','')),createElement:node,createTextNode:text=>({textContent:text})};
+const fetch=async(path,opts)=>{calls.push([path,opts]);return {ok:true,json:async()=>path.endsWith('/ai/status')?{models:[{name:'tiny',size_bytes:100}],ollama:'responding'}:{state:'answered',answer:'<script>not executable</script>',sources:[{id:'S1',title:'Source',text:'<img>',kind:'document',revision:'test'}]}}};
+vm.runInNewContext(script,{document,fetch,confirm:()=>confirmed,encodeURIComponent,Map});
+(async()=>{assert.equal($('ask').disabled,true);await $('refresh').events.click();$('model').value='tiny';$('model').events.change();$('question').value='question';$('handbook').checked=true;assert.equal($('ask').disabled,false);await $('ask').events.click();assert.equal(calls.length,1);confirmed=true;await $('ask').events.click();assert.equal(calls.length,2);assert.equal(JSON.parse(calls[1][1].body).handbook,true);assert.equal($('answer').textContent,'<script>not executable</script>');assert.equal($('sources').children[0].children[1].textContent,'<img>');$('clear-answer').events.click();assert.equal($('answer').textContent,'');console.log('PASS optional local AI confirmation, source display and inert answer');})().catch(e=>{console.error(e);process.exitCode=1});

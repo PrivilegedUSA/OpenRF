@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('openrf/static/survival-library.js','utf8'),html=fs.readFileSync('openrf/static/index.html','utf8');
+for(const id of ['documents','document-content','chapter-prev','chapter-next','import-file','import-progress','metadata-form','metadata-category','format','category'])assert(html.includes(`id="survival-library-${id}"`));
+const nodes=new Map();const $=id=>{if(!nodes.has(id))nodes.set(id,{style:{},children:[],textContent:'',replaceChildren(){this.children=[];},append(...items){this.children.push(...items);}});return nodes.get(id);};
+const fixture='<img src=x onerror=alert(1)>';
+const context={$,URLSearchParams,endpoint:'/api/emergency/survival-library',document:{createElement(tag){return {tag,style:{},textContent:'',addEventListener(){}};}},api:async()=>({mode:'html',text:fixture})};
+const start=source.indexOf('  let documentFile=null'),end=source.indexOf("  $('document-close').addEventListener");assert(start>=0&&end>start);
+vm.createContext(context);vm.runInContext(source.slice(start,end),context);
+(async()=>{await context.openDocument({relative_path:'test.html',revision:'fixture'});assert.equal($('document-content').children[0].textContent,fixture);assert.equal($('document-content').children[0].tag,'div');context.closeDocument();assert.equal($('document-content').children.length,0);assert.equal($('document-view').hidden,true);console.log('PASS personal document preview uses inert text and closes cleanly');})().catch(e=>{console.error(e);process.exitCode=1;});

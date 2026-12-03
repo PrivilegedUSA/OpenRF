@@ -1,0 +1,20 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('openrf/static/survival-library.js','utf8'),html=fs.readFileSync('openrf/static/index.html','utf8');
+for(const id of ['share-qr','share-qr-note'])assert(html.includes(`id="survival-library-${id}"`));
+const nodes=new Map();const $=id=>{if(!nodes.has(id))nodes.set(id,{children:[],value:'',events:{},replaceChildren(){this.children=[];},append(...items){this.children.push(...items);},addEventListener(event,fn){this.events[event]=fn;}});return nodes.get(id);};
+const context={$,document:{createElement:tag=>({tag,children:[],append(...items){this.children.push(...items);}})},makeButton(){},load(){},api:async()=>{throw Error('offline');},confirm:()=>true,clearTimeout(){},setTimeout(){}};
+const start=source.indexOf('  // Temporary read-only sharing'),end=source.indexOf("  document.addEventListener('openrf:emergency-shown',browseDownloads)");vm.createContext(context);vm.runInContext(source.slice(start,end),context);
+(async()=>{
+const running={state:'running',url:'http://192.168.1.2:12345/',password:'secret',qr_png:'data:image/png;base64,YQ==',remaining_seconds:60,file_count:1};
+$('sharing-panel').open=true;
+context.renderShare(running);assert.equal($('share-qr').hidden,false);assert.equal($('share-qr').children[0].src,running.qr_png);assert.equal($('share-password').textContent,'secret');assert.match($('share-qr-note').textContent,/password/);
+const img=$('share-qr').children[0];context.renderShare(running);assert.equal($('share-qr').children[0],img);
+context.renderShare({...running,qr_png:'https://evil.example/qr'});assert.equal($('share-qr').hidden,true);assert.equal($('share-qr').children.length,0);assert.match($('share-qr-note').textContent,/manually/);
+context.renderShare({...running,url:'http://127.0.0.1:12345/'});assert.match($('share-qr-note').textContent,/only this device/);
+await context.refreshSharing();assert.equal($('share-qr').children.length,0);assert.equal($('share-password').textContent,'');
+context.renderShare(running);$('sharing-panel').open=false;$('sharing-panel').events.toggle();assert.equal($('share-qr').hidden,true);assert.equal($('share-password').textContent,'');
+context.renderShare(running);assert.equal($('share-qr').hidden,true);assert.equal($('share-password').textContent,'');
+$('sharing-panel').open=true;context.renderShare(running);context.renderShare({state:'stopped'});assert.equal($('share-qr').hidden,true);assert.equal($('share-qr').children.length,0);
+console.log('PASS local QR rendering, manual fallback, loopback warning and lifecycle clearing');
+})().catch(e=>{console.error(e);process.exitCode=1;});

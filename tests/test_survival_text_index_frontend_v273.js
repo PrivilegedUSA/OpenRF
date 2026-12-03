@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('openrf/static/index.html','utf8'),script=fs.readFileSync('openrf/static/survival-ai.js','utf8');
+for(const id of ['search-text','clear-index'])assert(html.includes(`id="survival-ai-${id}"`));
+const nodes=new Map(),node=()=>({value:'',textContent:'',children:[],events:{},append(...items){this.children.push(...items)},replaceChildren(){this.children=[]},addEventListener(e,fn){this.events[e]=fn}});
+const $=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)};
+const document={getElementById:id=>$(id.replace('survival-ai-','')),createElement:node,createTextNode:text=>({textContent:text})};
+let confirmed=false,calls=[];
+const fetch=async(path,opts)=>{calls.push([path,opts]);return {ok:true,json:async()=>path.endsWith('/clear-index')?{cleared:1}:{state:'matches',sources:[{id:'S1',title:'manual.pdf',text:'<script>inert</script>',kind:'document',format:'pdf',page:2,revision:'test'}]}}};
+vm.runInNewContext(script,{document,fetch,confirm:()=>confirmed,encodeURIComponent,Map});
+(async()=>{$('question').value='belt';$('handbook').checked=true;assert.equal($('ask').disabled,true);assert.equal($('search-text').disabled,false);await $('search-text').events.click();assert.equal(calls.length,0);confirmed=true;await $('search-text').events.click();assert(calls[0][0].endsWith('/ai/search'));assert(!('model' in JSON.parse(calls[0][1].body)));const result=$('sources').children[0];assert(result.children[0].textContent.includes('page 2'));assert.equal(result.children[1].textContent,'<script>inert</script>');assert(result.children[2].href.endsWith('#page=2'));await $('clear-index').events.click();assert(calls[1][0].endsWith('/clear-index'));assert($('result-status').textContent.includes('Cleared 1'));console.log('PASS model-independent reference search, PDF location and cache clear');})().catch(e=>{console.error(e);process.exitCode=1});

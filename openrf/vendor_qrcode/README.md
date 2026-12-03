@@ -1,0 +1,1 @@
+python-qrcode 8.2, https://github.com/lincolnloop/python-qrcode, Copyright Lincoln Loop and contributors; BSD license and original attribution in LICENSE. OpenRF vendors only the matrix encoder, uses package-relative imports, and removes image, console and unused neighbor APIs. No runtime imaging dependency.

@@ -3221,3 +3221,6 @@ body.map-workspace .topbar button {border:0!important;}
 #page-hamradio #ham-mic-level::-webkit-meter-bar{background:#071a24;border:0;border-radius:4px;height:100%;box-shadow:none}
 #page-hamradio #ham-mic-level::-webkit-meter-optimum-value{background:#34c9b1;border-radius:3px}
 #page-hamradio #ham-mic-level::-moz-meter-bar{background:#34c9b1;border-radius:3px}
+
+/* Offline guest connection QR: preserve a white quiet zone in either theme. */
+.survival-share-qr { display: block; width: auto; height: auto; max-width: 100%; image-rendering: pixelated; background: #fff; }

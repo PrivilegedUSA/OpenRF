@@ -4,7 +4,7 @@
   const root=document.getElementById('page-emergency');
   const tabs=document.getElementById('emergency-tabs');
   if(!root || !tabs)return;
-  const keys=['dashboard','sos','radio','plans','device'];
+  const keys=['dashboard','sos','radio','plans','library','device'];
   const buttons=keys.map(key=>tabs.querySelector(`[data-emergency-tab="${key}"]`));
   const container=document.createElement('div');
   container.id='emergency-tab-content';
@@ -30,6 +30,7 @@
       panel.querySelector('#emergency-readiness'))return 'dashboard';
     if(panel.querySelector('#emergency-sos-form,#emergency-checkin-form'))return 'sos';
     if(panel.querySelector('#emergency-protocol-form,#emergency-inbox-board,#emergency-handoff-form,#emergency-team-form'))return 'radio';
+    if(panel.id==='survival-library-panel')return 'library';
     if(panel.id==='emergency-backup-panel')return 'device';
     return 'plans';
   }
