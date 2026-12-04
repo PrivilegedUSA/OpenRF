@@ -74,6 +74,8 @@ class CameraMediaHTTP(unittest.TestCase):
         (media.folder/'snapshot-00000001.jpg').write_bytes(b'abcdefghij')
         status, body, headers=self.request('GET','/api/surveillance/recordings/1/file',{'Range':'bytes=3-6'})
         self.assertEqual((status,body,headers['Content-Range']),(206,b'defg','bytes 3-6/10'))
+        self.assertEqual(headers['Cross-Origin-Resource-Policy'],'same-origin')
+        self.assertIn("default-src 'none'",headers['Content-Security-Policy'])
         self.assertEqual(self.request('GET','/api/surveillance/recordings/1/file',{'Range':'bytes=50-60'})[0],416)
         self.assertEqual(self.request('GET','/api/surveillance/recordings/1/file',{'Sec-Fetch-Site':'cross-site'})[0],403)
         self.assertEqual(self.request('DELETE','/api/surveillance/recordings/1',{'Origin':'http://elsewhere.test'})[0],403)

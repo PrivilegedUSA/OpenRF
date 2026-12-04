@@ -1,4 +1,4 @@
-# Phase 0G — local administration security (v0.2.297)
+# Phase 0G — local administration security (v0.2.299)
 
 ## Starting and logging in
 
@@ -61,6 +61,28 @@ session startup are not verified here.
   valid Basic and Bearer credentials, invalid/duplicated headers, exact origins,
   body-decoding order and credential file permissions. Do not treat the older
   domain tests alone as authentication evidence.
+
+## v0.2.299 response isolation
+
+The private listener now uses an explicit response policy in
+`openrf/response_security.py`. The main shell retains its existing CSP and is
+never allowed as a frame. Scripts retain their local/online-map worker
+permissions but cannot host frames. JSON, styles, images and other data
+responses use an inert CSP; standalone generated HTML investigation reports
+allow only their own inline CSS. Personal document streaming retains its
+sandbox. Surveillance thumbnails, live and recording streams use the same
+header helper, without changing range, cache or streaming semantics.
+`Cross-Origin-Resource-Policy: same-origin` supplements (does not replace)
+the authentication, Host, Origin and Fetch Metadata gates. Browser requests
+for the shell with frame/object destinations are rejected before dispatch.
+Kiwix frontend reader URLs must be numeric loopback HTTP on a separate valid
+non-default port, different from the administration port even when the host
+alias differs. Native reader sandbox permissions and the separate guest
+server are unchanged. The shell still allows arbitrary HTTPS preview frames
+and numeric-loopback reader frames for compatibility; these are not an
+assertion that remote sites or archives are trusted or that all network access
+from embedded content is prevented. A separate preview/reader architecture
+and native service audit remain future 0G work. No remote administration.
 
 ## Remaining 0G work
 

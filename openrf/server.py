@@ -14,6 +14,7 @@ from urllib.parse import urlparse
 
 from . import __version__
 from .router import Router
+from .response_security import response_policy, send_security_headers
 from .local_auth import REALM, authorized, new_token, private_get, credential_path, publish_token, remove_token
 from .routes import surveillance as surveillance_routes, hardware as hardware_routes, deletions as deletion_routes
 from .routes import weather as weather_routes, system as system_routes
@@ -152,10 +153,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Type', mime)
         self.send_header('Content-Length', str(len(raw)))
         self.send_header('Cache-Control', cache_control)
-        self.send_header('X-Content-Type-Options', 'nosniff')
-        self.send_header('X-Frame-Options', 'DENY')
-        self.send_header('Referrer-Policy', 'no-referrer')
-        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://tiles.openfreemap.org https://*.openfreemap.org https://basemap.nationalmap.gov; img-src 'self' data: blob: https://*.openfreemap.org https://basemap.nationalmap.gov; font-src 'self' data: https://*.openfreemap.org; frame-src https: http://127.0.0.1:*; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+        # Only successful HTML documents need path-dependent permissions.
+        path = urlparse(self.path).path if status == 200 and mime.split(';', 1)[0].strip().lower() == 'text/html' else ''
+        send_security_headers(self, response_policy(path, mime, status))
         for key, value in (extra_headers or {}).items():
             self.send_header(key, value)
         try:
@@ -226,6 +226,11 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if (path.startswith('/api/') or path in ('/', '/index.html')) and not self._same_origin_request():
             return self._error(403, 'Cross-origin API requests are not allowed')
+        # A privileged document must never be loaded as an embedded reader.
+        if path in ('/', '/index.html') and any(
+                value in ('iframe', 'frame', 'object', 'embed')
+                for value in self.headers.get_all('Sec-Fetch-Dest', [])):
+            return self._error(403, 'OpenRF administration cannot be embedded')
         if private_get(path) and not self._require_local_auth():
             return
         if ROUTER.dispatch('GET', path, self):

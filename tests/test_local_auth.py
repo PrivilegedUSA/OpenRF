@@ -113,6 +113,26 @@ class DefaultAuthHTTPTests(unittest.TestCase):
             self.assertIn(directive,csp)
         self.assertNotIn(self.token.encode(),raw)
 
+    def test_response_policy_and_admin_frame_rejection(self):
+        for path in ('/', '/index.html'):
+            for destination in ('iframe', 'frame', 'object', 'embed'):
+                status, headers, _ = self.call('GET', path, self.basic, {'Sec-Fetch-Dest':destination})
+                self.assertEqual(status,403)
+                self.assertEqual(headers['Cross-Origin-Resource-Policy'],'same-origin')
+                self.assertIn("frame-src 'none'",headers['Content-Security-Policy'])
+            status, headers, _ = self.call('GET',path,self.basic,{'Sec-Fetch-Dest':'document'})
+            self.assertEqual(status,200)
+            self.assertIn('frame-src https: http://127.0.0.1:*',headers['Content-Security-Policy'])
+        for path in ('/api/meta','/api/health','/static/app.js','/static/app.css','/favicon.ico'):
+            status, headers, _ = self.call('GET',path,self.basic)
+            self.assertEqual(status,200)
+            self.assertEqual(headers['Cross-Origin-Resource-Policy'],'same-origin')
+            self.assertEqual(headers['X-Frame-Options'],'DENY')
+            self.assertIn("frame-src 'none'",headers['Content-Security-Policy'])
+        status, headers, _ = self.call('GET','/api/meta',self.basic)
+        self.assertIn("default-src 'none'",headers['Content-Security-Policy'])
+        self.assertNotIn('https:',headers['Content-Security-Policy'])
+
     def test_guest_and_admin_credentials_are_not_interchangeable(self):
         library = self.server.survival_library
         root = Path(self.tmp.name) / 'share-fixture'

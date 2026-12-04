@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse, quote
 from ..router import Route
+from ..response_security import DOCUMENT_MEDIA_POLICY, send_security_headers
 from .. import survival_portable, survival_ai, survival_models, survival_education, survival_ai_history
 from .. import survival_documents as documents
 
@@ -38,11 +39,7 @@ def library_get_document(self, body):
                 self.send_header('Accept-Ranges','bytes')
                 if header: self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
                 self.send_header('Content-Disposition',('attachment' if params.get('download')==['1'] else 'inline')+"; filename*=UTF-8''"+quote(Path(relative).name,safe=''))
-                self.send_header('Content-Security-Policy',"sandbox; default-src 'none'; frame-ancestors 'none'")
-                self.send_header('X-Content-Type-Options','nosniff')
-                self.send_header('X-Frame-Options','DENY')
-                self.send_header('Cross-Origin-Resource-Policy','same-origin')
-                self.send_header('Referrer-Policy','no-referrer')
+                send_security_headers(self, DOCUMENT_MEDIA_POLICY)
                 self.send_header('Cache-Control','no-store')
                 self.end_headers()
                 try:

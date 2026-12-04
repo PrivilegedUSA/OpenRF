@@ -1,4 +1,4 @@
-## OpenRF v0.2.298 — Python 3.11 CI compatibility hotfix
+## OpenRF v0.2.299 — Python 3.11 CI compatibility hotfix
 
 - Fix the nested f-string quotation in the Survival Library checksum-mismatch regression without changing the fixture data or application logic. Compile the Python test and tool sources before running CI tests.
 - No new Phase 0G changes; resume security hardening after the hotfix. Existing native Kiwix and hardware validation remain open.

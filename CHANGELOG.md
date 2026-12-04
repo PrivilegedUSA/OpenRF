@@ -1,3 +1,9 @@
+## OpenRF v0.2.299 — Phase 0G response and embedded-content isolation
+
+- Centralize private HTTP response security headers for buffered responses and surveillance/document streams. Keep the existing application shell policy, restrict document framing on script responses, and use inert policies for data and generated reports (inline report CSS only). Add same-origin resource protection throughout the private listener.
+- Refuse embedded administrative shell requests carrying frame/object Fetch Metadata, even with valid credentials. Reject Kiwix reader URLs on the administrative port and invalid reader ports while preserving existing native-reader session navigation and sandbox compatibility.
+- Preserve Basic/Bearer login behavior, loopback binding, guest-sharing service, map permissions and existing data formats. Native Kiwix and actual browser/Electron validation remain outstanding. Phase 0G continues.
+
 ## OpenRF v0.2.298 — Python 3.11 CI compatibility hotfix
 
 - Fix the nested f-string quotation in the Survival Library checksum-mismatch regression without changing the fixture data or application logic. Compile the Python test and tool sources before running CI tests.

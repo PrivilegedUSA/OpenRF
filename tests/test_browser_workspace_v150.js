@@ -13,7 +13,7 @@ const ids=['page-browser','browser-viewport','browser-tabs','browser-tab-add','b
   'browser-preview','browser-placeholder','browser-bookmark-add','browser-bookmarks'];
 for(const id of ids)assert(html.includes(`id="${id}"`),`Missing ${id}`);
 assert(html.includes('data-page="browser"'));
-assert(html.includes('/static/browser-workspace.js?v=0.2.298'));
+assert(html.includes('/static/browser-workspace.js?v=0.2.299'));
 assert(html.includes('sandbox="allow-scripts allow-forms"'));
 assert(html.includes('referrerpolicy="no-referrer"'));
 assert(html.includes('rel="noopener noreferrer"'));

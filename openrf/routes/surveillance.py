@@ -2,6 +2,7 @@
 Only the HTTP entrypoints dispatch these handlers after request security gates.
 """
 from ..router import Route
+from ..response_security import INERT_POLICY, send_security_headers
 
 def audio_devices(self, body):
     from ..surveillance import usb_audio_candidates
@@ -57,8 +58,7 @@ def thumbnail(self, body, route_match):
     self.send_header('Content-Type', 'image/jpeg')
     self.send_header('Content-Length', str(len(content)))
     self.send_header('Cache-Control', 'private, max-age=300')
-    self.send_header('X-Content-Type-Options', 'nosniff')
-    self.send_header('Referrer-Policy', 'no-referrer')
+    send_security_headers(self, INERT_POLICY)
     self.end_headers()
     self.wfile.write(content)
     return
@@ -100,9 +100,7 @@ def recording_file(self, body, route_match):
     if byte_range:
         self.send_header('Content-Range', f'bytes {start}-{end}/{size}')
     self.send_header('Cache-Control', 'no-store')
-    self.send_header('X-Content-Type-Options', 'nosniff')
-    self.send_header('X-Frame-Options', 'DENY')
-    self.send_header('Referrer-Policy', 'no-referrer')
+    send_security_headers(self, INERT_POLICY)
     self.send_header('Content-Disposition', f'attachment; filename="{file.name}"' if urlparse(self.path).query == 'download' else f'inline; filename="{file.name}"')
     self.end_headers()
     try:
@@ -147,8 +145,7 @@ def live(self, body, route_match):
     self.send_response(200)
     self.send_header('Content-Type', 'multipart/x-mixed-replace; boundary=openrf')
     self.send_header('Cache-Control', 'no-store')
-    self.send_header('X-Content-Type-Options', 'nosniff')
-    self.send_header('X-Frame-Options', 'DENY')
+    send_security_headers(self, INERT_POLICY)
     self.end_headers()
     self.close_connection = True
     try:

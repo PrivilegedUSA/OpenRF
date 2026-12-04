@@ -27,7 +27,13 @@
   }
   function renderReader(reader){
     const frame=$('frame');
-    const running=reader?.state==='running' && /^http:\/\/127\.0\.0\.1:\d+\/$/.test(reader.url||'');
+    // A trusted native reader must use a separate loopback port, never the
+    // privileged app origin (including its localhost/127.0.0.1 aliases).
+    const candidate=reader?.state==='running' && /^http:\/\/127\.0\.0\.1:\d+\/$/.test(reader.url||'');
+    let running=false;
+    if(candidate){
+      try{const url=new URL(reader.url);running=Boolean(url.port)&&url.port!==window.location.port;}catch(_){}
+    }
     $('reader-state').textContent=running?`Reading: ${reader.archive}`:reader?.error||'Reader stopped. Select Open ZIM beside an indexed archive.';
     $('stop').disabled=busy||!running;
     const next=running?reader:null;
