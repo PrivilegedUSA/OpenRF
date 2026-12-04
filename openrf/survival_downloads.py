@@ -1,6 +1,8 @@
 """Explicit, single-worker Kiwix downloads; persistent jobs and SHA-256 verification."""
 from __future__ import annotations
 import hashlib
+import ipaddress
+import socket
 import json
 import os
 from pathlib import Path
@@ -11,7 +13,7 @@ import threading
 import time
 import uuid
 from urllib.parse import urlsplit
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 import xml.etree.ElementTree as ET
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from .survival_catalog import acquisition, is_english
@@ -20,7 +22,9 @@ from . import survival_packs
 
 ACTIVE = ('downloading', 'verifying', 'pausing', 'cancelling')
 MIRROR = 'https://mirror.download.kiwix.org'
-METADATA_HOSTS = ('https://lb.download.kiwix.org','https://lbo.download.kiwix.org','https://download.kiwix.org')
+METADATA_HOSTS = ('https://lb.download.kiwix.org','https://download.kiwix.org')
+OFFICIAL_HOSTS = (MIRROR,*METADATA_HOSTS)
+NETWORK_ERRORS = (URLError, OSError, ValueError)
 METALINK = '{urn:ietf:params:xml:ns:metalink}'
 
 def metalink_info(raw, filename):
@@ -39,6 +43,28 @@ def metalink_info(raw, filename):
         raise ValueError('Publisher Metalink lacks a valid full-file SHA-256')
     return int(length),hashes[0]
 
+def metalink_mirrors(raw, filename):
+    # Only publisher-supplied HTTPS URLs for the exact pinned archive.
+    # No arbitrary user URLs, credentials, query strings, IPs or local names.
+    metalink_info(raw, filename)
+    urls=[]
+    for node in ET.fromstring(raw).find(METALINK+'file').findall(METALINK+'url'):
+        url=(node.text or '').strip()
+        try:
+            u=urlsplit(url); host=u.hostname or ''
+            if (u.scheme!='https' or u.netloc!=host or '.' not in host
+                    or not re.fullmatch(r'[a-z0-9.-]+',host)
+                    or not re.search(r'[a-z]',host.split('.')[-1])
+                    or host.endswith(('.local','.localhost','.internal','.test','.invalid'))
+                    or u.query or u.fragment or len(url)>2048
+                    or u.path.rsplit('/',1)[-1]!=filename
+                    or not re.fullmatch(r'/[A-Za-z0-9_./~-]+',u.path)
+                    or any(x in ('','.','..') for x in u.path.split('/')[1:])): continue
+            if url not in urls: urls.append(url)
+        except ValueError: continue
+    return urls[:16]
+
+
 def metalink_hash(raw, filename, size):
     actual,digest=metalink_info(raw,filename)
     if actual!=size: raise ValueError('Publisher Metalink size mismatch; refresh catalog')
@@ -51,11 +77,18 @@ class ArchiveResponseMismatch(ValueError):
 class OfficialRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         u = urlsplit(newurl)
-        if u.scheme != 'https' or u.netloc not in ('download.kiwix.org','mirror.download.kiwix.org','lb.download.kiwix.org','lbo.download.kiwix.org') or not u.path.startswith('/zim/') or u.query or u.fragment:
+        if u.scheme != 'https' or u.netloc not in ('download.kiwix.org','mirror.download.kiwix.org','lb.download.kiwix.org') or not u.path.startswith('/zim/') or u.query or u.fragment:
             raise ValueError('Non-official redirect refused; try again later or import the archive manually')
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 def official_open(url, headers=None):
+    host=urlsplit(url).hostname
+    if host not in {urlsplit(h).hostname for h in OFFICIAL_HOSTS}:
+        # External mirrors are selected only from trusted publisher metadata.
+        # Refuse non-public DNS answers; TLS validation remains enabled.
+        addresses=socket.getaddrinfo(host,443,type=socket.SOCK_STREAM)
+        if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global for a in addresses):
+            raise ValueError('Mirror resolved to a non-public address')
     return build_opener(OfficialRedirect()).open(Request(url, headers={'User-Agent':'OpenRF Survival Library','Accept-Encoding':'identity',**(headers or {})}), timeout=15)
 
 def archive_url(item):
@@ -224,34 +257,41 @@ class Downloads:
         # from that same validated path without changing the archive edition.
         if archive_url({'acquisition_url':job['url'],'filename':job['filename']})!=job['url']:
             raise ValueError('Invalid stored archive URL')
-        for host in (MIRROR,*METADATA_HOSTS):
+        errors=[]
+        for host in OFFICIAL_HOSTS:
+            if self.stop.is_set(): raise ValueError('Transfer stopped')
             try:
                 with self.opener(host+path+'.sha256') as response:
                     raw=response.read(4097)
-            except HTTPError as exc:
-                if exc.code not in (404,410): raise ValueError(f'Checksum request failed (HTTP {exc.code}) at {host}') from exc
-                continue
-            if len(raw)>4096: raise ValueError('Invalid publisher checksum')
-            m=re.fullmatch(rb'([0-9a-fA-F]{64})(?:[ \t]+[^\r\n]+)?\s*',raw)
-            if not m: raise ValueError('Publisher SHA-256 unavailable or invalid')
-            return m[1].decode().lower()
-        metadata=self._metadata(job)
+                m=re.fullmatch(rb'([0-9a-fA-F]{64})(?:[ \t]+[^\r\n]+)?\s*',raw)
+                if len(raw)>4096 or not m: raise ValueError('Invalid publisher SHA-256')
+                return m[1].decode().lower()
+            except NETWORK_ERRORS as exc:
+                errors.append(f'{host}: {exc}')
+        try: metadata=self._metadata(job)
+        except ValueError as exc:
+            raise ValueError('Publisher checksum unavailable. '+ '; '.join(errors)+ '; '+str(exc)) from exc
         if metadata is not None:
-            size,digest=metadata
+            size,digest,_=metadata
             self._reconcile_size(job,size,digest)
             return digest
-        raise ValueError('Publisher checksum not found (HTTP 404/410 on official endpoints). Refresh catalog; if this edition is gone, cancel and select a current edition. No unverified download started.')
+        raise ValueError('Publisher checksum not found. '+ '; '.join(errors)+'. No unverified download started.')
 
     def _metadata(self,job):
         path=urlsplit(job['url']).path
+        errors=[]
         for host in METADATA_HOSTS:
+            if self.stop.is_set(): raise ValueError('Transfer stopped')
             try:
                 with self.opener(host+path+'.meta4') as response:
                     raw=response.read(8*1024*1024+1)
+                size,digest=metalink_info(raw,job['filename'])
+                return size,digest,metalink_mirrors(raw,job['filename'])
             except HTTPError as exc:
-                if exc.code not in (404,410): raise ValueError(f'Metalink request failed (HTTP {exc.code}) at {host}') from exc
-                continue
-            return metalink_info(raw,job['filename'])
+                if exc.code not in (404,410): errors.append(f'{host}: {exc}')
+            except (URLError,OSError,ValueError,ET.ParseError) as exc:
+                errors.append(f'{host}: {exc}')
+        if errors: raise ValueError('Metalink unavailable: '+'; '.join(errors))
         return None
 
     def _reconcile_size(self,job,size,digest):
@@ -263,16 +303,16 @@ class Downloads:
         if size>prior+1024*1024:
             raise ValueError(f'Publisher corrected archive size from {prior} to {size} bytes. Review the new size and press Resume to approve it.')
 
-    def _archive_response(self, job, headers, offset):
+    def _archive_response(self, job, headers, offset, mirrors=None):
         path=urlsplit(job['url']).path
         errors=[]; total=job['size_bytes']
-        for host in (MIRROR,*METADATA_HOSTS):
+        urls=[h+path for h in OFFICIAL_HOSTS] if mirrors is None else mirrors
+        for url in urls:
+            if self.stop.is_set(): raise ValueError('Transfer stopped')
+            host=urlsplit(url).netloc
             try:
-                response=self.opener(host+path,headers)
-            except HTTPError as exc:
-                if exc.code not in (404,410): raise ValueError(f'Archive request failed (HTTP {exc.code}) at {host}') from exc
-                continue
-            except ValueError as exc:
+                response=self.opener(url,headers)
+            except NETWORK_ERRORS as exc:
                 errors.append(f'{host}: {exc}');continue
             try:
                 if response.headers.get('Content-Encoding','identity').lower()!='identity': raise ValueError('Unexpected content encoding')
@@ -286,7 +326,7 @@ class Downloads:
             except (ValueError,TypeError) as exc:
                 response.close();errors.append(f'{host}: {exc}')
         if errors: raise ArchiveResponseMismatch('No suitable archive response. '+ '; '.join(errors))
-        raise ValueError('Archive not found (HTTP 404/410 on official endpoints). Refresh catalog; if this edition is gone, cancel and select a current edition. Partial retained.')
+        raise ArchiveResponseMismatch('No suitable archive URLs. Partial retained.')
 
     def _run(self, job):
         fd=None
@@ -312,14 +352,19 @@ class Downloads:
                     try:
                         response=self._archive_response(job,headers,offset)
                     except ArchiveResponseMismatch as exc:
-                        metadata=self._metadata(job)
-                        if metadata is None or metadata[0]==total: raise exc
-                        corrected,digest=metadata
+                        try: metadata=self._metadata(job)
+                        except ValueError as meta_error:
+                            raise ValueError(f'{exc}; {meta_error}') from meta_error
+                        if metadata is None: raise exc
+                        corrected,digest,mirrors=metadata
                         self._reconcile_size(job,corrected,digest)
                         total=job['size_bytes']
                         if offset>=total: raise ValueError('Partial is at or beyond corrected size; resume to verify or cancel if oversized')
                         if os.fstatvfs(fd).f_bavail*os.fstatvfs(fd).f_frsize < total-offset+16*1024*1024: raise ValueError('Insufficient free storage for corrected size')
-                        response=self._archive_response(job,headers,offset)
+                        try:
+                            response=self._archive_response(job,headers,offset,mirrors or None)
+                        except ArchiveResponseMismatch as mirror_error:
+                            raise ValueError(f'{exc}; publisher mirror attempts: {mirror_error}') from mirror_error
                     with response:
                         out.seek(offset);last=time.monotonic()
                         while offset<total:
@@ -355,7 +400,7 @@ class Downloads:
                     partial=os.stat(self._partial(job),dir_fd=fd,follow_symlinks=False)
                     if stat.S_ISREG(partial.st_mode): received=partial.st_size
                 except OSError: pass
-            self._save(job,state='error',received=received,error=f'{type(exc).__name__}: {str(exc)[:300]}')
+            self._save(job,state='error',received=received,error=f'{type(exc).__name__}: {str(exc)[:1600]}')
         finally:
             with self.lock:
                 if self.stop.is_set() and job['state']!='complete':

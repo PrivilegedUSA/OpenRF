@@ -142,3 +142,38 @@ class DownloadTests(unittest.TestCase):
             if url.endswith('.sha256'):return original(url,headers)
             return Reply(b'wrong',headers={'Content-Length':'5'})
         self.manager.opener=open_;self.start();job=self.wait();self.assertEqual(job['state'],'error');self.assertIn('checksum changed',job['error']);self.assertEqual(job['size_bytes'],len(DATA))
+
+    def test_dns_failure_and_publisher_mirror_resume(self):
+        from urllib.error import URLError
+        original=self.manager.opener
+        filename=self.item['filename']; digest=hashlib.sha256(DATA).hexdigest()
+        external='https://mirror.example.org/kiwix/zim/other/'+filename
+        self.mode='short';self.start();job=self.wait();self.assertEqual(job['received'],5)
+        def open_(url,headers=None):
+            if url.endswith('.sha256'):
+                if 'mirror.download.' in url:raise URLError('Name or service not known')
+                return Reply(digest.encode())
+            if url.endswith('.meta4'):
+                if 'lb.download.' in url:raise URLError('Temporary DNS failure')
+                return Reply(f'<metalink xmlns="urn:ietf:params:xml:ns:metalink"><file name="{filename}"><size>{len(DATA)}</size><hash type="sha-256">{digest}</hash><url>{external}</url></file></metalink>'.encode())
+            if url==external:
+                self.assertEqual(headers,{'Range':'bytes=5-'})
+                return Reply(DATA[5:],206,{'Content-Range':f'bytes 5-{len(DATA)-1}/{len(DATA)}','Content-Length':str(len(DATA)-5)})
+            if 'mirror.download.' in url: return Reply(b'bad',headers={'Content-Length':'3'})
+            if 'lb.download.' in url:raise URLError('Name or service not known')
+            raise ValueError('Non-official redirect refused')
+        self.manager.opener=open_;self.manager.action('resume',job['id']);job=self.wait()
+        self.assertEqual(job['state'],'complete',job);self.assertEqual((self.root/filename).read_bytes(),DATA)
+
+    def test_metalink_mirrors_restrict_exact_filename_and_https(self):
+        from openrf.survival_downloads import metalink_mirrors
+        urls=['https://mirror.example.org/zim/x.zim','http://mirror.example.org/zim/x.zim','https://127.0.0.1/x.zim','https://localhost/x.zim','https://server.local/x.zim','https://mirror.example.org/zim/y.zim','https://user@mirror.example.org/x.zim','https://mirror.example.org/x.zim?q=1','https://mirror.example.org/../x.zim']
+        raw=('<metalink xmlns="urn:ietf:params:xml:ns:metalink"><file name="x.zim"><size>4</size><hash type="sha-256">'+'0'*64+'</hash>'+''.join(f'<url>{u}</url>' for u in urls)+'</file></metalink>').encode()
+        self.assertEqual(metalink_mirrors(raw,'x.zim'),urls[:1])
+
+    def test_all_dns_errors_report_hosts(self):
+        from urllib.error import URLError
+        def offline(url,headers=None):raise URLError('Name or service not known')
+        self.manager.opener=offline;self.start();job=self.wait();self.assertEqual(job['state'],'error')
+        for host in ('mirror.download.kiwix.org','lb.download.kiwix.org','download.kiwix.org'):self.assertIn(host,job['error'])
+        self.assertNotIn('lbo.download.kiwix.org',job['error']);self.assertEqual(job['received'],0)

@@ -158,3 +158,7 @@ Catalog browsing and new refreshes are restricted to archives tagged as containi
 Resume retains the exact filename and SHA-256. An incompatible archive response triggers official endpoint retries; catalog size reconciliation requires matching publisher Metalink metadata. A corrected size increase over 1 MiB requires another explicit Resume. No unverified archive is published. A missing or conflicting publisher digest remains a hard failure.
 
 For a Kolibri port conflict, start Kolibri with `KOLIBRI_HTTP_PORT=8091` and launch OpenRF with the same environment variable and the Kolibri venv bin directory on PATH. Example: `KOLIBRI_HTTP_PORT=8091 PATH="$HOME/.local/share/openrf/kolibri-venv/bin:$PATH" python3 -m openrf`. Refresh the education status before opening its link. Only loopback is probed; the port response is not proof of service identity. Default port remains 8080. No automatic service startup or port changes.
+
+
+### v0.2.289 mirror recovery
+Official endpoints are tried before exact HTTPS archive URLs supplied by validated publisher Metalink metadata. External mirrors are subject to public DNS checks and restricted redirects; publisher metadata is trusted. Full SHA-256 verification remains mandatory. DNS/HTTP errors are reported by host; existing partials remain on failure. No live network validation in the development environment.

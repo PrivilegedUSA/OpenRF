@@ -1,3 +1,9 @@
+## v0.2.289 — Kiwix mirror recovery
+
+- Continue past DNS, HTTP and unsuitable response errors on official endpoints; remove obsolete lbo host from fallback attempts.
+- Use exact HTTPS archive URLs from publisher Metalink metadata after direct endpoints fail, with pinned SHA-256 and size checks, public DNS check, and strict redirect restrictions. Preserve existing partials and show attempted endpoint errors.
+- No live archive download verified.
+
 ## v0.2.288 — Archive size validation and Kolibri port support
 
 - Try alternate official Kiwix endpoints if archive length, encoding, MIME type or range headers disagree. Reconcile stale catalog sizes only against exact-filename Metalink metadata with matching SHA-256; retain partials, require explicit Resume for increases over 1 MiB, recheck free space and verify the complete file before publication.
