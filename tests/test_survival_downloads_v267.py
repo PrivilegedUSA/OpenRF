@@ -138,7 +138,8 @@ class DownloadTests(unittest.TestCase):
         original=self.manager.opener
         def open_(url,headers=None):
             if url.endswith('.meta4'):
-                return Reply(f'<metalink xmlns="urn:ietf:params:xml:ns:metalink"><file name="{self.item["filename"]}"><size>{len(DATA)+1}</size><hash type="sha-256">{'0'*64}</hash></file></metalink>'.encode())
+                incorrect_digest = '0' * 64
+                return Reply(f'<metalink xmlns="urn:ietf:params:xml:ns:metalink"><file name="{self.item["filename"]}"><size>{len(DATA)+1}</size><hash type="sha-256">{incorrect_digest}</hash></file></metalink>'.encode())
             if url.endswith('.sha256'):return original(url,headers)
             return Reply(b'wrong',headers={'Content-Length':'5'})
         self.manager.opener=open_;self.start();job=self.wait();self.assertEqual(job['state'],'error');self.assertIn('checksum changed',job['error']);self.assertEqual(job['size_bytes'],len(DATA))

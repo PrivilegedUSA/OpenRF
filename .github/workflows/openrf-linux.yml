@@ -18,7 +18,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Verify Python source and run tests
         run: |
-          python -m compileall -q openrf
+          python -m compileall -q openrf tests tools
           python -m unittest discover -s tests -v
       - name: Check optional Valhalla setup script syntax
         run: bash -n tools/setup-valhalla-wsl.sh

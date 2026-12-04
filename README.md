@@ -1,3 +1,8 @@
+## OpenRF v0.2.298 — Python 3.11 CI compatibility hotfix
+
+- Fix the nested f-string quotation in the Survival Library checksum-mismatch regression without changing the fixture data or application logic. Compile the Python test and tool sources before running CI tests.
+- No new Phase 0G changes; resume security hardening after the hotfix. Existing native Kiwix and hardware validation remain open.
+
 ## OpenRF v0.2.297 — Phase 0G local authentication foundation
 
 - Default-enable per-launch random Basic/Bearer credentials at the central HTTP boundary before private API dispatch, including early upload routes. Keep the loopback-only health status/version and public static assets available. Publish a private Linux/WSL credential file and integrate the optional Electron launcher with exact local origin/realm checks.

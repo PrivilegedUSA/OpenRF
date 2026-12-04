@@ -7,7 +7,7 @@ const css=fs.readFileSync('openrf/static/app.css','utf8');
 const script=fs.readFileSync('openrf/static/wifi_halow.js','utf8');
 for(const id of ['halow-diag-interface','halow-diag-check','halow-diag-status','halow-diag-results'])
   assert(html.includes(`id="${id}"`),id);
-assert(html.includes('/static/wifi_halow.js?v=0.2.297'));
+assert(html.includes('/static/wifi_halow.js?v=0.2.298'));
 assert(css.includes('#page-hardware .halow-diag-controls'));
 assert(!script.includes('innerHTML')&&!script.includes('method:\'POST\''));
 
