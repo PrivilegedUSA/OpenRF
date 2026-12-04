@@ -355,15 +355,15 @@
     finally{packBusy=false;$('pack-preview').disabled=false;}
   });
   // Temporary read-only sharing and portable metadata, never automatic.
-  const shareSelected=new Map();let shareRoot=null,shareBusy=false,shareRunning=false,shareTimer,shareSeq=0,shareQrData="";
+  const shareSelected=new Map();let shareRoot=null,shareBusy=false,shareRunning=false,shareStopping=false,shareTimer,shareSeq=0,shareQrData="";
   function renderShareSelection(){
     $('share-selection').textContent=`${shareSelected.size} of 40 files selected.`;
     $('share-files').replaceChildren();
     for(const item of shareSelected.values()){
       const row=document.createElement('div');row.className='button-line';const name=document.createElement('span');name.textContent=item.file;row.append(name,makeButton('Remove',()=>{shareSelected.delete(item.file);renderShareSelection();load();}));$('share-files').append(row);
     }
-    $('share-start').disabled=shareBusy||shareRunning||!shareSelected.size;
-    $('share-stop').disabled=shareBusy||!shareRunning;
+    $('share-start').disabled=shareBusy||shareRunning||shareStopping||!shareSelected.size;
+    $('share-stop').disabled=shareBusy||!(shareRunning||shareStopping);
     $('portable-export').disabled=shareBusy||!shareSelected.size;
   }
   function shareSelectButton(file){
@@ -389,13 +389,13 @@
     $('share-connection').hidden=true;$('share-password').textContent='';$('share-url').textContent='';$('share-security').textContent='';$('share-fingerprint').textContent='';renderShareQr(null);
   }
   function renderShare(data){
-    shareRunning=data.state==='running';$('share-connection').hidden=!shareRunning;
+    shareRunning=data.state==='running';shareStopping=data.state==='stopping';$('share-connection').hidden=!shareRunning;
     $('share-url').textContent=shareRunning?data.url:'';$('share-password').textContent=shareRunning?data.password:'';renderShareQr(data);
     const tls=shareRunning&&data.transport==='https';
     $('share-security').textContent=shareRunning?(tls?'HTTPS: self-signed certificate. Verify the fingerprint before entering the password; do not proceed if verification is unavailable.':'HTTP: unencrypted. Password and content are visible to network observers.') : '';
     $('share-fingerprint').textContent=tls?'Certificate SHA-256: '+(data.certificate_sha256||'Unavailable — do not connect'):'';
     if(typeof data.https_available==='boolean')$('share-tls-ready').textContent=data.https_available?'OpenSSL detected; HTTPS can be attempted.':'OpenSSL missing; HTTPS cannot start. Install OpenSSL or explicitly select HTTP on a trusted network.';
-    $('share-status').textContent=shareRunning?`Sharing ${data.file_count} selected file(s) · ${Math.ceil(data.remaining_seconds/60)} minutes remaining. Trusted LAN only.`:'Sharing stopped.';
+    $('share-status').textContent=shareRunning?`Sharing ${data.file_count} selected file(s) · ${Math.ceil(data.remaining_seconds/60)} minutes remaining. Trusted LAN only.`:shareStopping?'Sharing is stopping. Retry Stop to finish cleanup.':'Sharing stopped.';
     if(Array.isArray(data.addresses)){
       $('share-addresses').replaceChildren();for(const address of data.addresses){const option=document.createElement('option');option.value=address;$('share-addresses').append(option);}
       if(!$('share-address').value)$('share-address').value=data.addresses.find(a=>!a.startsWith('127.'))||'';

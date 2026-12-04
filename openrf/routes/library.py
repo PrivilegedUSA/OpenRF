@@ -372,7 +372,8 @@ def reader_control(self, body):
             manager = self.server.survival_downloads
             with manager.lock if manager else nullcontext():
                 if manager and manager.active: raise ValueError('Pause the download before changing storage')
-                self.server.survival_sharing.stop()
+                if self.server.survival_sharing.stop()['state'] != 'stopped':
+                    raise ValueError('Sharing is still stopping; retry before changing storage')
                 reader.stop()
                 default = library.db_path.parent / 'survival-library'
                 default.mkdir(mode=0o700, exist_ok=True)
@@ -407,7 +408,8 @@ def storage_control(self, body):
             manager = self.server.survival_downloads
             with manager.lock if manager else nullcontext():
                 if manager and manager.active: raise ValueError('Pause the download before changing storage')
-                self.server.survival_sharing.stop()
+                if self.server.survival_sharing.stop()['state'] != 'stopped':
+                    raise ValueError('Sharing is still stopping; retry before changing storage')
                 self.server.survival_reader.stop()
                 return self._json(200, library.set_root(body['path']))
         return self._json(200, library.scan())

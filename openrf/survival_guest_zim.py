@@ -79,8 +79,10 @@ class GuestZim:
     def close(self):
         with self.lock:
             if self.reader:
-                self.reader.close()
+                if self.reader.close() is False:
+                    return False
                 self.reader = None
+            return True
     def validate(self, f):
         from .survival_sharing import file_identity
         if not self.session.valid():

@@ -104,10 +104,10 @@ class KiwixReader:
 
     def _stop(self):
         proc = self.process
-        self.process = None
         self.port = None
         self.session = None
         self.selected = None
+        self.state = 'stopping'
         if proc is not None:
             if proc.poll() is None:
                 proc.terminate()
@@ -118,9 +118,11 @@ class KiwixReader:
                     proc.wait(timeout=2)
             else:
                 proc.wait()
+        self.process = None
+        self.state = 'stopped'
 
     def _check(self):
-        if self.process is None:
+        if self.process is None or self.state != 'running':
             return
         try:
             if not native_kiwix_enabled():
@@ -318,5 +320,6 @@ class KiwixReader:
     def close(self):
         self.closed.set()
         self.stop()
-        if self.worker:
+        if self.worker and self.worker.ident is not None and self.worker is not threading.current_thread():
             self.worker.join(timeout=1)
+        return self.worker is None or not self.worker.is_alive()

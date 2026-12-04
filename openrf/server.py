@@ -208,8 +208,16 @@ class OpenRFHTTPServer(ThreadingHTTPServer):
                         self._pending_cleanup.append((name, manager.close))
             try:
                 # Retry only unsuccessful cleanup actions on a subsequent close.
-                self._pending_cleanup = [(name, action) for name, action in self._pending_cleanup
-                                         if not self._cleanup(name, action)]
+                # A still-running surveillance producer can use the recorder.
+                # Keep that dependency open until both producers have stopped.
+                pending = []
+                for name, action in self._pending_cleanup:
+                    blocked = (name == 'surveillance_recordings' and any(
+                        producer in ('surveillance_schedules', 'surveillance_live_motion')
+                        for producer, _ in pending))
+                    if blocked or not self._cleanup(name, action):
+                        pending.append((name, action))
+                self._pending_cleanup = pending
                 lock = getattr(self, 'recovery_lock', None)
                 if lock is not None and self._pending_cleanup:
                     self._retain_incomplete_shutdown()

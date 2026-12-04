@@ -67,17 +67,21 @@ class GuestServer(ThreadingHTTPServer):
     allow_reuse_address=False
     def __init__(self,address,session,context=None):
         self.context=context
-        self.session=session;self.slots=threading.BoundedSemaphore(8);self.connections=set();self.connections_lock=threading.Lock()
+        self.session=session;self.slots=threading.BoundedSemaphore(8);self.connections=set();self.connections_lock=threading.Condition();self.accepting=True
         super().__init__(address,GuestHandler)
     def process_request(self,request,address):
-        if not self.slots.acquire(False): self.shutdown_request(request);return
-        with self.connections_lock:self.connections.add(request)
-        try:super().process_request(request,address)
-        except BaseException:
-            self.release(request);raise
+        with self.connections_lock:
+            if not self.accepting or not self.slots.acquire(False):
+                self.shutdown_request(request);return
+            self.connections.add(request)
+            try:super().process_request(request,address)
+            except BaseException:
+                self.release(request);raise
     def release(self,request):
-        with self.connections_lock:self.connections.discard(request)
-        self.slots.release()
+        with self.connections_lock:
+            self.connections.discard(request)
+            self.slots.release()
+            self.connections_lock.notify_all()
     def process_request_thread(self,request,address):
         try:
             if self.context is not None:
@@ -95,9 +99,13 @@ class GuestServer(ThreadingHTTPServer):
             self.shutdown_request(request);self.release(request)
     def disconnect(self):
         with self.connections_lock:
+            self.accepting=False
             for conn in self.connections:
                 try:conn.shutdown(socket.SHUT_RDWR)
                 except OSError:pass
+    def drain(self, timeout):
+        with self.connections_lock:
+            return self.connections_lock.wait_for(lambda:not self.connections, timeout=timeout)
 
 class GuestHandler(BaseHTTPRequestHandler):
     def setup(self):
@@ -184,9 +192,14 @@ class Session:
         try:self.qr=connection_qr(self.origin+'/')
         except BaseException:
             self.server.server_close();raise
-        self.worker=threading.Thread(target=self.server.serve_forever,kwargs={'poll_interval':.2},daemon=True)
-        self.monitor=threading.Thread(target=self.watch,daemon=True);self.stop_lock=threading.Lock()
-        self.zim=GuestZim(self)
+        try:
+            self.worker=threading.Thread(target=self.server.serve_forever,kwargs={'poll_interval':.2},daemon=True)
+            self.monitor=threading.Thread(target=self.watch,daemon=True);self.stop_lock=threading.Lock()
+            self.zim=GuestZim(self)
+        except BaseException:
+            self.server.server_close();raise
+        self.complete=False
+    def launch(self):
         self.worker.start();self.monitor.start()
     def alive(self):return not self.ended.is_set() and time.monotonic()<self.deadline
     def valid(self):
@@ -196,16 +209,28 @@ class Session:
     def watch(self):
         while not self.ended.wait(1):
             if not self.valid():self.stop();return
-    def stop(self):
+    def stop(self, timeout=2.0):
         with self.stop_lock:
-            if self.ended.is_set():return
-            self.ended.set();self.server.disconnect();self.server.shutdown();self.server.server_close();self.zim.close()
+            if not self.complete:
+                self.ended.set();self.server.disconnect()
+                if self.worker.is_alive():self.server.shutdown()
+                self.server.server_close()
+                if not self.server.drain(timeout):return False
+                if self.zim.close() is False:return False
+                self.complete=True
+        # The monitor may itself be stopping the session. Never join it under
+        # stop_lock, which it may need to finish, or join an unstarted thread.
+        if self.monitor is not threading.current_thread() and self.monitor.ident is not None:
+            self.monitor.join(timeout=timeout)
+            if self.monitor.is_alive():return False
+        return True
     def status(self):
+        if self.ended.is_set() and not self.complete:return {'state':'stopping'}
         if not self.valid():return {'state':'stopped'}
         return {'state':'running','url':self.origin+'/', 'transport':self.scheme, 'certificate_sha256':self.fingerprint,'username':'openrf','password':self.password,'qr_png':self.qr,'remaining_seconds':max(0,int(self.deadline-time.monotonic())), 'file_count':len(self.files)}
 
 class Sharing:
-    def __init__(self,library):self.library=library;self.lock=threading.RLock();self.session=None
+    def __init__(self,library):self.library=library;self.lock=threading.RLock();self.session=None;self.closed=False
     def status(self):
         with self.lock:return {**(self.session.status() if self.session else {'state':'stopped'}),'addresses':local_addresses(),'https_available':survival_tls.available()}
     def start(self,address,files,minutes,transport="http"):
@@ -213,14 +238,27 @@ class Sharing:
         address=private_address(address)
         if type(minutes) is not int or minutes not in (15,30,60,120):raise ValueError('Choose a 15, 30, 60 or 120 minute session')
         with self.lock:
+            if self.closed:raise ValueError('Sharing service is shutting down')
             if self.session and self.session.alive():raise ValueError('Stop the current sharing session before starting another')
-            self.stop()
+            if self.stop()['state'] != 'stopped':raise ValueError('Previous sharing session is still stopping; retry shortly')
             with self.library.lock:
                 selected=selections(self.library,files)
                 self.session=Session(self.library,address,selected,minutes,transport)
+            # Publish ownership before launching threads. If startup only
+            # partly succeeds, an incomplete cleanup remains retryable.
+            try:
+                self.session.launch()
+            except BaseException:
+                self.stop()
+                raise
             return self.session.status()
     def stop(self):
         with self.lock:
-            if self.session:self.session.stop();self.session=None
+            if self.session:
+                if not self.session.stop():return {'state':'stopping'}
+                self.session=None
             return {'state':'stopped'}
-    close=stop
+    def close(self):
+        with self.lock:
+            self.closed=True
+            return self.stop()['state']=='stopped'

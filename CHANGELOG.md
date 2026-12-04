@@ -1,3 +1,10 @@
+## OpenRF v0.2.310 — Phase 0H guest and recording shutdown
+
+- Close guest request admission, interrupt connected sockets and drain requests before closing the guest reader. Retain incomplete sessions for retry, recover partial guest-server launch failures, and block storage changes or replacement sessions while cleanup remains incomplete.
+- Retain recording processes and USB relay ownership until termination and database finalization succeed; reject recording starts after close. Defer recorder cleanup if schedules or live motion report incomplete shutdown. Return live motion thread completion from close.
+- Retain Kiwix subprocess ownership on failed termination, hide the reader address and propagate monitor completion through guest cleanup. Native Kiwix authentication remains deferred.
+- Seven new regression tests and a guest status UI test cover retryable cleanup. No schema, login or dependency changes. See [resource audit](docs/PHASE_0H_RESOURCE_AUDIT.md).
+
 ## OpenRF v0.2.309 — Phase 0H HTTP request drain and preview shutdown
 
 - Serialize request admission with shutdown; count admitted handlers before thread launch and release slots after request socket cleanup, including failure paths. Stop accepting requests, close the listener and wait up to four seconds for admitted HTTP work before closing service dependencies.

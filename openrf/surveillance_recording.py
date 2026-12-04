@@ -124,6 +124,7 @@ class RecordingManager:
         self.folder.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.lock = threading.RLock()
         self.active = {}
+        self.closed = False
         self.shared_usb = {}  # only while a user-requested manual USB recording is active
         self.thumbnail_slots = threading.BoundedSemaphore(2)
         self.preview_stopper = None  # Configured by the local server; no background capture.
@@ -164,8 +165,11 @@ class RecordingManager:
     def _refresh(self):
         for cam_id, (ident, proc) in list(self.active.items()):
             if proc.poll() is not None:
-                self.active.pop(cam_id, None)
-                self.shared_usb.pop(cam_id, None)
+                shared = self.shared_usb.get(cam_id)
+                if shared is not None and not shared.closed.is_set():
+                    continue
+                if shared is None and getattr(proc, 'stdout', None) is not None:
+                    proc.stdout.close()
                 output = self.folder / f'video-{ident:08d}.mp4'
                 valid_output = output.is_file() and output.stat().st_size > 0
                 with self._db() as db:
@@ -173,6 +177,8 @@ class RecordingManager:
                                ('FINISHED' if proc.returncode == 0 and valid_output else 'FAILED', _now(),
                                 self._audio_in_file(output) if valid_output else None, ident))
                     db.commit()
+                self.active.pop(cam_id, None)
+                self.shared_usb.pop(cam_id, None)
 
     def _public(self, row):
         file = self.folder / row['filename']
@@ -205,6 +211,8 @@ class RecordingManager:
 
     def start(self, camera):
         with self.lock:
+            if self.closed:
+                raise SurveillanceError('Recording service is shutting down')
             self._refresh()
             if camera['id'] in self.active:
                 raise SurveillanceError('This camera is already recording')
@@ -258,24 +266,30 @@ class RecordingManager:
                                 '-boundary_tag', 'openrf', 'pipe:1']
                 proc = subprocess.Popen(command, stdout=subprocess.PIPE if usb else subprocess.DEVNULL,
                                         stderr=subprocess.DEVNULL, start_new_session=True)
+                self.active[camera['id']] = (ident, proc)
                 if usb:
                     self.shared_usb[camera['id']] = SharedUSBPreview(proc)
-            except (OSError, SurveillanceError):
+            except (OSError, SurveillanceError, RuntimeError):
+                if camera['id'] in self.active:
+                    # Relay launch failed after Popen. Retain the child if
+                    # termination fails; close() can retry without losing it.
+                    try:
+                        self.stop(camera['id'])
+                    except (OSError, SurveillanceError, subprocess.TimeoutExpired, sqlite3.Error):
+                        raise SurveillanceError('Recording startup failed; child cleanup pending') from None
                 with self._db() as db:
                     db.execute("UPDATE surveillance_recordings SET state='FAILED', ended_utc=? WHERE id=?", (_now(), ident))
                     db.commit()
                 raise SurveillanceError('Could not start FFmpeg recording; check camera/device and encoder availability')
-            self.active[camera['id']] = (ident, proc)
             return {'id': ident, 'state': 'STARTING', 'note': 'FFmpeg process launched; frames and connectivity have not yet been verified.'}
 
     def stop(self, camera_id):
         with self.lock:
-            self._refresh()
-            entry = self.active.pop(camera_id, None)
+            entry = self.active.get(camera_id)
             if not entry:
                 raise SurveillanceError('No active recording for this camera')
             ident, proc = entry
-            shared = self.shared_usb.pop(camera_id, None)
+            shared = self.shared_usb.get(camera_id)
             if proc.poll() is None:
                 try:
                     os.killpg(proc.pid, signal.SIGINT)
@@ -286,18 +300,23 @@ class RecordingManager:
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     proc.wait(timeout=3)
-            if shared is not None:
-                shared.closed.wait(timeout=2)
+            if shared is not None and not shared.closed.wait(timeout=2):
+                raise SurveillanceError('Recording preview relay is still stopping; retry shortly')
+            if shared is None and getattr(proc, 'stdout', None) is not None:
+                proc.stdout.close()
             output = self.folder / f'video-{ident:08d}.mp4'
             bytes_written = output.stat().st_size if output.is_file() else 0
             state = 'STOPPED' if bytes_written and proc.returncode in (0, 255) else 'FAILED'
             # FFmpeg often reports SIGINT as 255 after correctly finalizing MP4.
+            audio_present = self._audio_in_file(output) if bytes_written else None
             with self._db() as db:
                 db.execute('UPDATE surveillance_recordings SET state=?, ended_utc=?, audio_present=? WHERE id=?',
-                           (state, _now(), self._audio_in_file(output) if bytes_written else None, ident))
+                           (state, _now(), audio_present, ident))
                 db.commit()
+            self.active.pop(camera_id, None)
+            self.shared_usb.pop(camera_id, None)
             return {'id': ident, 'state': state, 'bytes': bytes_written,
-                    'audio_present': self._audio_in_file(output) if bytes_written else None}
+                    'audio_present': audio_present}
 
     def snapshot(self, camera):
         with self.lock:
@@ -434,8 +453,11 @@ class RecordingManager:
 
     def close(self):
         with self.lock:
+            self.closed = True
             for camera_id in list(self.active):
                 try:
                     self.stop(camera_id)
-                except (SurveillanceError, OSError):
+                except (SurveillanceError, OSError, subprocess.TimeoutExpired, sqlite3.Error):
+                    # Keep ownership for the next close attempt.
                     pass
+            return not self.active

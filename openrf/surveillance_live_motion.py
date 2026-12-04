@@ -52,6 +52,7 @@ class LiveMotionService:
         self.recordings = recordings
         self.lock = threading.RLock()
         self.current = None
+        self.closed = False
         self.last = {'state': 'OFF', 'detail': 'Live motion monitoring is off.'}
         with self._db() as db:
             db.execute('''CREATE TABLE IF NOT EXISTS surveillance_live_events (
@@ -111,6 +112,8 @@ class LiveMotionService:
         # Validate location before starting a thread, including explicit RFC1918 RTSP.
         _input_args(camera['source'], camera['location'])
         with self.lock:
+            if self.closed:
+                raise SurveillanceError('Motion monitoring service is shutting down')
             if self.current is not None:
                 raise SurveillanceError('Stop the existing live motion monitor first (maximum one camera)')
             ctx = {'camera': camera, 'sensitivity': sensitivity, 'stop': threading.Event(),
@@ -296,4 +299,8 @@ class LiveMotionService:
                     self.current = None
 
     def close(self):
+        with self.lock:
+            self.closed = True
+            ctx = self.current
         self.stop()
+        return ctx is None or not ctx['thread'].is_alive()
