@@ -209,7 +209,7 @@ def _ingest(repo, archive_path, *, min_features=None, progress=None, cancelled=N
             with open(archive_path,'rb') as source:
                 magic=source.read(2);source.seek(0)
                 reader=gzip.GzipFile(fileobj=source) if magic==b'\x1f\x8b' else source
-                try:_copy_capped(reader,output,MAX_EXPANDED_BYTES)
+                try:_copy_capped(reader,output,MAX_EXPANDED_BYTES,lambda _:check())
                 finally:
                     if reader is not source:reader.close()
         check()
@@ -237,6 +237,7 @@ def _ingest(repo, archive_path, *, min_features=None, progress=None, cancelled=N
         check()
         if phase:phase('saving')
         with repo._lock, repo._connect() as db:
+            check()
             db.execute('ATTACH DATABASE ? AS alpr_stage',(str(stage),))
             try:
                 # The DELETE, INSERT and metadata update commit together or not at all.
@@ -251,6 +252,7 @@ def _ingest(repo, archive_path, *, min_features=None, progress=None, cancelled=N
                   count=excluded.count,updated_utc=excluded.updated_utc,
                   source_url=excluded.source_url,download_bytes=excluded.download_bytes''',
                   (count,stamp,'Local file (operator-provided, unverified origin)' if uploaded else SNAPSHOT_URL,bytes_count))
+                check()
             finally:
                 # Detach after the connection's context commits.
                 pass
@@ -267,6 +269,7 @@ class UpdateManager:
         self._lock=threading.Lock()
         self._cancel=threading.Event()
         self._thread=None
+        self._closed=False
         self._state={'phase':'idle','running':False,'processed':0,'downloaded_bytes':0,'total_bytes':None,'error':None}
 
     def status(self):
@@ -279,25 +282,35 @@ class UpdateManager:
 
     def start(self):
         with self._lock:
-            if self._state['running']:raise SnapshotError('A nationwide ALPR update is already running.')
+            if self._closed:raise SnapshotError('Nationwide ALPR manager is shutting down.')
+            if self._state['running'] or (self._thread and self._thread.is_alive()):raise SnapshotError('A nationwide ALPR update is already running.')
             self._cancel.clear()
             self._state={'phase':'downloading','running':True,'processed':0,'downloaded_bytes':0,'total_bytes':None,'error':None}
-            self._thread=threading.Thread(target=self._run,name='OpenRF-ALPR-Download',daemon=True)
-            self._thread.start()
+            self._launch(self._run, 'OpenRF-ALPR-Download')
         return self.status()
 
     def start_uploaded(self, path):
         """Take ownership of a browser-selected archive already stored privately."""
         with self._lock:
-            if self._state['running']:
+            if self._closed:raise SnapshotError('Nationwide ALPR manager is shutting down.')
+            if self._state['running'] or (self._thread and self._thread.is_alive()):
                 raise SnapshotError('A nationwide ALPR update is already running.')
+            size=Path(path).stat().st_size
             self._cancel.clear()
             self._state={'phase':'validating','running':True,'processed':0,
-                         'downloaded_bytes':Path(path).stat().st_size,'error':None}
-            self._thread=threading.Thread(target=self._run_uploaded,args=(Path(path),),
-                name='OpenRF-ALPR-File-Import',daemon=True)
-            self._thread.start()
+                         'downloaded_bytes':size,'error':None}
+            self._launch(self._run_uploaded, 'OpenRF-ALPR-File-Import', (Path(path),))
         return self.status()
+
+    def _launch(self, target, name, args=()):
+        # Caller holds _lock. Upload ownership transfers only on successful launch.
+        try:
+            self._thread=threading.Thread(target=target,args=args,name=name,daemon=True)
+            self._thread.start()
+        except Exception as exc:
+            self._thread=None
+            self._state.update(phase='failed',running=False,error='Unable to start ALPR worker')
+            raise SnapshotError('Unable to start ALPR worker') from exc
 
     def _run_uploaded(self,path):
         try:
@@ -342,5 +355,11 @@ class UpdateManager:
                 try:path.unlink(missing_ok=True)
                 except OSError:pass
 
-    def close(self):
-        self._cancel.set()
+    def close(self, timeout=1.0):
+        with self._lock:
+            self._closed=True
+            self._cancel.set()
+            worker=self._thread
+        if worker is not None and worker is not threading.current_thread():
+            worker.join(timeout=timeout)
+        return worker is None or not worker.is_alive()

@@ -109,10 +109,10 @@ class OpenRFHTTPServer(ThreadingHTTPServer):
                 self.hotspot_manager.stop({}, internal=True)
             except (HotspotError, OSError) as exc:
                 logging.warning('OpenRF-owned hotspot cleanup needs manual retry: %s', type(exc).__name__)
-        if hasattr(self, 'national_traffic_manager'):
-            self.national_traffic_manager.close()
-        if hasattr(self, 'national_alpr_manager'):
-            self.national_alpr_manager.close()
+        for name in ('topo_jobs', 'trip_map_jobs', 'national_traffic_manager', 'national_alpr_manager'):
+            manager = getattr(self, name, None)
+            if manager is not None and manager.close() is False:
+                logging.warning('OpenRF %s worker still active after shutdown wait', name)
         if hasattr(self, 'ham_live'):
             self.ham_live.close()
         if hasattr(self, 'ham_audio'):

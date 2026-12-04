@@ -107,12 +107,14 @@ def ingest(repo, raw, progress=lambda **kw: None, cancelled=lambda:False, minimu
     progress(phase='saving',processed=len(rows),skipped=skipped)
     if cancelled(): raise SnapshotError('Update cancelled during shutdown.')
     with repo._lock, repo._connect() as db:
+        if cancelled(): raise SnapshotError('Update cancelled during shutdown.')
         old=db.execute('SELECT speed_count,red_light_count FROM national_traffic_meta WHERE id=1').fetchone()
         if old and (counts['SPEED']*2<old['speed_count'] or counts['RED_LIGHT']*2<old['red_light_count']):
             raise SnapshotError('Traffic snapshot unexpectedly lost over half of a category; saved data kept.')
         db.execute("DELETE FROM national_traffic_sites WHERE source_id LIKE 'osm-enforcement:%'")
         db.executemany('INSERT INTO national_traffic_sites VALUES(?,?,?,?,?,?,?,?,?,?,?)',rows)
         db.execute('INSERT OR REPLACE INTO national_traffic_meta VALUES(1,?,?,?,?)',(counts['SPEED'],counts['RED_LIGHT'],now_utc(),len(raw)))
+        if cancelled(): raise SnapshotError('Update cancelled during shutdown.')
     return counts
 
 
@@ -151,11 +153,13 @@ def ingest_chicago(repo, raw, category, progress=lambda **kw:None, cancelled=lam
     progress(phase='saving',processed=len(rows))
     if cancelled(): raise SnapshotError('Update cancelled during shutdown.')
     with repo._lock,repo._connect() as db:
+        if cancelled(): raise SnapshotError('Update cancelled during shutdown.')
         old=db.execute('SELECT count FROM national_traffic_supplement_meta WHERE category=?',(category,)).fetchone()
         if old and len(rows)*2<old['count']: raise SnapshotError('Chicago snapshot unexpectedly lost over half its reports; saved data kept.')
         db.execute('DELETE FROM national_traffic_sites WHERE source_id LIKE ?',('chicago:'+category+':%',))
         db.executemany('INSERT INTO national_traffic_sites VALUES(?,?,?,?,?,?,?,?,?,?,?)',rows)
         db.execute('INSERT OR REPLACE INTO national_traffic_supplement_meta VALUES(?,?,?,?)',(category,len(rows),now_utc(),len(raw)))
+        if cancelled(): raise SnapshotError('Update cancelled during shutdown.')
     return len(rows)
 
 
@@ -164,6 +168,7 @@ class UpdateManager:
         self.repo=repo; self.lock=threading.Lock(); self.cancel=threading.Event()
         self.state=dict(phase='idle',running=False,downloaded_bytes=0,total_bytes=None,processed=0,error=None)
         self.thread=None
+        self.closed=False
     def status(self):
         with self.lock: result=dict(self.state)
         result['snapshot']=status(self.repo); result.setdefault('provider',URL)
@@ -172,10 +177,17 @@ class UpdateManager:
         with self.lock: self.state.update(kw)
     def start(self):
         with self.lock:
-            if self.state['running']: raise SnapshotError('A nationwide traffic-camera update is already running.')
+            if self.closed: raise SnapshotError('Nationwide traffic manager is shutting down.')
+            if self.state['running'] or (self.thread and self.thread.is_alive()): raise SnapshotError('A nationwide traffic-camera update is already running.')
             self.cancel.clear()
             self.state=dict(phase='connecting',running=True,downloaded_bytes=0,total_bytes=None,processed=0,error=None)
-            self.thread=threading.Thread(target=self.run,daemon=True,name='OpenRF-US-Traffic-Cameras');self.thread.start()
+            try:
+                self.thread=threading.Thread(target=self.run,daemon=True,name='OpenRF-US-Traffic-Cameras')
+                self.thread.start()
+            except Exception as exc:
+                self.thread=None
+                self.state.update(phase='failed',running=False,error='Unable to start traffic worker')
+                raise SnapshotError('Unable to start traffic worker') from exc
         return self.status()
     def download(self,url,accept):
         self.update(phase='connecting',provider=url,downloaded_bytes=0,total_bytes=None,processed=0)
@@ -234,4 +246,11 @@ class UpdateManager:
                 errors.append(f'{name}: {type(exc).__name__}: {str(exc)[:160]}')
         self.update(phase='ready' if successes else 'failed',running=False,processed=processed,
                     error='; '.join(errors) or None,partial=bool(successes and errors))
-    def close(self): self.cancel.set()
+    def close(self, timeout=1.0):
+        with self.lock:
+            self.closed=True
+            self.cancel.set()
+            worker=self.thread
+        if worker is not None and worker is not threading.current_thread():
+            worker.join(timeout=timeout)
+        return worker is None or not worker.is_alive()

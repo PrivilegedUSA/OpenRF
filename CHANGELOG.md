@@ -1,3 +1,8 @@
+## OpenRF v0.2.306 — Phase 0H download worker lifecycle
+
+- Recover failed topo/trip and nationwide camera worker launches; retain thread ownership and reject new work after shutdown. Add bounded shutdown waits and report workers still active.
+- Check cancellation before map publication and inside national camera transactions; preserve atomic publication and prior data. Add seven regression tests. No schema, authentication or UI changes. See [resource audit](docs/PHASE_0H_RESOURCE_AUDIT.md).
+
 ## OpenRF v0.2.305 — Phase 0H resource ownership and worker recovery
 
 - Close SQLite fixture connections explicitly in eleven test modules, retaining transaction semantics; protect mesh-history connection setup on error.

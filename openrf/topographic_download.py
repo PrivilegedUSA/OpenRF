@@ -11,6 +11,7 @@ import os
 import secrets
 import sqlite3
 from contextlib import closing
+from copy import deepcopy
 import threading
 import time
 from pathlib import Path
@@ -119,6 +120,8 @@ def download_area(folder: Path, plan: dict, map_id: str, lock: threading.Lock,
                 db.executemany('INSERT INTO metadata VALUES (?,?)', metadata.items())
                 db.commit()
             _inspect_map(stage, map_id)
+            if cancelled():
+                raise TopoError('Download cancelled; no package installed')
             try:
                 os.link(stage, target)
             except FileExistsError as exc:
@@ -140,10 +143,12 @@ class TopographicJobs:
         self.guard = threading.Lock()
         self.cancel_event = threading.Event()
         self.job = {'state': 'idle'}
+        self.thread = None
+        self.closed = False
 
     def status(self) -> dict:
         with self.guard:
-            return dict(self.job)
+            return deepcopy(self.job)
 
     def start(self, area_id: str, map_id: str, confirmed: bool):
         if confirmed is not True:
@@ -157,27 +162,47 @@ class TopographicJobs:
         if (self.folder / f'{map_id}.mbtiles').exists():
             raise MapExists('That map name already exists')
         with self.guard:
-            if self.job.get('state') == 'running':
+            if self.closed:
+                raise TopoError('Map download manager is shutting down')
+            if self.job.get('state') == 'running' or (self.thread and self.thread.is_alive()):
                 raise MapBusy('A topographic download is already running')
             self.cancel_event = threading.Event()
             self.job = {'state': 'running', 'area_id': area_id, 'map_id': map_id,
                         'downloaded': 0, 'missing': 0, 'candidate_tiles': candidate}
-        def run():
-            try:
-                def progress(done, missing, total):
+            event = self.cancel_event
+            def run():
+                try:
+                    def progress(done, missing, total):
+                        with self.guard:
+                            self.job.update(downloaded=done, missing=missing, candidate_tiles=total)
+                    result = download_area(self.folder, plan, map_id, self.map_lock,
+                                           progress=progress, cancelled=event.is_set)
                     with self.guard:
-                        self.job.update(downloaded=done, missing=missing, candidate_tiles=total)
-                result = download_area(self.folder, plan, map_id, self.map_lock,
-                                       progress=progress, cancelled=self.cancel_event.is_set)
-                with self.guard:
-                    self.job.update(state='complete', result=result)
+                        self.job.update(state='complete', result=result)
+                except Exception as exc:
+                    with self.guard:
+                        self.job.update(state='cancelled' if event.is_set() else 'failed',
+                                        error=str(exc)[:200])
+            try:
+                self.thread = threading.Thread(target=run, name='OpenRF-topographic-download', daemon=True)
+                self.thread.start()
             except Exception as exc:
-                with self.guard:
-                    self.job.update(state='cancelled' if self.cancel_event.is_set() else 'failed',
-                                    error=str(exc)[:200])
-        threading.Thread(target=run, name='OpenRF-topographic-download', daemon=True).start()
+                self.thread = None
+                self.job.update(state='failed', error='Unable to start map download worker')
+                raise TopoError('Unable to start map download worker') from exc
         return self.status()
 
     def cancel(self):
-        self.cancel_event.set()
+        with self.guard:
+            self.cancel_event.set()
         return self.status()
+
+    def close(self, timeout=1.0):
+        """Request cancellation, then wait outside the guard; report actual exit."""
+        with self.guard:
+            self.closed = True
+            self.cancel_event.set()
+            worker = self.thread
+        if worker is not None and worker is not threading.current_thread():
+            worker.join(timeout=timeout)
+        return worker is None or not worker.is_alive()

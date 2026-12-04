@@ -14,6 +14,7 @@ import os
 import secrets
 import sqlite3
 from contextlib import closing
+from copy import deepcopy
 import threading
 import time
 from pathlib import Path
@@ -206,6 +207,8 @@ def download_trip(folder: Path, plan: dict, map_id: str, lock: threading.Lock,
                 db.executemany('INSERT INTO metadata VALUES (?,?)', metadata.items())
                 db.commit()
             _inspect_map(stage, map_id)
+            if cancelled():
+                raise TripMapError('Download cancelled; no package installed')
             try:
                 os.link(stage, target)
             except FileExistsError as exc:
@@ -226,10 +229,12 @@ class TripMapJobs:
         self.guard = threading.Lock()
         self.cancel_event = threading.Event()
         self.job = {'state': 'idle'}
+        self.thread = None
+        self.closed = False
 
     def status(self):
         with self.guard:
-            return dict(self.job)
+            return deepcopy(self.job)
 
     def start(self, body: dict):
         if body.get('confirm_network') is not True:
@@ -244,29 +249,49 @@ class TripMapJobs:
         if (self.folder / f'{map_id}.mbtiles').exists():
             raise MapExists('An offline map already has that filename')
         with self.guard:
-            if self.job.get('state') == 'running':
+            if self.closed:
+                raise TripMapError('Map download manager is shutting down')
+            if self.job.get('state') == 'running' or (self.thread and self.thread.is_alive()):
                 raise MapBusy('A trip map download is already running')
             self.cancel_event = threading.Event()
             self.job = {'state': 'running', 'map_id': map_id, 'source': plan['source'],
                         'preview_id': plan['preview_id'],
                         'downloaded': 0, 'candidate_tiles': plan['tile_count']}
 
-        def run():
-            try:
-                def progress(count, total):
+            event = self.cancel_event
+            def run():
+                try:
+                    def progress(count, total):
+                        with self.guard:
+                            self.job.update(downloaded=count, candidate_tiles=total)
+                    result = download_trip(self.folder, plan, map_id, self.map_lock,
+                                           progress=progress, cancelled=event.is_set)
                     with self.guard:
-                        self.job.update(downloaded=count, candidate_tiles=total)
-                result = download_trip(self.folder, plan, map_id, self.map_lock,
-                                       progress=progress, cancelled=self.cancel_event.is_set)
-                with self.guard:
-                    self.job.update(state='complete', result=result)
+                        self.job.update(state='complete', result=result)
+                except Exception as exc:
+                    with self.guard:
+                        self.job.update(state='cancelled' if event.is_set() else 'failed',
+                                        error=str(exc)[:180])
+            try:
+                self.thread = threading.Thread(target=run, name='OpenRF-trip-offline-map', daemon=True)
+                self.thread.start()
             except Exception as exc:
-                with self.guard:
-                    self.job.update(state='cancelled' if self.cancel_event.is_set() else 'failed',
-                                    error=str(exc)[:180])
-        threading.Thread(target=run, name='OpenRF-trip-offline-map', daemon=True).start()
+                self.thread = None
+                self.job.update(state='failed', error='Unable to start map download worker')
+                raise TripMapError('Unable to start map download worker') from exc
         return self.status()
 
     def cancel(self):
-        self.cancel_event.set()
+        with self.guard:
+            self.cancel_event.set()
         return self.status()
+
+    def close(self, timeout=1.0):
+        """Request cancellation, then wait outside the guard; report actual exit."""
+        with self.guard:
+            self.closed = True
+            self.cancel_event.set()
+            worker = self.thread
+        if worker is not None and worker is not threading.current_thread():
+            worker.join(timeout=timeout)
+        return worker is None or not worker.is_alive()
