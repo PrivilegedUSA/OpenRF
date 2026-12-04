@@ -10,7 +10,7 @@ function isPublicWebUrl(candidate){
   const url=urlObject(candidate);if(!url||!['http:','https:'].includes(url.protocol)||url.username||url.password)return false;
   const host=url.hostname.toLowerCase().replace(/\.$/,'').replace(/^\[(.*)\]$/,'$1');
   return host.includes('.')&&!host.includes('..')&&/^[a-z0-9.-]+$/.test(host)&&
-    !['localhost','local','internal','lan','test'].some(s=>host===s||host.endsWith('.'+s))&&
+    !['localhost','local','internal','lan','test','home.arpa'].some(s=>host===s||host.endsWith('.'+s))&&
     !net.isIP(host)&&!/^\d+(?:\.\d+)*$/.test(host);
 }
 function isSafeRemoteRequest(candidate){
@@ -27,6 +27,30 @@ function parseLocalAppUrl(candidate){
     throw Error('OPENRF_URL must be an explicit http://127.0.0.1:PORT address');
   return url.origin+'/';
 }
+// Only the actual application document may control privileged native features.
+// An origin match alone includes API responses and embedded same-origin frames.
+function isLocalShellUrl(candidate, localUrl){
+  const url=urlObject(candidate), local=urlObject(localUrl);
+  return Boolean(url&&local&&url.origin===local.origin&&!url.username&&!url.password&&
+    (url.pathname==='/'||url.pathname==='/index.html')&&!url.search);
+}
+function isTrustedShellSender(event, contents, localUrl){
+  try{
+    const frame=event?.senderFrame;
+    return Boolean(contents&&event.sender===contents&&frame&&frame===contents.mainFrame&&
+      isLocalShellUrl(frame.url,localUrl));
+  }catch(_){return false;}
+}
+function isShellMicrophoneRequest(contents, expected, permission, details, localUrl, armed){
+  return Boolean(armed&&contents&&contents===expected&&permission==='media'&&
+    details?.isMainFrame===true&&isLocalShellUrl(details.requestingUrl,localUrl)&&
+    Array.isArray(details.mediaTypes)&&details.mediaTypes.length===1&&details.mediaTypes[0]==='audio');
+}
+function isShellMicrophoneCheck(contents, expected, permission, origin, details, localUrl, armed){
+  return Boolean(armed&&contents&&contents===expected&&permission==='media'&&
+    origin===new URL(localUrl).origin&&details?.isMainFrame===true&&
+    isLocalShellUrl(details.requestingUrl,localUrl)&&details.mediaType!=='video');
+}
 function safeBounds(input,size){
   if(!input||!size||!['x','y','width','height'].every(key=>Number.isFinite(input[key])))return null;
   const w=Math.round(size[0]),h=Math.round(size[1]);
@@ -36,4 +60,5 @@ function safeBounds(input,size){
   if(x>=w||y>=h||width<150||height<120)return null;
   return {x,y,width,height};
 }
-module.exports={isPublicWebUrl,isSafeRemoteRequest,parseLocalAppUrl,safeBounds};
+module.exports={isPublicWebUrl,isSafeRemoteRequest,parseLocalAppUrl,safeBounds,isLocalShellUrl,isTrustedShellSender,
+  isShellMicrophoneRequest,isShellMicrophoneCheck};

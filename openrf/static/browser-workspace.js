@@ -21,8 +21,7 @@
     const host=url.hostname.toLowerCase().replace(/\.$/,'');
     // Browser content must never use OpenRF as a launcher for internal devices,
     // localhost endpoints or a filesystem scheme. The backend never proxies.
-    if(!host.includes('.')||host==='localhost'||host.endsWith('.localhost')||
-       host.endsWith('.local')||host.endsWith('.internal')||
+    if(!host.includes('.')||['localhost','local','internal','lan','test','home.arpa'].some(s=>host===s||host.endsWith('.'+s))||
        host.startsWith('[')||/^\d+(?:\.\d+)*$/.test(host)||
        !/^[a-z0-9.-]+$/.test(host)||host.includes('..'))
       throw Error('Only public website names are supported; local network addresses are blocked');

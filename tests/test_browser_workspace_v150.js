@@ -13,7 +13,7 @@ const ids=['page-browser','browser-viewport','browser-tabs','browser-tab-add','b
   'browser-preview','browser-placeholder','browser-bookmark-add','browser-bookmarks'];
 for(const id of ids)assert(html.includes(`id="${id}"`),`Missing ${id}`);
 assert(html.includes('data-page="browser"'));
-assert(html.includes('/static/browser-workspace.js?v=0.2.301'));
+assert(html.includes('/static/browser-workspace.js?v=0.2.302'));
 assert(html.includes('sandbox="allow-scripts allow-forms"'));
 assert(html.includes('referrerpolicy="no-referrer"'));
 assert(html.includes('rel="noopener noreferrer"'));
@@ -71,7 +71,8 @@ assert.equal(browser.normalizeAddress('OpenStreetMap tiles'),
   'https://duckduckgo.com/?q=OpenStreetMap%20tiles');
 for(const url of ['javascript:alert(1)','file:///etc/passwd','http://127.0.0.1:2947',
   'http://localhost:2947','https://printer.local/','https://node.internal/',
-  'https://user:password@example.org/','http://[::1]/','https://192.168.1.1/']){
+  'https://user:password@example.org/','http://[::1]/','https://192.168.1.1/',
+  'https://router.lan/','https://device.test/','https://router.home.arpa/','https://device.localhost./']){
   assert.throws(()=>browser.normalizeAddress(url),undefined,`Should reject ${url}`);
 }
 

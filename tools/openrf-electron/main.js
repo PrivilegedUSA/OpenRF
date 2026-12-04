@@ -4,7 +4,8 @@
    sandboxed WebContentsViews without Node, preload, local API access or permissions. */
 const path=require('node:path');
 const {app,BrowserWindow,WebContentsView,ipcMain,session}=require('electron');
-const {isPublicWebUrl,isSafeRemoteRequest,parseLocalAppUrl,safeBounds}=require('./security');
+const {isPublicWebUrl,isSafeRemoteRequest,parseLocalAppUrl,safeBounds,isLocalShellUrl,isTrustedShellSender,
+  isShellMicrophoneRequest,isShellMicrophoneCheck}=require('./security');
 const {ensureBackend,stopBackend,rootFor}=require('./backend');
 const {runtimeMetrics}=require('./runtime-metrics');
 const {credentialsFor}=require('./local-auth');
@@ -44,6 +45,8 @@ function openView(id){
   const isolated=session.fromPartition('openrf-external-tab-'+id);
   isolated.setPermissionRequestHandler((_contents,_permission,callback)=>callback(false));
   isolated.setPermissionCheckHandler(()=>false);
+  isolated.setDevicePermissionHandler(()=>false);
+  isolated.setDisplayMediaRequestHandler((_request,callback)=>callback(null));
   isolated.webRequest.onBeforeRequest((details,callback)=>{
     callback({cancel:!isSafeRemoteRequest(details.url)});
   });
@@ -56,7 +59,10 @@ function openView(id){
   view.setBounds(blank);
   view.setVisible(false);
   view.webContents.setWindowOpenHandler(()=>({action:'deny'}));
-  view.webContents.on('will-navigate',(event,url)=>{if(!isPublicWebUrl(url))event.preventDefault();});
+  view.webContents.on('will-navigate',(event,url)=>{if(!isPublicWebUrl(event.url??url))event.preventDefault();});
+  view.webContents.on('will-redirect',(event,url,_sameDocument,isMainFrame)=>{
+    if((event.isMainFrame??isMainFrame)!==false&&!isPublicWebUrl(event.url??url))event.preventDefault();
+  });
   const location=(_event,url)=>{if(isPublicWebUrl(url))tell('openrf-browser:location',{id,url});};
   view.webContents.on('did-navigate',location);
   view.webContents.on('did-navigate-in-page',location);
@@ -71,8 +77,7 @@ function openView(id){
   return view;
 }
 async function handle(event,request){
-  if(!win||win.isDestroyed()||event.sender!==win.webContents||
-     !event.senderFrame?.url.startsWith(LOCAL_URL))throw Error('Only OpenRF local UI can control the native browser');
+  if(!win||win.isDestroyed()||!isTrustedShellSender(event,win.webContents,LOCAL_URL))throw Error('Only OpenRF local UI can control the native browser');
   if(!request||typeof request!=='object')throw Error('Invalid browser request');
   const {kind,tabId,url,bounds}=request;
   if(!['open','select','resize','hide','close','back','forward','reload','runtime'].includes(kind))throw Error('Unknown browser command');
@@ -125,18 +130,25 @@ async function createWindow(){
   // microphone request. Deny camera, screen capture, remote tab and every
   // other permission. Never grant on app startup.
   session.defaultSession.setPermissionRequestHandler((contents,permission,callback,details)=>{
-    const local=Boolean(win&&!win.isDestroyed()&&contents===win.webContents&&
-      details?.requestingUrl?.startsWith(LOCAL_URL));
-    const audioOnly=Array.isArray(details?.mediaTypes)&&details.mediaTypes.length===1&&
-      details.mediaTypes[0]==='audio';
-    callback(Boolean(local&&permission==='media'&&audioOnly&&Date.now()<microphoneGrantUntil));
+    const expected=win&&!win.isDestroyed()?win.webContents:null;
+    callback(isShellMicrophoneRequest(contents,expected,permission,details,LOCAL_URL,
+      Date.now()<microphoneGrantUntil));
   });
   session.defaultSession.setPermissionCheckHandler((contents,permission,origin,details)=>
-    Boolean(win&&!win.isDestroyed()&&contents===win.webContents&&permission==='media'&&
-      origin===new URL(LOCAL_URL).origin&&details?.mediaType!=='video'&&
-      Date.now()<microphoneGrantUntil));
+    isShellMicrophoneCheck(contents,win&&!win.isDestroyed()?win.webContents:null,
+      permission,origin,details,LOCAL_URL,Date.now()<microphoneGrantUntil));
+  session.defaultSession.setDevicePermissionHandler(()=>false);
+  session.defaultSession.setDisplayMediaRequestHandler((_request,callback)=>callback(null));
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
-  win.webContents.on('will-navigate',(event,url)=>{if(!url.startsWith(LOCAL_URL))event.preventDefault();});
+  win.webContents.on('will-navigate',(event,url)=>{if(!isLocalShellUrl(event.url??url,LOCAL_URL))event.preventDefault();});
+  // A redirect is a separate navigation event. Preserve subframe reader
+  // navigation, but never follow a main-window redirect to a non-shell page.
+  win.webContents.on('will-redirect',(event,url,_sameDocument,isMainFrame)=>{
+    if((event.isMainFrame??isMainFrame)!==false&&!isLocalShellUrl(event.url??url,LOCAL_URL))event.preventDefault();
+  });
+  win.webContents.on('did-start-navigation',(event,_url,inPlace,isMainFrame)=>{
+    if((event.isMainFrame??isMainFrame)===true&&!(event.isSameDocument??inPlace))microphoneGrantUntil=0;
+  });
   win.on('closed',()=>{
     microphoneGrantUntil=0;
     for(const view of views.values())view.webContents.close();
@@ -162,13 +174,12 @@ else{
   });
   ipcMain.handle('openrf-browser:action',handle);
   ipcMain.handle('openrf-voice:arm',event=>{
-    if(!win||win.isDestroyed()||event.sender!==win.webContents||
-       !event.senderFrame?.url.startsWith(LOCAL_URL))return false;
+    if(!win||win.isDestroyed()||!isTrustedShellSender(event,win.webContents,LOCAL_URL))return false;
     microphoneGrantUntil=Date.now()+30000;
     return true;
   });
   ipcMain.handle('openrf-voice:disarm',event=>{
-    if(!win||win.isDestroyed()||event.sender!==win.webContents)return false;
+    if(!win||win.isDestroyed()||!isTrustedShellSender(event,win.webContents,LOCAL_URL))return false;
     microphoneGrantUntil=0;
     return true;
   });

@@ -18,8 +18,11 @@ assert(js.includes('maxVoiceSeconds=20'));
 assert(js.includes('voicePending||Boolean(voiceRecorder)||'),
   'Cannot send text or an older attachment while microphone capture is pending/active');
 assert(main.includes('session.defaultSession.setPermissionRequestHandler'));
-assert(main.includes("details.mediaTypes[0]==='audio'"));
-assert(main.includes("event.sender!==win.webContents"));
+const security=fs.readFileSync('tools/openrf-electron/security.js','utf8');
+assert(security.includes("details.mediaTypes[0]==='audio'"));
+assert(main.includes('isShellMicrophoneRequest(contents,expected,permission,details,LOCAL_URL'));
+assert(main.includes("isTrustedShellSender(event,win.webContents,LOCAL_URL)"));
+assert(security.includes("event.sender===contents&&frame&&frame===contents.mainFrame"));
 assert(preload.includes('openrfVoicePermission'));
 assert(!js.includes('innerHTML'));
 

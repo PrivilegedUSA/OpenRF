@@ -1,3 +1,9 @@
+## OpenRF v0.2.302 — Phase 0G native browser frame boundaries
+
+- Restrict privileged Electron IPC (browser control and microphone arm/disarm) to the actual main frame of the trusted OpenRF shell, with an exact local origin and shell document path. Revoke the temporary microphone grant on cross-document main-frame navigation; require the requesting frame to be the main shell for permission checks and audio-only permission requests.
+- Guard main-window navigation and redirects, preserve Kiwix subframe navigation, reject non-public-address top-level redirects in native browser tabs, and explicitly deny direct browser device permissions and display capture in both native sessions. Align local hostname suffix rejection in the standard browser and native browser.
+- No backend, native Kiwix, guest sharing, map, radio or calculator implementation changes. Hostname validation is not DNS/IP-level network isolation. Native Electron/Chromium runtime and Kiwix tests remain open; Phase 0G remains underway.
+
 ## OpenRF v0.2.301 — Phase 0G native reader listener verification
 
 - Require the launched Kiwix child to own the selected IPv4 loopback listening socket before probing HTTP or publishing a reader URL; revoke the reader session if ownership is lost. Guest text browsing and multi-archive search inherit the check.

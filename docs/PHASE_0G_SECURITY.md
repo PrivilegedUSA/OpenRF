@@ -122,6 +122,32 @@ On Linux/WSL, the native Kiwix subprocess must own the exact IPv4 loopback liste
 
 This does not authenticate native Kiwix HTTP requests, prevent local processes from accessing the archive directly, or guarantee atomic protection against listener changes between verification and connection. It requires accessible Linux procfs and a native Kiwix process that directly owns its listener; a wrapper that delegates listening to another process may fail closed. Real Kiwix and WSL compatibility must be checked on the target device. Existing native viewer sandbox permissions are preserved rather than changing script/storage behavior without a working native browser test.
 
+## v0.2.302 native browser frame boundary
+
+Electron IPC for browser actions and microphone arm/disarm now requires the
+actual main frame of the application's WebContents, the exact configured
+local origin, and the root or /index.html shell document (fragment navigation
+is allowed; arbitrary local paths and query strings are not). The temporary
+microphone grant is cleared when the main frame starts a cross-document
+navigation. Media permission requests require that same main document and
+exactly one requested media type, audio. Permission checks also require the
+main document and reject video (the previous non-video check is retained for
+Chromium's preliminary/unknown media checks). Both the native shell and
+remote tab sessions explicitly deny device-permission grants and screen capture.
+Main-frame navigations and redirects cannot leave the shell; remote-tab
+main-frame redirects must use a permitted HTTP(S) hostname. Reader subframe
+navigation remains unchanged. Browser address validation now consistently
+rejects localhost, local, internal, lan, test and home.arpa names/subdomains.
+This is hostname validation, not a DNS/IP-level firewall; public-looking names
+can resolve to private IP addresses. Standard-browser previews retain their
+opaque sandbox and the native viewer retains its separate origin. The direct
+Kiwix endpoint remains unauthenticated on loopback. No change to the Python
+server or guest-sharing implementation.
+
+Electron API references checked for event and permission signatures:
+https://www.electronjs.org/docs/latest/api/session and
+https://www.electronjs.org/docs/latest/api/web-contents.
+
 ## Remaining 0G work
 
 Authenticated real browser startup (including images, map workers, streaming,
