@@ -1,3 +1,8 @@
+## OpenRF v0.2.285 — Survival Library navigation delivery fix
+
+- Register the Survival Library tab controller in the local HTTP static allowlist.
+- Add a real HTTP regression test for every script and stylesheet referenced by the main UI. No model or archive download is automatic.
+
 ## OpenRF v0.2.284 — Survival Library organization and AI feedback
 
 - Four local subviews: AI Assistant, Library, Downloads and Settings. Keep all original controls and data, move storage/model setup out of daily reading, and reveal reader on citation navigation.

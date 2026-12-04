@@ -1,4 +1,4 @@
-# Survival Library — cumulative hands-on validation (v0.2.284)
+# Survival Library — cumulative hands-on validation (v0.2.285)
 
 This is a test plan, not a claim of actual installation or hardware verification. Install the latest cumulative ZIP with the standard Windows updater. Restart OpenRF. Keep backups of important files; use internal WSL storage first, then a known healthy external drive. Never use valuable originals as destructive test fixtures.
 
@@ -87,3 +87,7 @@ This is a test plan, not a claim of actual installation or hardware verification
 ## v0.2.281 — layout checks
 
 Confirm six Emergency tabs stay in one row (horizontal scroll at narrow widths); scroll and verify the sticky bar hides underlying content. Check handbook spacing, search filtering, the full-width folder field and separate wrapping storage action row. Use a healthy local filesystem for initial tests.
+
+## v0.2.285
+
+Check all four Survival Library tabs and Manage models through the real HTTP server. Ollama must have a downloaded local model before asking a question. With no models installed, use the model manager or explicitly run `ollama pull qwen2.5:1.5b` in a Linux terminal.
