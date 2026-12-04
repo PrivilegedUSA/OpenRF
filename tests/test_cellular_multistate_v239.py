@@ -1,3 +1,4 @@
+from contextlib import closing
 import json
 import sqlite3
 import tempfile
@@ -15,7 +16,7 @@ class MultiStateCoverage(unittest.TestCase):
             self.layer={'carrier':'att','technology':'4G LTE 5/1 Mbps','environment':'Outdoor stationary (all)','count':1}
             for state,lon,date in [('06',-120,'2026-11-10'),('32',-115,'2026-11-24')]:
                 path=overview_tests.CoverageOverview.fixture(self,'130077','att',[(lon,38)],state=state)
-                with sqlite3.connect(path) as db:
+                with closing(sqlite3.connect(path)) as db, db:
                     meta=json.loads(db.execute("SELECT value FROM metadata WHERE key='manifest'").fetchone()[0]); meta['vintage']=date
                     db.execute("UPDATE metadata SET value=? WHERE key='manifest'",(json.dumps(meta),))
                 compact.optimize(self.folder,state,lambda _:None)

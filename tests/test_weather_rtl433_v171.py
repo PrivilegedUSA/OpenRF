@@ -1,4 +1,5 @@
 """All rtl_433 packets below are SYNTHETIC FIXTURES, not physical RF scans."""
+from contextlib import closing
 import http.client
 import json
 import sqlite3
@@ -185,7 +186,7 @@ class ReceiverUpgradeTests(unittest.TestCase):
     def test_v170_archive_migration_keeps_every_old_record(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)/'old.sqlite3'
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 db.executescript('''CREATE TABLE weather_stations(id INTEGER PRIMARY KEY,name TEXT,notes TEXT,created_at_utc TEXT);
                     CREATE TABLE weather_readings(id INTEGER PRIMARY KEY,station_id INTEGER,
                         observed_at_utc TEXT,recorded_at_utc TEXT,

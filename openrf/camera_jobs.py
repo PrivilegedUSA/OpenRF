@@ -1,5 +1,6 @@
 """One bounded regional camera job per server; independent of HTTP clients."""
 import threading
+from copy import deepcopy
 from . import camera_catalog
 
 class ImportManager:
@@ -11,7 +12,7 @@ class ImportManager:
 
     def status(self):
         with self.lock:
-            return dict(self.state)
+            return deepcopy(self.state)
 
     def update(self, **values):
         with self.lock:
@@ -24,8 +25,13 @@ class ImportManager:
             if self.state['running']:
                 raise RuntimeError('Camera area import is already running.')
             self.state = dict(phase='connecting', running=True, bounds=list(bounds), types=types, errors=[], received_bytes=0, total_bytes=None)
-            self.thread = threading.Thread(target=self.run, args=(list(bounds), types), daemon=True, name='OpenRF-regional-cameras')
-            self.thread.start()
+            try:
+                self.thread = threading.Thread(target=self.run, args=(list(bounds), types), daemon=True, name='OpenRF-regional-cameras')
+                self.thread.start()
+            except Exception as exc:
+                self.thread = None
+                self.state.update(phase='failed', running=False, error=f'Unable to start camera import worker: {type(exc).__name__}')
+                raise RuntimeError('Unable to start camera import worker.') from exc
         return self.status()
 
     def run(self, bounds, types):

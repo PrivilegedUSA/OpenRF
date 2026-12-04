@@ -1,4 +1,5 @@
 """Offline MBTiles integration tests. Files here are synthetic tile fixtures, not real maps."""
+from contextlib import closing
 import base64
 import sqlite3
 import tempfile
@@ -13,7 +14,7 @@ PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4
 
 def fixture(directory, name='survey', fmt='png', *, png=PNG, tms_y=2):
     path = directory / f'{name}.mbtiles'
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.execute('CREATE TABLE metadata (name text, value text)')
         db.executemany('INSERT INTO metadata VALUES(?,?)', [('format', fmt),('name','Synthetic TEST ONLY'),
                          ('minzoom','2'),('maxzoom','4'),('bounds','-121,37,-119,40'),('attribution','TEST')])

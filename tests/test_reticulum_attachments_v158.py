@@ -1,4 +1,5 @@
 """Phase 1 LXMF attachments: explicit user send, safe bounds and no silent disk writes."""
+from contextlib import closing
 import base64
 from http.client import HTTPConnection
 from pathlib import Path
@@ -91,7 +92,7 @@ class AttachmentTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             store=ReticulumLocalStore(Path(folder)/'reticulum')
             store.root.mkdir()
-            with sqlite3.connect(store.path) as db:
+            with closing(sqlite3.connect(store.path)) as db, db:
                 db.executescript('''CREATE TABLE preferences(key TEXT PRIMARY KEY,value TEXT NOT NULL);
                     INSERT INTO preferences VALUES('history_enabled','1');
                     CREATE TABLE messages(id INTEGER PRIMARY KEY AUTOINCREMENT,

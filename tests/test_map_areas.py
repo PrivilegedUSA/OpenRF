@@ -1,4 +1,5 @@
 """Offline area planning and locally cropped MBTiles (synthetic fixtures only)."""
+from contextlib import closing
 import json
 import sqlite3
 import tempfile
@@ -18,7 +19,7 @@ from test_offline_maps import PNG
 def create_source(folder, name='source'):
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / (name + '.mbtiles')
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.execute('CREATE TABLE metadata (name TEXT, value TEXT)')
         db.executemany('INSERT INTO metadata VALUES (?,?)', [
             ('name','Synthetic local map TEST ONLY'), ('type','baselayer'),

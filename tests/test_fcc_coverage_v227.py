@@ -1,3 +1,4 @@
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -54,7 +55,7 @@ class CompilerIntegration(unittest.TestCase):
             key,files=f.select_groups(f.discover(source),'06')[0]
             messages=[]; pack=f.build_group(key,files,out,messages.append)
             self.assertTrue(any('100%' in x for x in messages)); self.assertTrue(any('SHA-256' in x for x in messages))
-            with sqlite3.connect(pack) as db:
+            with closing(sqlite3.connect(pack)) as db, db:
                 self.assertEqual(db.execute('SELECT count(*) FROM shapes').fetchone()[0],1)
                 self.assertEqual(db.execute('SELECT count(*) FROM membership').fetchone()[0],9)
             catalog=Catalog(p/'cellular-reference.sqlite3'); meta=catalog.metadata(); self.assertEqual(len(meta),18)

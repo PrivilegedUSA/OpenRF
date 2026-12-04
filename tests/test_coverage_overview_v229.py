@@ -1,3 +1,4 @@
+from contextlib import closing
 import json
 import sqlite3
 import tempfile
@@ -19,7 +20,7 @@ class CoverageOverview(unittest.TestCase):
 
     def fixture(self,provider,carrier,points,state='06'):
         path=self.folder/f'fcc-{state}-{provider}.sqlite3'
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             db.executescript(f.DDL)
             for pid,env in enumerate(['Outdoor stationary only','Outdoor stationary + in-vehicle'],1):
                 db.execute('INSERT INTO profiles VALUES (?,?,?,?,?,?)',(pid,carrier,carrier,provider,'4G LTE 5/1 Mbps',env))

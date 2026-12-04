@@ -1,4 +1,5 @@
 """Ecowitt test fixtures are synthetic, not readings from physical hardware."""
+from contextlib import closing
 import http.client
 import json
 import sqlite3
@@ -139,7 +140,7 @@ class EcowittPersistenceTests(unittest.TestCase):
 
     def test_old_169_history_migrates_without_loss(self):
         old = Path(self.temp.name)/'old.sqlite3'
-        with sqlite3.connect(old) as db:
+        with closing(sqlite3.connect(old)) as db, db:
             db.executescript('''
                 CREATE TABLE weather_stations(id INTEGER PRIMARY KEY,name TEXT,notes TEXT,created_at_utc TEXT);
                 CREATE TABLE weather_readings(id INTEGER PRIMARY KEY,station_id INTEGER,

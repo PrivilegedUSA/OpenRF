@@ -26,7 +26,7 @@ class BrowserWorkspaceHTTPTests(unittest.TestCase):
                     conn.close()
                     return data
 
-                status, source, headers = get('/static/browser-workspace.js?v=0.2.304')
+                status, source, headers = get('/static/browser-workspace.js?v=0.2.305')
                 self.assertEqual(status, 200)
                 self.assertIn(b'openrf.browser.workspace.v1', source)
                 self.assertEqual(headers['X-Frame-Options'], 'DENY')
@@ -36,7 +36,7 @@ class BrowserWorkspaceHTTPTests(unittest.TestCase):
                 status, html, shell_headers = get('/')
                 self.assertIn('frame-src https:', shell_headers['Content-Security-Policy'])
                 self.assertEqual(status, 200)
-                self.assertIn(b'/static/browser-workspace.js?v=0.2.304', html)
+                self.assertIn(b'/static/browser-workspace.js?v=0.2.305', html)
                 self.assertIn(b'sandbox="allow-scripts allow-forms"', html)
                 self.assertIn(b'rel="noopener noreferrer"', html)
                 self.assertEqual(get('/static/browser-workspace.js', 'evil.example')[0], 403)

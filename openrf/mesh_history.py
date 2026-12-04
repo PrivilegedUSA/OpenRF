@@ -14,8 +14,12 @@ MAX_ROWS = 100000
 
 def _connect(path):
     db = sqlite3.connect(path, timeout=10)
-    db.execute("PRAGMA synchronous=FULL")
-    return db
+    try:
+        db.execute("PRAGMA synchronous=FULL")
+        return db
+    except BaseException:
+        db.close()
+        raise
 
 def _size(db):
     return db.execute("PRAGMA page_count").fetchone()[0] * db.execute("PRAGMA page_size").fetchone()[0]

@@ -1,4 +1,5 @@
 """Private, opt-in browser-position breadcrumbs; all locations below are test fixtures."""
+from contextlib import closing
 import sqlite3
 import tempfile
 import unittest
@@ -43,7 +44,7 @@ class BreadcrumbTests(unittest.TestCase):
 
     def test_existing_walking_database_adds_mode_without_losing_points(self):
         self.database.unlink()
-        with sqlite3.connect(self.database) as conn:
+        with closing(sqlite3.connect(self.database)) as conn, conn:
             conn.execute('''CREATE TABLE breadcrumb_sessions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,label TEXT NOT NULL,state TEXT NOT NULL,
                 started_utc TEXT NOT NULL,stopped_utc TEXT,
@@ -131,7 +132,7 @@ class BreadcrumbTests(unittest.TestCase):
         with patch('openrf.breadcrumbs._utc',return_value=next_time):
             with self.assertRaisesRegex(ValueError,'Impossible jump'):
                 self.store.append(ident,fix(latitude=39.5))
-        with sqlite3.connect(self.database) as conn:
+        with closing(sqlite3.connect(self.database)) as conn, conn:
             conn.executemany('''INSERT INTO breadcrumb_points (session_id,received_utc,observed_utc,
                 latitude,longitude,accuracy_m,fix_age_seconds) VALUES (?,?,?,?,?,?,?)''',
                 [(ident,'2026-01-01T00:00:00+00:00','2026-01-01T00:00:00+00:00',

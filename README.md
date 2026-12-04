@@ -1,3 +1,7 @@
+## OpenRF v0.2.305 — Phase 0H resource ownership and worker recovery
+
+- Close SQLite fixture connections and protect mesh-history setup failures; recover failed regional camera worker launches and return isolated job-status snapshots. No schema, login or hardware changes. See [resource audit](docs/PHASE_0H_RESOURCE_AUDIT.md).
+
 ## OpenRF v0.2.304 — Phase 0H SQLite resource lifetime
 
 - Close raster MBTiles connections explicitly on catalog, sample and tile reads; close both source and staging connections before validating/publishing local map subsets, retaining transaction and rollback behavior.

@@ -1,4 +1,5 @@
 """Reproduce audit defects with private synthetic data, no radio hardware."""
+from contextlib import closing
 import json
 import sqlite3
 import tempfile
@@ -19,7 +20,7 @@ class StabilizationTests(unittest.TestCase):
             old.configure({'enabled':True,'days':30,'background_enabled':True})
             now=time.time()
             payload=json.dumps({'source':'RADIO_NODE_DATABASE','role':'x'*400})
-            with sqlite3.connect(p) as db:
+            with closing(sqlite3.connect(p)) as db, db:
                 db.execute('CREATE TABLE unrelated (v TEXT)'); db.execute("INSERT INTO unrelated VALUES ('preserved')")
                 db.executemany('INSERT INTO mesh_history_samples VALUES (?,?,?,?)',(('Meshtastic',f'!{i:08x}',now,payload) for i in range(100000)))
             self.assertGreater(p.stat().st_size,MAX_DB_BYTES)
@@ -28,8 +29,8 @@ class StabilizationTests(unittest.TestCase):
             self.assertLess(p.stat().st_size,MAX_DB_BYTES)
             self.assertTrue(_snapshot(p).startswith(b'SQLite format 3'))
             self.assertTrue(h.settings()['enabled']); self.assertFalse(h.settings()['background_enabled'])
-            with sqlite3.connect(h.path) as db: self.assertEqual(db.execute('SELECT count(*) FROM mesh_history_samples').fetchone()[0],100000)
-            with sqlite3.connect(p) as db: self.assertEqual(db.execute('SELECT v FROM unrelated').fetchone()[0],'preserved')
+            with closing(sqlite3.connect(h.path)) as db, db: self.assertEqual(db.execute('SELECT count(*) FROM mesh_history_samples').fetchone()[0],100000)
+            with closing(sqlite3.connect(p)) as db, db: self.assertEqual(db.execute('SELECT v FROM unrelated').fetchone()[0],'preserved')
             self.assertEqual(MeshHistory.separate(p).history('Meshtastic','!00000000')['count'],1)
             h.clear(); self.assertLess(Path(h.path).stat().st_size,MAX_DB_BYTES)
             self.assertEqual(MeshHistory.separate(p).history('Meshtastic','!00000000')['count'],0)

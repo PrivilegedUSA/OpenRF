@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {spawn} = require('node:child_process');
 
-const EXPECTED_VERSION = '0.2.304';
+const EXPECTED_VERSION = '0.2.305';
 let backendChild = null;
 
 function rootFor(appResources, sourceDir) {

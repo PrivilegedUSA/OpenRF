@@ -25,3 +25,17 @@ Existing SQLite stores that already use finally/closing retain their current sem
 ## Deferred 0G items
 
 Native Kiwix authentication, actual native Electron/browser security checks, and stronger native-service isolation remain open; approved transition to 0H does not imply these are solved. See PHASE_0G_SECURITY.md. Keep the default admin authentication and optional hardened native-reader launch policy unchanged.
+
+## v0.2.305: fixture ownership and regional worker recovery
+
+- Eleven test modules previously used raw SQLite transaction contexts without closing the connection. Use `closing(...)` outside the original transaction context so commits/rollbacks are preserved. These are test-fixture corrections, not eleven production leaks.
+- `mesh_history._connect` closes the handle when PRAGMA setup fails before ownership can transfer to the caller.
+- `camera_jobs.ImportManager.start` clears the failed worker and running flag if thread construction/start fails, permitting another explicit import. Report only the exception class in status, with a stable client error. Status snapshots are deep copies under the original lock, rather than sharing mutable nested data.
+- Three focused tests cover setup failure, failed thread launch followed by successful retry, and nested snapshot isolation. Existing regional job tests retain overlap and prior-data protection assertions.
+- No change to source data, database schemas, cancellation semantics or physical hardware. Remaining manager shutdown ordering, bounded cancellation/join, error log redaction and any outstanding warnings require further 0H review. Deferred 0G gates remain open.
+
+### Next 0H audit candidates (not changed in v0.2.305)
+
+`TopographicJobs` and `TripMapJobs` currently launch daemon workers without retaining a thread handle and set their running state before launching. Their startup-failure recovery and cancellation ownership should be audited. `national_alpr.UpdateManager` and `national_traffic.UpdateManager` signal cancellation on close but do not join their workers; the regional manager does not currently have a close method. Any shutdown change must preserve atomic database publication and avoid waiting while holding a lock needed by the worker. Do not treat cancellation requests as confirmation that a network read or database operation has actually stopped.
+
+Validation: v0.2.305 full Python run passed 1,034 tests with `ResourceWarning` explicitly enabled, emitting two unclosed SQLite warnings (late weather-recording tests; allocation origins unconfirmed). Previous v0.2.304 log contained 71 such warnings under its original warning configuration. This is not a controlled benchmark; no warning suppression and no claim of leak-free operation. See release test notes.
