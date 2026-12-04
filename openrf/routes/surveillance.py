@@ -142,21 +142,26 @@ def live(self, body, route_match):
                     return self._error(409, 'USB recording preview is unavailable; recording is still in progress')
     if not self.server.surveillance_previews.semaphore.acquire(blocking=False):
         return self._error(429, 'Maximum two live previews; close another view first')
-    self.send_response(200)
-    self.send_header('Content-Type', 'multipart/x-mixed-replace; boundary=openrf')
-    self.send_header('Cache-Control', 'no-store')
-    send_security_headers(self, INERT_POLICY)
-    self.end_headers()
-    self.close_connection = True
+    delegated = False
     try:
+        if not self.server.register_live_stream(self.connection):
+            return self._error(503, 'OpenRF is shutting down')
+        self.send_response(200)
+        self.send_header('Content-Type', 'multipart/x-mixed-replace; boundary=openrf')
+        self.send_header('Cache-Control', 'no-store')
+        send_security_headers(self, INERT_POLICY)
+        self.end_headers()
+        self.close_connection = True
         if shared_usb is not None:
-            shared_usb.stream_to(self.wfile)  # same camera capture as USB recording
+            shared_usb.stream_to(self.wfile, cancelled=self.server.request_stop.is_set)
         else:
-            self.server.surveillance_previews.run(camera['location'], self.wfile, reserved=True, source=camera['source'], camera_id=camera['id'])
-    except SurveillanceError:
+            # run() takes responsibility for the reserved slot, even on error.
+            delegated = True
+            self.server.surveillance_previews.run(camera['location'], self.wfile, reserved=True, source=camera['source'], camera_id=camera['id'], cancelled=self.server.request_stop.is_set)
+    except (SurveillanceError, BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
         pass
     finally:
-        if shared_usb is not None:
+        if not delegated:
             self.server.surveillance_previews.semaphore.release()
     return
 

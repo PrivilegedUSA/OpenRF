@@ -5,6 +5,7 @@ import argparse
 import json
 import logging
 import signal
+import socket
 import sqlite3
 import sys
 import threading
@@ -86,12 +87,75 @@ _incomplete_shutdowns_guard = threading.Lock()
 
 
 class OpenRFHTTPServer(ThreadingHTTPServer):
+    request_drain_timeout = 4.0
+
     def __init__(self, *args, **kwargs):
         # BaseServer may call server_close itself after a bind failure.
         self._close_lock = threading.Lock()
         self._closed = False
         self._pending_cleanup = []
+        self._request_condition = threading.Condition()
+        self._accepting_requests = True
+        self._active_requests = 0
+        self.request_stop = threading.Event()
+        self._live_streams = set()
         super().__init__(*args, **kwargs)
+
+    def process_request(self, request, client_address):
+        # Reserve a slot before launching the thread, including requests that
+        # have been accepted but whose handler has not started yet.
+        with self._request_condition:
+            if self._accepting_requests:
+                self._active_requests += 1
+                try:
+                    super().process_request(request, client_address)
+                except BaseException:
+                    self._active_requests -= 1
+                    self._request_condition.notify_all()
+                    raise
+                return
+        self.shutdown_request(request)
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            with self._request_condition:
+                self._live_streams.discard(request)
+                self._active_requests -= 1
+                self._request_condition.notify_all()
+
+    def register_live_stream(self, request):
+        """Register a deliberately long-lived preview transport for shutdown."""
+        with self._request_condition:
+            if not self._accepting_requests:
+                return False
+            self._live_streams.add(request)
+            return True
+
+    def _drain_requests(self):
+        with self._request_condition:
+            self._accepting_requests = False
+            self.request_stop.set()
+            streams = tuple(self._live_streams)
+        # Live previews are not finite downloads. Interrupt their transports
+        # to unblock a stalled write, while other admitted requests may finish.
+        for stream in streams:
+            try:
+                stream.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass  # the handler may already have closed its socket
+        # ThreadingHTTPServer uses daemon request threads. Closing the listener
+        # does not close their connected sockets or stop an active handler.
+        super().server_close()
+        with self._request_condition:
+            return self._request_condition.wait_for(
+                lambda: self._active_requests == 0, timeout=self.request_drain_timeout)
+
+    def _retain_incomplete_shutdown(self):
+        if getattr(self, 'recovery_lock', None) is not None:
+            with _incomplete_shutdowns_guard:
+                _incomplete_shutdowns.add(self)
 
     @staticmethod
     def _cleanup(name, action):
@@ -112,6 +176,12 @@ class OpenRFHTTPServer(ThreadingHTTPServer):
 
     def server_close(self):
         with self._close_lock:
+            # Do not close dependencies while a handler may still use them or
+            # start a new managed job. A subsequent close can retry the drain.
+            if not self._drain_requests():
+                self._retain_incomplete_shutdown()
+                logging.warning('OpenRF HTTP requests still active; service cleanup deferred; retry close or stop the process')
+                return False
             if not self._closed:
                 self._closed = True
                 # Stop producers before dependencies in the established order.
@@ -142,8 +212,7 @@ class OpenRFHTTPServer(ThreadingHTTPServer):
                                          if not self._cleanup(name, action)]
                 lock = getattr(self, 'recovery_lock', None)
                 if lock is not None and self._pending_cleanup:
-                    with _incomplete_shutdowns_guard:
-                        _incomplete_shutdowns.add(self)
+                    self._retain_incomplete_shutdown()
                     logging.warning('OpenRF database recovery lock retained: cleanup incomplete; retry close or stop the process')
                 elif lock is not None:
                     del self.recovery_lock

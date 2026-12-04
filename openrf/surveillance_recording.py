@@ -97,12 +97,12 @@ class SharedUSBPreview:
                 pass
             self.closed.set()
 
-    def stream_to(self, output):
+    def stream_to(self, output, *, cancelled=None):
         listener = Queue(maxsize=2)
         with self.lock:
             self.listeners.add(listener)
         try:
-            while not self.closed.is_set() or not listener.empty():
+            while (not self.closed.is_set() or not listener.empty()) and (cancelled is None or not cancelled()):
                 try:
                     frame = listener.get(timeout=0.5)
                 except Empty:

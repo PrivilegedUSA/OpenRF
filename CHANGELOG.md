@@ -1,3 +1,9 @@
+## OpenRF v0.2.309 — Phase 0H HTTP request drain and preview shutdown
+
+- Serialize request admission with shutdown; count admitted handlers before thread launch and release slots after request socket cleanup, including failure paths. Stop accepting requests, close the listener and wait up to four seconds for admitted HTTP work before closing service dependencies.
+- Retain the database recovery lock and defer service cleanup on incomplete HTTP drain; an explicit subsequent close can retry. Cancel long-lived surveillance preview transports on shutdown, interrupt silent FFmpeg pipe waits and detach shared USB preview subscribers without stopping recording prematurely. Release preview slots on failed response headers.
+- Six new regression tests cover actual HTTP and child-process shutdown, recovery-lock retention, late admission rejection, failure paths and preview cleanup. No schema, authentication, UI or dependency changes. See [resource audit](docs/PHASE_0H_RESOURCE_AUDIT.md).
+
 ## OpenRF v0.2.308 — Phase 0H weather, mesh and recovery lock lifecycle
 
 - Reject weather recording starts after close, recover from failed worker construction and final-state updates, bound the thread join, and redact unexpected sample diagnostics.

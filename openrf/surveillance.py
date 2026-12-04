@@ -6,6 +6,7 @@ import ipaddress
 import re
 import json
 import shutil
+import select
 from contextlib import contextmanager
 import sqlite3
 import subprocess
@@ -361,13 +362,15 @@ class PreviewSlots:
             if not done.wait(timeout):
                 raise SurveillanceError('USB preview is still releasing the device; pause the live feed and retry recording')
 
-    def run(self, url, output, *, reserved=False, source='RTSP', camera_id=None):
+    def run(self, url, output, *, reserved=False, source='RTSP', camera_id=None, cancelled=None):
         """Streams FFmpeg multipart MJPEG bytes to an already-open local HTTP response."""
         if not reserved and not self.semaphore.acquire(blocking=False):
             raise SurveillanceError('Maximum two simultaneous live previews')
         process = None
         done = threading.Event()
         try:
+            if cancelled is not None and cancelled():
+                return
             executable = shutil.which('ffmpeg')
             if not executable:
                 raise SurveillanceError('FFmpeg is not installed')
@@ -382,7 +385,11 @@ class PreviewSlots:
                 self.active.add(process)
                 if camera_id is not None:
                     self.by_camera.setdefault(camera_id, set()).add((process, done))
-            while True:
+            while cancelled is None or not cancelled():
+                # A quiet camera pipe must not prevent shutdown. The FFmpeg
+                # pipe is unbuffered; select checks readiness before reading.
+                if cancelled is not None and not select.select([process.stdout], [], [], .25)[0]:
+                    continue
                 chunk = process.stdout.read(16384)
                 if not chunk:
                     break
