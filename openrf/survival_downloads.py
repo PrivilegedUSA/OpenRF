@@ -23,7 +23,7 @@ MIRROR = 'https://mirror.download.kiwix.org'
 METADATA_HOSTS = ('https://lb.download.kiwix.org','https://lbo.download.kiwix.org','https://download.kiwix.org')
 METALINK = '{urn:ietf:params:xml:ns:metalink}'
 
-def metalink_hash(raw, filename, size):
+def metalink_info(raw, filename):
     if len(raw)>8*1024*1024 or b'\x00' in raw or re.search(br'<!\s*(DOCTYPE|ENTITY)',raw,re.I):
         raise ValueError('Invalid publisher Metalink metadata')
     root=ET.fromstring(raw)
@@ -31,12 +31,21 @@ def metalink_hash(raw, filename, size):
     if root.tag!=METALINK+'metalink' or len(files)!=1 or files[0].get('name')!=filename:
         raise ValueError('Publisher Metalink filename mismatch')
     file=files[0]
-    if file.findtext(METALINK+'size')!=str(size):
-        raise ValueError('Publisher Metalink size mismatch; refresh catalog')
+    length=file.findtext(METALINK+'size') or ''
+    if not re.fullmatch(r'[0-9]{1,19}',length) or not 0<int(length)<2**63:
+        raise ValueError('Invalid publisher Metalink size')
     hashes=[(h.text or '').strip().lower() for h in file.findall(METALINK+'hash') if h.get('type')=='sha-256']
     if len(hashes)!=1 or not re.fullmatch('[0-9a-f]{64}',hashes[0]):
         raise ValueError('Publisher Metalink lacks a valid full-file SHA-256')
-    return hashes[0]
+    return int(length),hashes[0]
+
+def metalink_hash(raw, filename, size):
+    actual,digest=metalink_info(raw,filename)
+    if actual!=size: raise ValueError('Publisher Metalink size mismatch; refresh catalog')
+    return digest
+
+class ArchiveResponseMismatch(ValueError):
+    pass
 
 
 class OfficialRedirect(HTTPRedirectHandler):
@@ -226,6 +235,15 @@ class Downloads:
             m=re.fullmatch(rb'([0-9a-fA-F]{64})(?:[ \t]+[^\r\n]+)?\s*',raw)
             if not m: raise ValueError('Publisher SHA-256 unavailable or invalid')
             return m[1].decode().lower()
+        metadata=self._metadata(job)
+        if metadata is not None:
+            size,digest=metadata
+            self._reconcile_size(job,size,digest)
+            return digest
+        raise ValueError('Publisher checksum not found (HTTP 404/410 on official endpoints). Refresh catalog; if this edition is gone, cancel and select a current edition. No unverified download started.')
+
+    def _metadata(self,job):
+        path=urlsplit(job['url']).path
         for host in METADATA_HOSTS:
             try:
                 with self.opener(host+path+'.meta4') as response:
@@ -233,16 +251,41 @@ class Downloads:
             except HTTPError as exc:
                 if exc.code not in (404,410): raise ValueError(f'Metalink request failed (HTTP {exc.code}) at {host}') from exc
                 continue
-            return metalink_hash(raw,job['filename'],job['size_bytes'])
-        raise ValueError('Publisher checksum not found (HTTP 404/410 on official endpoints). Refresh catalog; if this edition is gone, cancel and select a current edition. No unverified download started.')
+            return metalink_info(raw,job['filename'])
+        return None
 
-    def _archive_response(self, job, headers):
+    def _reconcile_size(self,job,size,digest):
+        if job['sha256'] and job['sha256']!=digest:
+            raise ValueError('Publisher checksum changed; cancel and start again')
+        prior=job['size_bytes']
+        if size==prior:return
+        self._save(job,size_bytes=size,sha256=digest,catalog_size_bytes=job.get('catalog_size_bytes',prior))
+        if size>prior+1024*1024:
+            raise ValueError(f'Publisher corrected archive size from {prior} to {size} bytes. Review the new size and press Resume to approve it.')
+
+    def _archive_response(self, job, headers, offset):
         path=urlsplit(job['url']).path
+        errors=[]; total=job['size_bytes']
         for host in (MIRROR,*METADATA_HOSTS):
             try:
-                return self.opener(host+path,headers)
+                response=self.opener(host+path,headers)
             except HTTPError as exc:
                 if exc.code not in (404,410): raise ValueError(f'Archive request failed (HTTP {exc.code}) at {host}') from exc
+                continue
+            except ValueError as exc:
+                errors.append(f'{host}: {exc}');continue
+            try:
+                if response.headers.get('Content-Encoding','identity').lower()!='identity': raise ValueError('Unexpected content encoding')
+                if response.headers.get('Content-Type','').split(';')[0].strip().lower() in ('text/html','application/xhtml+xml','application/metalink4+xml','application/xml','text/xml','application/json','text/plain'): raise ValueError('Server returned a document instead of archive bytes')
+                if offset and response.status!=206: raise ValueError('Server refused range resume; partial retained')
+                if not offset and response.status!=200: raise ValueError(f'Unexpected download response HTTP {response.status}')
+                if offset and response.headers.get('Content-Range')!=f'bytes {offset}-{total-1}/{total}': raise ValueError('Unexpected Content-Range; partial retained')
+                length=response.headers.get('Content-Length')
+                if length is not None and int(length)!=total-offset: raise ValueError(f'Unexpected archive length: expected {total-offset} bytes, server reported {length}')
+                return response
+            except (ValueError,TypeError) as exc:
+                response.close();errors.append(f'{host}: {exc}')
+        if errors: raise ArchiveResponseMismatch('No suitable archive response. '+ '; '.join(errors))
         raise ValueError('Archive not found (HTTP 404/410 on official endpoints). Refresh catalog; if this edition is gone, cancel and select a current edition. Partial retained.')
 
     def _run(self, job):
@@ -266,12 +309,18 @@ class Downloads:
                 self._save(job,received=offset)
                 if offset<total:
                     headers={'Range':f'bytes={offset}-'} if offset else {}
-                    with self._archive_response(job,headers) as response:
-                        if response.headers.get('Content-Encoding','identity').lower()!='identity': raise ValueError('Unexpected content encoding')
-                        if offset and response.status!=206: raise ValueError('Server refused range resume; partial retained. Cancel and restart if needed')
-                        if not offset and response.status!=200: raise ValueError('Unexpected download response')
-                        if offset and response.headers.get('Content-Range')!=f'bytes {offset}-{total-1}/{total}': raise ValueError('Unexpected Content-Range; partial retained')
-                        if response.headers.get('Content-Length') is not None and int(response.headers['Content-Length'])!=total-offset: raise ValueError('Unexpected archive length')
+                    try:
+                        response=self._archive_response(job,headers,offset)
+                    except ArchiveResponseMismatch as exc:
+                        metadata=self._metadata(job)
+                        if metadata is None or metadata[0]==total: raise exc
+                        corrected,digest=metadata
+                        self._reconcile_size(job,corrected,digest)
+                        total=job['size_bytes']
+                        if offset>=total: raise ValueError('Partial is at or beyond corrected size; resume to verify or cancel if oversized')
+                        if os.fstatvfs(fd).f_bavail*os.fstatvfs(fd).f_frsize < total-offset+16*1024*1024: raise ValueError('Insufficient free storage for corrected size')
+                        response=self._archive_response(job,headers,offset)
+                    with response:
                         out.seek(offset);last=time.monotonic()
                         while offset<total:
                             if not self._check(job): break

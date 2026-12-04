@@ -16,13 +16,15 @@
   }
   function paint(){
     const d=status,j=d.job;
-    $('status').textContent=`Kolibri CLI ${d.cli_available?'found':'not found'} · home ${d.home_initialized?'initialized':'not initialized'} · ${d.home} · ${d.home_free_bytes===null?'free space unknown':(d.home_free_bytes/1024**3).toFixed(2)+' GiB free on home filesystem'} · port 8080 ${d.service==='port_responding_unverified'?'responding (identity unverified)':'unavailable'}`;
+    const port=Number.isInteger(d.port)&&d.port>=1&&d.port<=65535?d.port:null;
+    const link=$('open');link.hidden=!port||d.service!=='port_responding_unverified';link.href=port?`http://127.0.0.1:${port}/`:'';link.textContent=port?`Open local education server (${port})`:'Open local education server';
+    $('status').textContent=`Kolibri CLI ${d.cli_available?'found':'not found'} · home ${d.home_initialized?'initialized':'not initialized'} · ${d.home} · ${d.home_free_bytes===null?'free space unknown':(d.home_free_bytes/1024**3).toFixed(2)+' GiB free on home filesystem'} · port ${port??'invalid configuration'} ${d.service==='port_responding_unverified'?'responding (identity unverified)':'unavailable'}`;
     $('job').textContent=j.channel?`${j.channel} · ${j.state} · ${j.phase}`:'No import started in this OpenRF process.';
   }
   async function refresh(){
     if(busy)return;if(timer!==null){clearTimeout(timer);timer=null;}busy=true;controls();
     try{status=await api();paint();if(status.job.state==='running')timer=setTimeout(refresh,2000);}
-    catch(e){status=null;$('status').textContent=e.message;$('job').textContent='Status unavailable; refresh before starting a new operation.';}
+    catch(e){status=null;$('open').hidden=true;$('status').textContent=e.message;$('job').textContent='Status unavailable; refresh before starting a new operation.';}
     finally{busy=false;controls();}
   }
   async function inventory(){

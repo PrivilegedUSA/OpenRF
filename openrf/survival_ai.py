@@ -10,6 +10,7 @@ import threading
 from http.client import HTTPConnection
 from pathlib import Path
 from . import survival_documents as documents
+from .survival_education import service_port
 from . import survival_text_index as text_index
 from . import survival_zim_search as zim_search
 
@@ -72,15 +73,18 @@ def status():
         if ram <= 0: ram = None
     except (ValueError, OSError, AttributeError):
         ram = None
-    try:
-        with socket.create_connection(('127.0.0.1', 8080), timeout=.5):
-            education = 'port_responding_unverified'
-    except OSError:
-        education = 'port_unavailable'
+    port = service_port()
+    education = 'port_unavailable'
+    if port is not None:
+        try:
+            with socket.create_connection(('127.0.0.1', port), timeout=.5):
+                education = 'port_responding_unverified'
+        except OSError:
+            pass
     return {'ollama': state, 'models': inventory, 'ollama_cli': bool(shutil.which('ollama')),
             'architecture': platform.machine(), 'memory_bytes': ram, 'busy': LOCK.locked(),
             'kolibri_cli': bool(shutil.which('kolibri')), 'kolibri': education,
-            'kolibri_url': 'http://127.0.0.1:8080/', 'pdf_text_available': bool(shutil.which('pdftotext'))}
+            'kolibri_url': f'http://127.0.0.1:{port}/' if port else None, 'pdf_text_available': bool(shutil.which('pdftotext'))}
 
 
 def handbook():

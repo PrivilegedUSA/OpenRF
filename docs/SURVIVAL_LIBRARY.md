@@ -152,3 +152,9 @@ Use Save response after a completed answer. Saved responses under AI Assistant c
 ## v0.2.287 — catalog and downloader
 
 Catalog browsing and new refreshes are restricted to archives tagged as containing English (including multilingual English-containing resources). Existing local files and jobs remain untouched. The language selector is removed. Downloads retry missing (404/410) checksum sidecars on official Kiwix hosts and then use full-file SHA-256 from Metalink metadata, with exact filename and size validation. Archive bytes can also be retried on official endpoints after 404/410. No unverified publication, automatic edition switch, or arbitrary third-party redirects. Resume retains the original job and checksum. If an edition has been removed upstream, refresh the catalog and select a current edition after cancelling the obsolete job.
+
+## v0.2.288 — archive recovery and alternate education port
+
+Resume retains the exact filename and SHA-256. An incompatible archive response triggers official endpoint retries; catalog size reconciliation requires matching publisher Metalink metadata. A corrected size increase over 1 MiB requires another explicit Resume. No unverified archive is published. A missing or conflicting publisher digest remains a hard failure.
+
+For a Kolibri port conflict, start Kolibri with `KOLIBRI_HTTP_PORT=8091` and launch OpenRF with the same environment variable and the Kolibri venv bin directory on PATH. Example: `KOLIBRI_HTTP_PORT=8091 PATH="$HOME/.local/share/openrf/kolibri-venv/bin:$PATH" python3 -m openrf`. Refresh the education status before opening its link. Only loopback is probed; the port response is not proof of service identity. Default port remains 8080. No automatic service startup or port changes.

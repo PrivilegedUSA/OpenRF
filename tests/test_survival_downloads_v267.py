@@ -22,7 +22,8 @@ class DownloadTests(unittest.TestCase):
         with self.lib.connect() as db:db.execute('INSERT INTO catalog_cache VALUES(1,?,?)',('fixture',json.dumps(items)))
         self.calls=[];self.bad_hash=False;self.mode='normal';self.manager=Downloads(self.lib,self.open);self.addCleanup(self.manager.close)
     def open(self,url,headers=None):
-        self.calls.append((url,headers));self.assertTrue(url.startswith('https://mirror.download.kiwix.org/zim/'))
+        self.calls.append((url,headers));self.assertTrue(url.startswith(('https://mirror.download.kiwix.org/zim/','https://lb.download.kiwix.org/zim/','https://lbo.download.kiwix.org/zim/','https://download.kiwix.org/zim/')))
+        if url.endswith('.meta4'):raise HTTPError(url,404,'Not Found',{},None)
         if url.endswith('.sha256'):return Reply((('0'*64 if self.bad_hash else hashlib.sha256(DATA).hexdigest())+'\n').encode())
         if self.mode=='short': return Reply(DATA[:5],headers={'Content-Length':str(len(DATA))})
         if self.mode=='ignored-range':return Reply(DATA)
@@ -99,3 +100,45 @@ class DownloadTests(unittest.TestCase):
         self.assertEqual(metalink_hash(raw,'x.zim',4),digest)
         for bad in [raw.replace(b'x.zim',b'y.zim'),raw.replace(b'>4<',b'>5<'),raw.replace(b'sha-256',b'sha-1'),b'<!DOCTYPE x>'+raw]:
             with self.assertRaises(ValueError):metalink_hash(bad,'x.zim',4)
+
+    def test_wrong_mirror_length_uses_alternate(self):
+        original=self.manager.opener
+        def open_(url,headers=None):
+            if url.endswith('.sha256'):return original(url,headers)
+            if 'mirror.download.' in url:return Reply(b'wrong',headers={'Content-Length':'5'})
+            return original(url,headers)
+        self.manager.opener=open_;self.start();self.assertEqual(self.wait()['state'],'complete')
+
+    def test_wrong_mirror_html_uses_alternate(self):
+        original=self.manager.opener
+        def open_(url,headers=None):
+            if url.endswith('.sha256'):return original(url,headers)
+            if 'mirror.download.' in url:return Reply(b'x'*len(DATA),headers={'Content-Length':str(len(DATA)), 'Content-Type':'text/html; charset=utf-8'})
+            return original(url,headers)
+        self.manager.opener=open_;self.start();self.assertEqual(self.wait()['state'],'complete')
+
+    def test_catalog_length_corrected_by_matching_metadata(self):
+        original=self.manager.opener
+        def open_(url,headers=None):
+            if url.endswith('.meta4'):
+                return Reply(f'<metalink xmlns="urn:ietf:params:xml:ns:metalink"><file name="{self.item["filename"]}"><size>{len(DATA)}</size><hash type="sha-256">{hashlib.sha256(DATA).hexdigest()}</hash></file></metalink>'.encode())
+            return original(url,headers)
+        self.item['size_bytes']=len(DATA)+100
+        with self.lib.connect() as db:db.execute('UPDATE catalog_cache SET payload=? WHERE id=1',(json.dumps([self.item]),))
+        self.manager.opener=open_;self.start();job=self.wait();self.assertEqual(job['state'],'complete',job);self.assertEqual(job['size_bytes'],len(DATA));self.assertEqual(job['catalog_size_bytes'],len(DATA)+100)
+
+    def test_mismatch_without_metadata_stays_failed(self):
+        original=self.manager.opener
+        def open_(url,headers=None):
+            if url.endswith(('.sha256','.meta4')):return original(url,headers)
+            return Reply(b'wrong',headers={'Content-Length':'5'})
+        self.manager.opener=open_;self.start();job=self.wait();self.assertEqual(job['state'],'error');self.assertIn('expected',job['error']);self.assertFalse((self.root/job['filename']).exists())
+
+    def test_corrected_size_requires_matching_digest(self):
+        original=self.manager.opener
+        def open_(url,headers=None):
+            if url.endswith('.meta4'):
+                return Reply(f'<metalink xmlns="urn:ietf:params:xml:ns:metalink"><file name="{self.item["filename"]}"><size>{len(DATA)+1}</size><hash type="sha-256">{'0'*64}</hash></file></metalink>'.encode())
+            if url.endswith('.sha256'):return original(url,headers)
+            return Reply(b'wrong',headers={'Content-Length':'5'})
+        self.manager.opener=open_;self.start();job=self.wait();self.assertEqual(job['state'],'error');self.assertIn('checksum changed',job['error']);self.assertEqual(job['size_bytes'],len(DATA))

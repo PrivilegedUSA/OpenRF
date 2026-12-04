@@ -30,6 +30,13 @@ class EducationTests(TestCase):
         self.assertFalse(self.manager.operation.locked())
         return self.manager.status()['job']
     def commands(self):return [json.loads(line) for line in self.log.read_text().splitlines()]
+    def test_explicit_port(self):
+        with mock.patch.dict(os.environ,{'KOLIBRI_HTTP_PORT':'8091'}), mock.patch.object(education.socket,'create_connection') as connect:
+            status=self.manager.status()
+            connect.assert_called_once_with(('127.0.0.1',8091),timeout=.3)
+            self.assertEqual(status['url'],'http://127.0.0.1:8091/')
+        with mock.patch.dict(os.environ,{'KOLIBRI_HTTP_PORT':'bad'}), mock.patch.object(education.socket,'create_connection') as connect:
+            self.assertIsNone(self.manager.status()['port']);connect.assert_not_called()
     def test_scan(self):
         (self.db/'unrelated.sqlite3').touch();(self.db/('b'*32+'.sqlite3')).symlink_to(self.db/(CID+'.sqlite3'))
         self.assertEqual(education.scan(str(self.media))['channels'],[{'id':CID,'database_bytes':7}])

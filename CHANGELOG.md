@@ -1,3 +1,8 @@
+## v0.2.288 — Archive size validation and Kolibri port support
+
+- Try alternate official Kiwix endpoints if archive length, encoding, MIME type or range headers disagree. Reconcile stale catalog sizes only against exact-filename Metalink metadata with matching SHA-256; retain partials, require explicit Resume for increases over 1 MiB, recheck free space and verify the complete file before publication.
+- Respect the explicit `KOLIBRI_HTTP_PORT` environment variable in local education checks and launch link; port identity remains unverified. Add the Kolibri virtual environment to PATH when starting OpenRF.
+
 ## v0.2.287 — English reference catalog and download reliability
 
 - Display English-containing Kiwix entries only, including old cached metadata; remove language dropdown. Local files and old download jobs are retained.

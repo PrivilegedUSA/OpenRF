@@ -16,6 +16,14 @@ ROW = re.compile(r'^\s*(\d+)\s+([0-9a-f]{32})\s+(.+?)\s*$')
 MAX_CHANNELS = 1000
 
 
+def service_port():
+    """Use the same explicit port override as Kolibri; never probe arbitrary hosts."""
+    raw = os.environ.get("KOLIBRI_HTTP_PORT", "8080")
+    if not re.fullmatch(r"[0-9]{1,5}", raw) or not 1 <= int(raw) <= 65535:
+        return None
+    return int(raw)
+
+
 def configuration():
     home = Path(os.environ.get('KOLIBRI_HOME') or Path.home()/'.kolibri').expanduser().resolve()
     executable = shutil.which('kolibri')
@@ -74,14 +82,17 @@ class Education:
 
     def status(self):
         executable,home,existing=configuration()
-        try:
-            with socket.create_connection(('127.0.0.1',8080),timeout=.3): responding=True
-        except OSError: responding=False
+        port=service_port()
+        responding=False
+        if port is not None:
+            try:
+                with socket.create_connection(('127.0.0.1',port),timeout=.3): responding=True
+            except OSError: pass
         try: free=shutil.disk_usage(home).free if existing else None
         except OSError: free=None
         with self.guard: job=dict(self.job)
         return {'cli_available':bool(executable),'home_initialized':existing,'home':str(home),
-                'home_free_bytes':free,'service':'port_responding_unverified' if responding else 'port_unavailable',
+                'home_free_bytes':free,'port':port,'url':f'http://127.0.0.1:{port}/' if port else None,'service':'port_responding_unverified' if responding else 'port_unavailable',
                 'busy':self.operation.locked(),'job':job}
 
     def _config(self):
