@@ -1,4 +1,9 @@
-## OpenRF v0.2.299 — Python 3.11 CI compatibility hotfix
+## OpenRF v0.2.300 — Phase 0G credential lifecycle and guest security
+
+- Harden local credential publication, normal shutdown and startup-error cleanup, and the independent guest listener. Existing login, map, browser and sharing workflows remain supported; see [security notes](docs/PHASE_0G_SECURITY.md).
+- v0.2.299 introduced response-specific security policies, administrative frame denial and reader-port checks. Native reader and real browser/Electron validation remain open.
+
+## OpenRF v0.2.298 — Python 3.11 CI compatibility hotfix
 
 - Fix the nested f-string quotation in the Survival Library checksum-mismatch regression without changing the fixture data or application logic. Compile the Python test and tool sources before running CI tests.
 - No new Phase 0G changes; resume security hardening after the hotfix. Existing native Kiwix and hardware validation remain open.

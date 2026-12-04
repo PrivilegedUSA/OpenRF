@@ -1,4 +1,4 @@
-# Phase 0G — local administration security (v0.2.299)
+# Phase 0G — local administration security (v0.2.300)
 
 ## Starting and logging in
 
@@ -42,7 +42,7 @@ session startup are not verified here.
 - No LAN listener for private administration, no implicit sharing, no remote
   administrative login or public API. Existing Survival Library guest sharing
   uses its separate read-only server and explicit selections; its implementation
-  and guest credentials are unchanged. Future public information portal must
+  and guest credentials remain independent. See the v0.2.300 guest hardening below. Future public information portal must
   use a separate least-privilege listener; never bind this private server to LAN.
 - This is an OS-local access barrier, not isolation from a malicious process
   running as the same OS user or root, browser extensions with privileges, or a
@@ -83,6 +83,38 @@ and numeric-loopback reader frames for compatibility; these are not an
 assertion that remote sites or archives are trusted or that all network access
 from embedded content is prevented. A separate preview/reader architecture
 and native service audit remain future 0G work. No remote administration.
+
+## v0.2.300 credential lifecycle and guest listener
+
+Credential files are published by directory-relative atomic replacement, with an
+exclusive 0600 temporary file and an owner-only, non-symlink runtime directory.
+Cleanup opens the credential without following a leaf symlink, does not block on
+named pipes, and checks owner, regular-file type, permissions, length, contents
+and identity before unlinking. The CLI removes its credential before relinquishing
+the listening port, including exceptions after publication. This protects normal
+cooperating launches; it is not a guarantee against a malicious same-user process
+or SIGKILL, and a stale credential after an abrupt termination is still possible.
+The next successful launch replaces it. The password command and login stay the same.
+
+The guest listener checks exactly one matching Host and Authorization; Origin and
+Sec-Fetch-Site, if present, must be singular and match the guest origin or direct
+navigation. Cross-site and same-site-but-cross-origin requests are denied, even
+with a correct password. Duplicate Range fields are rejected. Same-origin resource
+policy is sent on guest GET responses along with existing no-store and CSP headers.
+Guests should open the displayed URL directly or scan the QR code, not embed it
+from another service. HTTP sharing is still unencrypted and opt-in; optional
+HTTPS uses the existing self-signed certificate and fingerprint verification.
+Guest sessions retain their own passwords, selected files and expiry; a new
+session does not accept the old password. No administrative routes are exposed.
+
+Native Kiwix still has its own loopback listener and is not protected by the main
+administration credential. Other local processes can potentially access its
+currently loaded archive; guest text browsing uses a separate reader and sanitized
+HTML. This is an outstanding native-reader boundary, not a new public portal.
+No claim of complete isolation from all local services is made. Preserve current
+reader compatibility until the native installation and replacement boundary can
+be tested. The main shell still permits sandboxed HTTPS previews and loopback
+reader frames; narrowing those permissions further needs real browser tests.
 
 ## Remaining 0G work
 

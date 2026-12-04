@@ -105,20 +105,25 @@ class GuestHandler(BaseHTTPRequestHandler):
     def headers_for(self,status,size,mime,extra=()):
         self.response_started=True
         self.send_response(status)
-        for k,v in [('Content-Type',mime),('Content-Length',str(size)),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','no-referrer'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"),('Connection','close'),*extra]:self.send_header(k,v)
+        for k,v in [('Content-Type',mime),('Content-Length',str(size)),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','no-referrer'),('Cross-Origin-Resource-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"),('Connection','close'),*extra]:self.send_header(k,v)
         self.end_headers();self.close_connection=True
     def reply(self,status,body,extra=(),mime='text/plain; charset=utf-8'):
         self.headers_for(status,len(body),mime,extra);self.wfile.write(body)
     def do_GET(self):
         s=self.server.session
         try:
-            if self.headers.get('Host')!=s.host or self.headers.get('Sec-Fetch-Site')=='cross-site' or (self.headers.get('Origin') not in (None,s.origin)):
+            hosts = self.headers.get_all('Host', [])
+            origins = self.headers.get_all('Origin', [])
+            sites = self.headers.get_all('Sec-Fetch-Site', [])
+            if (hosts != [s.host] or (origins and origins != [s.origin])
+                    or (sites and sites not in (['same-origin'], ['none']))):
                 return self.reply(403,b'Forbidden')
             try:private_address(self.client_address[0])
             except ValueError:return self.reply(403,b'Forbidden')
             if not s.valid():return self.reply(410,b'Sharing ended')
-            auth=self.headers.get('Authorization','')
-            if not hmac.compare_digest(auth.encode('utf-8'),s.authorization):
+            auth = self.headers.get_all('Authorization', [])
+            if (len(auth) != 1 or len(auth[0]) > 512
+                    or not hmac.compare_digest(auth[0].encode('utf-8'), s.authorization)):
                 return self.reply(401,b'Enter the session username and password from OpenRF.',[('WWW-Authenticate','Basic realm="OpenRF offline library"')])
             if self.path=='/':
                 links=''.join(f'<li><a href="/file/{i}">{html.escape(Path(f["file"]).name)}</a> ({f["size"]:,} bytes)'+(f' — <a href="/read/{i}">Read text</a>' if f['format'] in ('text','html') else '')+(f' — <a href="/zim/{i}">Browse archive</a>' if f['format']=='zim' else '')+'</li>' for i,f in enumerate(s.files))
@@ -143,7 +148,11 @@ class GuestHandler(BaseHTTPRequestHandler):
                     text=documents.html_text(raw) if f['format']=='html' else raw.decode('utf-8-sig','replace')
                     return self.reply(200,(text+('\n[Preview truncated]' if truncated else '')).encode())
                 size=f['size']
-                try:start,end=documents.byte_range(self.headers.get('Range'),size)
+                try:
+                    ranges = self.headers.get_all('Range', [])
+                    if len(ranges) > 1:
+                        raise ValueError('Ambiguous range')
+                    start,end=documents.byte_range(ranges[0] if ranges else None,size)
                 except ValueError:return self.reply(416,b'Invalid range',[('Content-Range',f'bytes */{size}')])
                 partial=bool(self.headers.get('Range'))
                 extra=[('Content-Disposition',"attachment; filename*=UTF-8''"+quote(Path(f['file']).name,safe='')),('Accept-Ranges','bytes')]

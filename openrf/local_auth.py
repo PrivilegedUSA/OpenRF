@@ -7,7 +7,6 @@ import hmac
 import os
 import secrets
 import stat
-import tempfile
 from pathlib import Path
 
 REALM = 'OpenRF local administration'
@@ -48,27 +47,65 @@ def credential_path(port: int, home: Path | None = None) -> Path:
     return (home or Path.home()) / '.local' / 'share' / 'openrf' / 'runtime' / f'admin-{port}.token'
 
 
+def _runtime_fd(parent: Path) -> int:
+    # Anchor operations to the checked directory rather than resolving it again.
+    fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    info = os.fstat(fd)
+    if info.st_uid != os.getuid() or info.st_mode & 0o077:
+        os.close(fd)
+        raise PermissionError('OpenRF runtime directory must be owner-only (0700)')
+    return fd
+
+
 def publish_token(path: Path, token: str) -> None:
-    """Atomic owner-only file. Fail closed on an insecure runtime directory."""
+    """Atomically replace a credential inside a verified private directory."""
     parent = path.parent
     parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    info = parent.lstat()
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-        raise PermissionError('OpenRF runtime directory must be owner-only (0700)')
-    fd, name = tempfile.mkstemp(prefix='.admin-', dir=parent)
+    directory = _runtime_fd(parent)
+    name = '.admin-' + secrets.token_hex(16)
+    created = False
     try:
+        fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                     0o600, dir_fd=directory)
+        created = True
         with os.fdopen(fd, 'w', encoding='ascii') as file:
             file.write(token + '\n')
-        os.replace(name, path)
+        os.replace(name, path.name, src_dir_fd=directory, dst_dir_fd=directory)
     finally:
-        if os.path.exists(name):
-            os.unlink(name)
+        try:
+            if created:
+                try:
+                    os.unlink(name, dir_fd=directory)
+                except FileNotFoundError:
+                    pass
+        finally:
+            os.close(directory)
 
 
 def remove_token(path: Path, token: str) -> None:
-    # Never delete a different launch's credential.
+    """Read only a bounded, owner-only regular file; never follow a leaf link.
+
+    The CLI calls this while it still owns the listening port, preventing an
+    orderly shutdown from removing a replacement launch's credential.
+    """
     try:
-        if not path.is_symlink() and path.read_text(encoding='ascii').strip() == token:
-            path.unlink()
+        directory = _runtime_fd(path.parent)
+    except OSError:
+        return
+    try:
+        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                     dir_fd=directory)
+        with os.fdopen(fd, 'rb') as file:
+            info = os.fstat(file.fileno())
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                    or info.st_mode & 0o077 or info.st_size > 128):
+                return
+            if not hmac.compare_digest(file.read(129), (token + '\n').encode('ascii')):
+                return
+            current = os.stat(path.name, dir_fd=directory, follow_symlinks=False)
+            if (current.st_dev, current.st_ino) == (info.st_dev, info.st_ino):
+                os.unlink(path.name, dir_fd=directory)
     except (OSError, UnicodeError):
         pass
+    finally:
+        os.close(directory)

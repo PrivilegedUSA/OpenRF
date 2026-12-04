@@ -10,8 +10,8 @@ for(const id of ['field-network-panel','field-network-refresh','field-network-mo
   'field-network-status','field-network-mode-detail','field-network-interfaces',
   'map-offline-readiness','map-offline-check','map-offline-status','map-offline-results'])
   assert(html.includes(`id="${id}"`),id);
-assert(html.includes('/static/field_network.js?v=0.2.299'));
-assert(html.includes('/static/offline_readiness.js?v=0.2.299'));
+assert(html.includes('/static/field_network.js?v=0.2.300'));
+assert(html.includes('/static/offline_readiness.js?v=0.2.300'));
 assert(css.includes('.field-network-row')&&css.includes('.map-offline-row'));
 assert(server.includes("'/api/network/field-readiness'"));
 assert(server.includes("'/api/navigation/offline-readiness'"));

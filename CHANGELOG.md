@@ -1,3 +1,9 @@
+## OpenRF v0.2.300 — Phase 0G credential lifecycle and guest boundary
+
+- Anchor credential publication and cleanup to a checked owner-only directory descriptor; use exclusive owner-only temporary files and atomic replacement. Cleanup refuses symlinks, nonregular files, insecure files and different credentials. Remove the current credential before closing the administrative listener, including startup failure after publication.
+- Reject duplicate Host, Origin, Fetch Metadata, Authorization and Range headers in the separate read-only guest service; reject same-site cross-origin fetches and add same-origin resource policy. Keep direct QR/address access, selected-file downloads, text browsing, guest ZIM browsing, HTTPS and explicit sharing opt-in.
+- Preserve normal Basic/Bearer login and existing map/browser permissions. Native reader isolation and real browser/Electron verification remain open; no Phase 0H changes.
+
 ## OpenRF v0.2.299 — Phase 0G response and embedded-content isolation
 
 - Centralize private HTTP response security headers for buffered responses and surveillance/document streams. Keep the existing application shell policy, restrict document framing on script responses, and use inert policies for data and generated reports (inline report CSS only). Add same-origin resource protection throughout the private listener.

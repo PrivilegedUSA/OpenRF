@@ -459,34 +459,37 @@ def main():
     repo = Repository(args.db)
     server = create_server(repo, port=args.port)
     token_path = credential_path(server.server_port)
+    previous_sigterm = signal.getsignal(signal.SIGTERM)
+    published = False
     try:
         publish_token(token_path, server.admin_token)
-    except (OSError, ValueError):
-        server.server_close()
-        raise
-    from .valhalla_startup import ensure_existing_valhalla
-    print('Valhalla: '+ensure_existing_valhalla(), flush=True)
-    print(f'OpenRF v{__version__} — http://localhost:{args.port}')
-    print(f'Private database: {repo.path}')
-    print(f'Browser login: username openrf; password from {token_path}', flush=True)
-    print(f'Retrieve password in Linux/WSL: cat {str(token_path)!r}', flush=True)
-    print('Loopback only; press Ctrl+C to stop. On-demand Linux Wi-Fi scans require a visible compatible adapter; RTL-SDR scans are user-triggered, bounded and require compatible Linux-visible hardware.', flush=True)
-    # The Electron child launcher stops only the backend process it owns.
-    # HTTPServer.shutdown must run on another thread than serve_forever.
-    previous_sigterm = signal.getsignal(signal.SIGTERM)
-    def stop_on_sigterm(_signum, _frame):
-        threading.Thread(target=server.shutdown, daemon=True).start()
-    signal.signal(signal.SIGTERM, stop_on_sigterm)
-    try:
+        published = True
+        # The Electron child launcher stops only the backend process it owns.
+        # HTTPServer.shutdown must run on another thread than serve_forever.
+        def stop_on_sigterm(_signum, _frame):
+            threading.Thread(target=server.shutdown, daemon=True).start()
+        signal.signal(signal.SIGTERM, stop_on_sigterm)
+        from .valhalla_startup import ensure_existing_valhalla
+        print('Valhalla: '+ensure_existing_valhalla(), flush=True)
+        print(f'OpenRF v{__version__} — http://localhost:{args.port}')
+        print(f'Private database: {repo.path}')
+        print(f'Browser login: username openrf; password from {token_path}', flush=True)
+        print(f'Retrieve password in Linux/WSL: cat {str(token_path)!r}', flush=True)
+        print('Loopback only; press Ctrl+C to stop. On-demand Linux Wi-Fi scans require a visible compatible adapter; RTL-SDR scans are user-triggered, bounded and require compatible Linux-visible hardware.', flush=True)
         server.serve_forever(poll_interval=0.25)
     except KeyboardInterrupt:
         print('\nShutting down OpenRF...')
     finally:
         try:
-            server.server_close()
+            # Remove before releasing the listener so a replacement process
+            # cannot publish on this port during our credential cleanup.
+            if published:
+                remove_token(token_path, server.admin_token)
         finally:
-            remove_token(token_path, server.admin_token)
-        signal.signal(signal.SIGTERM, previous_sigterm)
+            try:
+                server.server_close()
+            finally:
+                signal.signal(signal.SIGTERM, previous_sigterm)
 
 if __name__ == '__main__':
     main()

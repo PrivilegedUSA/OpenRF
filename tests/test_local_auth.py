@@ -31,6 +31,54 @@ class CredentialTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 publish_token(p, one)
 
+    def test_cleanup_refuses_nonregular_insecure_and_linked_files(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            p = credential_path(8765, Path(tmp))
+            token = new_token()
+            publish_token(p, token)
+            p.chmod(0o644)
+            remove_token(p, token)
+            self.assertTrue(p.exists())
+            p.unlink()
+            os.mkfifo(p, 0o600)
+            remove_token(p, token)
+            self.assertTrue(p.exists())
+            p.unlink()
+            target = Path(tmp) / 'unrelated'
+            target.write_text(token + '\n')
+            target.chmod(0o600)
+            p.symlink_to(target)
+            remove_token(p, token)
+            self.assertTrue(p.is_symlink())
+            publish_token(p, token)
+            self.assertFalse(p.is_symlink())
+            remove_token(p, token)
+            self.assertTrue(target.exists())
+            old = p.parent.with_name('old-runtime')
+            p.parent.rename(old)
+            p.parent.symlink_to(old, target_is_directory=True)
+            with self.assertRaises(OSError):
+                publish_token(p, token)
+
+    def test_cli_cleanup_on_startup_failure_before_listener_close(self):
+        from openrf.server import main
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as tmp:
+            p = credential_path(8765, Path(tmp))
+            server = Mock(server_port=8765, admin_token=new_token())
+            def check_closed():
+                self.assertFalse(p.exists())
+            server.server_close.side_effect = check_closed
+            with patch('sys.argv', ['openrf', '--db', str(Path(tmp)/'db.sqlite')]), \
+                 patch('openrf.server.create_server', return_value=server), \
+                 patch('openrf.server.credential_path', return_value=p), \
+                 patch('openrf.valhalla_startup.ensure_existing_valhalla', side_effect=RuntimeError('startup failed')):
+                with self.assertRaisesRegex(RuntimeError, 'startup failed'):
+                    main()
+            server.server_close.assert_called_once()
+            server.serve_forever.assert_not_called()
+
 
 class DefaultAuthHTTPTests(unittest.TestCase):
     @classmethod
