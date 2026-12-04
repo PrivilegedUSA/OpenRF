@@ -1,4 +1,4 @@
-# Survival Library — cumulative hands-on validation (v0.2.283)
+# Survival Library — cumulative hands-on validation (v0.2.284)
 
 This is a test plan, not a claim of actual installation or hardware verification. Install the latest cumulative ZIP with the standard Windows updater. Restart OpenRF. Keep backups of important files; use internal WSL storage first, then a known healthy external drive. Never use valuable originals as destructive test fixtures.
 

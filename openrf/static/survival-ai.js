@@ -8,14 +8,14 @@
     const reply=await fetch(base+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await reply.json();if(!reply.ok)throw Error(data.error||'Local request failed');return data;
   }
-  function controls(){ $('ask').disabled=busy||!$('model').value; $('refresh').disabled=busy; $('model').disabled=busy; $('clear-answer').disabled=busy; $('search-text').disabled=busy; $('clear-index').disabled=busy; }
+  function controls(){ $('ask').disabled=busy; $('ask').textContent=busy?'Working locally…':'Ask local model'; $('refresh').disabled=busy; $('model').disabled=busy; $('clear-answer').disabled=busy; $('search-text').disabled=busy; $('clear-index').disabled=busy; }
   async function refresh(){
     const seq=++refreshSequence;$('status').textContent='Checking loopback services…';
     try{const data=await api('/ai/status');if(seq!==refreshSequence)return;const prior=$('model').value;$('model').replaceChildren();
       const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Select installed local model';$('model').append(placeholder);
       for(const model of data.models){const o=document.createElement('option');o.value=model.name;o.textContent=`${model.name} (${(model.size_bytes/1024**3).toFixed(2)} GiB on disk)`;$('model').append(o);}
       $('model').value=data.models.some(m=>m.name===prior)?prior:(data.models.length===1?data.models[0].name:'');
-      $('status').textContent=`Ollama: ${data.ollama} · CLI ${data.ollama_cli?'found':'not found'} · ${data.architecture} · ${data.memory_bytes?`${(data.memory_bytes/1024**3).toFixed(1)} GiB total RAM`:'RAM unknown'} · Kolibri CLI ${data.kolibri_cli?'found':'not found'}, port ${data.kolibri==='port_responding_unverified'?'responding (identity unverified)':'unavailable'}. PDF text extraction: ${data.pdf_text_available?'available':'requires poppler-utils'}. Model speed and memory fit are not verified.`;
+      $('status').textContent=`Ollama: ${data.ollama} · CLI ${data.ollama_cli?'found':'not found'} · ${data.architecture} · ${data.memory_bytes?`${(data.memory_bytes/1024**3).toFixed(1)} GiB total RAM`:'RAM unknown'}. ${data.models.length?data.models.length+' installed local model(s).':'No installed local models. Open Manage models to download one.'} PDF text extraction: ${data.pdf_text_available?'available':'requires poppler-utils'}. Model speed and memory fit are not verified.`;
     }catch(e){$('status').textContent=e.message;$('model').replaceChildren();}finally{controls();}
   }
   function selection(){ $('selection').textContent=selected.size?`Selected (${selected.size}/4): ${[...selected.keys()].join(' · ')}`:'No reference files selected. Up to four may be selected.'; }
@@ -30,7 +30,7 @@
       if(pages.some(p=>p.has_more)){const p=document.createElement('p');p.textContent='Showing first 100 matches per format. Narrow your search.';$('files').append(p);}
     }catch(e){if(seq===searchSequence)$('selection').textContent=e.message;}
   }
-  function revealOutput(){ $('output')?.scrollIntoView?.({block:'start',behavior:'smooth'}); }
+  function revealOutput(){ const output=$('output'); if(output?.getClientRects?.().length)output.scrollIntoView({block:'nearest'}); }
   function clearAnswer(showPlaceholder=true){ $('sources').replaceChildren(); $('result-status').textContent=showPlaceholder?'No answer yet.':''; $('answer').textContent=''; }
   function showSources(sources){
     for(const source of sources){const d=document.createElement('details'),title=document.createElement('summary'),p=document.createElement('p');
@@ -58,9 +58,9 @@
   }
   async function ask(){
     if(busy)return;
-    if(!$('model').value||!$('question').value.trim()){ $('result-status').textContent='Select an installed model and enter a question first.'; revealOutput(); return; }
-    if(!confirm('Extract and cache selected PDF/EPUB text and search selected ZIMs locally, then send relevant excerpts and this question to your trusted local Ollama service? Confirm cloud features are disabled.'))return;
-    busy=true;controls();clearAnswer(false);$('result-status').textContent='Generating locally. This can be slow on a Raspberry Pi.';$('answer').textContent='Waiting for the local model to respond…';revealOutput();
+    const problem=!$('model').value?'No local model selected. Check local services & models or open Manage models to install one.':!$('question').value.trim()?'Enter a question first.':!$('consent').checked?'Check the local AI confirmation box above the Ask button first.':null;
+    if(problem){clearAnswer(false);$('result-status').textContent=problem;revealOutput();return;}
+    busy=true;$('consent').checked=false;controls();clearAnswer(false);$('result-status').textContent='Generating locally. This can be slow on a Raspberry Pi.';$('answer').textContent='Waiting for the local model to respond…';revealOutput();
     try{const result=await api('/ai/ask',{confirm:true,model:$('model').value,question:$('question').value,files:[...selected.values()],handbook:$('handbook').checked});
       $('answer').textContent=result.answer||'The local model returned no answer text.';$('result-status').textContent=result.state==='no_sources'?'No matching references.':`AI-generated, not verified.${result.citation_warning?' Missing or invalid source IDs; do not rely on this answer.':''} Read the excerpts below.`;
       if(result.notices?.length)$('result-status').textContent+=' · '+result.notices.join(' · ');showSources(result.sources);
@@ -73,7 +73,7 @@
   function managerControls(){
     const locked=managerBusy||!managerData?.ready||managerData?.busy||managerData?.job?.state==='running';
     const preset=managerData?.presets?.find(p=>p.name===$('preset').value);
-    $('pull').disabled=locked||!preset||!!preset.installed;
+    $('pull').disabled=locked||!preset||!!preset.installed||!$('pull-consent').checked;
     $('remove').disabled=locked||!managerData?.models?.some(m=>m.name===$('remove-model').value);
     $('manager-refresh').disabled=managerBusy;
   }
@@ -108,14 +108,16 @@
     const preset=managerData.presets.find(p=>p.name===model);
     if(action==='pull'&&(!preset||preset.installed))return;
     if(action==='remove'&&!managerData.models.some(m=>m.name===model))return;
-    if(!confirm(action==='pull'?`Download ${model} (~${(preset.estimated_bytes/1e9).toFixed(2)} GB) through your trusted local Ollama daemon? Internet is required. Confirm enough space in Ollama's model store and that cloud features are disabled.`:`Remove ${model} from the local Ollama service? Other applications using this service may lose access to it. This cannot be undone without reinstalling the model.`))return;
-    managerBusy=true;managerControls();
+    if(action==='pull'&&!$('pull-consent').checked)return;
+    if(action==='remove'&&!confirm(`Remove ${model} from the local Ollama service? Other applications using this service may lose access to it. This cannot be undone without reinstalling the model.`))return;
+    if(action==='pull')$('pull-consent').checked=false;
+    managerBusy=true;managerControls();$('model-job').textContent=action==='pull'?'Starting local model download…':'Removing local model…';
     try{const result=await api('/ai/models/'+action,{confirm:true,model});if(action==='pull')managerData.job=result;else $('manager-status').textContent='Removal confirmed.';}
     catch(e){$('manager-status').textContent=e.message;managerBusy=false;managerData=null;managerControls();return;}
     managerBusy=false;await refreshManager();if(action==='remove')await refresh();
   }
   $('manager-refresh').addEventListener('click',refreshManager);
-  $('preset').addEventListener('change',managerControls);$('remove-model').addEventListener('change',managerControls);
+  $('preset').addEventListener('change',()=>{$('pull-consent').checked=false;managerControls();});$('pull-consent').addEventListener('change',managerControls);$('remove-model').addEventListener('change',managerControls);
   $('pull').addEventListener('click',()=>modelAction('pull'));$('remove').addEventListener('click',()=>modelAction('remove'));
   managerControls();
 })();

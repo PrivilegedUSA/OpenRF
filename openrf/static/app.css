@@ -3231,57 +3231,57 @@ body.map-workspace .topbar button {border:0!important;}
 @media(max-width:880px){
   #page-emergency .emergency-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto}
 }
-#survival-library-handbook>[data-handbook-entry]{margin:0 0 10px}
-#survival-library-handbook>[data-handbook-entry]:last-child{margin-bottom:0}
-#survival-library-panel>details.emergency-record+details.emergency-record{margin-top:10px}
-#page-emergency #survival-library-form{grid-template-columns:minmax(0,1fr);gap:10px}
-#survival-library-form>.button-line{margin:0;justify-content:flex-start;align-items:stretch;gap:9px}
-#survival-library-form>.button-line>.btn{min-height:44px;white-space:normal;max-width:100%}
-
-/* v0.2.282 — Survival Library layout reorganization and answer visibility. */
-#survival-library-panel{display:grid;gap:14px}
-#survival-library-panel>p.small.muted{margin:0}
-#survival-library-panel>.emergency-record,
-#survival-library-panel>details.emergency-record,
-#survival-library-panel>section.emergency-record{margin:0}
-#survival-library-panel .button-line{margin-top:10px;margin-bottom:10px;gap:9px;flex-wrap:wrap}
+/* v0.2.284 — consistent library section rhythm and compact sub-navigation. */
+#survival-library-panel{min-width:0}
+#survival-library-panel .survival-subtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 18px}
+#survival-library-panel .survival-subtabs button{border:1px solid #30505e;border-radius:7px;background:#132b35;color:#b6d2d9;padding:10px 6px;min-height:42px;font-weight:700;font-size:12px;white-space:normal}
+#survival-library-panel .survival-subtabs button[aria-selected="true"]{color:#d8fff7;background:#18413f;border-color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
+#survival-library-panel .survival-subtabs button:hover{color:#d8fff7;background:#21434c}
+#survival-library-panel .survival-view{display:grid;gap:14px;min-width:0}
+#survival-library-panel [hidden]{display:none!important}
+#survival-library-panel .survival-view>*{margin:0;min-width:0}
+#survival-library-panel .survival-view>.emergency-record{scroll-margin-top:85px}
+#survival-library-panel .survival-stack{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+#survival-library-panel .survival-stack>*{margin:0;min-width:0}
+#survival-library-panel .survival-stack>details:not([open])>*:not(summary){display:none}
+#survival-library-panel .survival-stack>.btn{align-self:flex-start}
+#survival-library-panel .survival-stack>.panel-title{margin:0}
+#survival-library-panel .survival-stack>label:not(.survival-check),#survival-library-panel .emergency-record>label:not(.survival-check){display:flex;flex-direction:column;gap:6px;margin:12px 0 0;min-width:0}
+#survival-library-panel .survival-stack>label:not(.survival-check){margin:0}
+#survival-library-panel .survival-check{display:flex;align-items:flex-start;gap:9px;line-height:1.5;cursor:pointer;margin:0;padding:5px 0}
+#survival-library-panel input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:var(--accent);cursor:pointer;margin:2px 0 0}
+#survival-library-panel label .field{width:100%;min-width:0;box-sizing:border-box}
+#survival-library-panel .button-line{gap:9px;flex-wrap:wrap;align-items:center;margin:12px 0}
+#survival-library-panel .survival-stack>.button-line{margin:0}
 #survival-library-panel .button-line:last-child{margin-bottom:0}
-#survival-library-panel>.emergency-form,
-#survival-library-panel>label{margin-top:0}
-#survival-library-index-panel>label,
-#survival-library-index-panel>.emergency-form,
-#survival-library-index-panel>#survival-library-status,
-#survival-library-index-panel>#survival-library-results,
-#survival-library-index-panel>.button-line{margin-top:12px}
-#survival-library-index-panel>#survival-library-results{margin-bottom:0}
-#survival-library-panel details.emergency-record summary,
-#survival-library-handbook summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#survival-library-handbook summary .pill{display:inline-flex}
-#survival-library-form{grid-template-columns:minmax(0,1fr);gap:10px}
-#survival-library-form .button-line{margin-top:0;align-items:stretch}
-#survival-library-form .button-line>.btn{min-height:44px;white-space:normal}
-#survival-ai-panel>label,
-#survival-ai-panel>.button-line,
-#survival-ai-panel>p.small.muted,
-#survival-ai-panel>.emergency-records,
-#survival-ai-panel>.emergency-record,
-#survival-ai-panel>a{margin-top:12px}
-#survival-ai-panel #survival-ai-model-manager{margin-top:12px}
-#survival-ai-model-manager>button,
-#survival-ai-model-manager>label,
-#survival-ai-model-manager>progress,
-#survival-ai-model-manager>p{display:block;margin-top:12px}
-#survival-ai-model-progress{width:100%}
-#survival-ai-output{background:#122733;border:1px solid #2b4954}
-#survival-ai-output h3{margin-top:0;margin-bottom:8px}
-#survival-ai-answer{min-height:3.5em}
-#survival-ai-sources{margin-top:12px}
-#survival-library-reader .button-line,
-#survival-library-saved-panel .button-line,
-#survival-library-documents .button-line,
-#survival-library-sharing-panel .button-line,
-#survival-library-migration-panel .button-line,
-#survival-library-packs-panel .button-line,
-#survival-library-downloads-panel .button-line,
-#survival-library-catalog-panel .button-line,
-#survival-education-panel .button-line{margin-top:12px}
+#survival-library-panel .btn{white-space:normal;min-height:40px;max-width:100%;height:auto;align-self:start}
+#survival-library-panel .btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+#survival-library-panel .survival-back-top{justify-self:start}
+#survival-library-panel .emergency-records:empty{display:none}
+#survival-library-panel .emergency-records{margin:12px 0;gap:10px}
+#survival-library-panel .survival-stack>.emergency-records{margin:0}
+#survival-library-panel details>summary{display:list-item;list-style:none;position:relative;padding-right:22px;cursor:pointer;font-weight:650;line-height:1.45;min-height:20px}
+#survival-library-panel details>summary::-webkit-details-marker{display:none}
+#survival-library-panel details>summary::after{content:"";position:absolute;right:4px;top:6px;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg)}
+#survival-library-panel details[open]>summary::after{transform:rotate(45deg);top:3px}
+#survival-library-panel details[open]>summary{margin-bottom:12px}
+#survival-library-panel details>summary:hover,#survival-library-panel a:hover{color:var(--accent)}
+#survival-library-panel a[href]{cursor:pointer}
+#survival-library-panel summary:focus-visible,#survival-library-panel a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#survival-library-panel details.survival-stack{display:block}
+#survival-library-panel details.survival-stack[open]>*+*{margin-top:12px}
+#survival-library-panel #survival-library-handbook>[data-handbook-entry]+[data-handbook-entry]{margin-top:10px}
+#page-emergency #survival-library-form{grid-template-columns:minmax(0,1fr);gap:10px;margin:0}
+#page-emergency #survival-library-article-form{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}
+#page-emergency #survival-library-article-form>.button-line,#page-emergency #survival-library-form>.button-line{margin:0;align-items:center}
+#survival-library-panel #survival-ai-output{background:#122733;border-color:#2b4954;scroll-margin-top:85px}
+#survival-library-panel #survival-ai-output h3{margin:0 0 8px}
+#survival-library-panel #survival-ai-answer{white-space:pre-wrap;overflow-wrap:anywhere}
+#survival-library-panel #survival-ai-model-progress{width:100%}
+#survival-library-panel #survival-ai-sources details{border:1px solid #30505e;padding:10px;border-radius:7px}
+#survival-library-panel #survival-education-panel>button{display:block;margin:12px 0}
+#survival-library-panel #survival-library-index-panel>label{margin-top:12px}
+@media(max-width:620px){#page-emergency #survival-library-article-form{grid-template-columns:minmax(0,1fr)}#survival-library-panel .survival-subtabs button{font-size:11px;padding:8px 3px}}
+#survival-library-panel .survival-quick-links{margin:0}
+#survival-library-panel details>h3{margin:14px 0 8px}
+#survival-library-panel .survival-stack>h3{margin:0}

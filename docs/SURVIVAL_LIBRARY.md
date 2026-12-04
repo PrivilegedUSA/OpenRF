@@ -1,3 +1,7 @@
+## v0.2.284 navigation
+
+Emergency → Survival Library now has AI Assistant (prompt and reference options), Library (indexed files, reader, bookmarks, personal documents and handbook), Downloads (archive jobs, catalog and packs), and Settings (storage, model manager, education, sharing and migration). Use Manage models from the assistant to reach the manager. For model download and inference, confirm the inline checkbox and click the action; Ollama must be configured for local-only use. Existing documentation below describes earlier layouts; controls remain available in the new views.
+
 # Survival Library — Phase 2 (v0.2.265)
 
 Open Emergency → Survival Library. Select **Use default local folder** to create the dedicated media directory beside local OpenRF state, or save an existing custom Linux directory. Copy a trusted `.zim` archive there, scan, and select **Open ZIM**. Native `kiwix-serve` must be available on PATH. On supported Ubuntu/Debian/Raspberry Pi OS releases the optional system package is `kiwix-tools` (e.g. `sudo apt install kiwix-tools` when back at the computer). OpenRF never installs software or requests root automatically. The installation command is optional until real-device testing. See https://kiwix-tools.readthedocs.io/en/latest/kiwix-serve.html for upstream usage and https://library.kiwix.org/ for content. Kiwix is a separately installed dependency, not redistributed by this ZIP; content licenses vary.

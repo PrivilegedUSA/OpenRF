@@ -1,3 +1,9 @@
+## OpenRF v0.2.284 — Survival Library organization and AI feedback
+
+- Four local subviews: AI Assistant, Library, Downloads and Settings. Keep all original controls and data, move storage/model setup out of daily reading, and reveal reader on citation navigation.
+- Consistent card, field, checkbox and button spacing; visible accordion chevrons and pointer cursors.
+- Replace native AI ask/model-download confirmation with explicit inline approval. Show missing model/question/approval feedback and local request state. Live Ollama testing remains pending.
+
 ## OpenRF v0.2.283 — Clean source bundle and Survival Library corrections
 
 - Build with the official source-only release builder; exclude Python bytecode and cache files. Correct indexed-library card markup and preserve prior release notes. Auto-select a sole installed AI model and provide a missing-question message.

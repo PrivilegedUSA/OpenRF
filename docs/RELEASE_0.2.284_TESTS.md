@@ -1,0 +1,6 @@
+# v0.2.284 — Survival Library organization and AI feedback
+
+Cumulative base: v0.2.283. Changed static index, CSS, survival-tabs.js (new), survival-library.js and survival-ai.js; updated existing tests, added tab regression, updated CI/preflight, release markers and docs. No database schema, stored resource, dependency installation or radio changes.
+
+- Four subviews with original control IDs retained; local tab/scroll behavior and source navigation. AI ask and model downloads use explicit in-page approval; no automatic requests or downloads. No model installed, no question, or no approval now gives visible feedback. Native confirmation remains for other operations.
+- All 111 Survival Library Python tests, 215 JavaScript test files and five release tests passed. Isolated Chromium test using actual library HTML/CSS/JS and simulated local API responses: 1280x800, 1235x755, 800x600, 600x420; equal article button height, chevrons, pointer cursor, no document width overflow, keyboard navigation, model pull approval and AI success/failure/missing prerequisites. Not an actual Ollama generation or real model download. Full Python regression, Windows updater, Raspberry Pi and full app browser session not verified.

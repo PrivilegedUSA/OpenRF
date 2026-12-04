@@ -77,10 +77,12 @@
   }
   async function mutate(path,body){
     if(busy)return;if(path==='/storage'||path==='/default-storage'){shareSelected.clear();renderShareSelection();closeDocument();$('metadata-form').hidden=true;metadataFile=null;}clearTimeout(timer);++sequence;controls(true);message(path==='/scan'?'Scanning local filenames…':path==='/reader/start'?'Starting local Kiwix reader…':path==='/reader/stop'?'Stopping reader…':'Saving folder…');
+    const storageAction=['/storage','/default-storage','/scan'].includes(path);
+    if(storageAction)$('storage-action').textContent=path==='/scan'?'Scanning local filenames…':'Saving folder…';
     let notice;
     try{const result=await api(path,body);offset=0;notice=path==='/scan'?`Scan ${result.state}: ${result.indexed} indexed. ${result.errors?.[0]||''}`:path==='/reader/start'?'Reader ready.':path==='/reader/stop'?'Reader stopped.':'Storage folder saved. Scan when ready.';}
     catch(e){notice=e.message;}
-    finally{controls(false);await load();message(notice);browseCatalog();loadSaved();}
+    finally{controls(false);await load();message(notice);if(storageAction)$('storage-action').textContent=notice;browseCatalog();loadSaved();if(path==='/reader/start'&&activeReader)$('reader').scrollIntoView?.({block:'start'});}
   }
   $('form').addEventListener('submit',event=>{event.preventDefault();mutate('/storage',{confirm:true,path:$('root').value});});
   $('default').addEventListener('click',()=>mutate('/default-storage',{confirm:true}));
@@ -171,7 +173,7 @@
   }
   async function openDocument(file,chapter=0){
     const seq=++documentSeq;documentFile=file;documentChapter=chapter;
-    $('documents').open=true;$('document-view').hidden=false;
+    $('documents').open=true;$('document-view').hidden=false;$('documents').scrollIntoView?.({block:'start'});
     $('document-name').textContent=file.title||file.relative_path;
     $('document-content').replaceChildren();$('document-status').textContent='Opening local document…';
     $('chapter-prev').hidden=true;$('chapter-next').hidden=true;
@@ -198,7 +200,7 @@
   $('chapter-prev').addEventListener('click',()=>{if(documentFile&&documentChapter>0)openDocument(documentFile,documentChapter-1);});
   $('chapter-next').addEventListener('click',()=>{if(documentFile)openDocument(documentFile,documentChapter+1);});
   function editDetails(file){
-    metadataFile=file;$('documents').open=true;$('metadata-form').hidden=false;
+    metadataFile=file;$('documents').open=true;$('metadata-form').hidden=false;$('documents').scrollIntoView?.({block:'start'});
     $('metadata-file').textContent=file.relative_path;$('metadata-title').value=file.title||'';
     $('metadata-category').value=file.category||'';$('metadata-notes').value=file.notes||'';$('metadata-status').textContent='';
   }

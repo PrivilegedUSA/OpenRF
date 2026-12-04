@@ -39,6 +39,7 @@ for source in \
   openrf/static/meshcore.js \
   openrf/static/messaging-tabs.js \
   openrf/static/weather.js \
+  openrf/static/survival-tabs.js \
   openrf/static/survival-library.js \
   openrf/static/survival-ai.js \
   openrf/static/survival-education.js \
