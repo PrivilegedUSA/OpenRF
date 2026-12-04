@@ -6,6 +6,7 @@ import json
 import logging
 import signal
 import sqlite3
+import sys
 import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -46,7 +47,7 @@ from .mesh import MeshManager
 from .meshcore_radio import MeshCoreManager
 from .reticulum_lan import ReticulumManager
 from .bluetooth_files import BluetoothFileManager
-from .field_hotspot import HotspotManager, HotspotError
+from .field_hotspot import HotspotManager
 from . import camera_jobs, national_alpr, national_traffic
 from .storage import Repository
 from .weather import WeatherStore, WeatherError
@@ -79,66 +80,66 @@ ROUTER = Router((*weather_routes.ROUTES, *system_routes.ROUTES,
 
 
 class OpenRFHTTPServer(ThreadingHTTPServer):
-    def server_close(self):
-        if getattr(self, "survival_education", None) is not None:
-            self.survival_education.close()
-        if getattr(self, "survival_migration", None) is not None:
-            self.survival_migration.close()
-        if getattr(self, "survival_sharing", None) is not None:
-            self.survival_sharing.close()
-        if getattr(self, "survival_downloads", None) is not None:
-            self.survival_downloads.close()
-        if getattr(self, "survival_reader", None) is not None:
-            self.survival_reader.close()
-        if hasattr(self, "coverage_transfers"):
-            self.coverage_transfers.close()
-        if hasattr(self, "mesh_monitor"):
-            self.mesh_monitor.close()
-        if hasattr(self, "surveillance_schedules"):
-            self.surveillance_schedules.close()
-        if hasattr(self, "surveillance_previews"):
-            self.surveillance_previews.close()
-        if hasattr(self, "surveillance_live_motion"):
-            self.surveillance_live_motion.close()
-        if hasattr(self, "surveillance_recordings"):
-            self.surveillance_recordings.close()
-        if hasattr(self, 'weather_recorder'):
-            self.weather_recorder.close()
-        if hasattr(self, 'hotspot_manager') and self.hotspot_manager.state_file.exists():
-            try:
-                self.hotspot_manager.stop({}, internal=True)
-            except (HotspotError, OSError) as exc:
-                logging.warning('OpenRF-owned hotspot cleanup needs manual retry: %s', type(exc).__name__)
-        for name in ('topo_jobs', 'trip_map_jobs', 'national_traffic_manager', 'national_alpr_manager'):
-            manager = getattr(self, name, None)
-            if manager is not None and manager.close() is False:
+    def __init__(self, *args, **kwargs):
+        # BaseServer may call server_close itself after a bind failure.
+        self._close_lock = threading.Lock()
+        self._closed = False
+        super().__init__(*args, **kwargs)
+
+    @staticmethod
+    def _cleanup(name, action):
+        try:
+            if action() is False:
                 logging.warning('OpenRF %s worker still active after shutdown wait', name)
-        if hasattr(self, 'ham_live'):
-            self.ham_live.close()
-        if hasattr(self, 'ham_audio'):
-            self.ham_audio.close()
-        if hasattr(self, 'ham_aprs'):
-            self.ham_aprs.close()
-        if hasattr(self, 'ham_scan'):
-            self.ham_scan.close()
-        if hasattr(self, 'radio_receiver'):
-            self.radio_receiver.close()
-        if hasattr(self, 'mesh_manager'):
-            self.mesh_manager.close()
-        if hasattr(self, 'meshcore_manager'):
-            self.meshcore_manager.close()
-        if hasattr(self, 'reticulum_manager'):
-            self.reticulum_manager.close()
-        if hasattr(self, 'bluetooth_file_manager'):
-            self.bluetooth_file_manager.close()
-        if hasattr(self, 'sdr_captures'):
-            self.sdr_captures.close()
-        if hasattr(self, 'weather_receiver'):
-            self.weather_receiver.close()
-        if hasattr(self,'recovery_lock'):
-            self.recovery_lock.__exit__(None,None,None)
-            del self.recovery_lock
-        super().server_close()
+        except Exception as exc:
+            # Exception messages and tracebacks can contain private paths or credentials.
+            logging.warning('OpenRF %s cleanup failed (%s); manual retry may be needed', name, type(exc).__name__)
+
+    def handle_error(self, request, client_address):
+        # Avoid BaseServer's default traceback and peer address logging.
+        exc = sys.exc_info()[1]
+        logging.warning('OpenRF HTTP handler failed (%s)', type(exc).__name__)
+
+    def server_close(self):
+        with self._close_lock:
+            if self._closed:
+                return
+            self._closed = True
+            try:
+                # Stop producers before their dependencies, preserving the established order.
+                for name in ('survival_education', 'survival_migration', 'survival_sharing',
+                             'survival_downloads', 'survival_reader', 'coverage_transfers',
+                             'mesh_monitor', 'surveillance_schedules', 'surveillance_previews',
+                             'surveillance_live_motion', 'surveillance_recordings', 'weather_recorder'):
+                    manager = getattr(self, name, None)
+                    if manager is not None:
+                        self._cleanup(name, manager.close)
+                hotspot = getattr(self, 'hotspot_manager', None)
+                if hotspot is not None:
+                    def stop_hotspot():
+                        if hotspot.state_file.exists():
+                            hotspot.stop({}, internal=True)
+                    self._cleanup('hotspot_manager', stop_hotspot)
+                for name in ('camera_import_manager', 'topo_jobs', 'trip_map_jobs',
+                             'national_traffic_manager', 'national_alpr_manager',
+                             'ham_live', 'ham_audio', 'ham_aprs', 'ham_scan', 'radio_receiver',
+                             'mesh_manager', 'meshcore_manager', 'reticulum_manager',
+                             'bluetooth_file_manager', 'sdr_captures', 'weather_receiver'):
+                    manager = getattr(self, name, None)
+                    if manager is not None:
+                        self._cleanup(name, manager.close)
+            finally:
+                # Release the lock even after a failed manager cleanup; a timed-out
+                # daemon may still be active (see resource audit).
+                try:
+                    lock = getattr(self, 'recovery_lock', None)
+                    if lock is not None:
+                        del self.recovery_lock
+                        def release_lock():
+                            lock.__exit__(None, None, None)
+                        self._cleanup('database recovery lock', release_lock)
+                finally:
+                    super().server_close()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -325,8 +326,8 @@ class Handler(BaseHTTPRequestHandler):
             self._error(400, str(exc))
         except (MapBusy, MapExists) as exc:
             self._error(409, str(exc))
-        except Exception:
-            logging.exception('Request failed')
+        except Exception as exc:
+            logging.warning('OpenRF request failed (%s)', type(exc).__name__)
             self._error(500, 'Internal server error')
 
     def do_DELETE(self):
@@ -343,13 +344,19 @@ class Handler(BaseHTTPRequestHandler):
 
 def create_server(repository: Repository, port: int = 8765, *, require_auth: bool = True) -> ThreadingHTTPServer:
     server = OpenRFHTTPServer(('127.0.0.1', port), Handler)
-    server.admin_token = new_token() if require_auth else None
-    server.recovery_lock=restore_exclusive_lock(repository.path)
     try:
-        server.recovery_lock.__enter__()
-    except Exception:
+        server.admin_token = new_token() if require_auth else None
+        lock = restore_exclusive_lock(repository.path)
+        lock.__enter__()
+        server.recovery_lock = lock
+        _initialize_server(server, repository)
+    except BaseException:
         server.server_close()
         raise
+    return server
+
+
+def _initialize_server(server, repository):
     server.repository = repository
     from .mesh_history import MeshHistory
     try:
@@ -446,7 +453,6 @@ def create_server(repository: Repository, port: int = 8765, *, require_auth: boo
     server.mesh_snapshot = SnapshotCoordinator(lambda: dashboard(server.mesh_manager, server.meshcore_manager, server.reticulum_manager))
     if server.mesh_history is not None:
         server.mesh_monitor = MeshMonitor(server.mesh_history, server.mesh_snapshot)
-    return server
 
 
 def main():

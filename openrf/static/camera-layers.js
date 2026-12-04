@@ -231,6 +231,7 @@
       const bytes=phase==='downloading'?` · ${Number(result.received_bytes||0).toLocaleString()} bytes${result.total_bytes>0?` / ${Number(result.total_bytes).toLocaleString()} (${Math.floor(100*result.received_bytes/result.total_bytes)}%)`:' (total unknown)'}`:'';
       setImportStatus((labels[phase]||'Working')+part+bytes+provider+fallback,phase);
     }else if(phase==='failed')setImportStatus(`Could not import cameras: ${result.error||'Unknown error'}`,'failed');
+    else if(phase==='cancelled')setImportStatus(result.error||'Camera import cancelled.','cancelled');
     else if(phase==='complete'&&result.result){
       const key=JSON.stringify(result);
       if(key===lastImportResult)return;lastImportResult=key;

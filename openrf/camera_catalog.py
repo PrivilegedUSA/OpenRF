@@ -190,12 +190,12 @@ def _overpass_query(bounds, types=None):
 
 def _parse_overpass(document):
     if not isinstance(document, dict) or not isinstance(document.get('elements'), list):
-        raise ValueError('Overpass did not return a valid OSM elements list.')
+        raise AreaDataError('Overpass did not return a valid OSM elements list.')
     if document.get('remark'):
-        raise ValueError('Overpass reported a timeout or incomplete data; zoom in and retry.')
+        raise AreaDataError('Overpass reported a timeout or incomplete data; zoom in and retry.')
     elements = document['elements']
     if len(elements) > MAX_ELEMENTS:
-        raise ValueError('Too many OSM camera records in view; zoom in and retry.')
+        raise AreaDataError('Too many OSM camera records in view; zoom in and retry.')
     # Some responses also include standalone member nodes. Resolve only
     # explicitly tagged enforcement device references, not from/to positions.
     node_positions = {e['id']: e for e in elements if isinstance(e,dict)
@@ -212,7 +212,7 @@ def _parse_overpass(document):
             'geometry':{'type':'Point','coordinates':[lon,lat]},'properties':{
                 'camera_type':category,'brand':tags.get('brand') or tags.get('manufacturer') or '',
                 'direction':tags.get('camera:direction') or tags.get('direction') or ''}})
-        if len(features)>MAX_ELEMENTS: raise ValueError('Too many camera devices in view; zoom in and retry.')
+        if len(features)>MAX_ELEMENTS: raise AreaDataError('Too many camera devices in view; zoom in and retry.')
     for element in elements:
         if not isinstance(element,dict): continue
         kind=element.get('type'); tags=element.get('tags')
@@ -241,7 +241,11 @@ def _parse_overpass(document):
     return {'type':'FeatureCollection','features':list(features.values())}
 
 
-class AreaQueryError(ValueError):
+class AreaDataError(ValueError):
+    """A controlled diagnostic without raw provider data."""
+
+
+class AreaQueryError(AreaDataError):
     def __init__(self, message, retryable=False):
         super().__init__(message)
         self.retryable = retryable
@@ -273,15 +277,15 @@ def _read_osm_part(bounds, progress, errors, types=None):
                     if len(chunks)>MAX_RESPONSE: break
                 raw = bytes(chunks)
                 if total is not None and len(raw)!=total:
-                    raise ValueError('Incomplete HTTP response')
+                    raise AreaDataError('Incomplete HTTP response')
             progress(phase='processing')
             if len(raw) > MAX_RESPONSE:
-                raise ValueError('OSM area response is too large; zoom in and retry.')
+                raise AreaDataError('OSM area response is too large; zoom in and retry.')
             if raw[:2] == b'\x1f\x8b':
                 with gzip.GzipFile(fileobj=io.BytesIO(raw)) as archive:
                     raw = archive.read(MAX_RESPONSE + 1)
                 if len(raw) > MAX_RESPONSE:
-                    raise ValueError('OSM area response expands past the safety limit; zoom in.')
+                    raise AreaDataError('OSM area response expands past the safety limit; zoom in.')
             return _parse_overpass(json.loads(raw))
         except (urllib.error.URLError, TimeoutError, OSError, ValueError,
                 json.JSONDecodeError, UnicodeError, http.client.HTTPException, EOFError) as exc:
@@ -289,7 +293,7 @@ def _read_osm_part(bounds, progress, errors, types=None):
             if isinstance(exc,urllib.error.HTTPError): reason=f'HTTP {exc.code}'
             elif isinstance(exc,TimeoutError) or (isinstance(exc,urllib.error.URLError) and isinstance(exc.reason,TimeoutError)): reason='network timeout'
             elif isinstance(exc,urllib.error.URLError): reason='network connection failed'
-            elif isinstance(exc,ValueError) and not isinstance(exc,(json.JSONDecodeError,UnicodeError)): reason=str(exc)
+            elif isinstance(exc,AreaDataError): reason=str(exc)
             elif isinstance(exc,(json.JSONDecodeError,UnicodeError)): reason='invalid JSON response'
             else: reason=type(exc).__name__
             retryable.append(reason in ('HTTP 502','HTTP 503','HTTP 504','network timeout'))
@@ -321,25 +325,35 @@ def _read_osm_area(bounds, progress=None, types=None):
         try:
             document=_read_osm_part(part, progress, errors, types)
         except AreaQueryError as exc:
-            raise ValueError(f'Smaller-area retry failed in section {index} of {len(parts)}. No partial import saved. {exc}') from exc
+            raise AreaDataError(f'Smaller-area retry failed in section {index} of {len(parts)}. No partial import saved. {exc}') from exc
         for feature in document['features']:
             features[(feature['id'],feature['properties']['camera_type'])]=feature
         if len(features)>MAX_ELEMENTS:
-            raise ValueError('Combined OSM result is too large; zoom in. No partial import saved.')
+            raise AreaDataError('Combined OSM result is too large; zoom in. No partial import saved.')
         progress(completed_parts=index)
     return {'type':'FeatureCollection','features':list(features.values())}
 
 
-def import_feed(repo, bounds, fetch=None, progress=None, types=None):
+class ImportCancelled(RuntimeError):
+    """Cooperative shutdown; never caught as a provider retry."""
+
+
+def import_feed(repo, bounds, fetch=None, progress=None, types=None, cancelled=lambda: False):
     progress = progress or (lambda **kw: None)
     west,south,east,north=bbox_value(bounds,narrow=True)
     types = import_types(types)
+    def check_cancel():
+        if cancelled():
+            raise ImportCancelled("Regional camera import cancelled during shutdown.")
+    check_cancel()
     document=fetch() if fetch is not None else _read_osm_area(bounds, progress, types)
+    check_cancel()
     if not isinstance(document,dict) or document.get('type')!='FeatureCollection' or not isinstance(document.get('features'),list):
-        raise ValueError('Published feed did not contain GeoJSON features.')
+        raise AreaDataError('Published feed did not contain GeoJSON features.')
     progress(phase='processing')
     rows=[]
     for feature in document['features']:
+        check_cancel()
         if not isinstance(feature,dict):continue
         geom=feature.get('geometry') or {}
         if geom.get('type')!='Point':continue
@@ -366,6 +380,7 @@ def import_feed(repo, bounds, fetch=None, progress=None, types=None):
         if len(rows)>=20000:break  # single-area ingest safety cap
     progress(phase='saving')
     with repo._lock, repo._connect() as db:
+        check_cancel()
         db.executemany('''INSERT INTO camera_sites
         (type,state,label,latitude,longitude,direction,notes,source,source_url,source_id,updated_utc)
         VALUES(?,?,?,?,?,?,?,?,?,?,?)
@@ -373,6 +388,7 @@ def import_feed(repo, bounds, fetch=None, progress=None, types=None):
           latitude=excluded.latitude,longitude=excluded.longitude,direction=excluded.direction,
           label=excluded.label,updated_utc=excluded.updated_utc
         WHERE camera_sites.state='COMMUNITY_MAPPED' ''',rows)
+        check_cancel()  # Roll back if shutdown was observed before commit.
     return {'matched':len(rows),'counts':{kind:sum(row[0]==kind for row in rows) for kind in TYPES},'types':types,'source':FEED_URL,'state':'COMMUNITY_MAPPED',
             'note':'Community-mapped OSM coordinates, not independently verified; may be outdated.',
             'attribution':ATTRIBUTION}
