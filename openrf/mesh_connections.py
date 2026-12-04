@@ -19,7 +19,7 @@ def connection_report(mesh_manager, reticulum_manager, meshcore_manager=None, *,
     reticulum = reticulum_manager.status()
     meshcore = meshcore_manager.status() if meshcore_manager is not None else {}
     active_core_port = meshcore.get('port') if meshcore.get('state') != 'DISCONNECTED' else None
-    connected_mesh_port = mesh.get('port') if mesh.get('connected') else None
+    connected_mesh_port = mesh.get('port') if mesh.get('connected') or mesh.get('state') == 'STOPPING' else None
     active_rnode_ports = reticulum.get('rnode_ports', []) if reticulum.get('enabled') else []
     active_rnode_ports = [p for p in active_rnode_ports
                           if isinstance(p, str) and p.startswith('/dev/tty')][:2]
@@ -82,7 +82,7 @@ def connection_report(mesh_manager, reticulum_manager, meshcore_manager=None, *,
                       'port': connected_mesh_port,
                       'sdk_available': bool(mesh.get('sdk_available')),
                       'mode': mesh.get('mode') if mesh.get('mode') in ('normal', 'relay_only') else 'unknown',
-                      'usb_session': 'OPEN' if mesh.get('connected') else 'CLOSED',
+                      'usb_session': 'CLEANUP_PENDING' if mesh.get('state') == 'STOPPING' else 'OPEN' if mesh.get('connected') else 'CLOSED',
                       'rf_link_verified': False},
         'meshcore': {'connected': bool(meshcore.get('connected')),
                      'state': meshcore.get('state', 'NOT_CONFIGURED'),
@@ -90,7 +90,7 @@ def connection_report(mesh_manager, reticulum_manager, meshcore_manager=None, *,
                      'contact_count': meshcore.get('contact_count', 0),
                      'sdk_available': bool(meshcore.get('sdk_available')),
                      'rf_link_verified': False},
-        'reticulum': {'enabled': bool(reticulum.get('enabled')),
+        'reticulum': {'enabled': bool(reticulum.get('enabled')), 'stopping': bool(reticulum.get('stopping')),
                       'dependencies_available': bool(reticulum.get('dependencies_available')),
                       'rnode_ports': active_rnode_ports,
                       'tcp_requested': bool(reticulum.get('tcp_enabled')),

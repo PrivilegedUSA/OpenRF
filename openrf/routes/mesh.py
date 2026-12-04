@@ -155,7 +155,11 @@ def post_mesh_connect(self, body, path):
 def post_mesh_disconnect(self, body, path):
     if body:
         raise ValueError('Disconnect accepts an empty JSON object only')
-    return self._json(200, self.server.mesh_manager.disconnect())
+    try:
+        with self.server.messaging_port_lock:
+            return self._json(200, self.server.mesh_manager.disconnect())
+    except MeshError as exc:
+        return self._error(exc.status, str(exc), exc.code)
 
 
 def post_mesh_mode(self, body, path):

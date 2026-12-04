@@ -83,11 +83,20 @@ class MeshCoreSerialBridge:
         self._client = None
         self._loop = asyncio.new_event_loop()
         self._thread = threading.Thread(target=self._run, name='openrf-meshcore', daemon=True)
-        self._thread.start()
+        self._shutdown_future = None
         try:
-            self.initial = self._call(self._open(port), timeout=18)
+            self._thread.start()
         except Exception:
-            self.close()
+            self._loop.close()
+            raise
+        try:
+            self._open_future = asyncio.run_coroutine_threadsafe(self._open(port), self._loop)
+            self.initial = self._open_future.result(timeout=18)
+        except Exception as exc:
+            if not self.close():
+                error = MeshCoreError('MeshCore startup cleanup incomplete; retry Disconnect.', 'meshcore_cleanup_pending', 503)
+                error.pending_bridge = self
+                raise error from exc
             raise
 
     def _run(self):
@@ -173,16 +182,25 @@ class MeshCoreSerialBridge:
             self._client = None
 
     def close(self):
-        if not self._loop.is_closed():
+        if threading.current_thread() is self._thread:
+            return False
+        if getattr(self, "_open_future", None) is not None and not self._open_future.done():
+            return False
+        if not self._loop.is_closed() and self._thread.is_alive():
             try:
-                if self._thread.is_alive():
-                    self._call(self._shutdown(), timeout=6)
+                if self._shutdown_future is None:
+                    self._shutdown_future = asyncio.run_coroutine_threadsafe(self._shutdown(), self._loop)
+                self._shutdown_future.result(timeout=6)
+            except FutureTimeout:
+                return False  # Keep the existing shutdown coroutine owned; do not launch a duplicate.
             except Exception:
-                pass
+                self._shutdown_future = None
+                if self._client is not None:
+                    return False
             if self._loop.is_running():
                 self._loop.call_soon_threadsafe(self._loop.stop)
-        if threading.current_thread() is not self._thread:
-            self._thread.join(timeout=7)
+        self._thread.join(timeout=7)
+        return not self._thread.is_alive() and self._client is None
 
 
 class MeshCoreManager:
@@ -315,6 +333,10 @@ class MeshCoreManager:
                 self._expected_ack.clear()
 
     def connect(self, body):
+        with self._operation_lock:
+            return self._connect(body)
+
+    def _connect(self, body):
         if not isinstance(body, dict) or set(body) != {'port'} or not isinstance(body['port'], str) or not SERIAL_PORT.fullmatch(body['port']):
             raise MeshCoreError('Select one /dev/ttyUSB# or /dev/ttyACM# serial port.', 'meshcore_bad_port', 400)
         port = body['port']
@@ -339,8 +361,11 @@ class MeshCoreManager:
                 'Could not open a MeshCore Companion on this USB port. Check firmware, serial permissions and USB passthrough.')
             with self._lock:
                 if generation == self._generation:
-                    self._port = None
-                    self._state = 'DISCONNECTED'
+                    pending = getattr(exc, 'pending_bridge', None)
+                    self._bridge = pending
+                    if pending is None:
+                        self._port = None
+                    self._state = 'STOPPING' if pending is not None else 'DISCONNECTED'
                     self._error = message
             if isinstance(exc, MeshCoreError):
                 raise
@@ -425,23 +450,38 @@ class MeshCoreManager:
 
     def disconnect(self):
         with self._operation_lock:
-            with self._lock:
-                bridge = self._bridge
-                self._bridge = None
-                self._generation += 1
-                self._state = 'DISCONNECTED'
-                self._port = None
-                self._contacts = {}
-                self._device = {}
-                self._expected_ack.clear()
-                self._early_acks.clear()
-                self._startup_messages.clear()
-                self._error = None
-            if bridge is not None:
-                bridge.close()
+            if not self._disconnect():
+                raise MeshCoreError('MeshCore cleanup incomplete; retry Disconnect.', 'meshcore_cleanup_pending', 503)
         return {'disconnected': True, 'messages_retained_in_memory': True}
 
-    def close(self):
-        self.disconnect()
+    def _disconnect(self):
         with self._lock:
-            self._closed = True
+            bridge = self._bridge
+            self._generation += 1
+            self._state = 'STOPPING' if bridge is not None else 'DISCONNECTED'
+            self._contacts = {}
+            self._device = {}
+            self._expected_ack.clear()
+            self._early_acks.clear()
+            self._startup_messages.clear()
+        if bridge is not None:
+            try:
+                complete = bridge.close() is not False
+            except Exception:
+                complete = False
+            if not complete:
+                with self._lock:
+                    self._error = 'MeshCore cleanup incomplete; retry Disconnect.'
+                return False
+        with self._lock:
+            self._bridge = None
+            self._port = None
+            self._state = 'DISCONNECTED'
+            self._error = None
+        return True
+
+    def close(self):
+        with self._operation_lock:
+            with self._lock:
+                self._closed = True
+            return self._disconnect()

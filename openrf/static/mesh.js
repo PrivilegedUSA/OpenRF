@@ -100,16 +100,16 @@
     return OpenRFCore.requestJSON(path,opts,{parseError:'Local mesh service returned an unreadable response.',fallbackError:status=>`Mesh operation failed (${status}).`});
   }
   function renderButtons(){
-    const canConnect=!state.connected&&!state.busy&&Boolean(el('mesh-serial').value)&&state.sdkAvailable;
+    const canConnect=!state.connected&&!state.stopping&&!state.busy&&Boolean(el('mesh-serial').value)&&state.sdkAvailable;
     el('mesh-connect').disabled=!canConnect;
-    el('mesh-disconnect').disabled=!state.connected||state.busy;
+    el('mesh-disconnect').disabled=(!state.connected&&!state.stopping)||state.busy;
     el('mesh-set-mode').disabled=state.busy;
     el('mesh-send').disabled=el('mesh-conversation').value.startsWith('node:')||!state.connected||state.mode!=='normal'||state.busy||
       new TextEncoder().encode(el('mesh-text').value).length>180;
-    el('mesh-link-badge').textContent=state.connected?'USB LINK CONNECTED':'NOT CONNECTED';
+    el('mesh-link-badge').textContent=state.stopping?'STOPPING':state.connected?'USB LINK CONNECTED':'NOT CONNECTED';
   }
   function renderStatus(info){
-    state.connected=Boolean(info.connected);state.mode=info.mode==='relay_only'?'relay_only':'normal';
+    state.connected=Boolean(info.connected);state.stopping=info.state==='STOPPING';state.mode=info.mode==='relay_only'?'relay_only':'normal';
     state.sdkAvailable=Boolean(info.sdk_available);
     const options=el('mesh-serial'),old=options.value;
     options.replaceChildren();
@@ -121,7 +121,7 @@
       if(ports.includes(old))options.value=old;
       else if(ports.includes(info.port))options.value=info.port;
     }
-    options.disabled=state.connected||state.busy;
+    options.disabled=state.connected||state.stopping||state.busy;
     el('mesh-mode').value=state.mode;
     el('mesh-save-history').checked=Boolean(info.history_enabled);
     el('mesh-save-history').disabled=!info.history_available;
@@ -135,7 +135,7 @@
       card.append(head,item);diagnostics.append(card);
     };
     field('Meshtastic SDK',diag.sdk==='AVAILABLE'?'Available':'Not installed in Linux');
-    field('USB link',diag.link==='OPEN'?'Connected to selected serial device; RF not tested':'Disconnected');
+    field('USB link',state.stopping?'Cleanup incomplete; retry Disconnect':diag.link==='OPEN'?'Connected to selected serial device; RF not tested':'Disconnected');
     field('Selected port',diag.selected_port||'None');
     field('LoRa reachability','Not tested · requires actual radios');
     const checks=Array.isArray(diag.usb_ports)?diag.usb_ports:[];

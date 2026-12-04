@@ -1,3 +1,8 @@
+## OpenRF v0.2.312 — Phase 0H messaging and transfer shutdown
+
+- Retain mesh serial sessions and Reticulum workers on incomplete cleanup, reserve their ports, reject replacement sessions until cleanup completes, and make stop/disconnect retryable. Preserve asynchronous MeshCore shutdown ownership. Defer mesh service shutdown while the monitor remains active.
+- Clean up failed Bluetooth worker launches, cancel accepted connections and await transfer threads. Display stopping states in messaging controls. No schema, dependency or authentication changes. See [resource audit](docs/PHASE_0H_RESOURCE_AUDIT.md) and [validation](docs/RELEASE_0.2.312_TESTS.md).
+
 ## OpenRF v0.2.311 — Phase 0H guest and recording shutdown
 
 - Drain guest HTTP handlers before closing their reader, retain incomplete sharing sessions for retry, and recover partial guest-server startup failures.

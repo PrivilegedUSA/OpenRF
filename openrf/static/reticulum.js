@@ -125,13 +125,13 @@
     el('reticulum-transport-enable').disabled=rnodeSetupLocked;
     if(!rnodeSelected)el('reticulum-transport-enable').checked=false;
     el('reticulum-disable').disabled=!state.enabled||state.busy;
-    el('reticulum-announce').disabled=!state.enabled||state.busy;
-    el('reticulum-send').disabled=!state.enabled||state.busy||voicePending||Boolean(voiceRecorder)||
+    el('reticulum-announce').disabled=!state.enabled||state.stopping||state.busy;
+    el('reticulum-send').disabled=!state.enabled||state.stopping||state.busy||voicePending||Boolean(voiceRecorder)||
       (!count&&!validFile)||count>1024||!validAddress||(Boolean(file)&&!validFile);
     el('reticulum-save-recipient').disabled=!validAddress;
     const voiceStart=el('reticulum-voice-record');
     if(voiceStart){
-      voiceStart.disabled=!state.enabled||state.busy||voicePending||Boolean(voiceRecorder);
+      voiceStart.disabled=!state.enabled||state.stopping||state.busy||voicePending||Boolean(voiceRecorder);
       el('reticulum-voice-stop').hidden=!voiceRecorder;
       el('reticulum-voice-stop').disabled=state.busy;
       el('reticulum-voice-discard').hidden=!voicePending&&!voiceRecorder&&!voiceFile;
@@ -140,7 +140,7 @@
     }
   }
   function renderStatus(result){
-    state.enabled=Boolean(result.enabled);
+    state.enabled=Boolean(result.enabled);state.stopping=Boolean(result.stopping);
     state.available=Boolean(result.dependencies_available);
     const help=el('reticulum-start-help');
     if(help){
@@ -156,7 +156,7 @@
     // The first successful inbox poll will establish/reset its sequence.
     if(state.enabled)el('reticulum-tcp-enable').checked=Boolean(result.tcp_enabled);
     if(state.enabled)el('reticulum-halow-activate').checked=Boolean(result.halow_device_requested);
-    el('reticulum-badge').textContent=state.enabled?'LAN ENABLED':'OFF';
+    el('reticulum-badge').textContent=state.stopping?'STOPPING':state.enabled?'LAN ENABLED':'OFF';
     el('reticulum-connection-brief').textContent=state.enabled
       ?`Reticulum enabled · TCP listener ${result.tcp_enabled?`port ${result.tcp_port||4242}`:'off'} · outbound TCP ${result.tcp_peer_requested?'requested':'off'} · ${result.rnode_count||0} USB RNode(s) requested · HaLow ${result.halow_device_requested||'not selected'} · forwarding ${result.transport_forwarding_requested?'requested':'off'} · delivery unverified`
       :'Connection: off · no TCP listener requested by OpenRF.';

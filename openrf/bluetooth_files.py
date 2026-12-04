@@ -221,8 +221,14 @@ class BluetoothFileManager:
             self._listener = listener
             self._expected_peer = peer
             self._receive_until = time.monotonic() + WINDOW_SECONDS
-            self._receiver = threading.Thread(target=self._receive_loop, daemon=True, name='openrf-bluetooth-receive')
-            self._receiver.start()
+            try:
+                self._receiver = threading.Thread(target=self._receive_loop, daemon=True, name='openrf-bluetooth-receive')
+                self._receiver.start()
+            except Exception as exc:
+                self._receiver = self._listener = self._expected_peer = None
+                self._receive_until = 0
+                listener.close()
+                raise BluetoothFileError('Bluetooth receive worker could not start.', 'worker_start_failed', 503) from exc
             return {'status': 'RECEIVE_ARMED', 'note': 'One file from this paired device only, for five minutes; no automatic saving.'}
 
     def _receive_loop(self):
@@ -239,6 +245,11 @@ class BluetoothFileManager:
                 with conn:
                     if cancel.is_set() or not address or str(address[0]).upper() != peer:
                         continue
+                    with self._lock:
+                        if cancel.is_set():
+                            return
+                        self._connection = conn
+                    item = None
                     try:
                         _high_security(conn)
                         conn.settimeout(0.8)
@@ -262,6 +273,8 @@ class BluetoothFileManager:
                         if hashlib.sha256(raw).hexdigest() != digest:
                             raise BluetoothFileError('Incoming file checksum failed; nothing was saved.', 'checksum_failure', 400)
                         with self._lock:
+                            if cancel.is_set():
+                                raise BluetoothFileError('Transfer cancelled.', 'cancelled', 409)
                             self._inbox = {'id': item['id'], 'filename': filename,
                                            'size': size, 'peer': peer, 'sha256': digest, 'data': bytes(raw)}
                             item['status'] = 'RECEIVED_READY'; item['progress'] = 1
@@ -269,10 +282,15 @@ class BluetoothFileManager:
                         return
                     except (BluetoothFileError, ValueError, OSError) as exc:
                         with self._lock:
-                            if 'item' in locals() and item['status'] == 'RECEIVING':
-                                item['status'] = 'FAILED'; item['error'] = str(exc)
+                            if item is not None and item['status'] == 'RECEIVING':
+                                item['status'] = 'CANCELLED' if cancel.is_set() else 'FAILED'
+                                item['error'] = str(exc)
                         # Invalid/off-path callers cannot consume the one-shot receive gate.
                         continue
+                    finally:
+                        with self._lock:
+                            if self._connection is conn:
+                                self._connection = None
         finally:
             with self._lock:
                 if self._listener is listener:
@@ -294,9 +312,15 @@ class BluetoothFileManager:
                     'peer': peer, 'direction': 'OUT', 'status': 'CONNECTING', 'progress': 0}
             self._recent_add(item)
             self._busy = item['id']
-            self._worker = threading.Thread(target=self._send_loop,
-                args=(peer, data, digest, item, self._cancel), daemon=True, name='openrf-bluetooth-send')
-            self._worker.start()
+            try:
+                self._worker = threading.Thread(target=self._send_loop,
+                    args=(peer, data, digest, item, self._cancel), daemon=True, name='openrf-bluetooth-send')
+                self._worker.start()
+            except Exception as exc:
+                self._worker = self._busy = None
+                item['status'] = 'FAILED'
+                item['error'] = 'Bluetooth send worker could not start.'
+                raise BluetoothFileError(item['error'], 'worker_start_failed', 503) from exc
             return {'status': 'CONNECTING_NOT_DELIVERED', 'id': item['id'],
                     'note': 'Trying the explicitly paired peer. Sender success requires its file-checksum acknowledgement.'}
 
@@ -305,6 +329,8 @@ class BluetoothFileManager:
         try:
             conn = self._socket()
             with self._lock:
+                if cancel.is_set():
+                    raise BluetoothFileError('Transfer cancelled.', 'cancelled', 409)
                 self._connection = conn
             conn.settimeout(12)
             conn.connect((peer, CHANNEL))
@@ -330,6 +356,8 @@ class BluetoothFileManager:
             if ack != {'status': 'received', 'sha256': digest}:
                 raise BluetoothFileError('Peer did not confirm an intact file; delivery unverified.', 'no_receipt', 409)
             with self._lock:
+                if cancel.is_set():
+                    raise BluetoothFileError('Transfer cancelled.', 'cancelled', 409)
                 item['status'] = 'ACKNOWLEDGED'; item['progress'] = 1
         except (BluetoothFileError, OSError, ValueError) as exc:
             with self._lock:
@@ -352,6 +380,8 @@ class BluetoothFileManager:
             self._expected_peer = None
             for conn in (self._listener, self._connection):
                 if conn:
+                    try: conn.shutdown(socket.SHUT_RDWR)
+                    except (AttributeError, OSError): pass
                     try: conn.close()
                     except OSError: pass
             return {'status': 'CANCEL_REQUESTED', 'note': 'Receiving disarmed and active transfer interrupted; already downloaded files remain yours.'}
@@ -369,8 +399,14 @@ class BluetoothFileManager:
             self._inbox = None
             return {'status': 'DISCARDED', 'note': 'Received file bytes removed from session memory.'}
 
-    def close(self):
+    def close(self, timeout=4):
         with self._lock:
             self._closed = True
             self.cancel({})
             self._inbox = None
+            workers = (self._receiver, self._worker)
+        deadline = time.monotonic() + timeout
+        for worker in workers:
+            if worker is not None and worker is not threading.current_thread():
+                worker.join(timeout=max(0, deadline - time.monotonic()))
+        return not any(worker is not None and worker.is_alive() for worker in workers)

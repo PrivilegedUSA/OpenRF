@@ -49,8 +49,8 @@
   }
   function updateControls(){
     const input=el('meshcore-port');
-    input.disabled=state.busy||state.connected;
-    el('meshcore-connect').disabled=state.busy||state.connected||!input.value||!state.sdk;
+    input.disabled=state.busy||state.connected||state.stopping;
+    el('meshcore-connect').disabled=state.busy||state.connected||state.stopping||!input.value||!state.sdk;
     el('meshcore-disconnect').disabled=state.busy||!state.port;
     el('meshcore-refresh').disabled=state.busy;
     const n=bytes(el('meshcore-text').value);
@@ -59,10 +59,10 @@
     el('meshcore-byte-count').classList.toggle('error',n>120);
     el('meshcore-send').disabled=state.busy||!state.connected||!state.selected||
       !state.contacts.some(c=>c.public_key===state.selected)||!el('meshcore-text').value.trim()||n>120;
-    el('meshcore-link-badge').textContent=state.connected?'USB LINK CONNECTED':state.port?'LINK UNAVAILABLE':'DISCONNECTED';
+    el('meshcore-link-badge').textContent=state.stopping?'STOPPING':state.connected?'USB LINK CONNECTED':state.port?'LINK UNAVAILABLE':'DISCONNECTED';
   }
   function renderStatus(info){
-    state.connected=Boolean(info.connected);
+    state.connected=Boolean(info.connected);state.stopping=info.state==='STOPPING';
     state.port=info.port||null;
     state.sdk=Boolean(info.sdk_available);
     const chooser=el('meshcore-port'),prior=chooser.value;

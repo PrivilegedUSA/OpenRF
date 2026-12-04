@@ -80,6 +80,7 @@ class MeshtasticSerialBridge:
         self._pub = pub
         self._on_text = on_text
         self._pub.subscribe(self._on_receive, 'meshtastic.receive.text')
+        self._subscribed = True
         try:
             # Never auto-probe: the operator explicitly selected one USB path.
             self.interface = meshtastic.serial_interface.SerialInterface(devPath=port)
@@ -124,10 +125,14 @@ class MeshtasticSerialBridge:
         return getattr(packet, 'id', None)
 
     def close(self):
-        self._pub.unsubscribe(self._on_receive, 'meshtastic.receive.text')
+        if self._subscribed:
+            self._pub.unsubscribe(self._on_receive, 'meshtastic.receive.text')
+            self._subscribed = False
         if self.interface is not None:
-            self.interface.close()
+            if self.interface.close() is False:
+                return False
             self.interface = None
+        return True
 
 
 class MeshManager:
@@ -138,6 +143,7 @@ class MeshManager:
         self._ports = port_provider or enumerate_serial_ports
         self._sdk_available = sdk_available or (lambda: importlib.util.find_spec('meshtastic') is not None)
         self._lock = threading.RLock()
+        self._operation_lock = threading.Lock()
         self._bridge = None
         self._state = 'DISCONNECTED'
         self._mode = 'normal'
@@ -337,7 +343,7 @@ class MeshManager:
                 'transmit_requires_operator_action': True,
                 'diagnostics': {'sdk': 'AVAILABLE' if sdk else 'MISSING',
                     'usb_ports': port_checks, 'selected_port': port,
-                    'link': 'OPEN' if state == 'CONNECTED' else 'CLOSED',
+                    'link': 'OPEN' if state == 'CONNECTED' else ('CLEANUP_PENDING' if state == 'STOPPING' else 'CLOSED'),
                     'rf_reachability': 'NOT_TESTED', 'firmware_version': None,
                     'note': 'Read-only local OS checks; a USB link does not establish LoRa range or firmware health.'}}
 
@@ -385,6 +391,10 @@ class MeshManager:
                                    'delivery': 'RECEIVED_FROM_RADIO_UNVERIFIED'})
 
     def connect(self, settings):
+        with self._operation_lock:
+            return self._connect(settings)
+
+    def _connect(self, settings):
         if not isinstance(settings, dict) or set(settings) != {'port'}:
             raise MeshError('Select one local serial port.', 'invalid_mesh_port', 400)
         port = validate_port(settings['port'])
@@ -402,6 +412,7 @@ class MeshManager:
             if self._state != 'DISCONNECTED':
                 raise MeshError('Disconnect the current node before opening another.', 'mesh_busy')
             self._state = 'CONNECTING'
+            self._port = port
             self._generation += 1
             generation = self._generation
             self._last_error = None
@@ -411,7 +422,7 @@ class MeshManager:
             message = str(exc) if isinstance(exc, MeshError) else 'Selected mesh USB connection failed.'
             with self._lock:
                 if generation == self._generation:
-                    self._state = 'DISCONNECTED'; self._last_error = message
+                    self._state = 'DISCONNECTED'; self._port = None; self._last_error = message
             if isinstance(exc, MeshError):
                 raise
             raise MeshError(message, 'mesh_connect_failed', 503) from exc
@@ -466,21 +477,36 @@ class MeshManager:
                     'packet_id': packet_id if type(packet_id) is int else None}
 
     def disconnect(self):
-        with self._lock:
-            bridge = self._bridge
-            self._bridge = None; self._port = None; self._state = 'DISCONNECTED'
-            self._generation += 1
-            self._early_receipts.clear()
-            self._messages.clear()  # Volatile messages only; saved history is explicit and remains available.
-            self._last_error = None
-        if bridge is not None:
-            try:
-                bridge.close()
-            except Exception:
-                pass
+        with self._operation_lock:
+            if not self._disconnect():
+                raise MeshError('Mesh cleanup incomplete; retry Disconnect.', 'mesh_cleanup_pending', 503)
         return {'disconnected': True, 'messages_cleared': True}
 
-    def close(self):
-        self.disconnect()
+    def _disconnect(self):
         with self._lock:
-            self._closed = True
+            bridge = self._bridge
+            self._state = 'STOPPING' if bridge is not None else 'DISCONNECTED'
+            self._generation += 1
+            self._early_receipts.clear()
+            self._messages.clear()
+        if bridge is not None:
+            try:
+                complete = bridge.close() is not False
+            except Exception:
+                complete = False
+            if not complete:
+                with self._lock:
+                    self._last_error = 'Mesh cleanup incomplete; retry Disconnect.'
+                return False
+        with self._lock:
+            self._bridge = None
+            self._port = None
+            self._state = 'DISCONNECTED'
+            self._last_error = None
+        return True
+
+    def close(self):
+        with self._operation_lock:
+            with self._lock:
+                self._closed = True
+            return self._disconnect()

@@ -631,6 +631,8 @@ class ReticulumManager:
         self._halow_device = None
         self._worker_id = None
         self._pending_request = None
+        self._closed = False
+        self._stopping = False
         self._store = ReticulumLocalStore(self.data_root)
 
     def _running(self):
@@ -639,7 +641,7 @@ class ReticulumManager:
     def status(self):
         with self._lock:
             available = bool(self._deps())
-            running = self._running()
+            running = self._running() or self._stopping
             missing = []
             if not available:
                 # Report the interpreter running the *server*, not the shell
@@ -651,10 +653,10 @@ class ReticulumManager:
                         found = False
                     if not found:
                         missing.append(package)
-            return {'enabled':running, 'dependencies_available':available,
+            return {'enabled':running, 'stopping':self._stopping, 'dependencies_available':available,
                     'missing_packages':missing,
                     'python_executable':sys.executable if not available else None,
-                    'address':self._address if running else None,
+                    'address':self._address if running and not self._stopping else None,
                     'last_error':self._error,
                     'transport':'RETICULUM_AUTOINTERFACE_WITH_OPTIONAL_TCP_RNODE',
                     'tcp_enabled':self._tcp_enabled if running else False,
@@ -685,11 +687,13 @@ class ReticulumManager:
                 raise ReticulumError('Selected HaLow interface is not ready in Linux: a recognized driver, OS UP state and IPv6 link-local address are required. Refresh Hardware readiness and configure the vendor network outside OpenRF.',
                                      'halow_not_ready', 409)
         with self._lock:
-            if self._running():
-                raise ReticulumError('Reticulum LAN is already enabled.', 'reticulum_busy')
+            if self._closed or self._stopping or self._running():
+                raise ReticulumError('Reticulum LAN is already enabled or shutting down.', 'reticulum_busy')
             if not self._deps():
                 raise ReticulumError('Install optional rns and lxmf packages in Linux before enabling.',
                                      'reticulum_dependencies_missing', 503)
+            if (self._process is not None or self._pipe is not None) and not self._terminate():
+                raise ReticulumError('Previous Reticulum cleanup incomplete.', 'reticulum_busy', 503)
             ctx = multiprocessing.get_context('spawn')
             parent, child = ctx.Pipe()
             # Reticulum path-request stamps may launch their own short-lived
@@ -697,11 +701,17 @@ class ReticulumManager:
             # child processes (Python raises AssertionError at send time).
             # The HTTP server owns this non-daemonic child and explicitly
             # stops/reaps it in stop(), close() and server_close().
-            process = (self._factory or ctx.Process)(
-                target=reticulum_worker, args=(child,str(self.data_root),options), daemon=False)
-            process.start()
-            child.close()
+            try:
+                process = (self._factory or ctx.Process)(
+                    target=reticulum_worker, args=(child,str(self.data_root),options), daemon=False)
+                process.start()
+            except Exception as exc:
+                parent.close()
+                raise ReticulumError('Reticulum worker could not start.', 'reticulum_start_failed', 503) from exc
+            finally:
+                child.close()
             self._process, self._pipe = process, parent
+            self._rnodes = options.get('rnodes') or ([options['rnode']] if 'rnode' in options else [])
             self._worker_id = secrets.token_hex(16)
             if not parent.poll(20):
                 self._terminate()
@@ -729,7 +739,7 @@ class ReticulumManager:
 
     def _command(self, action, message=None, *, timeout=8):
         with self._lock:
-            if not self._running() or self._pipe is None:
+            if self._stopping or self._closed or not self._running() or self._pipe is None:
                 raise ReticulumError('Enable Reticulum LAN before this action.', 'reticulum_disconnected')
             try:
                 if self._pending_request is not None:
@@ -888,7 +898,7 @@ class ReticulumManager:
         return result
 
     def files_status(self):
-        if not self._running():
+        if self._stopping or not self._running():
             return {'enabled':False, 'file_address':None, 'receiving_armed_seconds':0,
                     'transfers':[], 'bytes_in_memory':0, 'max_file_bytes':2*1024*1024}
         return {'enabled':True, **self._command('files_status')}
@@ -935,7 +945,24 @@ class ReticulumManager:
 
     def _terminate(self):
         process, pipe = self._process, self._pipe
-        self._process, self._pipe, self._address = None, None, None
+        self._stopping = True
+        try:
+            if process is not None:
+                if process.is_alive():
+                    process.terminate()
+                process.join(timeout=3)
+                if process.is_alive():
+                    process.kill()
+                    process.join(timeout=2)
+                if process.is_alive():
+                    return False
+                self._process = None
+            if pipe is not None:
+                pipe.close()
+                self._pipe = None
+        except Exception:
+            return False
+        self._address = None
         self._worker_id = None
         self._pending_request = None
         self._tcp_enabled = False
@@ -944,21 +971,14 @@ class ReticulumManager:
         self._rnodes = []
         self._transport_enabled = False
         self._halow_device = None
-        if process is not None:
-            if process.is_alive():
-                process.terminate()
-            process.join(timeout=3)
-            if process.is_alive():
-                process.kill()
-                process.join(timeout=2)
-        if pipe is not None:
-            pipe.close()
+        self._stopping = False
+        return True
 
     def stop(self, payload=None):
         if payload is not None and payload != {}:
             raise ReticulumError('Disable requires an empty object.', 'invalid_reticulum_command', 400)
         with self._lock:
-            if self._running() and self._pipe is not None:
+            if not self._stopping and self._running() and self._pipe is not None:
                 if self._store.history_enabled():
                     try:
                         self._sync_messages(self._command('messages'))
@@ -979,8 +999,18 @@ class ReticulumManager:
                             break
                 except (OSError, EOFError, BrokenPipeError, ReticulumError):
                     pass
-            self._terminate()
+            if not self._terminate():
+                self._error = 'Reticulum cleanup incomplete; retry Stop.'
+                raise ReticulumError(self._error, 'reticulum_cleanup_pending', 503)
             return {'enabled':False,'worker_stopped':True}
 
     def close(self):
-        self.stop()
+        with self._lock:
+            # Permit the final history sync on the first close.
+            try:
+                self.stop()
+                return True
+            except ReticulumError:
+                return False
+            finally:
+                self._closed = True

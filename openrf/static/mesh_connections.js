@@ -16,18 +16,18 @@
   }
   function controls(){
     el('mesh-connections-refresh').disabled=state.polling||state.busy;
-    el('mesh-connections-disconnect').disabled=state.polling||state.busy||!state.report?.meshtastic?.connected;
+    el('mesh-connections-disconnect').disabled=state.polling||state.busy||(!state.report?.meshtastic?.connected&&state.report?.meshtastic?.usb_session!=='CLEANUP_PENDING');
     el('mesh-connections-stop-reticulum').disabled=state.polling||state.busy||!state.report?.reticulum?.enabled;
   }
   function fillCards(report){
     const overview=el('mesh-connection-overview');overview.replaceChildren();
     const mesh=create('article','mesh-connection-card','');
     mesh.append(create('strong','','Meshtastic · USB'),
-      create('span','',report.meshtastic.connected?'USB session open (not an RF link)':'Not connected'),
+      create('span','',report.meshtastic.usb_session==='CLEANUP_PENDING'?'Cleanup incomplete; retry Disconnect':report.meshtastic.connected?'USB session open (not an RF link)':'Not connected'),
       create('small','',`Port: ${report.meshtastic.port||'none'} · SDK ${report.meshtastic.sdk_available?'available':'missing'} · RF reachability unverified`));
     const ret=create('article','mesh-connection-card','');
     ret.append(create('strong','','Reticulum · LXMF / RNode'),
-      create('span','',report.reticulum.enabled?'Worker enabled (not a delivery receipt)':'Stopped'),
+      create('span','',report.reticulum.stopping?'Cleanup incomplete; retry Stop':report.reticulum.enabled?'Worker enabled (not a delivery receipt)':'Stopped'),
       create('small','',`${report.reticulum.rnode_ports.length} USB RNode interface(s) requested · TCP ${report.reticulum.tcp_requested?'requested':'off'} · Forwarding ${report.reticulum.transport_forwarding_requested?'requested':'off'}`));
     overview.append(mesh,ret);
   }
@@ -39,7 +39,7 @@
     }
     for(const port of report.ports){
       const row=create('div','mesh-connection-row','');
-      const owner=port.owner==='MESHTASTIC_USB_SESSION'?'Meshtastic USB session open':
+      const owner=port.owner==='MESHTASTIC_USB_SESSION'?'Meshtastic USB port reserved':
         port.owner==='RETICULUM_RNODE_REQUESTED'?'Reticulum RNode requested':'Not claimed by OpenRF';
       const access=port.linux_status==='ready_to_probe'?'Linux read/write access available (firmware unknown)':
         port.linux_status==='permission_denied'?'Linux permission blocked':
