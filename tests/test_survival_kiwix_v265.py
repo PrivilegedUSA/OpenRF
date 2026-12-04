@@ -1,5 +1,6 @@
 import json
 import os
+import socket
 from pathlib import Path
 import tempfile
 import time
@@ -7,7 +8,7 @@ import unittest
 from unittest.mock import patch
 from http.client import HTTPConnection
 from openrf.survival_library import Library
-from openrf.survival_kiwix import KiwixReader
+from openrf.survival_kiwix import KiwixReader, owns_loopback_listener
 
 # Test double: validates native argv and lifecycle, not real ZIM parsing.
 FAKE = '''#!/usr/bin/env python3
@@ -62,3 +63,36 @@ class KiwixTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'exited'):self.reader.start(self.archive.name)
             self.assertEqual(self.reader.status()['state'],'failed')
             self.assertIsNone(self.reader.process)
+
+    def test_listener_must_belong_to_selected_child(self):
+        with patch('openrf.survival_kiwix.shutil.which',return_value=str(self.fake)):
+            state = self.reader.start(self.archive.name)
+            self.assertEqual(state['state'], 'running')
+            proc = self.reader.process
+            self.assertTrue(owns_loopback_listener(proc, self.reader.port))
+            with socket.socket() as unrelated:
+                unrelated.bind(('127.0.0.1', 0)); unrelated.listen()
+                self.assertFalse(owns_loopback_listener(proc, unrelated.getsockname()[1]))
+            self.reader.stop()
+            self.assertFalse(owns_loopback_listener(proc, 12345))
+
+    def test_ownership_loss_revokes_reader_session(self):
+        with patch('openrf.survival_kiwix.shutil.which',return_value=str(self.fake)):
+            self.reader.start(self.archive.name); proc = self.reader.process
+            with patch('openrf.survival_kiwix.owns_loopback_listener',return_value=False):
+                state = self.reader.status()
+                self.assertEqual(state['state'], 'failed')
+                self.assertIsNone(state['url']); self.assertIsNone(state['session'])
+                self.assertIn('ownership lost', state['error'])
+                self.assertIsNotNone(proc.poll())
+
+    def test_unverified_start_never_probes_http(self):
+        with patch('openrf.survival_kiwix.shutil.which',return_value=str(self.fake)), \
+             patch('openrf.survival_kiwix.owns_loopback_listener',return_value=False), \
+             patch('openrf.survival_kiwix.time.monotonic',side_effect=[0,1,9]), \
+             patch('openrf.survival_kiwix.http.client.HTTPConnection') as http:
+            with self.assertRaisesRegex(ValueError,'verified loopback listener'):
+                self.reader.start(self.archive.name)
+            http.assert_not_called()
+            self.assertIsNone(self.reader.process)
+            self.assertIsNone(self.reader.status()['url'])

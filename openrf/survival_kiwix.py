@@ -3,6 +3,7 @@ from __future__ import annotations
 import http.client
 import hashlib
 import json
+import os
 from .survival_reading import ReadingList, SearchHTML, article_path, search_location
 from pathlib import Path
 import shutil
@@ -12,6 +13,46 @@ import subprocess
 import threading
 import time
 import uuid
+
+
+def owns_loopback_listener(process, port):
+    """Linux/WSL: prove the selected child owns the IPv4 listening socket.
+
+    A successful HTTP response alone cannot identify the child after the
+    ephemeral port reservation has been released. Fail closed if procfs is
+    unavailable or the listener is not exclusively owned by this process.
+    This is a point-in-time check, not an OS sandbox or authentication layer.
+    """
+    if process is None or process.poll() is not None or not 1 <= port <= 65535:
+        return False
+    proc = Path('/proc') / str(process.pid)
+    try:
+        owned = set()
+        for fd in (proc / 'fd').iterdir():
+            try:
+                target = os.readlink(fd)
+            except FileNotFoundError:
+                continue  # a transient non-listening descriptor may close
+            if target.startswith('socket:[') and target.endswith(']'):
+                owned.add(target[8:-1])
+        address = f'0100007F:{port:04X}'
+        wildcard = f'00000000:{port:04X}'
+        listeners = set()
+        with (proc / 'net' / 'tcp').open(encoding='ascii') as table:
+            next(table, None)
+            for line in table:
+                fields = line.split()
+                if len(fields) < 10:
+                    return False
+                if fields[3] != '0A':  # TCP_LISTEN
+                    continue
+                if fields[1].upper() == wildcard:
+                    return False
+                if fields[1].upper() == address:
+                    listeners.add(fields[9])
+        return bool(listeners) and listeners <= owned and process.poll() is None
+    except (OSError, UnicodeError):
+        return False
 
 
 class KiwixReader:
@@ -72,6 +113,8 @@ class KiwixReader:
         try:
             if self.process.poll() is not None:
                 raise ValueError('Kiwix exited; reopen the archive')
+            if not owns_loopback_listener(self.process, self.port):
+                raise ValueError('Kiwix loopback listener ownership lost; reader stopped')
             path, identity = self._validate(self.selected[0])
             if (path, identity) != self.selected[1:]:
                 raise ValueError('Archive or storage changed; reader stopped')
@@ -116,11 +159,14 @@ class KiwixReader:
                 while time.monotonic() < deadline:
                     if self.process.poll() is not None:
                         raise ValueError('Kiwix exited during startup; check archive and installed version')
+                    if not owns_loopback_listener(self.process, port):
+                        time.sleep(0.1)
+                        continue
                     conn = http.client.HTTPConnection('127.0.0.1', port, timeout=0.4)
                     try:
                         conn.request('GET', '/')
                         reply = conn.getresponse()
-                        if 200 <= reply.status < 400 and self.process.poll() is None:
+                        if 200 <= reply.status < 400 and owns_loopback_listener(self.process, port):
                             self.port = port
                             self.session = uuid.uuid4().hex
                             self.selected = (relative, path, identity)
@@ -134,7 +180,7 @@ class KiwixReader:
                     finally:
                         conn.close()
                     time.sleep(0.1)
-                raise ValueError('Kiwix did not become ready; check archive and installed version')
+                raise ValueError('Kiwix did not become ready with a verified loopback listener; check archive, installed version and procfs access')
             except (ValueError, OSError) as exc:
                 self._stop()
                 self.state, self.error = 'failed', str(exc)

@@ -1,4 +1,4 @@
-# Phase 0G — local administration security (v0.2.300)
+# Phase 0G — local administration security (v0.2.301)
 
 ## Starting and logging in
 
@@ -115,6 +115,12 @@ No claim of complete isolation from all local services is made. Preserve current
 reader compatibility until the native installation and replacement boundary can
 be tested. The main shell still permits sandboxed HTTPS previews and loopback
 reader frames; narrowing those permissions further needs real browser tests.
+
+## v0.2.301 native reader listener verification
+
+On Linux/WSL, the native Kiwix subprocess must own the exact IPv4 loopback listening socket before OpenRF probes HTTP or publishes a reader URL. The check compares Linux procfs TCP listener inodes with the child process file descriptors, rejects wildcard listeners on the selected port, and refuses unverifiable ownership. The check repeats after readiness and during reader status checks (including the existing watchdog and search/article validation). Loss of ownership stops the child and invalidates the reader URL and session. Guest ZIM and multi-archive search inherit the same check.
+
+This does not authenticate native Kiwix HTTP requests, prevent local processes from accessing the archive directly, or guarantee atomic protection against listener changes between verification and connection. It requires accessible Linux procfs and a native Kiwix process that directly owns its listener; a wrapper that delegates listening to another process may fail closed. Real Kiwix and WSL compatibility must be checked on the target device. Existing native viewer sandbox permissions are preserved rather than changing script/storage behavior without a working native browser test.
 
 ## Remaining 0G work
 

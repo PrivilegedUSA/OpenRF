@@ -1,3 +1,8 @@
+## OpenRF v0.2.301 — Phase 0G native reader listener verification
+
+- Require the launched Kiwix child to own the selected IPv4 loopback listening socket before probing HTTP or publishing a reader URL; revoke the reader session if ownership is lost. Guest text browsing and multi-archive search inherit the check.
+- Preserve the existing login, reader sandbox, guest selection and archive workflows. Linux procfs access is required for verification. Native Kiwix HTTP is still unauthenticated on loopback; real Kiwix and browser validation remain outstanding. No Phase 0H changes.
+
 ## OpenRF v0.2.300 — Phase 0G credential lifecycle and guest security
 
 - Harden local credential publication, normal shutdown and startup-error cleanup, and the independent guest listener. Existing login, map, browser and sharing workflows remain supported; see [security notes](docs/PHASE_0G_SECURITY.md).

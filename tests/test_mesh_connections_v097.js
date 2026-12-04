@@ -11,7 +11,7 @@ for(const id of ['mesh-connections-panel','mesh-connections-status','mesh-connec
   'mesh-connection-ports','mesh-connection-interfaces','mesh-connections-refresh',
   'mesh-connections-disconnect','mesh-connections-stop-reticulum'])
   assert(html.includes(`id="${id}"`),id);
-assert(html.includes('/static/mesh_connections.js?v=0.2.300'));
+assert(html.includes('/static/mesh_connections.js?v=0.2.301'));
 assert(css.includes('.mesh-connection-overview{display:grid;'));
 assert(css.includes('@media(max-width:720px){#page-hardware .mesh-connection-overview{'));
 assert(app.includes('OpenRFCore.emitPageLifecycle(document, page)') && require('../openrf/static/frontend-core.js').pageLifecycleEvents('hardware').includes('openrf:hardware-shown'));
