@@ -215,6 +215,8 @@ class OpenRFHTTPServer(ThreadingHTTPServer):
                     blocked = (name == 'surveillance_recordings' and any(
                         producer in ('surveillance_schedules', 'surveillance_live_motion')
                         for producer, _ in pending))
+                    blocked = blocked or (name == 'radio_receiver' and any(
+                        producer == 'ham_scan' for producer, _ in pending))
                     if blocked or not self._cleanup(name, action):
                         pending.append((name, action))
                 self._pending_cleanup = pending

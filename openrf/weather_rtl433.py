@@ -11,6 +11,7 @@ import secrets
 import shutil
 import subprocess
 import threading
+from .receive_lifecycle import close_exited_pipes, stop_receiver
 import time
 from datetime import datetime, timezone
 
@@ -185,9 +186,18 @@ class WeatherRtl433Manager:
                    '_process': process, '_candidates': []}
             self._active = run
             self._last = run
-            watcher = threading.Thread(target=self._watch, args=(run, process),
-                                       name='openrf-weather-rtl433', daemon=True)
-            watcher.start()
+            try:
+                watcher = threading.Thread(target=self._watch, args=(run, process),
+                                           name='openrf-weather-rtl433', daemon=True)
+                run['_thread'] = watcher
+                watcher.start()
+            except Exception as exc:
+                run.update(state='FAILED', error='Weather worker could not start.')
+                if stop_receiver(process, None):
+                    run.pop('_process', None)
+                    run.pop('_thread', None)
+                    self._active = None
+                raise WeatherReceiverError('Weather worker could not start.', 'launch_failed') from exc
             return self._public(run)
 
     def _watch(self, run, process):
@@ -204,6 +214,8 @@ class WeatherRtl433Manager:
                 raise WeatherReceiverError('rtl_433 did not complete successfully. Check SDR access and frequency.', 'capture_failed')
             candidates = decode_json_lines(stdout)
             with self._lock:
+                if run.get('_stop_requested'):
+                    raise WeatherReceiverError('Listen stopped; partial output discarded.', 'capture_stopped')
                 for candidate in candidates:
                     candidate['candidate_id'] = secrets.token_urlsafe(16)
                     candidate['_saved_stations'] = set()
@@ -212,15 +224,19 @@ class WeatherRtl433Manager:
         except (WeatherReceiverError, OSError, subprocess.TimeoutExpired) as exc:
             with self._lock:
                 run['state'] = 'STOPPED' if run.get('_stop_requested') else 'FAILED'
-                run['error'] = str(exc)[:200]
+                run['error'] = str(exc)[:200] if isinstance(exc, WeatherReceiverError) else 'Local weather receiver operation failed.'
         finally:
             with self._lock:
                 run['finished_at_utc'] = utc_now()
                 run['_completed_monotonic'] = time.monotonic()
-                run.pop('_process', None)
-                run.pop('_stop_requested', None)
-                if self._active is run:
-                    self._active = None
+                if close_exited_pipes(process):
+                    run.pop('_process', None)
+                    run.pop('_thread', None)
+                    run.pop('_stop_requested', None)
+                    if self._active is run:
+                        self._active = None
+                else:
+                    run.update(state='FAILED', error='Receiver cleanup incomplete; shut down and retry cleanup.')
 
     def stop(self):
         with self._lock:
@@ -261,7 +277,18 @@ class WeatherRtl433Manager:
     def close(self):
         with self._lock:
             self._closed = True
-            if self._active:
-                process = self._active.get('_process')
-                if process and process.poll() is None:
-                    process.terminate()
+            run = self._active
+            if run is None:
+                return True
+            run['_stop_requested'] = True
+            process, worker = run.get('_process'), run.get('_thread')
+        if not stop_receiver(process, worker):
+            return False
+        with self._lock:
+            if self._active is run:
+                run.update(state='STOPPED', finished_at_utc=utc_now())
+                run.pop('_process', None)
+                run.pop('_thread', None)
+                run.pop('_stop_requested', None)
+                self._active = None
+        return True

@@ -5,6 +5,7 @@ import subprocess
 import threading
 
 from .ham_transceiver import inspect_interfaces, receive_inputs
+from .receive_lifecycle import close_exited_pipes
 from .radio import RadioReceiver, RadioError, now_utc, pcm_to_wav
 
 RATE = 16000
@@ -57,7 +58,7 @@ class HamAudioReceiver(RadioReceiver):
             except OSError as exc:
                 raise RadioError('Unable to start USB capture. Check Linux audio access.', 'ham_audio_failed', 503) from exc
             self.process, self.active, self.stop_requested = process, record, False
-            threading.Thread(target=self._finish_input, args=(process, record), daemon=True).start()
+            self._start_worker(self._finish_input, (process, record))
             return self._public(record)
 
     def _finish_input(self, process, record):
@@ -82,7 +83,11 @@ class HamAudioReceiver(RadioReceiver):
             if message:
                 record['error'] = message
             if self.active is record:
-                self.last, self.active, self.wav, self.process = record, None, audio, None
+                if not close_exited_pipes(process):
+                    record.update(state="FAILED", error="Receiver cleanup incomplete; shut down and retry cleanup.")
+                    self.wav = None
+                else:
+                    self.last, self.active, self.wav, self.process = record, None, audio, None
 
     def discard(self):
         with self.lock:

@@ -1,3 +1,9 @@
+## OpenRF v0.2.311 — Phase 0H receiver shutdown ownership
+
+- Track radio, USB audio, live audio, RTL-SDR and RTL-433 workers and owned subprocesses. Close returns incomplete when a child or worker cannot be confirmed stopped; keep ownership for explicit cleanup retry. Release child pipes only after exit and completion of the pipe reader. Handle worker startup failures without silently dropping a running child.
+- Report shutdown completion for channel scan and APRS workers and recover failed worker launches. Defer the shared radio receiver shutdown while the channel scan producer remains active. Preserve the recovery lock on incomplete cleanup.
+- Six focused regression tests cover synthetic subprocesses, launch failure, timeout, retry and server dependency ordering. No schema, login or dependency changes. See [resource audit](docs/PHASE_0H_RESOURCE_AUDIT.md).
+
 ## OpenRF v0.2.310 — Phase 0H guest and recording shutdown
 
 - Close guest request admission, interrupt connected sockets and drain requests before closing the guest reader. Retain incomplete sessions for retry, recover partial guest-server launch failures, and block storage changes or replacement sessions while cleanup remains incomplete.

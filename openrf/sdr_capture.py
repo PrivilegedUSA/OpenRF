@@ -15,6 +15,7 @@ import secrets
 import shutil
 import subprocess
 import threading
+from .receive_lifecycle import close_exited_pipes, stop_receiver
 from datetime import date, datetime, time as clock, timezone
 from pathlib import Path
 
@@ -118,7 +119,7 @@ class SdrCaptureManager:
         target = self._record_path(record['id'], '.json')
         temp = self._record_path(record['id'], '.json.tmp')
         with open(temp, 'x', encoding='utf-8') as fp:
-            json.dump(record, fp, ensure_ascii=True)
+            json.dump({k: v for k, v in record.items() if not k.startswith("_")}, fp, ensure_ascii=True)
         os.replace(temp, target)
 
     def _public(self, record):
@@ -201,11 +202,22 @@ class SdrCaptureManager:
                 raise CaptureError('Unable to launch rtl_power on this Linux system.', 'capture_launch_failed') from exc
             self.active = record
             self.last = record
-            runner = threading.Thread(target=self._watch, args=(record, process), daemon=True,
-                                      name='openrf-rtl-power')
             record['_process'] = process
-            record['_thread'] = runner
-            runner.start()
+            try:
+                runner = threading.Thread(target=self._watch, args=(record, process), daemon=True,
+                                          name='openrf-rtl-power')
+                record['_thread'] = runner
+                runner.start()
+            except Exception as exc:
+                record['state'] = 'FAILED'
+                record['error'] = 'Capture worker could not start.'
+                if stop_receiver(process, None):
+                    record.pop('_process', None)
+                    record.pop('_thread', None)
+                    self.active = None
+                    capture_file.unlink(missing_ok=True)
+                self._save(record)
+                raise CaptureError('Capture worker could not start.', 'capture_launch_failed') from exc
             return self._public(record)
 
     def _watch(self, record, process):
@@ -225,27 +237,33 @@ class SdrCaptureManager:
             raw = self._record_path(record['id'], '.csv').read_bytes()
             summary = validate_rtl_power_csv(raw)
             with self.lock:
+                if record.get('_stop_requested'):
+                    raise CaptureError('Capture stopped; partial data discarded.', 'capture_stopped')
                 record['state'] = 'COMPLETE'
                 record['summary'] = summary
                 record['bytes'] = len(raw)
         except (CaptureError, OSError, subprocess.TimeoutExpired) as exc:
             with self.lock:
                 record['state'] = 'STOPPED' if record.get('_stop_requested') else 'FAILED'
-                record['error'] = str(exc)[:260]
+                record['error'] = str(exc)[:260] if isinstance(exc, CaptureError) else 'Local capture operation failed.'
             # A failed or interrupted file is deliberately not downloadable as valid data.
             self._record_path(record['id'], '.csv').unlink(missing_ok=True)
         finally:
             with self.lock:
                 record['exit_code'] = process.returncode
                 record['finished_at_utc'] = utc_now()
-                record.pop('_process', None)
-                record.pop('_thread', None)
-                record.pop('_stop_requested', None)
+                finished = close_exited_pipes(process)
+                if finished:
+                    record.pop('_process', None)
+                    record.pop('_thread', None)
+                    record.pop('_stop_requested', None)
+                else:
+                    record.update(state='FAILED', error='Receiver cleanup incomplete; shut down and retry cleanup.')
                 try:
                     self._save(record)
                 except OSError:
                     pass
-                if self.active is record:
+                if finished and self.active is record:
                     self.active = None
 
     def stop(self) -> dict:
@@ -290,18 +308,20 @@ class SdrCaptureManager:
     def close(self):
         with self.lock:
             self.closed = True
-            if self.active:
-                self.active['_stop_requested'] = True
-                process = self.active['_process']
-                if process.poll() is None:
-                    process.terminate()
-                worker = self.active['_thread']
-            else:
-                worker = None
-        if worker:
-            worker.join(timeout=4)
-            if worker.is_alive():
-                with self.lock:
-                    if self.active:
-                        self.active['_process'].kill()
-                worker.join(timeout=3)
+            record = self.active
+            if record is None:
+                return True
+            record['_stop_requested'] = True
+            process, worker = record.get('_process'), record.get('_thread')
+        if not stop_receiver(process, worker):
+            return False
+        with self.lock:
+            if self.active is record:
+                record.update(state='STOPPED', finished_at_utc=utc_now())
+                self._record_path(record['id'], '.csv').unlink(missing_ok=True)
+                self._save(record)
+                record.pop('_process', None)
+                record.pop('_thread', None)
+                record.pop('_stop_requested', None)
+                self.active = None
+        return True

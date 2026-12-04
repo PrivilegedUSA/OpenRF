@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import threading
 import wave
+from .receive_lifecycle import close_exited_pipes, stop_receiver
 from datetime import datetime, timezone
 
 MIN_FREQ_MHZ, MAX_FREQ_MHZ = 24, 1766  # conservative software guard, NOT receiver coverage
@@ -67,6 +68,7 @@ class RadioReceiver:
         self.active = None
         self.last = None
         self.process = None
+        self.worker = None
         self.wav = None
         self.closed = False
         self.stop_requested = False
@@ -109,8 +111,23 @@ class RadioReceiver:
             except OSError as exc:
                 raise RadioError('Could not start rtl_fm. Check USB receiver access in Linux.', 'radio_start_failed', 503) from exc
             self.process, self.active, self.wav, self.stop_requested = process, record, None, False
-            threading.Thread(target=self._finish, args=(process, record, rate), daemon=True).start()
+            self._start_worker(self._finish, (process, record, rate))
             return self._public(record)
+
+    def _start_worker(self, target, args):
+        # Called under the manager lock, before a worker can access state.
+        self.worker = None
+        try:
+            self.worker = threading.Thread(target=target, args=args, daemon=True)
+            self.worker.start()
+        except Exception as exc:
+            self.stop_requested = True
+            if stop_receiver(self.process, None):
+                self.last, self.active, self.process = self.active, None, None
+                self.last.update(state="FAILED", error="Receive worker could not start.")
+            else:
+                self.active.update(state="FAILED", error="Receive worker startup cleanup incomplete.")
+            raise RadioError("Receive worker could not start.", "radio_start_failed", 503) from exc
 
     def _finish(self, process, record, rate):
         timed_out = False
@@ -148,6 +165,8 @@ class RadioReceiver:
             except (OSError, subprocess.SubprocessError):
                 pass
         with self.lock:
+            if self.stop_requested or self.closed:
+                state, audio, message = 'STOPPED', None, 'Stopped by operator; incomplete audio discarded.'
             record['state'] = state
             record['finished_at_utc'] = now_utc()
             if state == 'READY':
@@ -156,7 +175,11 @@ class RadioReceiver:
             else:
                 record['error'] = message
             if self.active is record:
-                self.last, self.active, self.wav, self.process = record, None, audio, None
+                if not close_exited_pipes(process):
+                    record.update(state="FAILED", error="Receiver cleanup incomplete; shut down and retry cleanup.")
+                    self.wav = None
+                else:
+                    self.last, self.active, self.wav, self.process = record, None, audio, None
 
     def stop(self):
         with self.lock:
@@ -186,12 +209,12 @@ class RadioReceiver:
             self.stop_requested = True
             self.wav = None
             process = self.process
-        if process:
-            try:
-                process.terminate()
-                process.wait(timeout=2)
-            except (OSError, subprocess.TimeoutExpired):
-                try:
-                    process.kill()
-                except OSError:
-                    pass
+            worker = self.worker
+        if not stop_receiver(process, worker):
+            return False
+        with self.lock:
+            if self.active is not None:
+                self.active.update(state="STOPPED", finished_at_utc=now_utc())
+                self.last, self.active = self.active, None
+            self.process = self.worker = self.wav = None
+        return True

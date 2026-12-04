@@ -70,8 +70,13 @@ class HamScan:
             self.cancel.clear()
             self.record={'state':'RUNNING','results':[],'current':None,'total':len(channels),
                          'dwell_seconds':dwell,'activity_threshold':threshold,'transmit_enabled':False}
-            self.worker=threading.Thread(target=self._run,args=(channels,dwell,threshold),daemon=True)
-            self.worker.start()
+            try:
+                self.worker=threading.Thread(target=self._run,args=(channels,dwell,threshold),daemon=True)
+                self.worker.start()
+            except Exception as exc:
+                self.worker=None
+                self.record.update(state='FAILED',error='Scan worker could not start.')
+                raise RadioError('Scan worker could not start.', 'radio_start_failed', 503) from exc
             return self.status()
 
     def _run(self, channels, dwell, threshold):
@@ -124,3 +129,4 @@ class HamScan:
         with self.lock:
             self.closed=True; self.cancel.set(); worker=self.worker
         if worker: worker.join(timeout=3)
+        return worker is None or not worker.is_alive()

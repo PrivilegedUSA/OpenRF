@@ -1,4 +1,4 @@
-## OpenRF v0.2.310 — Phase 0H guest and recording shutdown
+## OpenRF v0.2.311 — Phase 0H guest and recording shutdown
 
 - Drain guest HTTP handlers before closing their reader, retain incomplete sharing sessions for retry, and recover partial guest-server startup failures.
 - Preserve recording and native reader subprocess ownership on failed shutdown, report incomplete live motion cleanup and defer recorder shutdown until its producers stop. No schema or login changes. See [resource audit](docs/PHASE_0H_RESOURCE_AUDIT.md).

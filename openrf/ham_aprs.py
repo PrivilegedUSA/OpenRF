@@ -113,7 +113,12 @@ class AprsReceiver:
         with self.lock:
             if self.closed or (self.thread and self.thread.is_alive()): raise ValueError('Receiver unavailable or already running')
             self.stop_event.clear(); self.state='CONNECTING'; self.error=''; self.rejected=0
-            self.thread=threading.Thread(target=self._run,daemon=True); self.thread.start()
+            try:
+                self.thread=threading.Thread(target=self._run,daemon=True)
+                self.thread.start()
+            except Exception as exc:
+                self.thread=None; self.state='ERROR'; self.error='APRS worker could not start.'
+                raise ValueError(self.error) from exc
             return self.status()
     def _run(self):
         deadline=time.monotonic()+SESSION_SECONDS; decoder=KissDecoder(); state='STOPPED'; error=''
@@ -145,3 +150,5 @@ class AprsReceiver:
     def close(self):
         with self.lock: self.closed=True
         self.stop()
+        with self.lock:
+            return self.thread is None or not self.thread.is_alive()

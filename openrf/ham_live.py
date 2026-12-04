@@ -9,6 +9,7 @@ import subprocess
 import threading
 import time
 from .ham_audio import HamAudioReceiver, RATE
+from .receive_lifecycle import close_exited_pipes
 from .radio import RadioError, now_utc
 
 CHUNK = RATE * 2 // 4  # 250 ms mono S16_LE
@@ -57,8 +58,7 @@ class HamLiveReceiver(HamAudioReceiver):
             self.deadline = time.monotonic() + LEASE
             self.hard_deadline = time.monotonic() + MAX_SESSION
             self.stop_requested = False
-            self.worker = threading.Thread(target=self._run, args=(process, self.active), daemon=True)
-            self.worker.start()
+            self._start_worker(self._run, (process, self.active))
             return {'current': self._public(self.active), 'token': self.token, 'sample_rate': RATE, 'max_seconds': MAX_SESSION}
 
     def _authenticate(self, token):
@@ -129,18 +129,20 @@ class HamLiveReceiver(HamAudioReceiver):
                 process.wait(timeout=2)
             except (OSError, subprocess.SubprocessError):
                 pass
-            if process.stdout:
-                process.stdout.close()
             with self.lock:
                 record.update(state=state, finished_at_utc=now_utc())
                 if error:
                     record['error'] = error
                 self.frames.clear()
-                self.active, self.last, self.process = None, record, None
+                if self.stop_requested or self.closed:
+                    record["state"] = "STOPPED"
+                if close_exited_pipes(process):
+                    self.active, self.last, self.process = None, record, None
+                else:
+                    self.stop_requested = True
+                    record.update(state="FAILED", error="Receiver cleanup incomplete; shut down and retry cleanup.")
 
     def close(self):
         with self.lock:
             self.closed = self.stop_requested = True
-            worker = self.worker
-        if worker:
-            worker.join(timeout=3)
+        return super().close()
