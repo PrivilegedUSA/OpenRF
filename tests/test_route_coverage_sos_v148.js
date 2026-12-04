@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const sos=fs.readFileSync('openrf/static/emergency-sos.js','utf8');
 const handoff=fs.readFileSync('openrf/static/emergency-handoff.js','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
@@ -56,7 +56,7 @@ const mock={window:fakeWindow,Event:class{constructor(type){this.type=type;}},
     actions.push(['fetch',path,request]);
     return {ok:true,json:async()=>({record:{id:draftId++}})};
   }};
-vm.runInNewContext(sos,mock);
+vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+sos,mock);
 (async()=>{
   assert.match(nodes['emergency-sos-preview'].value,/NOT TRANSMITTED/);
   await nodes['emergency-sos-form'].handlers.submit({preventDefault(){},

@@ -77,7 +77,7 @@ class VectorHttpTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp=tempfile.TemporaryDirectory()
-        cls.server=create_server(Repository(Path(cls.temp.name)/'db.sqlite3'),port=0)
+        cls.server=create_server(Repository(Path(cls.temp.name)/'db.sqlite3'),port=0, require_auth=False)
         cls.t=threading.Thread(target=cls.server.serve_forever,daemon=True)
         cls.t.start()
     @classmethod

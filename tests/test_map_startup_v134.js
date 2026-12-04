@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const js=fs.readFileSync('openrf/static/app.js','utf8');
+const js=require('./workspace_source.cjs')();
 
 assert.match(html, /<div id="map-directions-actions" class="map-directions-actions"/,
   'directions actions must have the ID used by the app');

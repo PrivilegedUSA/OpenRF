@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const {parseRtlPowerCsv, makeDemo, visibleBins, bounds, MAX_BYTES} = require('../openrf/static/spectrum.js');
 const html = fs.readFileSync(require('path').join(__dirname, '../openrf/static/index.html'), 'utf8');
 const js = fs.readFileSync(require('path').join(__dirname, '../openrf/static/spectrum.js'), 'utf8');
-const app = fs.readFileSync(require('path').join(__dirname, '../openrf/static/app.js'), 'utf8');
+const app = require('./workspace_source.cjs')();
 
 const real = parseRtlPowerCsv([
  '2026-11-12, 17:00:00, 88000000, 88400000, 100000, 1, -92.0, -73.5, -80, -99',
@@ -44,8 +44,8 @@ assert.equal(demo.stored, false);
 assert(demo.frames[0].bins.some(b => b.db > -75));
 assert(html.includes('data-page="spectrum"') && html.includes('id="sdr-local-file"') && html.includes('id="sdr-demo"'));
 assert(html.includes('id="sdr-spectrum"') && html.includes('id="sdr-waterfall"') && html.includes('id="sdr-frame-slider"'));
-assert(html.includes('id="sdr-clear"') && html.includes('/static/spectrum.js?v=0.2.76'));
-assert(app.includes("document.dispatchEvent(new Event('openrf:spectrum-shown'))"));
+assert(html.includes('id="sdr-clear"') && html.includes('/static/spectrum.js?v=0.2.297'));
+assert(app.includes('OpenRFCore.emitPageLifecycle(document, page)') && require('../openrf/static/frontend-core.js').pageLifecycleEvents('spectrum').includes('openrf:spectrum-shown'));
 assert(js.includes('await file.text()') && !js.includes("fetch('/api/sdr/upload") && !js.includes('localStorage'));
 assert(js.includes('not calibrated dBm') || html.includes('not calibrated dBm'));
 console.log('v0.2.42 browser-local SDR CSV, provenance, DEMO and spectrum UI tests passed');

@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 const camera=fs.readFileSync('openrf/static/camera-layers.js','utf8');
 const start=app.indexOf("const MAP_LAYER_STORAGE_KEY = 'openrf-map-layer-visibility-v1';");
@@ -17,7 +17,7 @@ const storage={getItem:key=>stored.get(key)||null,setItem:(key,value)=>stored.se
 function boot(inputs,store=storage){
  const win={localStorage:store};const state={mapKinds:new Set(kinds)};
  const document={querySelectorAll:selector=>{assert(selector.includes('#map-survey-panel'));return inputs;}};
- vm.runInNewContext(source,{window:win,state,document});
+ vm.runInNewContext(source,{window:win,state,document,OpenRFCore:require('../openrf/static/frontend-core.js')});
  return {win,state};
 }
 const a=controls(),first=boot(a);

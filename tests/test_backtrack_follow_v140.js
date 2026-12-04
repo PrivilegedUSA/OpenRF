@@ -4,8 +4,8 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const follow=require('../openrf/static/breadcrumb_follow.js');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
-const script=fs.readFileSync('openrf/static/field-breadcrumbs.js','utf8');
+const app=require('./workspace_source.cjs')();
+const script=fs.readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+fs.readFileSync('openrf/static/field-breadcrumbs.js','utf8');
 
 const positions=[{latitude:38.1,longitude:-120.5},{latitude:38.1005,longitude:-120.5},
   {latitude:38.101,longitude:-120.5}];
@@ -22,7 +22,7 @@ assert(!follow.assessFix(fix(38.101,-120.5,45), 'pedestrian').ok);
 assert(follow.assessFix(fix(38.101,-120.5,45), 'auto').ok);
 assert(!follow.assessFix(fix(38.101,-120.5,9,now-14000),'auto',now).ok);
 assert.match(html,/id="map-breadcrumb-follow-hud"/);
-assert.match(html,/breadcrumb_follow\.js\?v=0\.2\.151/);
+assert.match(html,/breadcrumb_follow\.js\?v=0\.2\.297/);
 assert.match(app,/OpenRFPrepareTrackBacktrack/);
 assert.match(app,/stopFollow\?\./);
 

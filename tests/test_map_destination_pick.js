@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const source=fs.readFileSync(path.join(__dirname,'../openrf/static/app.js'),'utf8');
+const source=require('./workspace_source.cjs')();
 const css=fs.readFileSync(path.join(__dirname,'../openrf/static/app.css'),'utf8');
 const start=source.indexOf('function syncDestinationPickMode() {');
 const end=source.indexOf('\n// Tap once to drop a destination',start);

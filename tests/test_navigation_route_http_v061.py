@@ -14,7 +14,7 @@ class OptionAPI(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp=tempfile.TemporaryDirectory()
-        cls.server=create_server(Repository(Path(cls.tmp.name)/'openrf.sqlite3'),port=0)
+        cls.server=create_server(Repository(Path(cls.tmp.name)/'openrf.sqlite3'),port=0, require_auth=False)
         cls.port=cls.server.server_address[1]
         cls.thread=threading.Thread(target=cls.server.serve_forever,daemon=True)
         cls.thread.start()
@@ -30,7 +30,7 @@ class OptionAPI(unittest.TestCase):
                'coordinates':[[-120.7,38.4],[-120.6,38.5]],'origin':[-120.7,38.4],
                'destination':[-120.6,38.5],'stops':[],'distance_miles':7,'duration_seconds':800,'maneuvers':[]}
         pts=[{'latitude':38.4,'longitude':-120.7},{'latitude':38.5,'longitude':-120.6}]
-        with patch('openrf.server.local_route',return_value=route) as router:
+        with patch('openrf.routing.local_route',return_value=route) as router:
             status,_=self.post('/api/navigation/route',{'locations':pts,'options':{'avoid_tolls':True,'exclude_locations':[]}})
             self.assertEqual(status,200)
             self.assertEqual(router.call_args.kwargs['options']['avoid_tolls'],True)

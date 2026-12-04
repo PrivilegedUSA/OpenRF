@@ -12,7 +12,7 @@ from openrf.storage import Repository
 class BrowserWorkspaceHTTPTests(unittest.TestCase):
     def test_browser_asset_headers_and_local_api_are_not_public(self):
         with tempfile.TemporaryDirectory() as temp:
-            server = create_server(Repository(Path(temp) / 'openrf.sqlite3'), port=0)
+            server = create_server(Repository(Path(temp) / 'openrf.sqlite3'), port=0, require_auth=False)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
@@ -26,7 +26,7 @@ class BrowserWorkspaceHTTPTests(unittest.TestCase):
                     conn.close()
                     return data
 
-                status, source, headers = get('/static/browser-workspace.js?v=0.2.151')
+                status, source, headers = get('/static/browser-workspace.js?v=0.2.297')
                 self.assertEqual(status, 200)
                 self.assertIn(b'openrf.browser.workspace.v1', source)
                 self.assertEqual(headers['X-Frame-Options'], 'DENY')
@@ -35,7 +35,7 @@ class BrowserWorkspaceHTTPTests(unittest.TestCase):
                 self.assertIn("connect-src 'self'", headers['Content-Security-Policy'])
                 status, html, _ = get('/')
                 self.assertEqual(status, 200)
-                self.assertIn(b'/static/browser-workspace.js?v=0.2.151', html)
+                self.assertIn(b'/static/browser-workspace.js?v=0.2.297', html)
                 self.assertIn(b'sandbox="allow-scripts allow-forms"', html)
                 self.assertIn(b'rel="noopener noreferrer"', html)
                 self.assertEqual(get('/static/browser-workspace.js', 'evil.example')[0], 403)

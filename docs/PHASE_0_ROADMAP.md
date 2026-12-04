@@ -1,0 +1,49 @@
+# Phase 0 — Architecture, Security & Stability
+
+Approved December 4, 2026. Incrementally strengthen the existing Linux application, not rewrite it. Pause the expansion roadmap after Field Toolkit 1A while foundational work proceeds. Preserve the existing APIs, appearance, installed settings, private data, databases, and cumulative updater format. Existing Kiwix troubleshooting is still open; no native Kiwix success is claimed. No feature deletion, large framework, or LAN exposure of the private API.
+
+| Subphase | Work | Status |
+|---|---|---|
+| 0A | Baseline regression tests and known defects | v0.2.270: camera diagnostic race corrected; remaining known issues tracked below |
+| 0B | Central route registry, method/path precedence and shared request metadata | v0.2.274: exact/full-match registry, shared JSON limits and early POST stage now include specialized binary uploads |
+| 0C | Domain endpoint extraction in small batches, preserving response contracts | v0.2.276: all domain API branches registered (250 exact + 58 patterns across 17 modules); no route imports the central server. Native Kiwix troubleshooting remains separate and open. |
+| 0D | Shared frontend utilities and API client | v0.2.277: all explicit first-party fetch calls use shared transport; 21 additional JSON adapters and both remaining duplicate HTML escaping helpers consolidated; specialized raw response handling retained. Software gates recorded in release notes. |
+| 0E | Modularize JavaScript and HTML incrementally | v0.2.293: 579-line app shell, 23 .mjs files plus nine dual-use helper module scripts; explicit 304-name workspace contract, ordered script inventory and 98 HTTP asset checks. Classic feature scripts intentionally retain scoped IIFEs and existing namespace APIs; state migration reserved for 0F. Browser startup/layout validation remains blocked; 0E stays open. |
+| 0F | Shared state and event lifecycle | v0.2.296: 118 initial state fields centralized, including eight former shared bindings; all 30 browser storage calls centralized; lifecycle dispatch and ownership documented. Software implementation and applicable automated regressions complete; actual browser startup/lifecycle verification remains open with 0E/0K. |
+| 0G | Local authentication, CSRF and CSP hardening, private/public service separation | v0.2.297: default per-launch Basic/Bearer authentication, exact Origin/fetch metadata checks, stricter CSP, desktop challenge integration. Remaining CSP separation and real browser/Electron/reader compatibility verification open. |
+| 0H | Thread safety, error handling, privacy-safe diagnostics and resource lifetime audit | Planned |
+| 0I | Optional feature module lifecycle and dependency management | Planned |
+| 0J | Standard packaging and development tooling, linting and type checking | Planned |
+| 0K | Automated browser tests, target 1280×800 and coverage measurement | Planned |
+| 0L | Documentation/archive and repository hygiene | Planned |
+| 0M | Performance, memory, power and long-running reliability testing | Planned |
+| 0N | Full release validation, regression and compatibility checks | Planned |
+
+## Reconciled baseline (v0.2.290)
+
+The separate v0.2.289 Survival Library and v0.2.280 architecture branches were merged from their shared v0.2.268 ancestor. The route registry now includes 283 exact routes and 58 patterns. Phase 0E remains underway; no subsequent subphase was started. See [branch reconciliation](BRANCH_RECONCILIATION.md).
+
+## Sequential development rule (v0.2.276)
+
+One subphase per cumulative patch. Close its architecture and applicable software-test gates before starting the next; if more work is required, stay in that subphase. Existing partial 0D and 0E work is retained, not extended in the 0C patch. Physical and native Kiwix verification remain separately tracked.
+
+## Architecture guardrails
+
+- Retain loopback-only private API, host/origin/fetch metadata protections, endpoint body-size limits and redacted logging. No loosening controls during endpoint extraction. Keep radio transmission and hardware safety interlocks intact.
+- Before migrating a route, capture its HTTP method/path matching, query and body rules, statuses, response schema, side effects and security requirements. Preserve matching precedence, especially static, streaming, binary upload/download and parameterized routes. Fail closed for unknown routes and unsupported methods.
+- Extract one domain at a time. Use standard library Python and native browser modules where practical; do not introduce a runtime dependency merely for code organization. Preserve existing test entry points and launcher compatibility.
+- Separate future public hotspot portal from the administrative API and private data. Pairing, opt-in sharing and least-privilege permissions precede any remote access. Local authentication is default-enabled since v0.2.297; remote administration is not supported.
+- Do not remove the bundled Amador/Calaveras map until a replacement offline distribution path and test fixtures are validated. Preserve release history while reorganizing documentation.
+- CI and local regression results are software evidence only. Physical Pi, touchscreen, camera, radio, Wi-Fi and power tests remain separate.
+
+## Known issues and follow-up
+
+- Camera probe: original code wrote its HTTP response before releasing the single diagnostic slot. A deterministic test demonstrates the old lock state at response time. The fix releases the slot after diagnostic work and before response serialization/writing. Genuine concurrent probes remain rejected. The exact original intermittent client-observed 429 is not required to reproduce the ordering defect.
+- The independent review omitted the bundled map database. Compare full-fixture baseline before attributing any reported navigation or vector map failure to code.
+- Kiwix native-reader troubleshooting remains unresolved; not changed by 0A.
+- Python 3.13 test output includes SQLite ResourceWarnings; audit connection lifetime in 0H rather than suppressing warnings. No broad exception changes in this patch.
+- No new local authentication or CSP policy in 0A. Implement with launcher, API, local reader and browser compatibility tests in 0G. Do not expose the API to a LAN/hotspot in the meantime.
+
+## Exit gates
+
+Each cumulative bundle must pass source compilation, applicable regression tests and ZIP validation; disclose failures, skipped or incomplete suites. Before declaring Phase 0 complete, require stable API/launcher behavior, migration and data preservation checks, security negative tests, browser layout and performance validation, and a clear list of physical tests still outstanding. Keep feature work separate from refactors so regressions are attributable.

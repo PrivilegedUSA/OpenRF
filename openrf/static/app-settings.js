@@ -13,11 +13,7 @@
     while(amount>=IEC && index<labels.length-1){amount/=IEC;index++;}
     return `${amount.toFixed(1)} ${labels[index]}`;
   };
-  const request=async path=>{
-    const response=await fetch(path,{cache:'no-store',headers:{Accept:'application/json'}});
-    if(!response.ok)throw Error(`Local check failed (${response.status})`);
-    return response.json();
-  };
+  const request=path=>OpenRFCore.requestJSON(path,{cache:'no-store',headers:{Accept:'application/json'}},{statusFirst:true,fallbackError:status=>`Local check failed (${status})`});
   function storageReading(payload){
     const d=payload?.storage;
     if(payload?.read_only!==true || payload?.scope!=='filesystem-containing-openrf-data' || d?.state!=='OS_REPORTED')return null;

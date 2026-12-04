@@ -4,17 +4,17 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 const script=fs.readFileSync('openrf/static/mesh_connections.js','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const mesh=fs.readFileSync('openrf/static/mesh.js','utf8');
 const reticulum=fs.readFileSync('openrf/static/reticulum.js','utf8');
 for(const id of ['mesh-connections-panel','mesh-connections-status','mesh-connection-overview',
   'mesh-connection-ports','mesh-connection-interfaces','mesh-connections-refresh',
   'mesh-connections-disconnect','mesh-connections-stop-reticulum'])
   assert(html.includes(`id="${id}"`),id);
-assert(html.includes('/static/mesh_connections.js?v=0.2.104'));
+assert(html.includes('/static/mesh_connections.js?v=0.2.297'));
 assert(css.includes('.mesh-connection-overview{display:grid;'));
 assert(css.includes('@media(max-width:720px){#page-hardware .mesh-connection-overview{'));
-assert(app.includes("if (page === 'hardware') document.dispatchEvent(new Event('openrf:hardware-shown'))"));
+assert(app.includes('OpenRFCore.emitPageLifecycle(document, page)') && require('../openrf/static/frontend-core.js').pageLifecycleEvents('hardware').includes('openrf:hardware-shown'));
 assert(mesh.includes("document.addEventListener('openrf:connections-changed',refresh)"));
 assert(reticulum.includes("document.addEventListener('openrf:connections-changed',refreshStatus)"));
 assert(!script.includes('innerHTML')&&!script.includes("'/api/mesh/connect'")&&
@@ -50,7 +50,7 @@ const context={document:{getElementById:id=>nodes[id],createElement:node,
     if(path==='/api/reticulum/stop')enabled=false;
     return {ok:true,json:async()=>path==='/api/mesh/connections'?report():{}};
   }};
-vm.runInNewContext(script,context);
+vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+script,context);
 assert.equal(fetches.length,0,'No automatic status poll when not on Hardware');
 assert(nodes['mesh-connections-disconnect'].disabled);
 assert(nodes['mesh-connections-stop-reticulum'].disabled);

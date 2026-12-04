@@ -15,7 +15,7 @@ class NavigationTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.repo = Repository(Path(self.tmp.name) / 'investigations.sqlite3')
-        self.server = create_server(self.repo, port=0)
+        self.server = create_server(self.repo, port=0, require_auth=False)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
 

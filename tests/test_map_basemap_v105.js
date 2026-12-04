@@ -5,7 +5,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 
 const root=path.resolve(__dirname,'..');
-const js=fs.readFileSync(path.join(root,'openrf/static/app.js'),'utf8');
+const js=require('./workspace_source.cjs')();
 const css=fs.readFileSync(path.join(root,'openrf/static/app.css'),'utf8');
 
 // A successful MapLibre style.load must not hide a basemap source failure.

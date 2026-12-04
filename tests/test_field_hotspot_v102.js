@@ -5,12 +5,12 @@ const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 const client=fs.readFileSync('openrf/static/field_hotspot.js','utf8');
-const server=fs.readFileSync('openrf/server.py','utf8');
+const server=fs.readFileSync('openrf/routes/network.py','utf8');
 const ids=['field-hotspot-interface','field-hotspot-ssid','field-hotspot-passphrase',
   'field-hotspot-start','field-hotspot-stop','field-hotspot-refresh',
   'field-hotspot-generate','field-hotspot-visibility','field-hotspot-status'];
 for(const id of ids)assert(html.includes(`id="${id}"`),id);
-assert(html.includes('/static/field_hotspot.js?v=0.2.104'));
+assert(html.includes('/static/field_hotspot.js?v=0.2.297'));
 assert(css.includes('#page-hardware > .mesh-connections-panel,') &&
        css.includes('#page-hardware > .field-network-panel,') &&
        css.includes('#page-hardware > .halow-panel{margin-top:16px;margin-bottom:16px}'));
@@ -59,7 +59,7 @@ const context={
     return {ok:true,json:async()=>status};
   }
 };
-vm.runInNewContext(client,context);
+vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+client,context);
 (async()=>{
   assert.equal(calls.length,0,'No background network actions on loading JS');
   assert.equal(nodes['field-hotspot-start'].disabled,true);

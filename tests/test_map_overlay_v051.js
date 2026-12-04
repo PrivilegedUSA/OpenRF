@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const html = fs.readFileSync('openrf/static/index.html', 'utf8');
-const js = fs.readFileSync('openrf/static/app.js', 'utf8');
+const js = require('./workspace_source.cjs')();
 const css = fs.readFileSync('openrf/static/app.css', 'utf8');
 assert(!html.includes('id="map-more-tools"'));
 assert(!js.includes("$('map-tools-anchor').scrollIntoView"));
@@ -22,7 +22,7 @@ assert(js.includes('pane.hidden = name !== kind'), 'hidden panels remain in docu
 assert(js.includes("$('map-destination-form').requestSubmit($('map-start-navigation'))"), 'picked route shares existing Valhalla route action');
 assert(js.includes('syncMapPickedAction();'), 'picked destination action appears');
 assert(js.includes('setMapSearchCollapsed(true);') && js.includes('if (page === \'map\' && !wasMap)'), 'search is not reset on same-page actions');
-assert(js.includes('if (activeMapTool) closeMapToolOverlay()'), 'map selection clears tool overlays');
+assert(js.includes('if (state.activeMapTool) closeMapToolOverlay()'), 'map selection clears tool overlays');
 assert(css.includes('#page-map .map-tool-overlay') && css.includes('max-height:calc(100dvh - 107px)'), 'panels scroll within map viewport');
 assert(css.includes('#page-map .map-tool-button svg'), 'tool icons aligned');
 assert(css.includes('body.map-workspace #page-map .map-wrap{height:100dvh!important'), 'full viewport retained');

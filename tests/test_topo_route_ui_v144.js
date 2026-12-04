@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const source=fs.readFileSync('openrf/static/route-elevation.js','utf8');
 
 for(const id of ['area-topo-start','area-topo-cancel','area-topo-name','area-topo-confirm',

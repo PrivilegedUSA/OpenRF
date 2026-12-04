@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#101d27">
+  <title>OpenRF — Field Console</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/assets/openrf-icon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/assets/openrf-icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/static/vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="/static/app.css?v=0.2.297">
+  <link rel="stylesheet" href="/static/surveillance.css?v=0.2.297">
+  <script defer src="/static/frontend-core.js?v=0.2.297"></script>
+  <script defer src="/static/vendor/maplibre-gl.js"></script>
+  <script type="module" src="/static/history-analysis.js?v=0.2.297"></script>
+  <script type="module" src="/static/spectrum-analysis.js?v=0.2.297"></script>
+  <script defer src="/static/spectrum.js?v=0.2.297"></script>
+  <script defer src="/static/sdr-history.js?v=0.2.297"></script>
+  <script type="module" src="/static/survey_map.js?v=0.2.297"></script>
+  <script type="module" src="/static/navigation.js?v=0.2.297"></script>
+  <script type="module" src="/static/route_guidance.js?v=0.2.297"></script>
+  <script type="module" src="/static/navigation_health.js?v=0.2.297"></script>
+  <script type="module" src="/static/camera_alerts.js?v=0.2.297"></script>
+  <script defer src="/static/map-elevation.js?v=0.2.151"></script>
+  <script defer src="/static/battery-status.js?v=0.2.297"></script>
+  <script defer src="/static/wifi-quick.js?v=0.2.297"></script>
+  <script defer src="/static/route-elevation.js?v=0.2.151"></script>
+  <script defer src="/static/trip-map.js?v=0.2.151"></script>
+  <script defer src="/static/tab-session.js?v=0.2.297"></script>
+  <script defer src="/static/public-mesh.js?v=0.2.297"></script>
+  <script defer src="/static/cellular-map.js?v=0.2.297"></script>
+  <script defer src="/static/coverage-downloads.js?v=0.2.297"></script>
+  <script defer src="/static/coverage-trip.js?v=0.2.297"></script>
+  <script defer src="/static/mesh-dashboard.js?v=0.2.297"></script>
+  <script defer src="/static/ham-aprs.js?v=0.2.297"></script>
+  <script type="module" src="/static/field-calculations.js?v=0.2.297"></script>
+  <script defer src="/static/field-toolkit.js?v=0.2.297"></script>
+  <script type="module" src="/static/navigation-workspaces.mjs?v=0.2.297"></script>
+  <script defer src="/static/app.js?v=0.2.297"></script>
+  <script defer src="/static/app-settings.js?v=0.2.297"></script>
+  <script defer src="/static/browser-workspace.js?v=0.2.297"></script>
+  <script defer src="/static/saved-trips.js?v=0.2.297"></script>
+  <script defer src="/static/emergency-tabs.js?v=0.2.297"></script>
+  <script type="module" src="/static/breadcrumb_follow.js?v=0.2.297"></script>
+  <script defer src="/static/field-breadcrumbs.js?v=0.2.297"></script>
+  <script defer src="/static/offline-trails.js?v=0.2.297"></script>
+  <script defer src="/static/emergency.js?v=0.2.297"></script>
+  <script defer src="/static/emergency-library.js?v=0.2.297"></script>
+  <script defer src="/static/survival-tabs.js?v=0.2.297"></script>
+  <script defer src="/static/survival-library.js?v=0.2.297"></script>
+  <script defer src="/static/survival-ai.js?v=0.2.297"></script>
+  <script defer src="/static/survival-education.js?v=0.2.297"></script>
+  <script defer src="/static/emergency-sos.js?v=0.2.297"></script>
+  <script defer src="/static/emergency-handoff.js?v=0.2.297"></script>
+  <script defer src="/static/emergency-teams.js?v=0.2.297"></script>
+  <script defer src="/static/emergency-checkins.js?v=0.2.297"></script>
+  <script defer src="/static/emergency-inbox.js?v=0.2.297"></script>
+  <script defer src="/static/emergency-protocol.js?v=0.2.297"></script>
+  <script defer src="/static/emergency-dashboard.js?v=0.2.297"></script>
+  <script defer src="/static/emergency-survival.js?v=0.2.297"></script>
+  <script defer src="/static/emergency-backup.js?v=0.2.297"></script>
+  <script defer src="/static/field-calendar.js?v=0.2.151"></script>
+  <script defer src="/static/radio.js?v=0.2.297"></script>
+  <script defer src="/static/mesh.js?v=0.2.297"></script>
+  <script defer src="/static/meshcore.js?v=0.2.297"></script>
+  <script defer src="/static/messaging-tabs.js?v=0.2.297"></script>
+  <script defer src="/static/weather.js?v=0.2.297"></script>
+  <script defer src="/static/surveillance.js?v=0.2.297"></script>
+  <script defer src="/static/reticulum.js?v=0.2.297"></script>
+  <script defer src="/static/reticulum-files.js?v=0.2.297"></script>
+  <script defer src="/static/bluetooth-files.js?v=0.2.297"></script>
+  <script defer src="/static/reticulum-tabs.js?v=0.2.297"></script>
+  <script defer src="/static/mesh_connections.js?v=0.2.297"></script>
+  <script defer src="/static/wifi_halow.js?v=0.2.297"></script>
+  <script defer src="/static/field_network.js?v=0.2.297"></script>
+  <script defer src="/static/field_hotspot.js?v=0.2.297"></script>
+  <script defer src="/static/hardware-tabs.js?v=0.2.297"></script>
+  <script defer src="/static/offline_readiness.js?v=0.2.297"></script>
+  <script defer src="/static/camera-layers.js?v=0.2.297"></script>
+  <script defer src="/static/chirp-import.js?v=0.2.297"></script>
+  <script defer src="/static/ham-tabs.js?v=0.2.297"></script>
+  <script defer src="/static/ham-operating.js?v=0.2.297"></script>
+  <script defer src="/static/ham-scan.js?v=0.2.297"></script>
+
+  <script defer src="/static/ham-cat.js?v=0.2.297"></script>
+  <script defer src="/static/ham-bluetooth.js?v=0.2.297"></script>
+  <script defer src="/static/ham-transceiver.js?v=0.2.297"></script>
+  <script defer src="/static/ham-audio.js?v=0.2.297"></script>
+  <script defer src="/static/ham-live.js?v=0.2.297"></script>
+</head>
+<body>
+  <div class="app">
+    <aside id="main-sidebar" class="sidebar" aria-label="Main navigation">
+      <div class="brand"><div class="brand-identity"><img src="/static/assets/openrf-wordmark-light.png" alt="OpenRF" class="brand-wordmark" width="1325" height="375"><small>FIELD CONSOLE · 0.2.297</small></div><button type="button" id="menu-close" class="menu-close" aria-label="Close navigation menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg></button></div>
+      <div class="sidebar-group-title">WORKSPACE</div>
+      <nav class="nav">
+        <button class="nav-btn active" data-page="overview"><span class="nav-icon" aria-hidden="true">▦</span><span class="nav-label">Overview</span></button>
+        <div class="nav-group" id="messages-nav-group">
+          <button class="nav-btn nav-parent" type="button" id="messages-nav-toggle" aria-expanded="false" aria-controls="messages-nav-subpages"><span class="nav-icon" aria-hidden="true">✉</span><span class="nav-label">Messages</span><span class="nav-chevron" aria-hidden="true">▾</span></button>
+          <div class="nav-subpages" id="messages-nav-subpages" hidden>
+            <button class="nav-btn nav-subpage" id="mesh-nav-item" data-page="messages" type="button"><span class="nav-label">Meshtastic</span><span class="mesh-unread-badge mesh-nav-unread" id="mesh-nav-unread" hidden>0</span></button>
+            <button class="nav-btn nav-subpage" id="reticulum-nav-item" data-page="reticulum" type="button"><span class="nav-label">Reticulum</span><span class="mesh-unread-badge mesh-nav-unread" id="reticulum-nav-unread" hidden>0</span></button>
+            <button class="nav-btn nav-subpage" id="meshcore-nav-item" data-page="meshcore" type="button"><span class="nav-label">MeshCore</span><span class="mesh-unread-badge mesh-nav-unread" id="meshcore-nav-unread" hidden>0</span></button>
+          </div>
+        </div>
+        <button class="nav-btn" data-page="mesh-network" type="button"><span class="nav-icon" aria-hidden="true">⌘</span><span class="nav-label">Mesh Network</span></button>
+        <button class="nav-btn" data-page="map"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/></svg></span><span class="nav-label">Map</span></button>
+        <button class="nav-btn" data-page="emergency"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 22 20H2L12 2.5Z"/><path d="M12 8.5v5.5"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/></svg></span><span class="nav-label">Emergency</span></button>
+        <button class="nav-btn" data-page="scanner"><span class="nav-icon" aria-hidden="true">≋</span><span class="nav-label">Analysis</span></button>
+        <button class="nav-btn" data-page="spectrum" aria-label="Signal viewer: spectrum and waterfall"><span class="nav-icon" aria-hidden="true">▥</span><span class="nav-label">Signal Viewer</span></button>
+        <button class="nav-btn" data-page="radio"><span class="nav-icon" aria-hidden="true">◉</span><span class="nav-label">Radio Receiver</span></button>
+        <button class="nav-btn" data-page="hamradio"><span class="nav-icon" aria-hidden="true">♫</span><span class="nav-label">Ham Radio</span></button>
+        <button class="nav-btn" data-page="sessions"><span class="nav-icon" aria-hidden="true">◷</span><span class="nav-label">Sessions</span></button>
+        <button class="nav-btn" data-page="hardware"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-label">Hardware</span></button>
+        <button class="nav-btn" data-page="surveillance" type="button"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5.5 15.5 7H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4.5L10 5.5Z"/><circle cx="12" cy="13.5" r="3.5"/><path d="M18.5 10h.01"/></svg></span><span class="nav-label">Surveillance</span></button>
+        <button class="nav-btn" data-page="weather" type="button"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M5.6 5.6 7 7M3 12h2M17 7l1.4-1.4M13 9a4 4 0 0 0-6 3"/><path d="M7 19h11a4 4 0 0 0 .2-8A6.5 6.5 0 0 0 5.6 13a3.1 3.1 0 0 0 1.4 6Z"/></svg></span><span class="nav-label">Weather Station</span></button>
+        <button class="nav-btn" data-page="field-toolkit" type="button"><span class="nav-icon" aria-hidden="true">▦</span><span class="nav-label">Field Toolkit</span></button>
+        <button class="nav-btn" data-page="trips" type="button"><span class="nav-icon" aria-hidden="true">▧</span><span class="nav-label">Trips &amp; Maps</span></button>
+        <button class="nav-btn" data-page="discoveries"><span class="nav-icon" aria-hidden="true">◈</span><span class="nav-label">Saved</span></button>
+        <button class="nav-btn" data-page="browser" type="button"><span class="nav-icon" aria-hidden="true">◎</span><span class="nav-label">Web Browser</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <button class="nav-btn sidebar-settings-btn" data-page="settings" type="button"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-label">App Settings</span></button>
+        <div class="status-chip"><span class="dot green"></span> Local server connected</div>
+        <div class="status-chip"><span class="dot amber"></span> RF capture not configured</div>
+        <p>Local-first · No account · No uploads</p>
+      </div>
+    </aside>
+    <button id="menu-backdrop" class="menu-backdrop" type="button" aria-label="Close navigation menu" hidden></button>
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-heading"><div><div class="eyebrow">OPENRF / <span id="page-crumb">OVERVIEW</span></div><h1 id="page-title">Field overview</h1></div></div>
+        <div class="top-right"><span id="runtime-pill" class="pill">LINUX</span><span class="pill green">OFFLINE DATA</span></div>
+        <div class="field-clock-wrap">
+          <button type="button" id="field-clock-button" class="field-clock-button" aria-label="Open offline clock and calendar" aria-expanded="false" aria-controls="field-calendar-panel"><span id="field-clock-time">--:--</span><small id="field-clock-date">Local time</small></button>
+          <div id="field-calendar-panel" class="field-calendar-panel" hidden>
+            <div class="field-calendar-head"><button id="field-calendar-prev" type="button" aria-label="Previous month">‹</button><strong id="field-calendar-month"></strong><button id="field-calendar-next" type="button" aria-label="Next month">›</button></div>
+            <div id="field-calendar-grid" class="field-calendar-grid" role="grid" aria-label="Offline calendar"></div>
+            <p id="field-calendar-details" class="muted small" role="status"></p>
+            <button type="button" class="btn ghost" id="field-calendar-today">Today</button>
+          </div>
+        </div>
+        <div id="device-battery" class="device-battery" data-battery="unavailable" role="status" aria-live="off" title="Battery status unavailable: no Linux battery gauge has been reported.">
+          <span class="device-battery-label">BATTERY</span>
+          <div class="device-battery-reading"><svg viewBox="0 0 24 14" aria-hidden="true"><rect x="1" y="1" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="21" y="4" width="2" height="6" rx="1" fill="currentColor"/><rect id="device-battery-fill" x="3" y="3" width="0" height="8" rx="1" fill="currentColor"/></svg><strong id="device-battery-value">—</strong></div>
+        </div>
+        <button type="button" id="header-emergency-shortcut" class="header-emergency-shortcut" data-page="emergency" aria-label="Open Emergency readiness" title="Emergency readiness — opens the page, does not send an SOS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 22 20H2L12 2.5Z"/><path d="M12 8.5v5.5"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/></svg></button>
+        <div class="header-wifi-menu" id="header-wifi-menu">
+          <button type="button" id="header-wifi-button" class="header-wifi-button" aria-label="Wi-Fi connections" aria-expanded="false" aria-controls="header-wifi-panel" title="Wi-Fi connections"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.8a15 15 0 0 1 19 0"/><path d="M5.8 12.3a10 10 0 0 1 12.4 0"/><path d="M9.2 15.7a5 5 0 0 1 5.6 0"/><circle cx="12" cy="19" r="1.25" fill="currentColor" stroke="none"/></svg></button>
+          <div id="header-wifi-panel" class="header-wifi-panel" role="dialog" aria-label="Connect to Wi-Fi" hidden>
+            <div class="header-wifi-panel-head"><strong>Wi-Fi connections</strong><button type="button" id="header-wifi-close" aria-label="Close Wi-Fi connections">×</button></div>
+            <p id="header-wifi-status" role="status" aria-live="polite">Checking Linux Wi-Fi adapter…</p>
+            <button type="button" class="btn outline" id="header-wifi-scan">Find nearby networks</button>
+            <div id="header-wifi-list" class="header-wifi-list" aria-label="Nearby Wi-Fi networks"></div>
+            <form id="header-wifi-connect-form" class="header-wifi-connect-form" hidden>
+              <strong id="header-wifi-selected"></strong>
+              <label id="header-wifi-password-row">Wi-Fi password<input class="field" id="header-wifi-password" type="password" autocomplete="off" maxlength="128" placeholder="Network password"></label>
+              <p class="small muted">This changes the Linux device's Wi-Fi network. Connection details are handled by NetworkManager, not saved in OpenRF.</p>
+              <div class="header-wifi-form-actions"><button type="button" class="btn outline" id="header-wifi-cancel">Cancel</button><button type="submit" class="btn primary" id="header-wifi-connect">Connect</button></div>
+            </form>
+          </div>
+        </div>
+        <div class="header-messages-menu" id="header-messages-menu">
+          <button type="button" class="messages-header-button" id="mesh-header-button" aria-label="Choose message inbox" aria-haspopup="true" aria-expanded="false" aria-controls="header-messages-choices" title="Choose message inbox">
+            <span class="messages-header-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span class="mesh-unread-badge" id="mesh-header-unread" hidden>0</span></span>
+          </button>
+          <div class="header-messages-choices" id="header-messages-choices" role="group" aria-label="Choose message inbox" hidden>
+            <button type="button" data-page="messages">Meshtastic<span class="mesh-unread-badge" id="mesh-header-mesh-unread" hidden>0</span></button>
+            <button type="button" data-page="reticulum">Reticulum<span class="mesh-unread-badge" id="mesh-header-reticulum-unread" hidden>0</span></button>
+            <button type="button" data-page="meshcore">MeshCore<span class="mesh-unread-badge" id="mesh-header-meshcore-unread" hidden>0</span></button>
+          </div>
+        </div>
+        <span id="mesh-global-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></span>
+        <button type="button" id="menu-toggle" class="menu-toggle" aria-label="Open navigation menu" aria-controls="main-sidebar" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+      </header>
+      <div id="flash" class="flash" role="status" aria-live="polite" hidden></div>

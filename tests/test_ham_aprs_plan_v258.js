@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8'),script=fs.readFileSync('openrf/static/ham-aprs.js','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 assert(html.indexOf('/static/ham-aprs.js?')<html.indexOf('/static/app.js?'));
 assert(app.includes('OpenRFAprsMap?.vector(state.map)'));assert(app.includes('OpenRFAprsMap?.raster(nextPins'));
 const nodes=new Map(),events={},calls=[],snaps=[],marks=[];
@@ -13,7 +13,7 @@ const state={state:'IDLE',running:false,packets:[packet],rejected:0,endpoint:'12
 let plan={plan:{callsign:'',recipient:'',message:'',position_comment:''},saved_utc:null};
 const window={OpenRFMapFeatureInfo:{snap:(...v)=>snaps.push(v)},maplibregl:{Marker:class {constructor({element}){this.element=element;marks.push(this);}setLngLat(p){this.p=p;return this;}addTo(){return this;}remove(){this.removed=true;}}}};
 const context={window,document:{getElementById:id=>nodes.get(id),createElement:()=>new Node(),addEventListener:(k,v)=>events[k]=v},fetch:async(url,opts)=>{calls.push([url,opts.method||'GET']);if(url.endsWith('/plan')&&opts.method==='POST')plan={plan:JSON.parse(opts.body),saved_utc:'synthetic'};if(url.endsWith('/plan-clear'))plan={plan:{callsign:'',recipient:'',message:'',position_comment:''},saved_utc:null};return {ok:true,json:async()=>url.includes('/plan')?plan:url.endsWith('/clear')?{...state,packets:[]}:state};},setTimeout,clearTimeout};
-(async()=>{vm.runInNewContext(script,context);events['openrf:ham-tab']({detail:{key:'aprs'}});await new Promise(setImmediate);
+(async()=>{vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+script,context);events['openrf:ham-tab']({detail:{key:'aprs'}});await new Promise(setImmediate);
 assert.equal(n('results').children[0].children.length,3);assert.equal(snaps.length,0);assert(n('map-visible').disabled!==false);
 n('map-confirm').checked=true;n('map-confirm').onchange();n('results').children[0].children[3].onclick();assert.deepEqual(snaps[0],[-120,39]);
 const map={on(){}};window.OpenRFAprsMap.vector(map);assert.equal(marks[0].element.textContent,'APRS HIST');assert.equal(marks[0].p[0],-120);assert(n('map-status').textContent.includes('unverified'));

@@ -48,7 +48,7 @@ const missing=survey.spatialSeries({rows:[record(1,{_value:50,accuracy_m:null}),
 assert.equal(missing.comparablePairs,0);
 // The app has no continuous GPS tracking or sensor reads from the map layer.
 const moduleSrc=fs.readFileSync('openrf/static/survey_map.js','utf8');
-const src=fs.readFileSync('openrf/static/app.js','utf8');
+const src=require('./workspace_source.cjs')();
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 assert(!moduleSrc.includes('getCurrentPosition(') && !moduleSrc.includes('fetch('));

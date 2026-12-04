@@ -93,7 +93,7 @@ class ConfigHTTPTests(unittest.TestCase):
         self.env=patch.dict(os.environ,{'OPENRF_CONFIG_HOME':self.tmp.name,
                                          'OPENRF_PHOTON_PORT':'','OPENRF_MAPTILER_KEY':''})
         self.env.start()
-        self.server=create_server(Repository(Path(self.tmp.name)/'database.sqlite3'),port=0)
+        self.server=create_server(Repository(Path(self.tmp.name)/'database.sqlite3'),port=0, require_auth=False)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
         self.thread.start()
     def tearDown(self):

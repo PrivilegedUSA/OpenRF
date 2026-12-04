@@ -185,7 +185,7 @@ class MeshCoreHTTPTests(unittest.TestCase):
     def setUp(self):
         FakeBridge.opens = 0
         self.temp = tempfile.TemporaryDirectory()
-        self.server = create_server(Repository(Path(self.temp.name) / 'db.sqlite'), port=0)
+        self.server = create_server(Repository(Path(self.temp.name) / 'db.sqlite'), port=0, require_auth=False)
         self.server.meshcore_manager.close()
         self.server.meshcore_manager = MeshCoreManager(bridge_factory=FakeBridge,
             port_provider=lambda: ['ttyUSB0'], sdk_available=lambda: True)

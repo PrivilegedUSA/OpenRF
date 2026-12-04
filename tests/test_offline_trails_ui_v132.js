@@ -5,8 +5,8 @@ const vm=require('node:vm');
 
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
-const js=fs.readFileSync('openrf/static/offline-trails.js','utf8');
+const app=require('./workspace_source.cjs')();
+const js=fs.readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+fs.readFileSync('openrf/static/offline-trails.js','utf8');
 assert(html.includes('id="offline-trail-library"'));
 assert(html.includes('id="offline-trail-import-form"'));
 assert(html.includes('id="emergency-checkin-draft"'));

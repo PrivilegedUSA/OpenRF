@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const guide=require('../openrf/static/route_guidance.js');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 
@@ -40,7 +40,7 @@ assert.throws(()=>guide.locate(walking,...walking.origin),/verified road route/,
   'Existing vehicle GPS matching remains driving-only by default');
 
 assert.match(html,/id="map-directions-walk-start"[^>]*>Start walking navigation/);
-assert.match(html,/route_guidance\.js\?v=0\.2\.151/,'Browser must load new walking guidance helper');
+assert.match(html,/route_guidance\.js\?v=0\.2\.297/,'Browser must load new walking guidance helper');
 assert.match(css,/#page-map\.navigation-walking \.map-follow-hud/);
 assert.match(css,/#map-directions-walk-start/,'Walking Start reuses bundled Font Awesome arrow');
 

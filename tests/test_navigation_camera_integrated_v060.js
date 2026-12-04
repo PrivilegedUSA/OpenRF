@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 for(const id of ['map-camera-route-chip','map-camera-route-panel','map-camera-route-enable',
  'map-camera-route-close','map-search-camera-options','map-search-camera-choice',

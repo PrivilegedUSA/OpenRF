@@ -7,11 +7,22 @@ const {app,BrowserWindow,WebContentsView,ipcMain,session}=require('electron');
 const {isPublicWebUrl,isSafeRemoteRequest,parseLocalAppUrl,safeBounds}=require('./security');
 const {ensureBackend,stopBackend,rootFor}=require('./backend');
 const {runtimeMetrics}=require('./runtime-metrics');
+const {credentialsFor}=require('./local-auth');
 
 const LOCAL_URL=parseLocalAppUrl(process.env.OPENRF_URL||'http://127.0.0.1:8765/');
 const MAX_TABS=8;
 let win=null,activeId=null,lastBounds=null,backendOwned=false;
 let microphoneGrantUntil=0;
+let attemptedAdminPassword=null;
+// Only the trusted main window can answer the exact local admin challenge.
+app.on('login',(event,contents,details,authInfo,callback)=>{
+  event.preventDefault();
+  if(!win||win.isDestroyed()||contents!==win.webContents)return callback();
+  const credentials=credentialsFor(details,authInfo,LOCAL_URL);
+  if(!credentials||credentials.password===attemptedAdminPassword)return callback();
+  attemptedAdminPassword=credentials.password;
+  callback(credentials.username,credentials.password);
+});
 const views=new Map();
 const blank={x:0,y:0,width:0,height:0};
 
@@ -104,6 +115,7 @@ async function handle(event,request){
 }
 
 async function createWindow(){
+  attemptedAdminPassword=null;
   win=new BrowserWindow({width:1280,height:800,minWidth:600,minHeight:420,
     backgroundColor:'#0b1620',autoHideMenuBar:true,show:false,
     webPreferences:{preload:path.join(__dirname,'preload.js'),

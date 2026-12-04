@@ -5,7 +5,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 
 const root=path.resolve(__dirname,'..');
-const js=fs.readFileSync(path.join(root,'openrf/static/app.js'),'utf8');
+const js=require('./workspace_source.cjs')();
 const html=fs.readFileSync(path.join(root,'openrf/static/index.html'),'utf8');
 const css=fs.readFileSync(path.join(root,'openrf/static/app.css'),'utf8');
 assert.match(html, /<span class="messages-header-icon"><svg[^>]+>[\s\S]*?<span class="mesh-unread-badge" id="mesh-header-unread"/);

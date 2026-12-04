@@ -212,7 +212,7 @@ class ReceiverHTTPTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
         repo=Repository(Path(self.temp.name)/'http.sqlite3')
-        self.server=create_server(repo, port=0)
+        self.server=create_server(repo, port=0, require_auth=False)
         self.station=self.server.weather_store.create_station({'name':'HTTP test'})['id']
         self.server.weather_receiver=WeatherRtl433Manager(lookup=lambda _: '/mock/rtl_433',
               popen=lambda argv, **kw: FakeProcess(argv, **kw))

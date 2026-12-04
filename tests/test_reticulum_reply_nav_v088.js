@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 const js=fs.readFileSync('openrf/static/reticulum.js','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const mesh=fs.readFileSync('openrf/static/mesh.js','utf8');
 
 const meshPage=html.split('id="page-messages"')[1].split('id="page-reticulum"')[0];
@@ -20,7 +20,7 @@ for(const page of ['messages','reticulum'])assert(html.includes(`data-page="${pa
 assert(html.includes('aria-expanded="false" aria-controls="messages-nav-subpages"'));
 assert(css.includes('.sidebar .nav-subpages[hidden]{display:none!important}'));
 assert(css.includes('#page-reticulum .mesh-chat-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)'));
-assert(app.includes("new Event('openrf:reticulum-shown')"));
+assert(app.includes('OpenRFCore.emitPageLifecycle(document, page)') && require('../openrf/static/frontend-core.js').pageLifecycleEvents('reticulum').includes('openrf:reticulum-shown'));
 assert(app.includes("$('messages-nav-toggle').addEventListener('click'"));
 assert(js.includes("document.addEventListener('openrf:reticulum-shown'"));
 assert(!mesh.includes('header.dataset.jump='),'The header now uses a two-inbox dropdown');

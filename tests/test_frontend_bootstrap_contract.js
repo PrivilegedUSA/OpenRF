@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path'), vm=require('node:vm');
+if(!vm.SourceTextModule){const r=require('node:child_process').spawnSync(process.execPath,['--experimental-vm-modules',__filename],{stdio:'inherit'});if(r.error)throw r.error;process.exit(r.status??1);}
+const base=path.resolve(__dirname,'../openrf/static'),read=n=>fs.readFileSync(path.join(base,n),'utf8');
+const helpers={'history-analysis.js':'OpenRFHistoryAnalysis','spectrum-analysis.js':'OpenRFSpectrumAnalysis','survey_map.js':'OpenRFSurveyMap','navigation.js':'OpenRFNavigation','route_guidance.js':'OpenRFRouteGuidance','navigation_health.js':'OpenRFNavigationHealth','camera_alerts.js':'OpenRFCameraAlerts','breadcrumb_follow.js':'OpenRFBreadcrumbFollow','field-calculations.js':'OpenRFFieldCalculations'};
+function realm(seed={}){const c=vm.createContext(seed);vm.runInContext('globalThis.window=globalThis',c);return c;}
+async function graph(context,override={}){const modules=new Map();function load(n){if(!modules.has(n))modules.set(n,new vm.SourceTextModule(override[n]??read(n),{context,identifier:n}));return modules.get(n);}const entry=load('navigation-workspaces.mjs');await entry.link(s=>load(s.slice(2).split('?')[0]));return {entry,modules};}
+(async()=>{
+ const classic=realm(),native=realm();for(const c of [classic,native])vm.runInContext(read('frontend-core.js'),c);
+ for(const [name,key] of Object.entries(helpers)){vm.runInContext(read(name),classic);const m=new vm.SourceTextModule(read(name),{context:native,identifier:name});await m.link(()=>{throw Error('Unexpected import')});await m.evaluate();assert.ok(native[key],name);assert.deepEqual(Object.keys(native[key]),Object.keys(classic[key]),name);for(const method of Object.keys(native[key]))if(typeof native[key][method]==='function')assert.equal(String(native[key][method]),String(classic[key][method]),name+':'+method);}
+ assert.equal(native.OpenRFFieldCalculations.frequency(100,'MHz').Hz,1e8);assert.deepEqual(Array.from(native.OpenRFNavigation.point(38,-120)),[-120,38]);assert.equal(native.OpenRFNavigationHealth.status(1000,0,2000),'waiting');
+ const valid=realm(),{entry,modules}=await graph(valid);await entry.evaluate();const names=[...modules.values()].flatMap(m=>Object.keys(m.namespace));assert.equal(names.length,304);assert.equal(new Set(names).size,304);for(const name of names)assert.ok(Object.hasOwn(valid,name),name);
+ const existing=()=>42,collision=realm({saveBleReading:existing});await assert.rejects((await graph(collision)).entry.evaluate(),/Duplicate OpenRF workspace binding: saveBleReading/);assert.equal(collision.saveBleReading,existing);for(const name of names.filter(n=>n!=='saveBleReading'))assert.equal(Object.hasOwn(collision,name),false,name);
+ const unexpected=realm(),override={'scan-capture-workspace.mjs':read('scan-capture-workspace.mjs')+'\nexport const internalOnly = 1;\n'};await assert.rejects((await graph(unexpected,override)).entry.evaluate(),/OpenRF workspace export contract changed/);for(const name of names)assert.equal(Object.hasOwn(unexpected,name),false,name);assert.equal(Object.hasOwn(unexpected,'internalOnly'),false);
+ console.log('PASS nine dual-use helpers in native mode, 304 explicit bindings, collision and export drift preflight');
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -69,7 +69,7 @@ class StabilityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             repo=Repository(Path(d)/'db'); log=StringIO()
             with patch('openrf.mesh_history.MeshHistory.separate',side_effect=sqlite3.OperationalError('fixture')):
-                s=create_server(repo,0)
+                s=create_server(repo,0, require_auth=False)
             t=threading.Thread(target=s.serve_forever,daemon=True);t.start()
             def req(method,path,headers=None,body=None):
                 c=http.client.HTTPConnection('127.0.0.1',s.server_port,timeout=5)

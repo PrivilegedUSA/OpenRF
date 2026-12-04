@@ -61,7 +61,7 @@ const document={getElementById:id=>nodes[id],createElement:()=>new Element(),eve
   addEventListener(k,fn){this.events[k]=fn;}};
 const window={openrfNativeBrowser:native,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
   addEventListener(){}};
-vm.runInNewContext(script,{document,window,navigator:{onLine:true},URL,Promise});
+vm.runInNewContext(script,{OpenRFCore:require('../openrf/static/frontend-core.js'),document,window,navigator:{onLine:true},URL,Promise});
 assert(!actions.some(x=>x.key==='open'),'No remote site opens at startup');
 nodes['browser-address'].value='https://example.org/';
 nodes['browser-address-form'].dispatch('submit');

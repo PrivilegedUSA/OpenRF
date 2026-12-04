@@ -31,7 +31,7 @@ class MeshtasticTests(unittest.TestCase):
         from openrf.server import create_server
         from openrf.storage import Repository
         with tempfile.TemporaryDirectory() as d:
-            server=create_server(Repository(Path(d)/'db.sqlite3'),port=0)
+            server=create_server(Repository(Path(d)/'db.sqlite3'),port=0, require_auth=False)
             calls=[];server.public_meshtastic.fetcher=lambda: calls.append(1) or self.payload()
             server.public_mesh.fetcher=lambda:[dict(public_key='a'*64,lat=38,lon=-120,type=2)]
             server.public_mesh.refresh()

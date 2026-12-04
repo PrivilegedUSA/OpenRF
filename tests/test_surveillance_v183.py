@@ -108,7 +108,7 @@ class SavedVideoMotionTests(unittest.TestCase):
 class MotionHTTPTests(unittest.TestCase):
     def test_origin_validation_and_explicit_scan(self):
         with tempfile.TemporaryDirectory() as tmp:
-            server = create_server(Repository(Path(tmp) / 'db.sqlite3'), port=0)
+            server = create_server(Repository(Path(tmp) / 'db.sqlite3'), port=0, require_auth=False)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             def request(method, path, data=None, origin=None):

@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 const source=fs.readFileSync('openrf/static/bluetooth-files.js','utf8');
-const server=fs.readFileSync('openrf/server.py','utf8');
+const server=fs.readFileSync('openrf/server.py','utf8')+fs.readFileSync('openrf/routes/bluetooth.py','utf8');
 
 for(const id of ['bluetooth-file-panel','bluetooth-local-address','bluetooth-expected-peer',
   'bluetooth-destination','bluetooth-file-picker','bluetooth-send-form','bluetooth-send',
@@ -49,7 +49,7 @@ const context={document:{getElementById:node,createElement:tag=>({tagName:tag,
   addEventListener(type,handler){this.handler=handler;}})},
   window:{confirm:()=>{confirms++;return true;}},fetch:fakeFetch,FileReader:FakeReader,
   setInterval:()=>1,Buffer,console};
-vm.runInNewContext(source,context);
+vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+source,context);
 assert.equal(requests.length,0,'Opening OpenRF must never auto-scan or open a Bluetooth listener');
 node('bluetooth-file-panel').open=true;
 handlers.get('bluetooth-file-panel:toggle')();

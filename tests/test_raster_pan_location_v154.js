@@ -4,14 +4,14 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
-const js=fs.readFileSync(path.join(__dirname,'..','openrf','static','app.js'),'utf8');
+const js=require('./workspace_source.cjs')();
 const html=fs.readFileSync(path.join(__dirname,'..','openrf','static','index.html'),'utf8');
 const css=fs.readFileSync(path.join(__dirname,'..','openrf','static','app.css'),'utf8');
 const preload=fs.readFileSync(path.join(__dirname,'..','tools','openrf-electron','preload.js'),'utf8');
 const start=js.indexOf('function worldPixel(');
 const end=js.indexOf('\nfunction startRasterMap(',start);
 assert(start>=0&&end>start);
-const helpers=vm.runInNewContext(`${js.slice(start,end)};({worldPixel,pixelWorld,rasterTileSource,rasterVisibleTiles,clampRasterCenter})`);
+const helpers=vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+`${js.slice(start,end)};({worldPixel,pixelWorld,rasterTileSource,rasterVisibleTiles,clampRasterCenter})`);
 const source=helpers.rasterTileSource('topographic',null,2);
 const tiles=helpers.rasterVisibleTiles([-98.5,39.8],2,1006,780,source);
 assert(tiles.length>0,'World view has imagery');
@@ -45,7 +45,7 @@ async function checkGnss(mockFix){
   const sandbox={Date,Number,fetch:async(url,options)=>{
     requests.push({url,options});return {ok:true,json:async()=>mockFix};
   },applyMapPosition:()=>{applied++;return true;}};
-  const fn=vm.runInNewContext(`${gnssCode}; tryMapRecenterGnss`,sandbox);
+  const fn=vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+`${gnssCode}; tryMapRecenterGnss`,sandbox);
   const result=await fn(4);
   assert.equal(requests.length,1,'Only one user-initiated GNSS read');
   assert.equal(requests[0].url,'/api/navigation/gnss');

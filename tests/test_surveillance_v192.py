@@ -46,7 +46,7 @@ class ThumbnailHTTP(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.db = Path(self.temp.name) / 'openrf.sqlite3'
-        self.server = create_server(Repository(self.db), port=0)
+        self.server = create_server(Repository(self.db), port=0, require_auth=False)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         media = self.server.surveillance_recordings

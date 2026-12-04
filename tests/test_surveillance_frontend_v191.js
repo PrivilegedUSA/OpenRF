@@ -20,7 +20,7 @@ for(const f of modules) {
 // Helper must accept only legitimate local tab names, never unknown state.
 const vm=require('node:vm'),source=read('tab-session');
 const store=new Map(), nav={type:'navigate'};
-const context={window:{performance:{getEntriesByType:()=>[nav]},sessionStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)}}};
+const context={OpenRFCore:require('../openrf/static/frontend-core.js'),window:{performance:{getEntriesByType:()=>[nav]},sessionStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)}}};
 vm.runInNewContext(source,context);
 const t=context.window.OpenRFWorkspaceTabs;
 t.remember('surveillance','recordings');

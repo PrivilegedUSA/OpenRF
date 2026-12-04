@@ -34,22 +34,11 @@ printf '\n[3/4] Check shell and application JavaScript syntax\n'
 bash -n tools/setup-valhalla-wsl.sh
 bash -n tools/build-openrf-deb.sh
 "$python_bin" -m py_compile tools/verify_openrf_deb.py
-for source in \
-  openrf/static/app.js \
-  openrf/static/meshcore.js \
-  openrf/static/messaging-tabs.js \
-  openrf/static/weather.js \
-  openrf/static/survival-tabs.js \
-  openrf/static/survival-library.js \
-  openrf/static/survival-ai.js \
-  openrf/static/survival-education.js \
-  openrf/static/hardware-tabs.js \
-  openrf/static/field-breadcrumbs.js \
-  openrf/static/offline-trails.js \
-  openrf/static/history-analysis.js \
-  openrf/static/navigation.js \
-  openrf/static/route_guidance.js \
-  openrf/static/survey_map.js; do
+for source in openrf/static/*.js; do
+  node --check "$source"
+done
+
+for source in openrf/static/*.mjs; do
   node --check "$source"
 done
 

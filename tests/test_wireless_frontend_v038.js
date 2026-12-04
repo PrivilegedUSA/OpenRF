@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root=path.join(__dirname,'../openrf/static');
-const js=fs.readFileSync(path.join(root,'app.js'),'utf8');
+const js=require('./workspace_source.cjs')();
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const css=fs.readFileSync(path.join(root,'app.css'),'utf8');
 assert(html.includes('id="wifi-results-band"') && html.includes('id="wifi-results-search"'));

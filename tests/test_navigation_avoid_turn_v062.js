@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const nav=require('../openrf/static/route_guidance.js');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const js=fs.readFileSync('openrf/static/app.js','utf8');
+const js=require('./workspace_source.cjs')();
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 const route={type:'ROAD_ROUTE',is_driving_route:true,coordinates:[
   [-120.6,38.4],[-120.5999,38.4],[-120.5999,38.4002],[-120.5999,38.401],[-120.599,38.401],[-120.598,38.401]

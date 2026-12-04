@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 const source=fs.readFileSync('openrf/static/app-settings.js','utf8');
 assert(html.includes('data-page="settings"'));
@@ -14,7 +14,7 @@ for(const id of ['app-device-storage','app-storage-free','app-storage-used','app
   'app-storage-track','app-storage-refresh','app-field-check','app-field-results','app-field-status'])
   assert(html.includes(`id="${id}"`),`Missing settings UI ${id}`);
 assert(app.includes("'settings'"));
-assert(app.includes("new Event('openrf:settings-shown')"));
+assert(app.includes('OpenRFCore.emitPageLifecycle(document, page)') && require('../openrf/static/frontend-core.js').pageLifecycleEvents('settings').includes('openrf:settings-shown'));
 assert(css.includes('.sidebar .sidebar-bottom .sidebar-settings-btn'));
 assert(css.includes('.app-storage-track'));
 assert(!source.includes('geolocation')&&!source.includes('getCurrentPosition(')&&!source.includes('innerHTML'));
@@ -38,7 +38,7 @@ const resultByPath={'/api/device/storage':storage,'/api/device/power':{battery:{
 const context={window:{},document:{getElementById:id=>nodes[id],createElement:node,
   addEventListener:(kind,fn)=>{listeners[kind]=fn;}},
   fetch:async(path,options)=>{calls.push([path,options]);return {ok:true,json:async()=>resultByPath[path]};}};
-vm.runInNewContext(source,context);
+vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+source,context);
 (async()=>{
   assert.equal(calls.length,0,'Settings must not request data on the Map startup');
   await context.window.OpenRFAppSettings.refreshStorage();

@@ -1,0 +1,416 @@
+      <section class="page" id="page-emergency" aria-label="Offline emergency planning">
+        <div class="section-heading"><div><h2>Emergency readiness</h2><p>Private, offline planning tools. No SOS has been sent and no emergency delivery service is connected.</p></div><span class="pill">LOCAL ONLY</span></div>
+        <div class="panel emergency-notice"><strong>In immediate danger?</strong><p>Use official emergency channels (such as 911 in the US) when available. An OpenRF SOS draft does not contact rescuers.</p></div>
+        <nav id="emergency-tabs" class="emergency-tabs" role="tablist" aria-label="Emergency tools">
+          <button type="button" role="tab" id="emergency-tab-dashboard" aria-controls="emergency-tab-panel-dashboard" aria-selected="true" tabindex="0" data-emergency-tab="dashboard"><span>Dashboard</span></button>
+          <button type="button" role="tab" id="emergency-tab-sos" aria-controls="emergency-tab-panel-sos" aria-selected="false" tabindex="-1" data-emergency-tab="sos"><span>SOS &amp; Check-ins</span></button>
+          <button type="button" role="tab" id="emergency-tab-radio" aria-controls="emergency-tab-panel-radio" aria-selected="false" tabindex="-1" data-emergency-tab="radio"><span>Radio &amp; Messages</span></button>
+          <button type="button" role="tab" id="emergency-tab-plans" aria-controls="emergency-tab-panel-plans" aria-selected="false" tabindex="-1" data-emergency-tab="plans"><span>Plans &amp; References</span></button>
+          <button type="button" role="tab" id="emergency-tab-library" aria-controls="emergency-tab-panel-library" aria-selected="false" tabindex="-1" data-emergency-tab="library"><span>Survival Library</span></button>
+          <button type="button" role="tab" id="emergency-tab-device" aria-controls="emergency-tab-panel-device" aria-selected="false" tabindex="-1" data-emergency-tab="device"><span>Backup &amp; Data</span></button>
+        </nav>
+        <div class="panel" id="emergency-backup-panel"><div class="panel-title"><h3>Encrypted emergency data backup</h3><span class="pill">MANUAL · PRIVATE</span></div>
+          <p class="muted small">Export the main OpenRF SQLite database as a password-encrypted file. This includes sensitive saved investigations and check-ins; keep the file private. It does not include offline maps, recorded SDR files or separately stored radio histories. Your passphrase is never saved or transmitted off this local device.</p>
+          <form id="emergency-backup-form" class="emergency-form">
+            <label>Backup passphrase (12+ characters)<input id="emergency-backup-passphrase" class="field" type="password" minlength="12" maxlength="256" autocomplete="new-password" required></label>
+            <label>Repeat passphrase<input id="emergency-backup-confirm" class="field" type="password" minlength="12" maxlength="256" autocomplete="new-password" required></label>
+            <button id="emergency-backup-download" class="btn primary" type="submit">Create &amp; download encrypted backup</button>
+          </form>
+          <p id="emergency-backup-info" class="muted small" role="status" aria-live="polite"></p>
+          <details><summary>Verify an existing backup (preview only)</summary>
+            <form id="emergency-backup-verify-form" class="emergency-form">
+              <label>Select .orfbak file<input id="emergency-backup-file" class="field" type="file" accept=".orfbak,application/json" required></label>
+              <label>Backup passphrase<input id="emergency-backup-verify-passphrase" class="field" type="password" minlength="12" maxlength="256" autocomplete="off" required></label>
+              <button class="btn ghost" type="submit">Verify &amp; preview contents</button>
+            </form>
+            <p id="emergency-backup-preview" class="muted small" role="status" aria-live="polite"></p>
+          </details>
+          <details><summary>Offline restore instructions (stop OpenRF first)</summary>
+            <p class="muted small">The web app can only preview a backup. To recover the database, stop every OpenRF process with Ctrl+C. In Ubuntu/WSL, run the commands below using the actual downloaded backup file path. The command prompts for your passphrase without echoing it; the restore also requires you to type RESTORE OPENRF. It keeps a timestamped safety copy of the prior database.</p>
+            <pre class="hardware-pre">cd /mnt/c/projects/OpenRF
+python3 -m openrf.restore --preview --backup /mnt/c/Users/YOUR_USER/Downloads/openrf-private-backup.orfbak
+python3 -m openrf.restore --backup /mnt/c/Users/YOUR_USER/Downloads/openrf-private-backup.orfbak</pre>
+            <p class="muted small">Replace YOUR_USER and the path. This restores the primary database only; maps and other stored files remain unchanged. Restart OpenRF after recovery and check your records. Never restore while the server is running.</p>
+          </details>
+        </div>
+        <div class="panel" id="emergency-survival-panel"><div class="panel-title"><h3>Device survival &amp; departure checks</h3><span class="pill">READ-ONLY POWER</span></div>
+          <p class="muted small">Check Linux-reported battery/power, available disk space and local database health. Unsupported readings are marked unknown; OpenRF does not yet control sleep, shutdown or battery protection.</p>
+          <button id="emergency-survival-refresh" type="button" class="btn ghost">Inspect device health</button>
+          <p id="emergency-survival-status" class="muted small" role="status" aria-live="polite"></p>
+          <div id="emergency-survival-readings" class="emergency-ops-stats"></div>
+          <h4>Pre-departure checklist</h4><p class="muted small">Your own confirmations, never automated test results. Recheck before every trip; dates remain visible.</p>
+          <div id="emergency-survival-checks" class="emergency-records"></div>
+        </div>
+        <div class="panel" id="emergency-ops-panel"><div class="panel-title"><h3>Emergency operations dashboard</h3><span class="pill">LOCAL SNAPSHOT</span></div>
+          <p class="muted small">One-screen summary of saved family reports, pending message reviews, queued transmissions and local radio readiness. None of this verifies anyone's current safety or location.</p>
+          <div class="emergency-ops-actions"><button type="button" id="emergency-ops-refresh" class="btn primary">Refresh dashboard</button><span id="emergency-ops-time" class="muted small"></span></div>
+          <p id="emergency-ops-message" class="muted small" role="status" aria-live="polite"></p>
+          <div id="emergency-ops-stats" class="emergency-ops-stats"></div>
+          <div id="emergency-ops-radios" class="emergency-ops-radios"></div>
+          <div class="emergency-ops-columns"><div><h4>Latest saved reports</h4><div id="emergency-ops-people" class="emergency-records"></div></div>
+            <div><h4>Message queue</h4><div id="emergency-ops-outbox" class="emergency-records"></div></div></div>
+          <p class="muted small">All dates are from saved local records. "Recent" means recorded within six hours on this device, not that someone is currently safe. Incoming radio claims require review.</p>
+        </div>
+        <div class="panel"><div class="panel-title"><h3>Readiness</h3><span class="pill">NOT A LIVE RADIO TEST</span></div><p id="emergency-readiness" class="muted small" role="status">Checking local records…</p><button type="button" id="emergency-refresh" class="btn ghost">Refresh status</button></div>
+        <div class="panel"><div class="panel-title"><h3>GPS-assisted emergency message</h3><span class="pill">PREPARE · DO NOT SEND</span></div>
+          <p class="muted small">Draft a message and optionally attach a fresh browser-reported location. Permission is requested only when you select Get location. Your position is never transmitted automatically.</p>
+          <form id="emergency-sos-form" class="emergency-form">
+            <label>Message type<select class="field" id="emergency-sos-template"><option value="NEED_HELP">Need assistance</option><option value="SAFE">I'm safe</option><option value="EVACUATING">Evacuating</option><option value="CHECK_IN">Check-in</option></select></label>
+            <label>Recipient label (optional)<input class="field" id="emergency-sos-recipient" maxlength="100" placeholder="e.g. Family group"></label>
+            <label>Additional message<textarea class="field" id="emergency-sos-message" rows="3" maxlength="600" placeholder="Situation, supplies needed, planned destination…"></textarea></label>
+            <div class="emergency-sos-location-controls"><button type="button" class="btn ghost" id="emergency-sos-locate">Get current location</button><button type="button" class="btn ghost" id="emergency-sos-clear">Remove location</button></div>
+            <p id="emergency-sos-location" class="muted small" role="status">No browser location attached.</p>
+            <label>Preview (not transmitted)<textarea class="field" id="emergency-sos-preview" rows="7" readonly></textarea></label>
+            <div class="emergency-sos-actions"><button type="submit" class="btn primary" id="emergency-sos-save">Save UNSENT draft</button><button type="submit" class="btn ghost" id="emergency-sos-prepare-radio">Save &amp; prepare radio send</button></div>
+            <p class="muted small emergency-sos-send-note">Radio send is a separate, manually confirmed step under Radio &amp; Messages. It requires a configured Meshtastic or Reticulum link and a specific recipient address. This is <strong>not a 911 call</strong>; delivery is not guaranteed.</p>
+          </form><p id="emergency-sos-status" class="muted small" role="status" aria-live="polite"></p>
+        </div>
+        <div class="panel"><div class="panel-title"><h3>Family check-ins &amp; status board</h3><span class="pill">REPORTED · NOT LIVE</span></div>
+          <p class="muted small">Record your status or a clearly identified secondhand report. Browser location is optional, permission-based and attached only to your own status. No location is shared or transmitted automatically.</p>
+          <form id="emergency-checkin-form" class="emergency-form">
+            <label>Person/device label<input id="emergency-checkin-person" class="field" maxlength="80" required placeholder="e.g. Brandon"></label>
+            <label>Status<select id="emergency-checkin-status" class="field"><option value="SAFE">Safe</option><option value="NEED_HELP">Need assistance</option><option value="EVACUATING">Evacuating</option><option value="CHECK_IN">Checking in</option></select></label>
+            <label>Source<select id="emergency-checkin-source" class="field"><option value="SELF_REPORTED">My own check-in</option><option value="MANUAL_SECONDHAND">Secondhand report, manually entered</option></select></label>
+            <label>Optional note<textarea id="emergency-checkin-note" class="field" maxlength="500" rows="3"></textarea></label>
+            <label class="emergency-checkin-draft-choice" for="emergency-checkin-draft"><input type="checkbox" id="emergency-checkin-draft"><span>Also prepare an UNSENT emergency message draft</span></label>
+            <p id="emergency-checkin-location" class="muted small emergency-checkin-location-status" role="status">No location attached.</p>
+            <div class="emergency-sos-location-controls"><button id="emergency-checkin-locate" type="button" class="btn ghost">Get fresh location</button><button id="emergency-checkin-clear" type="button" class="btn ghost">Remove location</button></div>
+            <button type="submit" class="btn primary">Save local check-in</button>
+          </form>
+          <p id="emergency-checkin-message" class="muted small" role="status" aria-live="polite"></p>
+          <div class="emergency-checkin-actions"><button id="emergency-checkin-map" class="btn ghost" type="button">Show reported pins on map</button><button id="emergency-checkin-export" class="btn ghost" type="button">Export location reports</button></div>
+          <p class="muted small">Old check-ins remain historical; they do not update automatically. Map pins are reports, not verified real-time locations.</p>
+          <div id="emergency-checkin-board" class="emergency-records"></div>
+        </div>
+        <div class="panel"><div class="panel-title"><h3>Compact emergency radio check-in</h3><span class="pill">ORF1 · LOCAL PREPARE</span></div>
+          <p class="muted small">Prepare a short structured message for Meshtastic or Reticulum. Save a local unsent draft, explicitly queue to your team, then send each item manually.</p>
+          <form id="emergency-protocol-form" class="emergency-form">
+            <label>Your name/device label<input id="emergency-protocol-person" class="field" maxlength="60" required placeholder="e.g. Brandon"></label>
+            <label>Status<select id="emergency-protocol-status" class="field"><option value="CHECK_IN">Checking in</option><option value="SAFE">Safe</option><option value="NEED_HELP">Need assistance</option><option value="EVACUATING">Evacuating</option></select></label>
+            <label>Short note (optional)<textarea id="emergency-protocol-note" class="field" rows="2" maxlength="160"></textarea></label>
+            <button type="submit" class="btn primary">Prepare structured check-in</button>
+          </form>
+          <p id="emergency-protocol-info" class="muted small" role="status" aria-live="polite"></p>
+          <label>Prepared radio text<textarea id="emergency-protocol-preview" class="field" rows="3" readonly></textarea></label>
+          <label>Queue to saved team (optional)<select id="emergency-protocol-team" class="field"><option value="">Select team after preparing</option></select></label>
+          <button id="emergency-protocol-queue" type="button" class="btn ghost" disabled>Queue separate messages locally (no send)</button>
+        </div>
+        <div class="panel"><div class="panel-title"><h3>Radio check-in review inbox</h3><span class="pill">REVIEW BEFORE ACCEPT</span></div>
+          <p class="muted small">Manually import current Meshtastic and Reticulum/LXMF received-message history. Incoming text is never trusted as identity, distress verification or a verified location. No automatic polling, send, forwarding, or GPS import.</p>
+          <button id="emergency-inbox-scan" type="button" class="btn ghost">Scan received radio messages</button>
+          <p id="emergency-inbox-info" class="muted small" role="status" aria-live="polite"></p>
+          <div id="emergency-inbox-board" class="emergency-records"></div>
+        </div>
+        <div class="panel"><div class="panel-title"><h3>Emergency radio handoff</h3><span class="pill">MANUAL · EXPLICIT SEND</span></div>
+          <p class="muted small">Choose an existing SOS draft and a known recipient. A connected radio is required. Submitting to a radio or LXMF router does not prove anyone received the message. No automatic retry or broadcast.</p>
+          <form id="emergency-handoff-form" class="emergency-form">
+            <label>Saved SOS draft<select id="emergency-handoff-draft" class="field" required><option value="">Select a saved draft</option></select></label>
+            <label>Transport<select id="emergency-handoff-transport" class="field"><option value="meshtastic">Meshtastic</option><option value="reticulum">Reticulum LXMF</option></select></label>
+            <label>Recipient address<input id="emergency-handoff-destination" class="field" maxlength="40" required placeholder="Meshtastic !1234abcd"></label>
+            <label id="emergency-handoff-channel-label">Meshtastic channel<select id="emergency-handoff-channel" class="field"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></label>
+            <label>Outgoing text (edit to fit transport limit)<textarea id="emergency-handoff-text" class="field" rows="7" required></textarea></label>
+            <p id="emergency-handoff-bytes" class="muted small" role="status">0 / 180 UTF-8 bytes</p>
+            <div class="emergency-outbox-actions"><button type="button" id="emergency-outbox-queue" class="btn ghost">Save to offline outbox</button><button type="submit" id="emergency-handoff-send" class="btn primary">Confirm and hand off to radio</button></div>
+          </form>
+          <div class="emergency-handoff-head emergency-routing-actions"><p id="emergency-handoff-status" class="muted small" role="status" aria-live="polite">No transmission attempted from this panel.</p><button type="button" id="emergency-handoff-refresh" class="btn ghost">Refresh routing status</button></div>
+          <div id="emergency-handoff-attempts" class="emergency-records"></div>
+          <div class="emergency-handoff-head emergency-outbox-heading"><h3>Offline outbox</h3><button type="button" id="emergency-outbox-refresh" class="btn ghost">Refresh outbox and readiness</button></div>
+          <p id="emergency-transport-readiness" class="muted small" role="status">Checking radio connections…</p>
+          <p class="muted small">Outbox entries stay stored until you manually send or remove them. Nothing retries on a timer or when hardware reconnects.</p>
+          <div id="emergency-outbox-list" class="emergency-records"></div>
+        </div>
+        <div class="panel"><div class="panel-title"><h3>Family &amp; team directory</h3><span class="pill">LOCAL · NO AUTOMATIC SEND</span></div>
+          <p class="muted small">Save up to ten direct recipients per team. Queue a copy of the selected draft for each member, then choose when to send each message. This does not create a network group or send to everyone automatically.</p>
+          <form id="emergency-team-form" class="emergency-form">
+            <label>Team name<input id="emergency-team-name" class="field" maxlength="60" required placeholder="e.g. Family"></label>
+            <label>Person/device nickname<input id="emergency-team-alias" class="field" maxlength="80" required placeholder="e.g. Home node"></label>
+            <label>Network<select id="emergency-team-transport" class="field"><option value="meshtastic">Meshtastic</option><option value="reticulum">Reticulum</option></select></label>
+            <label>Direct recipient address<input id="emergency-team-destination" class="field" maxlength="40" required placeholder="!1234abcd"></label>
+            <label id="emergency-team-channel-label">Meshtastic channel<select id="emergency-team-channel" class="field"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></label>
+            <button type="submit" class="btn primary">Save team member</button>
+          </form>
+          <p id="emergency-team-status" class="muted small" role="status" aria-live="polite"></p>
+          <div id="emergency-team-members" class="emergency-records"></div>
+          <div class="emergency-handoff-head"><label>Queue for saved team<select id="emergency-team-select" class="field"><option value="">Choose team</option></select></label><button type="button" id="emergency-team-queue" class="btn ghost">Queue copies for team</button></div>
+          <p class="muted small">Uses the SOS draft and outgoing text currently selected in Emergency radio handoff. Every copy must fit its recipient's network limit. No message is transmitted by this action.</p>
+        </div>
+        <div class="panel"><div class="panel-title"><h3>Emergency notes and plans</h3><span class="pill">PRIVATE SQLITE</span></div>
+          <form id="emergency-form" class="emergency-form">
+            <label>Record type<select class="field" id="emergency-kind"><option value="contact">Emergency contact</option><option value="meeting_point">Meeting point</option><option value="checklist">Preparedness checklist</option><option value="sos_draft">Unsent SOS draft</option></select></label>
+            <label>Title<input class="field" id="emergency-title" maxlength="120" required placeholder="e.g. Family meeting point"></label>
+            <label>Details<textarea class="field" id="emergency-details" maxlength="1200" rows="3" placeholder="Contact details, location description, or message text"></textarea></label>
+            <button class="btn primary" type="submit">Save locally</button>
+          </form><p class="muted small">Saved details stay on this device unless you explicitly export or share them. Avoid sensitive secrets in shared exports.</p>
+          <p id="emergency-status" class="muted small" role="status" aria-live="polite"></p><div id="emergency-records" class="emergency-records"></div>
+        </div>
+        <div class="panel" id="survival-library-panel">
+          <div class="panel-title"><h3>Survival Library</h3><span class="pill">OFFLINE FIRST</span></div>
+          <p class="small muted">Local AI, reference files, downloadable archives and library settings.</p>
+          <div class="survival-subtabs" role="tablist" aria-label="Survival Library tools">
+            <button type="button" role="tab" id="survival-subtab-assistant" aria-controls="survival-view-assistant" aria-selected="true" tabindex="0" data-survival-tab="assistant">AI Assistant</button>
+            <button type="button" role="tab" id="survival-subtab-library" aria-controls="survival-view-library" aria-selected="false" tabindex="-1" data-survival-tab="library">Library</button>
+            <button type="button" role="tab" id="survival-subtab-downloads" aria-controls="survival-view-downloads" aria-selected="false" tabindex="-1" data-survival-tab="downloads">Downloads</button>
+            <button type="button" role="tab" id="survival-subtab-settings" aria-controls="survival-view-settings" aria-selected="false" tabindex="-1" data-survival-tab="settings">Settings</button>
+          </div>
+          <section class="survival-view" id="survival-view-assistant" role="tabpanel" aria-labelledby="survival-subtab-assistant">
+          <section class="emergency-record survival-stack" id="survival-ai-panel">
+            <div class="panel-title"><h3>Offline AI assistant</h3><span class="pill">LOCAL AI</span></div>
+            <p class="small muted">Ask questions using the built-in handbook or selected local files. Answers are saved only on request or when optional auto-save is enabled; Ollama may keep its own logs. Answers are not verified; consult original references for safety-critical decisions.</p>
+            <label>Installed model<select class="field" id="survival-ai-model"><option value="">Check local services first</option></select></label>
+            <div class="button-line"><button type="button" class="btn outline" id="survival-ai-refresh">Check local services &amp; models</button><button type="button" class="btn ghost" data-survival-open="settings" data-survival-target="survival-ai-model-manager">Manage models</button></div>
+            <p class="small muted" id="survival-ai-status" role="status">Check services, then install and select a local model. Ollama responding alone does not mean a model is installed.</p>
+            <label>Question<textarea class="field" id="survival-ai-question" maxlength="1000" rows="3" placeholder="What does my offline reference say about water treatment?"></textarea></label>
+            <label class="survival-check"><input type="checkbox" id="survival-ai-handbook" checked> Include built-in Survival Handbook</label>
+            <label class="survival-check"><input type="checkbox" id="survival-ai-consent"> For this open page, I confirm Ollama cloud features are disabled and approve local reference extraction, caching and sending each question I submit and its selected excerpts to the local service. Approval clears on reload.</label>
+            <div class="button-line"><button type="button" class="btn primary" id="survival-ai-ask">Ask local model</button><button type="button" class="btn outline" id="survival-ai-search-text">Search text without AI</button><button type="button" class="btn ghost" id="survival-ai-clear-answer">Clear answer</button></div>
+            <div class="emergency-record survival-ai-answer-card" id="survival-ai-output">
+              <h3>Answer &amp; source excerpts</h3>
+              <p class="small muted" id="survival-ai-result-status" role="status">No answer yet.</p>
+              <p id="survival-ai-answer" style="white-space:pre-wrap;overflow-wrap:anywhere">Ask a question with the handbook or selected local references to see the answer here.</p>
+              <div class="emergency-records" id="survival-ai-sources"></div>
+              <div class="button-line"><button type="button" class="btn outline" id="survival-ai-save" disabled>Save response</button></div>
+              <p class="small muted" id="survival-ai-save-status" role="status"></p>
+            </div>
+            <details class="emergency-record survival-stack" id="survival-ai-reference-options">
+              <summary>Additional reference files &amp; search settings</summary>
+            <label>Find indexed TXT / HTML / PDF / EPUB / ZIM sources<input class="field" id="survival-ai-find" type="search" maxlength="120"></label>
+            <div class="button-line"><button type="button" class="btn ghost" id="survival-ai-find-button">Find documents</button><button type="button" class="btn ghost" id="survival-ai-clear">Clear selected references</button></div>
+            <p class="small muted" id="survival-ai-selection">No personal sources selected. Up to four may be selected. TXT/HTML: first 512 KiB; PDF/EPUB: first 100 pages/chapters and 2 MiB extracted text.</p>
+            <div class="emergency-records" id="survival-ai-files"></div>
+              <button type="button" class="btn ghost" id="survival-ai-clear-index">Clear extracted text cache</button>
+            <p class="small muted">Saved answers stay in the private local library database. Unsaved answers are not retained by OpenRF. The local daemon may have its own logs. Only selected reference files and handbook excerpts are searched. PDF text requires optional poppler-utils; scanned pages are not OCRed. Extracted PDF/EPUB text is cached locally (up to 32 entries / 32 MiB of payload); clear it above. ZIM search requires native Kiwix and an archive search index. Up to three HTML articles per selected archive, with bounded excerpts; not a comprehensive search. No duplicate ZIM index is stored.</p>
+            </details>
+          </section>
+          <section class="emergency-record survival-stack" id="survival-ai-history">
+            <div class="panel-title"><h3>Saved responses</h3><span class="pill">LOCAL ONLY</span></div>
+            <p class="small muted">Open previously saved questions, answers and source excerpts without running a model again. Saved answers are snapshots, not updated or verified references.</p>
+            <label>Search saved questions<input type="search" class="field" id="survival-ai-history-search" placeholder="Search question or model"></label>
+            <div class="button-line"><button type="button" class="btn outline" id="survival-ai-history-refresh">Refresh saved responses</button></div>
+            <p class="small muted" role="status" id="survival-ai-history-status">Checking saved responses…</p>
+            <div class="emergency-records" id="survival-ai-history-list"></div>
+          </section>
+          <button type="button" class="btn ghost survival-back-top" data-survival-top>Back to library navigation</button>
+          </section>
+          <section class="survival-view" id="survival-view-library" role="tabpanel" aria-labelledby="survival-subtab-library" hidden>
+          <section class="emergency-record" id="survival-library-index-panel">
+            <div class="panel-title"><h3>Indexed library files</h3><span class="pill">LOCAL SEARCH</span></div>
+            <p class="small muted">Search your indexed library, filter by format or category, then open, share or edit saved items below.</p>
+            <div class="button-line survival-quick-links"><button type="button" class="btn outline" data-survival-open="settings" data-survival-target="survival-storage-settings">Configure library storage</button></div>
+<label>Search indexed files and details<input class="field" id="survival-library-search" type="search" maxlength="120" placeholder="Filename, title, category, notes"></label>
+          <div class="emergency-form"><label>Format<select class="field" id="survival-library-format"><option value="">All formats</option><option value="zim">ZIM</option><option value="pdf">PDF</option><option value="epub">EPUB</option><option value="text">TEXT</option><option value="html">HTML</option><option value="video">VIDEO</option><option value="audio">AUDIO</option></select></label><label>Category<select class="field" id="survival-library-category"><option value="">All categories</option><option>General</option><option>Emergency</option><option>Medical</option><option>Repair</option><option>Radio &amp; communications</option><option>Food &amp; agriculture</option><option>Power &amp; solar</option><option>Education</option><option>Other</option></select></label></div>
+          <p id="survival-library-status" class="muted small" role="status" aria-live="polite"></p>
+          <div id="survival-library-results" class="emergency-records"></div>
+          <div class="button-line"><button type="button" class="btn ghost" id="survival-library-prev" disabled>Previous</button><button type="button" class="btn ghost" id="survival-library-next" disabled>Next</button></div>
+          </section>
+          <div class="emergency-record" id="survival-library-reader">
+            <strong>Offline ZIM reader</strong>
+            <p id="survival-library-reader-state" class="muted small" role="status">Reader stopped.</p>
+            <div class="button-line"><button class="btn outline" type="button" id="survival-library-stop" disabled>Stop reader</button><button class="btn outline" type="button" id="survival-library-reader-home" disabled>Archive home</button><button class="btn outline" type="button" id="survival-library-reader-favorite" disabled>Favorite archive</button></div>
+            <form id="survival-library-article-form" class="emergency-form">
+              <label>Search inside the open archive<input class="field" id="survival-library-article-query" type="search" maxlength="200" required disabled placeholder="Water, shelter, radio…"></label>
+              <div class="button-line"><button class="btn primary" type="submit" id="survival-library-article-submit" disabled>Search articles</button></div>
+            </form>
+            <p class="small muted" id="survival-library-article-status" role="status">Open an indexed ZIM first. Full-text search depends on the archive.</p>
+            <div id="survival-library-article-results" class="emergency-records"></div>
+            <div class="button-line"><button class="btn ghost" type="button" id="survival-library-article-prev" disabled>Previous</button><button class="btn ghost" type="button" id="survival-library-article-next" disabled>Next</button><button class="btn outline" type="button" id="survival-library-article-native" disabled>Open native search results</button></div>
+            <iframe id="survival-library-frame" title="Local Kiwix archive reader" sandbox="allow-scripts allow-same-origin allow-forms" referrerpolicy="no-referrer" hidden style="width:100%;height:65vh;min-height:320px;border:0;background:white"></iframe>
+          </div>
+          <details class="emergency-record" id="survival-library-saved-panel">
+            <summary>Bookmarks, favorites &amp; recently opened</summary>
+            <p class="small muted">Stored on this device only. History records locations opened through OpenRF controls, not navigation inside the embedded reader. Saved locations refer to the original archive edition and storage.</p>
+            <div class="button-line"><label><input type="checkbox" id="survival-library-history-enabled"> Record reading history</label><button type="button" class="btn outline" id="survival-library-history-clear">Clear history</button><button type="button" class="btn ghost" id="survival-library-saved-refresh">Refresh</button></div>
+            <p class="small muted" id="survival-library-saved-status" role="status"></p>
+            <h3>Bookmarks &amp; favorites</h3><div class="emergency-records" id="survival-library-bookmarks"></div>
+            <h3>Recently opened</h3><div class="emergency-records" id="survival-library-history"></div>
+          </details>
+          <details class="emergency-record" id="survival-library-documents">
+            <summary>Personal documents &amp; media</summary>
+            <p class="small muted">Import a local file (up to 256 MiB each), or copy larger files into your library folder and scan. Only trusted files; nothing is uploaded to the internet. Existing files are never replaced.</p>
+            <form id="survival-library-import-form" class="emergency-form">
+              <label>Choose file<input class="field" type="file" id="survival-library-import-file" accept=".pdf,.epub,.txt,.html,.htm,.mp4,.m4v,.webm,.mp3,.wav,.ogg,.oga,.m4a,.flac,.opus" required></label>
+              <div class="button-line"><button class="btn primary" type="submit" id="survival-library-import-submit">Import into library</button></div>
+              <progress id="survival-library-import-progress" max="100" value="0" hidden style="width:100%"></progress>
+              <p id="survival-library-import-status" class="small muted" role="status"></p>
+            </form>
+            <section id="survival-library-document-view" hidden>
+              <h3 id="survival-library-document-name"></h3>
+              <p id="survival-library-document-status" role="status" class="small muted"></p>
+              <div class="button-line"><button type="button" class="btn ghost" id="survival-library-document-close">Close document</button><button type="button" class="btn outline" id="survival-library-chapter-prev" hidden>Previous chapter</button><button type="button" class="btn outline" id="survival-library-chapter-next" hidden>Next chapter</button></div>
+              <div id="survival-library-document-content"></div>
+            </section>
+            <form id="survival-library-metadata-form" class="emergency-form" hidden>
+              <p id="survival-library-metadata-file" class="small muted"></p>
+              <label>Display title<input class="field" id="survival-library-metadata-title" maxlength="160"></label>
+              <label>Category<select class="field" id="survival-library-metadata-category"><option value="">Uncategorized</option><option>General</option><option>Emergency</option><option>Medical</option><option>Repair</option><option>Radio &amp; communications</option><option>Food &amp; agriculture</option><option>Power &amp; solar</option><option>Education</option><option>Other</option></select></label>
+              <label>Notes<textarea class="field" id="survival-library-metadata-notes" maxlength="1000" rows="3"></textarea></label>
+              <div class="button-line"><button type="submit" class="btn primary">Save details</button><button type="button" class="btn ghost" id="survival-library-metadata-cancel">Cancel</button></div>
+              <p id="survival-library-metadata-status" class="small muted" role="status"></p>
+            </form>
+          </details>
+          <details class="emergency-record" id="survival-library-handbook">
+            <summary><strong>Built-in Survival Handbook</strong> <span class="pill">ALWAYS OFFLINE</span></summary>
+            <p class="small muted">Compact OpenRF field reference · no download, storage setup or Kiwix required. Original summaries, reviewed against listed references on 2026-12-03; not a substitute for training, professional advice or local emergency instructions.</p>
+            <label>Search handbook<input class="field" id="survival-library-handbook-search" type="search" placeholder="Water, fire, solar, first aid…"></label>
+            <p class="small muted" id="survival-library-handbook-status" role="status"></p>
+            <details class="emergency-record" data-handbook-entry><summary><strong>Immediate priorities</strong></summary><p>Assess hazards first. Move away from fire, floodwater, falling debris, damaged power lines or other immediate threats. Check injuries, call 911 or the local emergency number when available, and follow evacuation orders. Choose safe shelter, drinking water, warmth and communications before optional tasks. Tell someone your location and plan; conserve power.</p><p class="small muted">Reference (online): <a href="https://www.redcross.org/take-a-class/first-aid/performing-first-aid/first-aid-steps" target="_blank" rel="noopener noreferrer">https://www.redcross.org/take-a-class/first-aid/performing-first-aid/first-aid-steps</a></p></details>
+            <details class="emergency-record" data-handbook-entry><summary><strong>Water: clarify and boil</strong></summary><p>Use sealed drinking water first. If untreated water is muddy, let sediment settle and pour the clearer water through clean cloth or a coffee filter. Bring it to a vigorous boil for 1 minute (3 minutes above 6,500 ft / about 2,000 m). Cool in a clean covered container. Cloth or improvised sand filtration alone does not disinfect. Do not use water suspected of fuel, chemical or radioactive contamination; boiling and household treatment cannot make it safe.</p><p class="small muted">Reference (online): <a href="https://www.cdc.gov/water-emergency/about/" target="_blank" rel="noopener noreferrer">https://www.cdc.gov/water-emergency/about/</a></p></details>
+            <details class="emergency-record" data-handbook-entry><summary><strong>Water: portable filters and disinfection</strong></summary><p>Use a purpose-built drinking-water filter according to its rated organisms and instructions. Many portable filters do not remove viruses; add an appropriate disinfectant or boil afterward. If boiling is unavailable, use drinking-water purification tablets or plain unscented household chlorine bleach only when its concentration and drinking-water dosing instructions are known. For plain bleach containing 5–9% sodium hypochlorite, if there are no drinking-water directions on the label, use 8 drops per US gallon of clear water (2 drops per quart or liter). Double the dose for cloudy, colored or very cold water. Stir and wait at least 30 minutes. Do not use scented, splashless or additive-containing bleach, or guess at unknown concentrations. Disinfectants may not kill some parasites; boiling is preferred. Never mix bleach with other chemicals. If the source may contain toxic chemicals, find another source.</p><p class="small muted">Reference (online): <a href="https://www.cdc.gov/water-emergency/about/" target="_blank" rel="noopener noreferrer">https://www.cdc.gov/water-emergency/about/</a></p></details>
+            <details class="emergency-record" data-handbook-entry><summary><strong>Fire: matches, lighter or ferro rod</strong></summary><p>Prefer a stove outdoors where permitted. Do not light a fire during restrictions, high winds or dry hazardous conditions. In an authorized fire ring on bare ground away from vegetation and tents, have water and a shovel ready. Gather dry tinder (fine wood shavings), small sticks and larger dry fuel. Light the tinder with a match or lighter; or scrape a ferro rod toward the tinder to catch sparks. Feed small sticks gradually, then larger wood; keep the fire small. Never use gasoline or leave it unattended. Douse with water, stir, repeat until all ashes and coals are cold. Never burn fuel indoors or inside a tent.</p><p class="small muted">Reference (online): <a href="https://smokeybear.com/campfire-safety" target="_blank" rel="noopener noreferrer">https://smokeybear.com/campfire-safety</a></p></details>
+            <details class="emergency-record" data-handbook-entry><summary><strong>Shelter and cold</strong></summary><p>Choose high, stable ground away from flood channels, dead trees and falling rock. Use a tarp or tent as a wind and rain barrier, with insulation under your body; keep clothes dry. Confusion, slurred speech, severe shivering or drowsiness can indicate hypothermia: seek emergency help, handle gently, remove wet clothes and warm the torso gradually with dry insulation. Do not give drinks to someone who cannot swallow safely. Never heat a closed shelter with a combustion appliance.</p><p class="small muted">Reference (online): <a href="https://www.cdc.gov/winter-weather/prevention/" target="_blank" rel="noopener noreferrer">https://www.cdc.gov/winter-weather/prevention/</a></p></details>
+            <details class="emergency-record" data-handbook-entry><summary><strong>Heat and hydration</strong></summary><p>Rest in shade, reduce exertion and drink safe water regularly. Confusion, collapse or seizures in heat can indicate heat stroke: call for emergency help and cool immediately with wet skin and airflow or safe cold-water immersion when feasible. Do not force fluids into someone who is confused or unconscious.</p><p class="small muted">Reference (online): <a href="https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/heat-and-cold-illness-in-travelers.html" target="_blank" rel="noopener noreferrer">https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/heat-and-cold-illness-in-travelers.html</a></p></details>
+            <details class="emergency-record" data-handbook-entry><summary><strong>First aid: severe bleeding</strong></summary><p>Check scene safety and call emergency services. Use gloves or a barrier if possible. Apply firm continuous pressure directly to the wound with clean gauze or cloth. For life-threatening limb bleeding, use a commercial tourniquet if trained and follow its instructions. Do not pull out embedded objects; press around them. Keep the person warm and monitor breathing until help arrives. This is a quick reference, not a replacement for first aid training.</p><p class="small muted">Reference (online): <a href="https://www.redcross.org/take-a-class/resources/learn-first-aid/bleeding-life-threatening-external" target="_blank" rel="noopener noreferrer">https://www.redcross.org/take-a-class/resources/learn-first-aid/bleeding-life-threatening-external</a></p></details>
+            <details class="emergency-record" data-handbook-entry><summary><strong>Solar: portable charging</strong></summary><p>The simplest option is a compatible solar panel and portable power station with a built-in solar charge controller. Read both labels: input voltage range, maximum open-circuit voltage (including cold weather), current, wattage and connector polarity must be compatible. Place the panel securely in sunlight, connect according to the equipment manual and keep the battery dry, ventilated and shaded. Do not connect a panel directly to a bare battery or USB device.</p><p class="small muted">Reference (online): <a href="https://www.energy.gov/cmei/systems/solar-and-resilience-basics" target="_blank" rel="noopener noreferrer">https://www.energy.gov/cmei/systems/solar-and-resilience-basics</a></p></details>
+            <details class="emergency-record" data-handbook-entry><summary><strong>Solar: basic battery system</strong></summary><p>Concept: panel → PV disconnect → compatible charge controller → fused battery connection → fused DC loads or appropriately rated inverter. Use a battery with the required protection and chemistry-specific settings. Series panels add voltage; parallel panels add current. Both must stay within controller ratings. Use correctly sized wire, fuses near the battery and manufacturer-approved connectors; never connect or disconnect live DC plugs under load. Isolate PV and battery before wiring; many controllers require battery first, then PV, but follow the exact manual. Do not wire household AC or backfeed the grid; use qualified help for fixed installations.</p><p class="small muted">Reference (online): <a href="https://www.victronenergy.com/media/pg/Manual_SmartSolar_MPPT_100-30__100-50/en/installation.html" target="_blank" rel="noopener noreferrer">https://www.victronenergy.com/media/pg/Manual_SmartSolar_MPPT_100-30__100-50/en/installation.html</a></p></details>
+            <details class="emergency-record" data-handbook-entry><summary><strong>Power outages and food</strong></summary><p>Use flashlights instead of candles. Run generators outdoors at least 20 feet from buildings, openings and vents, with exhaust pointed away; never use a garage. Never feed a generator into a wall outlet. Keep fridge and freezer closed: an unopened fridge generally keeps food safe for about 4 hours; discard perishable food held above 40°F (4°C) for 2 hours or more. Do not taste questionable food. Use shelf-stable foods and safe water.</p><p class="small muted">Reference (online): <a href="https://www.ready.gov/power-outages" target="_blank" rel="noopener noreferrer">https://www.ready.gov/power-outages</a></p></details>
+            <details class="emergency-record" data-handbook-entry><summary><strong>Sanitation</strong></summary><p>Wash hands with soap and safe water before preparing food and after toileting. Keep human waste and contaminated water separate from drinking water, food and living areas. Follow local emergency sanitation instructions; avoid disposal near streams or wells. Use safe water for brushing teeth and food preparation. Clean containers before storing treated water.</p><p class="small muted">Reference (online): <a href="https://www.cdc.gov/water-emergency/safety/" target="_blank" rel="noopener noreferrer">https://www.cdc.gov/water-emergency/safety/</a></p></details>
+            <details class="emergency-record" data-handbook-entry><summary><strong>Communications and navigation</strong></summary><p>Keep a paper map, compass, written emergency contacts and a battery radio. Save coordinates and last known location; verify GPS fix and accuracy before sharing. Agree on check-in times and rendezvous points. Use authorized radio channels, listen before transmitting, keep messages short and include location, time, needs and callback details. Mesh and radio availability do not guarantee delivery. Conserve device power; use paper notes as backup.</p><p class="small muted">Reference (online): <a href="https://www.ready.gov/kit" target="_blank" rel="noopener noreferrer">https://www.ready.gov/kit</a></p></details>
+          </details>
+          <button type="button" class="btn ghost survival-back-top" data-survival-top>Back to library navigation</button>
+          </section>
+          <section class="survival-view" id="survival-view-downloads" role="tabpanel" aria-labelledby="survival-subtab-downloads" hidden>
+          <section class="emergency-record" id="survival-library-downloads-panel">
+            <h3>Archive downloads</h3><p class="small muted">One transfer at a time. Downloads resume only on request; verified archives are installed without replacing existing files. Cancel removes the partial file.</p>
+            <p id="survival-library-downloads-status" class="small muted" role="status">No downloads checked.</p>
+            <div class="button-line survival-quick-links"><button type="button" class="btn outline" data-survival-open="settings" data-survival-target="survival-storage-settings">Configure download storage</button></div>
+            <div id="survival-library-downloads-results" class="emergency-records"></div>
+          </section>
+          <details id="survival-library-catalog-panel" class="emergency-record">
+            <summary><strong>Kiwix resource catalog</strong></summary>
+            <p class="muted small">English-language resources only (including multilingual archives that contain English). Refresh once while online to browse offline later. Only catalog metadata is downloaded. Archives remain separate. Sizes and dates are publisher metadata; verify licensing and freshness before relying on content.</p>
+            <div class="button-line"><button type="button" id="survival-library-catalog-refresh" class="btn primary">Refresh Kiwix catalog</button></div>
+            <div class="survival-catalog-filters">
+              <label>Search catalog<input class="field" id="survival-library-catalog-search" type="search" maxlength="120" placeholder="Wikipedia, repair, first aid, farming"></label>
+              <label>Category<select class="field" id="survival-library-catalog-category"><option value="">All categories</option></select></label>
+              <label>Maximum archive size<select class="field" id="survival-library-catalog-size"><option value="">Any size</option><option value="104857600">100 MiB</option><option value="1073741824">1 GiB</option><option value="10737418240">10 GiB</option><option value="53687091200">50 GiB</option></select></label>
+            </div>
+            <p class="muted small" id="survival-library-catalog-status" role="status" aria-live="polite">Open to browse the cached catalog.</p>
+            <div class="emergency-records" id="survival-library-catalog-results"></div>
+            <div class="button-line"><button type="button" class="btn ghost" id="survival-library-catalog-prev" disabled>Previous</button><button type="button" class="btn ghost" id="survival-library-catalog-next" disabled>Next</button></div>
+          </details>
+          <details class="emergency-record" id="survival-library-packs-panel">
+            <summary>Recommended survival packs</summary>
+            <p class="small muted">Select one or more English reference collections. Preview resolves the cached Kiwix catalog, skips local matches and existing jobs, and shows missing entries. No downloads start automatically.</p>
+            <div class="survival-pack-grid" id="survival-library-pack-choices">
+              <label class="survival-check"><input type="checkbox" value="essentials" checked><span>Emergency essentials</span></label>
+              <label class="survival-check"><input type="checkbox" value="medical"><span>Medical and first aid</span></label>
+              <label class="survival-check"><input type="checkbox" value="homestead"><span>Homesteading and food</span></label>
+              <label class="survival-check"><input type="checkbox" value="radio"><span>Radio and communications</span></label>
+              <label class="survival-check"><input type="checkbox" value="repair"><span>Repair and engineering</span></label>
+              <label class="survival-check"><input type="checkbox" value="power"><span>Off-grid power</span></label>
+              <label class="survival-check"><input type="checkbox" value="education"><span>Education and books</span></label>
+              <label class="survival-check"><input type="checkbox" value="complete"><span>Comprehensive general knowledge</span></label>
+            </div>
+            <label>Preferred edition<select class="field" id="survival-library-pack-profile"><option value="compact">Compact (prefer reduced media)</option><option value="illustrated">Illustrated (prefer full media)</option></select></label>
+            <div class="button-line"><button type="button" class="btn primary" id="survival-library-pack-preview">Preview collection</button><button type="button" class="btn outline" id="survival-library-pack-stage" disabled>Add to download list</button></div>
+            <p class="small muted" id="survival-library-pack-status" role="status">Refresh the Kiwix catalog on this tab first if needed.</p>
+            <div class="emergency-records" id="survival-library-pack-results"></div>
+            <p class="small muted">Staged jobs are paused. Resume each in the download manager. Some compact editions omit important illustrations. Medical archives can be outdated; they are references, not professional training.</p>
+            <h3>Additional reference sources</h3>
+            <p class="small muted">Online links only. Download permitted documents from the publisher, then import them on the Library tab. No third-party content is bundled or fetched automatically.</p>
+            <ul><li><a href="https://www.ready.gov/publications" target="_blank" rel="noopener noreferrer">Ready.gov publications</a> — preparedness</li><li><a href="https://www.cdc.gov/water-emergency/" target="_blank" rel="noopener noreferrer">CDC water emergencies</a> — water and sanitation</li><li><a href="https://www.gutenberg.org/" target="_blank" rel="noopener noreferrer">Project Gutenberg</a> — electronic books</li><li><a href="https://hesperian.org/" target="_blank" rel="noopener noreferrer">Hesperian Health Guides</a> — community health</li><li><a href="https://www.appropedia.org/" target="_blank" rel="noopener noreferrer">Appropedia</a> — sustainable technology</li><li><a href="https://www.ifixit.com/" target="_blank" rel="noopener noreferrer">iFixit</a> — repair guides</li></ul>
+          </details>
+          <button type="button" class="btn ghost survival-back-top" data-survival-top>Back to library navigation</button>
+          </section>
+          <section class="survival-view" id="survival-view-settings" role="tabpanel" aria-labelledby="survival-subtab-settings" hidden>
+          <section class="emergency-record survival-stack" id="survival-storage-settings">
+            <h3>Library storage</h3>
+          <form id="survival-library-form" class="emergency-form">
+            <label>Library folder (Linux path)<input class="field" id="survival-library-root" required maxlength="4096" placeholder="/home/your-user/OpenRF-Survival-Library" autocomplete="off" spellcheck="false"></label>
+            <div class="button-line"><button class="btn primary" type="submit">Save storage folder</button><button class="btn outline" type="button" id="survival-library-default">Use default local folder</button><button class="btn outline" type="button" id="survival-library-scan">Scan folder</button><button class="btn ghost" type="button" id="survival-library-refresh">Refresh status</button></div>
+          </form>
+          <p id="survival-library-storage-action" class="small muted" role="status">No storage action yet.</p>
+          <div class="emergency-record" id="survival-library-storage"><p id="survival-library-state" class="small muted">Not checked.</p><p id="survival-library-space" class="small muted"></p><p id="survival-library-kiwix" class="small muted"></p></div>
+          <p class="small muted">Choose a dedicated directory, not a whole drive. The default button creates a local folder. Scans do not modify media. Kiwix is optional (system package kiwix-tools). Only open trusted, current, licensed archives; archive content may contain external links.</p>
+          </section>
+            <section class="emergency-record survival-stack" id="survival-ai-history-settings">
+              <h3>AI response history</h3>
+              <label class="survival-check"><input type="checkbox" id="survival-ai-auto-save" disabled> Automatically save completed AI responses</label>
+              <p class="small muted">Off by default. When enabled, completed answers, questions, model names and source excerpts are stored in the local library database, up to 500 responses. Turning it off does not delete existing saved responses. This setting does not grant AI inference approval. Saved responses are not shared or included in portable library manifests; they are not encrypted at rest.</p>
+              <p class="small muted" id="survival-ai-history-settings-status" role="status">Checking setting…</p>
+            </section>
+            <section class="emergency-record survival-stack" id="survival-ai-model-manager">
+              <h3>Local AI model manager</h3>
+              <p class="small muted">Optional model downloads contact the registry through your trusted Ollama daemon and require internet once. Model files live in Ollama's own store, not the Survival Library. Check free space on that drive yourself; its location and capacity are not verified by OpenRF. RAM guidance is an estimate, not a performance test.</p>
+              <button type="button" class="btn outline" id="survival-ai-manager-refresh">Refresh model manager</button>
+              <p class="small muted" id="survival-ai-manager-status" role="status">Not checked.</p>
+              <label>Suggested local model<select class="field" id="survival-ai-preset"><option value="">Refresh model manager first</option></select></label>
+              <label class="survival-check"><input type="checkbox" id="survival-ai-pull-consent"> I approve downloading the selected model using the local Ollama service. I have checked storage space and disabled cloud features.</label>
+              <button type="button" class="btn outline" id="survival-ai-pull" disabled>Download selected model</button>
+              <progress id="survival-ai-model-progress" max="100" value="0" hidden></progress>
+              <p class="small muted" id="survival-ai-model-job" role="status"></p>
+              <label>Installed model to remove<select class="field" id="survival-ai-remove-model"><option value="">Select installed model</option></select></label>
+              <button type="button" class="btn outline" id="survival-ai-remove" disabled>Remove selected model</button>
+              <p class="small muted">Progress is for the current model blob, not the entire download. Only one OpenRF model/reference operation at a time. After restarting OpenRF, refresh inventory; retry an incomplete pull explicitly. Removing a model affects other applications using this Ollama service.</p>
+              <a href="https://ollama.com/" target="_blank" rel="noopener noreferrer">Ollama setup (online)</a>
+            </section>
+          <details class="emergency-record" id="survival-education-panel">
+            <summary>Offline education — Kolibri</summary>
+            <p class="small muted">Optional separately installed learning server. Use Kolibri's own Device interface to browse online channels, select lessons, manage accounts, update or delete content. OpenRF does not install or start Kolibri automatically.</p>
+            <div class="button-line"><button type="button" class="btn outline" id="survival-education-refresh">Check local education service</button><a class="btn outline" id="survival-education-open" hidden target="_blank" rel="noopener noreferrer">Open local education server</a><a href="https://learningequality.org/kolibri/download/" target="_blank" rel="noopener noreferrer">Setup (online)</a><a href="https://studio.learningequality.org/" target="_blank" rel="noopener noreferrer">Discover channels (online)</a></div>
+            <p class="small muted" id="survival-education-status" role="status">Not checked.</p>
+            <p class="small muted">CLI commands use the OpenRF OS account and its KOLIBRI_HOME, which may differ from the web service. Confirm the same installation before running commands. Free space refers to the home filesystem, not necessarily the content store. A port response is not proof of service identity.</p>
+            <h3>Installed channel inventory</h3>
+            <button type="button" class="btn outline" id="survival-education-inventory" disabled>List local channels</button>
+            <div class="emergency-records" id="survival-education-channels"></div>
+            <h3>Import from removable storage</h3>
+            <p class="small muted">Use a trusted Kolibri export, not a downloaded arbitrary database. Import may update an existing channel. Whole channel resources can be large; check capacity in Kolibri first. Close other channel-management jobs before importing.</p>
+            <label>Absolute Linux path to KOLIBRI_DATA<input class="field" id="survival-education-path" maxlength="4096" placeholder="/media/drive/KOLIBRI_DATA"></label>
+            <button type="button" class="btn outline" id="survival-education-scan">Find exported channels</button>
+            <label>Channel database<select class="field" id="survival-education-channel"><option value="">Scan export first</option></select></label>
+            <button type="button" class="btn primary" id="survival-education-import" disabled>Import selected channel</button>
+            <p class="small muted" id="survival-education-media" role="status"></p>
+            <p class="small muted" id="survival-education-job" role="status">No import started in this OpenRF process.</p>
+            <p class="small muted">Import reports stages, not byte percentages. Keep OpenRF running. On interruption or failure, check Kolibri's inventory/logs before retrying; no automatic resume. A completed command does not prove every lesson is available offline.</p>
+          </details>
+          <details class="emergency-record" id="survival-library-sharing-panel">
+            <summary>Local Wi-Fi sharing &amp; portable library</summary>
+            <p class="small muted">Select files using the buttons on the Library tab (up to 40). Only those files will be shared; do not share private or restricted content. Guests can read text previews or save originals. Guests can also search and browse text from selected ZIMs when Kiwix is installed on the host. Images, scripts and external links are not served.</p>
+            <p class="small muted" id="survival-library-share-selection" role="status">No files selected.</p><div class="emergency-records" id="survival-library-share-files"></div>
+            <div class="button-line"><button type="button" class="btn ghost" id="survival-library-share-clear">Clear selection</button></div>
+            <h3>Temporary local access</h3>
+            <p class="small muted">Connect guests to the same trusted private Wi-Fi or existing hotspot. HTTPS uses a temporary self-signed certificate (optional OpenSSL); verify the SHA-256 fingerprint on the guest device before entering credentials. If you cannot verify it, do not proceed. HTTP is unencrypted and exposes the password and contents to network observers. Do not forward the port or expose it to the internet. WSL NAT/firewalls may block access.</p>
+            <div class="emergency-form"><label>Assigned local IPv4 address<input class="field" id="survival-library-share-address" list="survival-library-share-addresses" placeholder="192.168.4.1" autocomplete="off" spellcheck="false"><datalist id="survival-library-share-addresses"></datalist></label><label>Session duration<select class="field" id="survival-library-share-minutes"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option></select></label><label>Connection security<select class="field" id="survival-library-share-transport"><option value="https" selected>HTTPS (temporary certificate)</option><option value="http">HTTP (unencrypted)</option></select></label></div>
+            <p class="small muted" id="survival-library-share-tls-ready"></p>
+            <div class="button-line"><button type="button" class="btn primary" id="survival-library-share-start" disabled>Start sharing</button><button type="button" class="btn outline" id="survival-library-share-stop" disabled>Stop sharing</button><button type="button" class="btn ghost" id="survival-library-share-refresh">Refresh status / addresses</button></div>
+            <p class="small muted" role="status" id="survival-library-share-status">Sharing is off by default.</p><div id="survival-library-share-connection" hidden><p>Guest address: <strong id="survival-library-share-url" style="overflow-wrap:anywhere"></strong></p><div id="survival-library-share-qr" hidden></div><p class="small muted" id="survival-library-share-qr-note"></p><p class="small" id="survival-library-share-security"></p><p class="small" id="survival-library-share-fingerprint" style="overflow-wrap:anywhere"></p><p>Username: <strong>openrf</strong></p><p>Session password: <strong id="survival-library-share-password" style="overflow-wrap:anywhere"></strong></p></div>
+            <h3>Portable library manifest</h3><p class="small muted">Export selected filenames, sizes, timestamps, titles and categories (not notes or actual files). Copy the matching files to another library folder, preserving relative paths and timestamps, scan there, then restore labels. Existing labels and files are never overwritten. Sharing can also transfer individual originals; downloads may not preserve timestamps.</p>
+            <div class="button-line"><button type="button" class="btn outline" id="survival-library-portable-export" disabled>Save selected manifest</button></div>
+            <label>Choose portable manifest<input class="field" type="file" id="survival-library-portable-file" accept=".json,application/json"></label><div class="button-line"><button type="button" class="btn outline" id="survival-library-portable-restore">Restore matching labels</button></div>
+            <p id="survival-library-portable-status" class="small muted" role="status"></p><div id="survival-library-portable-results" class="emergency-records"></div>
+          </details>
+          <details class="emergency-record" id="survival-library-migration-panel">
+            <summary>Copy library to another drive or device</summary>
+            <p class="small muted">Copy selected transfer files or all present indexed resources to a separate existing local or mounted USB/SSD folder. Original files are kept. Existing identical files are verified and reused; conflicting files stop the transfer. Titles and categories are preserved on this device and portable manifests are written to the destination for another device. Private notes and reading history are not copied.</p>
+            <div class="emergency-form"><label>Destination Linux directory<input class="field" id="survival-library-migration-path" placeholder="/mnt/e/OpenRF-Library" autocomplete="off" spellcheck="false"></label><label>Files<select class="field" id="survival-library-migration-scope"><option value="selected">Selected transfer files</option><option value="all">All present indexed files</option></select></label></div>
+            <div class="button-line"><button type="button" class="btn outline" id="survival-library-migration-preview">Preview copy</button><button type="button" class="btn primary" id="survival-library-migration-start" disabled>Start verified copy</button></div>
+            <p id="survival-library-migration-plan" class="small muted" role="status"></p>
+            <progress id="survival-library-migration-progress" max="100" value="0" style="width:100%"></progress>
+            <p id="survival-library-migration-status" class="small muted" role="status">No transfer started.</p>
+            <div class="button-line"><button type="button" class="btn outline" id="survival-library-migration-pause" disabled>Pause</button><button type="button" class="btn outline" id="survival-library-migration-resume" disabled>Resume</button><button type="button" class="btn ghost" id="survival-library-migration-abandon" disabled>Abandon job (keep files)</button><button type="button" class="btn ghost" id="survival-library-migration-refresh">Refresh status</button></div>
+            <div id="survival-library-migration-manifests" class="small muted"></div>
+          </details>
+          <button type="button" class="btn ghost survival-back-top" data-survival-top>Back to library navigation</button>
+          </section>
+        </div>
+        <div class="panel"><div class="panel-title"><h3>Offline reference library</h3><span class="pill">NO INTERNET REQUIRED</span></div>
+          <p class="muted small">Save trusted reference text for offline searching. Sources and dates matter: locally saved notes are not verified medical or emergency instructions.</p>
+          <div class="emergency-pack-tools">
+            <button type="button" id="emergency-pack-starter" class="btn primary">Install starter pack</button>
+            <a class="btn ghost" href="/api/emergency/packs/starter" download="openrf-field-readiness-starter.json">Download starter pack</a>
+            <label>Import offline pack (.json)<input class="field" type="file" id="emergency-pack-file" accept=".json,application/json"></label>
+          </div>
+          <p class="muted small">Starter pack: three original OpenRF planning worksheets (CC0-1.0). Imported packs are plain text and are not independently fact-checked.</p>
+          <label>Search saved references<input class="field" id="emergency-library-search" type="search" maxlength="120" placeholder="Search title, source, or text"></label>
+          <p id="emergency-library-status" class="muted small" role="status" aria-live="polite"></p>
+          <div id="emergency-library-results" class="emergency-records"></div>
+          <details class="emergency-library-add"><summary>Add a reference for offline use</summary>
+            <form id="emergency-library-form" class="emergency-form">
+              <label>Title<input class="field" id="emergency-library-title" maxlength="120" required></label>
+              <label>Category<input class="field" id="emergency-library-category" maxlength="60" required placeholder="e.g. Local emergency plan"></label>
+              <label>Source and publication date<input class="field" id="emergency-library-source" maxlength="240" required placeholder="Publisher, document name, date"></label>
+              <label>Reference text<textarea class="field" id="emergency-library-content" maxlength="12000" rows="6" required placeholder="Paste text you have permission to save"></textarea></label>
+              <button class="btn primary" type="submit">Save offline reference</button>
+            </form>
+          </details>
+        </div>
+      </section>

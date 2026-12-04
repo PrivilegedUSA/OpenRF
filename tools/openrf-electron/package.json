@@ -1,7 +1,7 @@
 {
   "name": "openrf-native-shell",
   "private": true,
-  "version": "0.2.289",
+  "version": "0.2.297",
   "description": "Chromium-based OpenRF Linux desktop shell and optional Debian packaging",
   "author": "PrivilegedUSA",
   "homepage": "https://github.com/PrivilegedUSA/OpenRF",
@@ -21,7 +21,7 @@
     "appId": "org.openrf.fieldconsole",
     "productName": "OpenRF",
     "asar": true,
-    "files": ["main.js", "preload.js", "backend.js", "runtime-metrics.js", "security.js", "package.json"],
+    "files": ["main.js", "preload.js", "backend.js", "runtime-metrics.js", "security.js", "local-auth.js", "package.json"],
     "extraResources": [
       {
         "from": "../../openrf",

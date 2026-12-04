@@ -133,12 +133,9 @@
   $('surveillance-add-camera').addEventListener('click',()=> {selectTab('cameras');$('surveillance-name').focus();});
   $('surveillance-live-motion-stop').addEventListener('click',()=>stopMonitor(liveMotion.camera_id));
   $('surveillance-live-motion-refresh').addEventListener('click',refresh);
-  const escapeHtml = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const escapeHtml = OpenRFCore.escapeString;
   async function request(url, options) {
-    const response = await fetch(url, {cache: 'no-store', ...options});
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || `Request failed (${response.status})`);
-    return result;
+    return OpenRFCore.requestJSON(url, {cache: 'no-store', ...options});
   }
   const status = text => { $('surveillance-status').textContent = text; };
   function overviewVisible() {
@@ -1053,7 +1050,7 @@
   function stopMonitorOnLeave() {
     if (['STARTING','MONITORING','STOPPING'].includes(liveMotion.state) && liveMotion.camera_id) {
       // Browser navigation may cancel an ordinary request; keepalive is best effort.
-      fetch(`/api/surveillance/cameras/${liveMotion.camera_id}/motion/stop`, {method:'POST',keepalive:true}).catch(()=>{});
+      OpenRFCore.request(`/api/surveillance/cameras/${liveMotion.camera_id}/motion/stop`, {method:'POST',keepalive:true}).catch(()=>{});
     }
   }
   document.addEventListener('openrf:surveillance-hidden', () => {stopView();paused.clear();autoPreviewInitialized=false;stopMonitorOnLeave();});

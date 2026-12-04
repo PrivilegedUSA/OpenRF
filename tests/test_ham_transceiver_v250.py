@@ -67,7 +67,7 @@ class InventoryTests(unittest.TestCase):
 class HamApiTests(RadioApiTests):
     def test_interfaces_is_read_only_and_local(self):
         report = inspect_interfaces(Path('/nonexistent'), lookup=lambda _:None)
-        with patch('openrf.server.inspect_interfaces', return_value=report):
+        with patch('openrf.ham_transceiver.inspect_interfaces', return_value=report):
             status, raw, _ = self.http('GET','/api/radio/interfaces')
             self.assertEqual(status,200)
             self.assertFalse(json.loads(raw)['transmit_enabled'])

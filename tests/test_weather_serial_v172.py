@@ -152,7 +152,7 @@ class SerialStoreTests(unittest.TestCase):
 class SerialApiTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
-        self.server=create_server(Repository(Path(self.temp.name)/'http.db'),port=0)
+        self.server=create_server(Repository(Path(self.temp.name)/'http.db'),port=0, require_auth=False)
         self.station=self.server.weather_store.create_station({'name':'HTTP fixture'})['id']
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
         self.thread.start()
@@ -170,9 +170,9 @@ class SerialApiTests(unittest.TestCase):
         return status,data
 
     def test_port_inventory_does_not_open_probe_read_or_save_implicitly(self):
-        with patch('openrf.server.enumerate_serial_ports',return_value=['ttyACM0']), \
-             patch('openrf.server.serial_port_diagnostics',return_value=[]), \
-             patch('openrf.server.query_weather_port',side_effect=lambda port,available,snapshot=False: (
+        with patch('openrf.hardware.enumerate_serial_ports',return_value=['ttyACM0']), \
+             patch('openrf.hardware.serial_port_diagnostics',return_value=[]), \
+             patch('openrf.weather_serial.query_weather_port',side_effect=lambda port,available,snapshot=False: (
                  fixture_capture() if snapshot else {**parse_weather_hello(HELLO),'port':port})) as query:
             status,response=self.call('GET','/api/weather/serial/ports')
             self.assertEqual(status,200)
@@ -195,8 +195,8 @@ class SerialApiTests(unittest.TestCase):
             self.assertEqual(query.call_count,2)
 
     def test_conflicts_meshtastic_meshcore_reticulum_and_sensor_busy(self):
-        with patch('openrf.server.enumerate_serial_ports',return_value=['ttyACM0']), \
-             patch('openrf.server.query_weather_port') as query:
+        with patch('openrf.hardware.enumerate_serial_ports',return_value=['ttyACM0']), \
+             patch('openrf.weather_serial.query_weather_port') as query:
             for manager,report in (
                 (self.server.mesh_manager,{'port':'ttyACM0','state':'CONNECTED'}),
                 (self.server.meshcore_manager,{'port':'ttyACM0','state':'CONNECTED'}),

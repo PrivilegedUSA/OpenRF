@@ -59,7 +59,7 @@ class DownloadPlannerTest(unittest.TestCase):
 
     def test_http_inventory_and_static(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict('os.environ', {'OPENRF_COVERAGE_CATALOG':''}):
-            server=create_server(Repository(Path(tmp)/'main.sqlite'),port=0)
+            server=create_server(Repository(Path(tmp)/'main.sqlite'),port=0, require_auth=False)
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
             try:
                 conn=HTTPConnection('127.0.0.1',server.server_address[1],timeout=10)

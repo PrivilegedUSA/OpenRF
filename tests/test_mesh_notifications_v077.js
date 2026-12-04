@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const mesh=fs.readFileSync('openrf/static/mesh.js','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 
@@ -25,7 +25,7 @@ assert(ham.includes('id="chirp-import-form"')&&!ham.includes('id="mesh-compose"'
 assert(html.includes('id="mesh-header-button"')&&html.includes('id="mesh-header-unread"'));
 assert(html.includes('id="mesh-nav-unread"')&&html.includes('id="mesh-global-announcer"'));
 assert(css.includes('body.map-workspace .topbar .messages-header-button'));
-assert(app.includes("new Event('openrf:messages-shown')"));
+assert(app.includes('OpenRFCore.emitPageLifecycle(document, page)') && require('../openrf/static/frontend-core.js').pageLifecycleEvents('messages').includes('openrf:messages-shown'));
 assert(mesh.includes("document.addEventListener('openrf:messages-shown',async()=>{"));
 assert(!mesh.includes("document.addEventListener('openrf:radio-shown',refresh)"));
 assert(!mesh.includes('innerHTML'));

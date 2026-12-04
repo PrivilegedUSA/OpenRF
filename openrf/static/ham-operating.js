@@ -30,7 +30,8 @@
     display();
   }
   const say=msg=>get('status').textContent=msg;
-  async function api(path='',method='GET',body){const r=await fetch('/api/radio/operating'+path,{method,cache:'no-store',...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});const d=await r.json();if(!r.ok)throw Error(d.error||`HTTP ${r.status}`);return d;}
+  async function api(path='',method='GET',body){return OpenRFCore.requestJSON('/api/radio/operating'+path,{method,cache:'no-store',...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})},{errorStyle:'http'});
+  }
   function buttons(){for(const id of ['new','load','delete','prev','next','copy','up','down','update'])get(id).disabled=busy||!loaded||(id==='update'&&(!selected||String(selected)!==get('memory').value))||(['load','delete'].includes(id)&&!get('memory').value)||(['prev','next'].includes(id)&&!memories.some(m=>m.scan));form.querySelector('[type=submit]').disabled=busy||!loaded;get('refresh').disabled=busy;}
   function list(items){memories=items;const old=get('memory').value;get('memory').replaceChildren(new Option('Select a memory',''));for(const m of items)get('memory').append(new Option(`${m.name} · ${fmt(m.config.frequency_hz)}${m.scan?'':' · skip'}`,m.id));get('memory').value=items.some(m=>String(m.id)===old)?old:'';if(!items.some(m=>m.id===selected))selected=null;get('scan-info').textContent=`${items.filter(m=>m.scan).length} included / ${items.length} saved. Manual stepping changes the plan only. Open Scan for RTL-SDR reception.`;buttons();}
   async function task(fn){if(busy)return;busy=true;buttons();try{await fn();}catch(e){say(`Radio plan: ${e.message}`);}finally{busy=false;buttons();}}

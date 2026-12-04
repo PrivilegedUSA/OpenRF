@@ -6,7 +6,7 @@
   const selected=new Map();let busy=false,searchSequence=0,refreshSequence=0;
   const historyEnabled=!!document.querySelector?.('#survival-ai-history');let lastAnswer=null,historyBusy=false,historyItems=[],historyReady=false;
   async function api(path,body){
-    const reply=await fetch(base+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const reply=await OpenRFCore.request(base+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await reply.json();if(!reply.ok)throw Error(data.error||'Local request failed');return data;
   }
   function controls(){ $('ask').disabled=busy||historyBusy; $('ask').textContent=busy?'Working locally…':'Ask local model'; $('refresh').disabled=busy; $('model').disabled=busy; $('clear-answer').disabled=busy||historyBusy; $('search-text').disabled=busy||historyBusy; $('clear-index').disabled=busy||historyBusy; $('consent').disabled=busy; if(historyEnabled)$('save').disabled=busy||historyBusy||!lastAnswer||!!lastAnswer.saved_id; }

@@ -1,10 +1,8 @@
 'use strict';
 (() => {
   const $=id=>document.getElementById(id);
-  async function api(path,method='GET',body){
-    const response=await fetch(path,{method,headers:body===undefined?{}:{'Content-Type':'application/json'},
-      body:body===undefined?undefined:JSON.stringify(body)});
-    const data=await response.json();if(!response.ok)throw Error(data.error||`HTTP ${response.status}`);return data;
+  function api(url,method='GET',body){
+    return OpenRFCore.jsonRequest(url,method,body,{noStore:false,errorStyle:'http',tolerateInvalidJSON:false});
   }
   function tile(parent,title,value,note){
     const card=document.createElement('div');card.className='emergency-ops-stat';

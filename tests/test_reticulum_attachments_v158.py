@@ -112,7 +112,7 @@ class AttachmentTests(unittest.TestCase):
                 return {'filename':'untrusted.html','mime':'application/octet-stream','data':b'<script>1</script>'}
             def close(self):pass
         with tempfile.TemporaryDirectory() as folder:
-            server=create_server(Repository(Path(folder)/'app.sqlite3'),port=0)
+            server=create_server(Repository(Path(folder)/'app.sqlite3'),port=0, require_auth=False)
             server.reticulum_manager=FakeReticulum()
             thread=threading.Thread(target=server.serve_forever,daemon=True)
             thread.start()

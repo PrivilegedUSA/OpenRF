@@ -5,7 +5,7 @@
   if (!el('meshcore-panel')) return;
   const sessionKey = 'openrf.meshcore.unread.v1';
   let saved = null;
-  try { saved = JSON.parse(window.sessionStorage?.getItem(sessionKey) || 'null'); } catch (_) {}
+  try { saved = JSON.parse(OpenRFCore.preferences.read(window, 'session', sessionKey) || 'null'); } catch (_) {}
   const state = {connected:false, busy:false, sdk:false, port:null, selected:null,
     contacts:[], rows:[], sequence:Number.isSafeInteger(saved?.sequence)?saved.sequence:null,
     unread:Number.isSafeInteger(saved?.unread)&&saved.unread>=0?saved.unread:0,
@@ -23,10 +23,7 @@
   async function request(path, body){
     const options = body===undefined ? {cache:'no-store'} :
       {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'};
-    const response=await fetch(path,options);
-    const data=await response.json();
-    if(!response.ok)throw Error(data.error||`MeshCore operation failed (${response.status}).`);
-    return data;
+    return OpenRFCore.requestJSON(path,options,{fallbackError:status=>`MeshCore operation failed (${status}).`});
   }
   function renderUnread(){
     el('meshcore-mark-read').disabled=state.unread===0;
@@ -38,7 +35,7 @@
       tabBadge.textContent=state.unread>99?'99+':String(state.unread);
       el('meshcore-tab-inbox')?.setAttribute('aria-label',state.unread?`Inbox, ${state.unread} unread`:'Inbox');
     }
-    try{window.sessionStorage?.setItem(sessionKey,JSON.stringify({sequence:state.sequence,unread:state.unread}));}catch(_){}
+    try{OpenRFCore.preferences.write(window, 'session', sessionKey,JSON.stringify({sequence:state.sequence,unread:state.unread}));}catch(_){}
     document.dispatchEvent(new CustomEvent('openrf:meshcore-unread',{detail:{count:state.unread}}));
   }
   function trackInbox(response){

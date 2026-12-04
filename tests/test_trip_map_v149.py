@@ -113,7 +113,7 @@ class TripMapTests(unittest.TestCase):
 
     def test_trip_api_is_local_read_only_until_explicit_confirmation(self):
         with tempfile.TemporaryDirectory() as temp:
-            server=create_server(Repository(Path(temp)/'test.sqlite3'),port=0)
+            server=create_server(Repository(Path(temp)/'test.sqlite3'),port=0, require_auth=False)
             thread=threading.Thread(target=server.serve_forever,daemon=True)
             thread.start()
             try:

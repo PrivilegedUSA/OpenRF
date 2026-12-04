@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const html = fs.readFileSync('openrf/static/index.html', 'utf8');
 const ui = fs.readFileSync('openrf/static/surveillance.js', 'utf8');
 const css = fs.readFileSync('openrf/static/surveillance.css', 'utf8');
-const app = fs.readFileSync('openrf/static/app.js', 'utf8');
+const app = require('./workspace_source.cjs')();
 const overview = html.indexOf('id="surveillance-panel-overview"');
 const cameras = html.indexOf('id="surveillance-panel-cameras"');
 const recordings = html.indexOf('id="surveillance-panel-recordings"');

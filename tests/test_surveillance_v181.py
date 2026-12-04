@@ -48,7 +48,7 @@ class StoreMigration(unittest.TestCase):
 class CameraMediaHTTP(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
-        self.server=create_server(Repository(Path(self.temp.name)/'db.sqlite3'), port=0)
+        self.server=create_server(Repository(Path(self.temp.name)/'db.sqlite3'), port=0, require_auth=False)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
         self.thread.start()
         self.camera=self.server.surveillance_store.save({'name':'Front', 'rtsp_url':'rtsp://user:secret@192.168.5.3/live'})

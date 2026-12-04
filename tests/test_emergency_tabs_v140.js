@@ -52,7 +52,7 @@ root.append(new E('notice','panel emergency-notice'),...panels);
 const document={getElementById:id=>els.get(id),createElement(tag){return new E(tag);}};
 const window={scrollY:637,scrollTo(x,y){this.scrollY=y;}};
 const sessionDocument={getElementById:id=>id==='page-emergency'?{classList:{contains:()=>true}}:null};
-vm.runInNewContext(fs.readFileSync('openrf/static/tab-session.js','utf8'),{document:sessionDocument,window});
+vm.runInNewContext(fs.readFileSync('openrf/static/tab-session.js','utf8'),{document:sessionDocument,window,OpenRFCore:require('../openrf/static/frontend-core.js')});
 vm.runInNewContext(script,{document,window,console});
 assert.equal(window.OpenRFEmergencyTabs.current(),'dashboard');
 const content=tabs.next;

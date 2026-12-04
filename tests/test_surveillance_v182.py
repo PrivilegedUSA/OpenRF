@@ -63,7 +63,7 @@ class RetentionTests(unittest.TestCase):
 class RetentionHTTPTests(unittest.TestCase):
     def test_manual_review_origin_rejection(self):
         with tempfile.TemporaryDirectory() as tmp:
-            server = create_server(Repository(Path(tmp) / 'db.sqlite3'), port=0)
+            server = create_server(Repository(Path(tmp) / 'db.sqlite3'), port=0, require_auth=False)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             def request(body, origin=None, path='/api/surveillance/cleanup/preview'):

@@ -5,7 +5,7 @@ const path = require('node:path');
 const folder = path.resolve(__dirname, '../openrf/static');
 const html = fs.readFileSync(path.join(folder,'index.html'),'utf8');
 const spectrum = fs.readFileSync(path.join(folder,'spectrum.js'),'utf8');
-const app = fs.readFileSync(path.join(folder,'app.js'),'utf8');
+const app = require('./workspace_source.cjs')();
 for (const id of ['sdr-attach-location','sdr-session','sdr-site-status','sdr-site-export',
                   'sdr-sites-show-map','sdr-sites-session-filter','sdr-sites-map-status','sdr-sites-map-export'])
   assert(html.includes(`id="${id}"`),`missing ${id}`);

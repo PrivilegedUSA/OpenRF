@@ -13,7 +13,7 @@ class LibraryHTTPTests(unittest.TestCase):
             base=Path(temp)
             media=base/'library';media.mkdir()
             (media/'guide.pdf').write_bytes(b'fixture only')
-            server=create_server(Repository(base/'openrf.sqlite3'), port=0)
+            server=create_server(Repository(base/'openrf.sqlite3'), port=0, require_auth=False)
             worker=Thread(target=server.serve_forever, daemon=True);worker.start()
             def request(path, body=None, headers=None):
                 conn=HTTPConnection('127.0.0.1',server.server_port,timeout=10)

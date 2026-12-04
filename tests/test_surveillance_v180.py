@@ -44,7 +44,7 @@ class ProbeUnitTests(unittest.TestCase):
 class ProbeAPITests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
-        self.server=create_server(Repository(Path(self.temp.name)/'local.sqlite3'),port=0)
+        self.server=create_server(Repository(Path(self.temp.name)/'local.sqlite3'),port=0, require_auth=False)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
         self.thread.start()
         self.camera=self.server.surveillance_store.save({'name':'Front','rtsp_url':URL})
@@ -64,7 +64,7 @@ class ProbeAPITests(unittest.TestCase):
         conn.close()
         return status,data
 
-    @patch('openrf.server.probe_camera',return_value={'state':'STREAM_FOUND','codec':'h264'})
+    @patch('openrf.surveillance.probe_camera',return_value={'state':'STREAM_FOUND','codec':'h264'})
     def test_explicit_request_only(self, probe):
         self.assertEqual(self.request('GET','/api/surveillance')[0],200)
         probe.assert_not_called()
@@ -76,7 +76,7 @@ class ProbeAPITests(unittest.TestCase):
         self.assertEqual(self.request('POST',f'/api/surveillance/cameras/{ident}/probe?x=1')[0],400)
         self.assertEqual(self.request('POST','/api/surveillance/cameras/987654/probe')[0],404)
 
-    @patch('openrf.server.probe_camera')
+    @patch('openrf.surveillance.probe_camera')
     def test_single_diagnostic_slot(self, probe):
         self.assertTrue(self.server.surveillance_probe_lock.acquire(blocking=False))
         try:

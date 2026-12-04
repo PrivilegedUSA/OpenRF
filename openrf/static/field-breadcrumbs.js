@@ -14,7 +14,7 @@
   const empty = {type:'FeatureCollection',features:[]};
   let latestStatus='No position watch running.';
   const status = message => {latestStatus=message;$('breadcrumb-status').textContent = message;};
-  const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const escapeHTML = OpenRFCore.escapeString;
   const meters = value => value < 1000 ? `${Math.round(value)} m` : `${(value/1000).toFixed(2)} km`;
   const dateString = value => { try { return new Date(value).toLocaleString(); } catch { return value; } };
   const modeName = mode => mode === 'auto' ? 'Driving' : 'Walking';
@@ -25,12 +25,8 @@
       window.dispatchEvent(new CustomEvent('openrf:breadcrumbs-state',{detail:snapshot()}));
   }
 
-  async function api(url, method = 'GET', body) {
-    const response = await fetch(url, {method, cache:'no-store',
-      ...(body === undefined ? {} : {headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw Error(result.error || `HTTP ${response.status}`);
-    return result;
+  function api(url,method='GET',body){
+    return OpenRFCore.jsonRequest(url,method,body,{noStore:true,errorStyle:'http',tolerateInvalidJSON:true});
   }
 
   function validPosition(position) {
@@ -426,7 +422,7 @@
     stopReverseFollow('Live backtrack stopped as the page was closed.');
     if (recordingId!==null) {
       stopBrowserWatch();
-      fetch(`${endpoint}/${recordingId}/stop`,{method:'POST',headers:{'Content-Type':'application/json'},
+      OpenRFCore.request(`${endpoint}/${recordingId}/stop`,{method:'POST',headers:{'Content-Type':'application/json'},
         body:'{}',keepalive:true}).catch(()=>{});
       recordingId=null;
     }

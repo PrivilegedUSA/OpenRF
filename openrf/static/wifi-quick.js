@@ -30,10 +30,7 @@
       method: 'POST', headers: {'Content-Type': 'application/json', 'X-OpenRF-Wifi-Consent': action},
       body: JSON.stringify(body)
     } : {cache: 'no-store'};
-    const response = await fetch(path, options);
-    const data = await response.json();
-    if (!response.ok) throw Error(data.error || `Wi-Fi request failed (${response.status}).`);
-    return data;
+    return OpenRFCore.requestJSON(path, options,{fallbackError:status=>`Wi-Fi request failed (${status}).`});
   }
   async function refreshStatus() {
     try {

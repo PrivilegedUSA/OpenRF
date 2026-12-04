@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const ui=fs.readFileSync('openrf/static/surveillance.js','utf8');
 const css=fs.readFileSync('openrf/static/surveillance.css','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 for (const name of ['overview','cameras','recordings','events']) {
   assert.match(html,new RegExp(`id="surveillance-tab-${name}"`));
   assert.match(html,new RegExp(`id="surveillance-panel-${name}"`));
@@ -17,7 +17,7 @@ assert.match(html,/id="surveillance-live-motion-status"/);
 assert.match(ui,/Start motion \+ clips/);
 assert.match(ui,/stopMonitorOnLeave/);
 assert.match(ui,/surveillance-live-motion-sensitivity/);
-assert.match(app,/navigation\?\.type === 'reload'/);
+assert.match(app,/OpenRFCore\.preferences\.isReload\(window\)/);
 assert.match(app,/\? saved : 'overview'/);
 assert.match(html,/<section class="page active" id="page-overview">/);
 assert.match(html,/<section class="page" id="page-map">/);

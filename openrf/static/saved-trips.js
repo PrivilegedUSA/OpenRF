@@ -25,10 +25,7 @@
       'No declared geographic bounds. Coverage must be checked manually.';
   }
   async function apiLocal(url,method='GET'){
-    const response=await fetch(url,{method,headers:method==='DELETE'?{'Accept':'application/json'}:{},cache:'no-store'});
-    const data=await response.json();
-    if(!response.ok)throw Error(data.error||`Local request failed (HTTP ${response.status})`);
-    return data;
+    return OpenRFCore.requestJSON(url,{method,headers:method==='DELETE'?{'Accept':'application/json'}:{},cache:'no-store'},{fallbackError:status=>`Local request failed (HTTP ${status})`});
   }
   function currentSelection(){return $('offline-map-select')?.value||'';}
   async function removePackage(map){

@@ -69,7 +69,7 @@ class LocalAITests(TestCase):
         conn.assert_called_once_with('127.0.0.1',11434,timeout=3);client.close.assert_called_once()
         with self.assertRaises(ValueError):ai.ollama('https://evil.example')
     def test_http_endpoints(self):
-        server=create_server(Repository(self.base/'openrf.sqlite3'),port=0)
+        server=create_server(Repository(self.base/'openrf.sqlite3'),port=0, require_auth=False)
         worker=Thread(target=server.serve_forever,daemon=True);worker.start()
         def req(path,body=None,headers=None):
             conn=HTTPConnection('127.0.0.1',server.server_port,timeout=10)

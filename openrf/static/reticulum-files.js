@@ -12,14 +12,7 @@
     el('reticulum-file-notice').classList.toggle('error',error);
   };
   async function request(path,body){
-    const response=await fetch(path,body===undefined?{cache:'no-store'}:{
-      method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify(body)});
-    let result;
-    try{result=await response.json();}
-    catch(_){throw Error('Invalid response from local file service.');}
-    if(!response.ok)throw Error(result.error||`File request failed (${response.status}).`);
-    return result;
+    return OpenRFCore.requestJSON(path,body===undefined?{cache:'no-store'}:{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},{parseError:'Invalid response from local file service.',fallbackError:status=>`File request failed (${status}).`});
   }
   function controls(){
     const file=el('reticulum-file-picker').files?.[0];

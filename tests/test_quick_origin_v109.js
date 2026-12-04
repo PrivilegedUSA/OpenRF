@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const js=fs.readFileSync('openrf/static/app.js','utf8');
+const js=require('./workspace_source.cjs')();
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 const part=(start,end)=>{const a=js.indexOf(start),b=js.indexOf(end,a);assert(a>=0&&b>a,start);return js.slice(a,b);};
 
@@ -47,8 +47,9 @@ let reset=0,rendered=0;
 const ctx={$,state,document:{createElement:tag=>makeElement(tag)},
   updateNavOverlayLayout(){},renderNavigationOverlay(){rendered++},
   setMapDestinationStatus(){},resetRouteForNewDestination(){reset++;state.navPreview=null;},
-  navigationSuggestionDelay(){return 100},addressProviderInfo:null,navAddressCache:new Map(),
+  navigationSuggestionDelay(){return 100},
   setTimeout(){return 1},clearTimeout(){},Date,Boolean,String,Math};
+Object.assign(state,{addressProviderInfo:null,navAddressCache:new Map(),navAddressTimer:null});
 vm.createContext(ctx);
 const setup=part('function syncMapOriginSummary(){','function setMapSearchCollapsed(');
 const lookup=part('function wireTripAddressField(input) {','// v0.2.30: explicit one-tap map destination selection');

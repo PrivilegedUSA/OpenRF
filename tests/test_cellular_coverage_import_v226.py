@@ -11,7 +11,7 @@ from openrf.storage import Repository
 class CoverageImportTests(unittest.TestCase):
     def test_local_upload_validation_and_atomic_replacement(self):
         with tempfile.TemporaryDirectory() as tmp:
-            server=create_server(Repository(Path(tmp)/'main.sqlite'),port=0)
+            server=create_server(Repository(Path(tmp)/'main.sqlite'),port=0, require_auth=False)
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
             def req(method,path,body=None,origin=None,content_type='application/octet-stream'):
                 conn=HTTPConnection('127.0.0.1',server.server_address[1],timeout=10)

@@ -2,7 +2,7 @@
 // v0.2.37. Simulated route playback must never be mistaken for real location.
 const fs=require('node:fs'), assert=require('node:assert/strict');
 const guide=require('../openrf/static/route_guidance.js');
-const src=fs.readFileSync('openrf/static/app.js','utf8');
+const src=require('./workspace_source.cjs')();
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 for(const id of ['map-demo-panel','map-demo-play','map-demo-pause','map-demo-end','map-demo-speed','map-demo-status'])

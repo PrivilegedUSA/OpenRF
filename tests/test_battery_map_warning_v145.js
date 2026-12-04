@@ -4,15 +4,15 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const script=fs.readFileSync('openrf/static/battery-status.js','utf8');
 
-assert(html.includes('/static/battery-status.js?v=0.2.151'));
+assert(html.includes('/static/battery-status.js?v=0.2.297'));
 assert(html.includes('id="device-battery"'));
 assert(css.includes('.device-battery[data-battery="critical"]'));
 for(const id of ['area-hgt-file','area-hgt-source','area-hgt-import','area-hgt-installed','area-hgt-remove'])
   assert(html.includes(`id="${id}"`),`Missing local DEM import control ${id}`);
-assert(app.includes("fetch('/api/terrain/import'"));
+assert(app.includes("OpenRFCore.request('/api/terrain/import'"));
 assert(app.includes("api('/api/terrain/tiles')"));
 assert(app.includes('Imported offline HGT profile'));
 assert(app.includes('state.mapRasterTileSeen===true'));
@@ -23,7 +23,7 @@ const nodes=new Map(['device-battery','device-battery-value','device-battery-fil
   .map(id=>[id,{id,dataset:{},textContent:'',title:'',attributes:{},setAttribute(k,v){this.attributes[k]=v;}}]));
 let periodic;
 const window={};
-vm.runInNewContext(script,{window,document:{getElementById:id=>nodes.get(id)},
+vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+script,{window,document:{getElementById:id=>nodes.get(id)},
   setInterval(fn,delay){assert.equal(delay,30000);periodic=fn;},
   fetch:async()=>({ok:true,json:async()=>({battery:{batteries:[]}})})});
 const value=nodes.get('device-battery-value');

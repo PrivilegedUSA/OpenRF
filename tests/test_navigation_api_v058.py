@@ -18,7 +18,7 @@ class CameraRouteHTTP(unittest.TestCase):
         cls.repo=Repository(Path(cls.tmp.name)/'openrf.sqlite3')
         camera_catalog.add_manual(cls.repo,{'type':'ALPR','state':'REPORTED','source':'test',
                   'label':'Fixture camera','latitude':38.40,'longitude':-120.68})
-        cls.server=create_server(cls.repo,port=0)
+        cls.server=create_server(cls.repo,port=0, require_auth=False)
         cls.thread=threading.Thread(target=cls.server.serve_forever,daemon=True)
         cls.thread.start()
         cls.port=cls.server.server_address[1]
@@ -37,7 +37,7 @@ class CameraRouteHTTP(unittest.TestCase):
         result=http.getresponse();status=result.status;raw=result.read();http.close()
         return status,json.loads(raw)
     def test_normal_route_includes_bounded_report(self):
-        with patch('openrf.server.local_route',return_value=self.road):
+        with patch('openrf.routing.local_route',return_value=self.road):
             status,body=self.post('/api/navigation/route',{'locations':self.points})
         self.assertEqual(status,200)
         self.assertEqual(body['camera_report']['count'],1)
@@ -48,7 +48,7 @@ class CameraRouteHTTP(unittest.TestCase):
         alt={**self.road,'coordinates':[[-120.7,38.4],[-120.68,38.41],[-120.66,38.4]],
              'distance_miles':2.3,'duration_seconds':260}
         def local(points,**kw):return alt if kw.get('exclude_locations') else self.road
-        with patch('openrf.server.camera_routes.compare',side_effect=lambda repo,points,types:original(repo,points,types,router=local)):
+        with patch('openrf.camera_routes.compare',side_effect=lambda repo,points,types:original(repo,points,types,router=local)):
             status,data=self.post('/api/navigation/camera-comparison',{'locations':self.points,'types':['ALPR']})
         self.assertEqual(status,200)
         self.assertEqual(data['standard_cameras']['count'],1)

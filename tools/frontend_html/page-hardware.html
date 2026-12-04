@@ -1,0 +1,99 @@
+      <section class="page" id="page-hardware"><div class="section-heading"><div><h2>Hardware and integrations</h2><p>Linux hardware readiness, radio interfaces, network links and user-controlled external sensors.</p></div><span id="hardware-platform" class="pill">DETECTING...</span></div>
+      <div class="hardware-tabs" id="hardware-tabs" role="tablist" aria-label="Hardware tools">
+        <button class="hardware-tab" type="button" id="hardware-tab-dashboard" role="tab" aria-selected="true" aria-controls="hardware-panel-dashboard" tabindex="0">Dashboard</button>
+        <button class="hardware-tab" type="button" id="hardware-tab-radios" role="tab" aria-selected="false" aria-controls="hardware-panel-radios" tabindex="-1">Radios &amp; Networks</button>
+        <button class="hardware-tab" type="button" id="hardware-tab-sensors" role="tab" aria-selected="false" aria-controls="hardware-panel-sensors" tabindex="-1">USB &amp; Sensors</button>
+        <button class="hardware-tab" type="button" id="hardware-tab-system" role="tab" aria-selected="false" aria-controls="hardware-panel-system" tabindex="-1">System</button>
+      </div>
+      <section class="panel hardware-manager" id="hardware-manager-panel" aria-label="Unified read-only device status">
+        <div class="panel-title"><h3>Connection overview</h3><span class="pill">READ-ONLY · NO LIVE RF CLAIMS</span></div>
+        <p class="muted small" id="hardware-manager-summary" role="status" aria-live="polite">Checking Linux hardware prerequisites…</p>
+        <div id="hardware-manager-entries" class="hardware-manager-entries"><div class="empty">No inventory retrieved yet.</div></div>
+      </section>
+      <section class="panel mesh-connections-panel" id="mesh-connections-panel" aria-label="Mesh radio connection management">
+        <div class="panel-title"><h3>Mesh radio connections</h3><span class="pill">LOCAL STATUS · NO RF SCAN</span></div>
+        <p class="small muted">See USB port assignments and real Reticulum interface counters without probing, connecting or transmitting. An open USB session is <strong>not</strong> proof of another radio within range.</p>
+        <p id="mesh-connections-status" class="small muted" role="status" aria-live="polite">Open Hardware to check local mesh connections.</p>
+        <div class="mesh-connection-overview" id="mesh-connection-overview"><p class="small muted">No connection report yet.</p></div>
+        <h4>Linux USB serial ports</h4>
+        <div id="mesh-connection-ports" class="mesh-connection-rows"><p class="small muted">USB inventory not requested yet.</p></div>
+        <h4>Reticulum reported interfaces</h4>
+        <div id="mesh-connection-interfaces" class="mesh-connection-rows"><p class="small muted">No Reticulum interface report yet.</p></div>
+        <div class="button-line mesh-connection-actions">
+          <button id="mesh-connections-refresh" type="button" class="btn outline">Refresh connections</button>
+          <button type="button" class="btn outline" data-jump="messages">Open Mesh messaging</button>
+          <button type="button" class="btn outline" data-jump="reticulum">Open Reticulum</button>
+          <button id="mesh-connections-disconnect" type="button" class="btn danger-outline" disabled>Disconnect Meshtastic</button>
+          <button id="mesh-connections-stop-reticulum" type="button" class="btn danger-outline" disabled>Stop Reticulum</button>
+        </div>
+        <p class="small muted">Disconnect/Stop affect the local services only, and require confirmation. They do not change firmware roles or erase contacts or opted-in message history. HaLow has its own separate passive readiness panel below.</p>
+      </section>
+      <section class="panel field-network-panel" id="field-network-panel" aria-label="Field network and gateway planning">
+        <div class="panel-title"><h3>Field network · gateway foundation</h3><span class="pill">LOCAL HOTSPOT · OPT-IN</span></div>
+        <p class="small muted">OpenRF can now request a password-protected local hotspot using a compatible, disconnected ordinary Linux Wi-Fi adapter. HaLow long-range networking and Reticulum transport remain separate. Inspecting the network is passive; hotspot activation requires your explicit action.</p>
+        <div class="field-network-controls">
+          <label for="field-network-mode">Explore network role</label>
+          <select id="field-network-mode" class="field"><option value="two_radio_gateway">Two-radio gateway</option><option value="local_wifi_hotspot">Local Wi-Fi hotspot</option><option value="halow_access_point">HaLow access point</option><option value="halow_station">Join HaLow network</option><option value="reticulum_transport">Reticulum transport</option></select>
+          <button class="btn outline" type="button" id="field-network-refresh">Inspect Linux network capability</button>
+        </div>
+        <p id="field-network-status" class="small muted" role="status" aria-live="polite">Choose Inspect to see Linux-visible interfaces. No network changes occur.</p>
+        <div id="field-network-mode-detail" class="field-network-rows"></div>
+        <div id="field-network-interfaces" class="field-network-rows"></div>
+        <div class="field-hotspot-box" aria-label="Opt-in ordinary Wi-Fi hotspot">
+          <h4>Local Wi-Fi hotspot <span class="pill">ORDINARY WI-FI · NOT HALOW</span></h4>
+          <p class="small muted">For phones and nearby devices. Uses NetworkManager with WPA2 protection, DHCP and local network sharing. <strong>A separate internet connection may also be shared by NetworkManager.</strong> OpenRF's private HTTP API stays on localhost, so joined phones cannot open its dashboard yet. Starting requires an idle AP-capable adapter; it will not disconnect your existing Wi-Fi.</p>
+          <div class="field-hotspot-form">
+            <label for="field-hotspot-interface">Linux Wi-Fi adapter</label>
+            <select id="field-hotspot-interface" class="field" disabled><option value="">Inspecting available adapters…</option></select>
+            <label for="field-hotspot-ssid">Hotspot name</label>
+            <input id="field-hotspot-ssid" class="field" type="text" value="OpenRF-Field" maxlength="32" spellcheck="false" autocomplete="off">
+            <label for="field-hotspot-passphrase">Wi-Fi password (12–63 printable characters)</label>
+            <input id="field-hotspot-passphrase" class="field" type="password" minlength="12" maxlength="63" spellcheck="false" autocomplete="new-password" placeholder="Generate or enter a strong password">
+          </div>
+          <div class="button-line field-hotspot-actions">
+            <button id="field-hotspot-generate" type="button" class="btn outline">Generate password</button>
+            <button id="field-hotspot-visibility" type="button" class="btn outline" aria-pressed="false">Show password</button>
+            <button id="field-hotspot-start" type="button" class="btn primary" disabled>Start hotspot</button>
+            <button id="field-hotspot-stop" type="button" class="btn danger-outline" disabled>Stop hotspot</button>
+            <button id="field-hotspot-refresh" type="button" class="btn outline">Refresh status</button>
+          </div>
+          <p id="field-hotspot-status" class="small muted" role="status" aria-live="polite">Open Hardware to inspect hotspot support. No network changes occur automatically.</p>
+          <p class="small muted">The Wi-Fi key is stored temporarily in the NetworkManager connection profile while the hotspot runs, then deleted by Stop. It is not saved in OpenRF's database, logs or browser storage. Closing OpenRF normally attempts to stop its hotspot. Actual hardware and operating-system permission support remain unverified.</p>
+        </div>
+        <p class="small muted">For long-range links, a separate supported HaLow radio remains necessary. AP/station combinations, range, power draw, country settings and hardware routing require physical Raspberry Pi testing.</p>
+      </section>
+      <section class="panel halow-panel" id="halow-panel" aria-label="Wi-Fi HaLow driver readiness">
+        <div class="panel-title"><h3>Wi-Fi HaLow · 802.11ah</h3><span class="pill">READ-ONLY · NO RADIO SCAN</span></div>
+        <p class="small muted">Long-range, sub-GHz Wi-Fi is an optional <strong>IP network link</strong>, distinct from LoRa/RNode and Meshtastic. This panel checks Linux driver names and USB descriptions only. A possible adapter or an OS interface marked UP does not prove a working HaLow link.</p>
+        <div class="halow-headline"><span id="halow-state" class="pill">NOT CHECKED</span><p id="halow-status" class="small muted" role="status" aria-live="polite">Open Hardware to check Linux-visible HaLow prerequisites.</p></div>
+        <div id="halow-candidates" class="halow-list"><p class="small muted">No hardware readiness report yet.</p></div>
+        <div class="halow-diagnostics" aria-label="HaLow local link diagnostic">
+          <h4>Connection diagnostic · Linux host only</h4>
+          <p class="small muted">Select a recognized candidate, then inspect its Linux association report and cumulative traffic/error counters. This does not scan, send traffic, test another device, or verify Reticulum delivery. Network names, device addresses and IPs are never displayed.</p>
+          <div class="halow-diag-controls">
+            <label for="halow-diag-interface">Candidate interface</label>
+            <select id="halow-diag-interface" disabled><option value="">No recognized interface yet</option></select>
+            <button id="halow-diag-check" class="btn outline" type="button" disabled>Inspect local link</button>
+          </div>
+          <p id="halow-diag-status" class="small muted" role="status" aria-live="polite">Available after Linux detects a candidate HaLow network interface.</p>
+          <div id="halow-diag-results" class="halow-diag-results" aria-live="off"></div>
+        </div>
+        <details class="halow-setup"><summary>Hardware bring-up checklist</summary><ol id="halow-setup-steps"><li>Choose an 802.11ah module with a Linux driver supported by the target Raspberry Pi OS kernel.</li><li>Install the appropriate vendor driver, firmware, board calibration, and country settings outside OpenRF.</li><li>Verify the HaLow IP network independently before testing Reticulum over it.</li></ol><p class="small muted">Vendor references (internet optional): <a href="https://github.com/MorseMicro/morse_driver" target="_blank" rel="noopener noreferrer">Morse Micro Linux driver</a> · <a href="https://github.com/newracom/nrc7394_sw_pkg" target="_blank" rel="noopener noreferrer">Newracom NRC7394</a>. Use firmware and calibration data for your exact hardware.</p></details>
+        <div class="button-line"><button type="button" class="btn outline" id="halow-refresh">Refresh HaLow readiness</button></div>
+        <p class="small muted">This read-only check never starts network discovery, pairing, packets, firmware flashing, AP setup, IP routing or Reticulum. Separately, Reticulum can now be explicitly scoped to an eligible vendor-configured HaLow interface; actual RF and peer communication remain unverified.</p>
+      </section>
+      <div class="hardware-grid" id="hardware-cards"></div><p id="wifi-driver-status" class="muted small hardware-wifi-status">Checking one-shot Wi-Fi adapter readiness…</p><div class="panel hardware-inventory" id="hardware-inventory-panel"><div class="panel-title"><h3>Detected host devices</h3><button id="refresh-hardware" class="btn outline">Refresh inventory</button></div><p class="muted small">Read-only Linux inventory. USB and serial entries do not mean that a receiver is supported, configured, or actively scanning.</p><div id="device-inventory" class="device-inventory"><div class="empty">Checking accessible Linux devices...</div></div></div><div class="panel sensor-registry" id="sensor-registry-panel"><div class="panel-title"><h3>Sensor connections</h3><span class="pill">DRIVER CONTRACT v1</span></div><p class="muted small">Only verified drivers can create SENSOR observations. USB detection alone does not mean live capture.</p><div id="sensor-registry-list" class="sensor-registry-list"><div class="empty">Checking sensor drivers…</div></div><div id="sensor-diagnostics" class="diagnostics-note">Checking connection readiness…</div></div>
+      <section class="panel hardware-readiness" id="hardware-readiness-panel" aria-label="Read-only hardware readiness">
+        <div class="panel-title"><h3>Hardware readiness checklist</h3><button type="button" class="btn outline" id="hardware-readiness-export">Save diagnostic JSON</button></div>
+        <p class="muted small">Read-only checks of Linux inventory and previous user-started probes. A visible port does not prove that a receiver can collect measurements. Export contains no USB serial numbers, Wi-Fi network IDs, or GPS locations.</p>
+        <p class="muted small" id="hardware-readiness-updated" role="status" aria-live="polite">Checking available devices…</p>
+        <div id="hardware-readiness-items" class="hardware-readiness-items"><div class="empty">Readiness has not been checked yet.</div></div>
+      </section>
+      <div class="panel usb-sensor-panel" id="usb-sensor-panel"><div class="panel-title"><h3>External USB sensor · OpenRF Serial v1</h3><span class="pill">USER-STARTED ONLY</span></div>
+        <p class="muted small">A Linux USB serial port is not automatically an RF scanner. Only a controller running compatible OpenRF Serial v1 firmware can respond. Probe sends a short USB command but makes <strong>no RF observation</strong>. Capture explicitly requests one snapshot and saves real device-reported records locally, with hardware identity and clock accuracy clearly marked unverified.</p>
+        <label class="usb-port-label" for="usb-sensor-port">Linux USB-serial port</label>
+        <div class="usb-sensor-actions"><select id="usb-sensor-port" aria-label="Select inventoried USB sensor port"><option value="">No serial port detected</option></select><button type="button" class="btn outline" id="usb-sensor-probe" disabled>Probe sensor</button><button type="button" class="btn primary" id="usb-sensor-capture" disabled>Capture one snapshot</button></div>
+        <label class="switchline usb-location-option"><input type="checkbox" id="usb-sensor-location"> Attach recent browser survey location (not device position)</label>
+        <div id="usb-sensor-status" class="diagnostics-note" role="status" aria-live="polite">No compatible USB sensor probed. WSL may require USB passthrough; no RF readings are collected automatically.</div>
+        <p class="muted small">If a scan succeeds, compatible measurements appear in Saved, Analysis and the Map (only with an observer coordinate). No arbitrary sensor values can be uploaded through the browser. Identity, firmware and reported measurements are not cryptographically verified.</p>
+      </div><div class="panel" id="hardware-environment-panel"><div class="panel-title"><h3>Operating environment</h3><span class="pill">READ-ONLY CHECK</span></div><pre id="environment-info" class="hardware-pre">Checking system...</pre><p class="muted small">A detected USB/network interface does not mean a supported RF scanner is available. No packet interception, injection, jamming or arbitrary RF transmission is implemented. A user-requested NetworkManager Wi-Fi scan may send ordinary probe frames.</p></div></section>

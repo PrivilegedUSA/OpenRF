@@ -52,7 +52,7 @@ class HamAudioTests(unittest.TestCase):
 class HamAudioApiTests(RadioApiTests):
     def test_external_audio_api(self):
         m=self.server.ham_audio; m.inventory=lambda:REPORT; m.lookup=lambda _: '/stub/arecord'; m.popen=lambda *a,**k:Process()
-        with patch('openrf.server.inspect_interfaces',return_value=REPORT):
+        with patch('openrf.ham_transceiver.inspect_interfaces',return_value=REPORT):
             code,data,_=self.http('GET','/api/radio/interfaces'); self.assertEqual(code,200); self.assertEqual(json.loads(data)['receive_inputs'],[ITEM])
         path='/api/radio/ham-audio/'
         self.assertEqual(self.http('POST',path+'start',SETTINGS,origin='http://untrusted.test')[0],403)

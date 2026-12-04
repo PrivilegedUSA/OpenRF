@@ -142,7 +142,7 @@ class SchedulesTests(unittest.TestCase):
 class ScheduleAPITests(unittest.TestCase):
     def test_manual_schedule_creation_and_cross_origin_protection(self):
         with tempfile.TemporaryDirectory() as tmp:
-            server = create_server(Repository(Path(tmp) / 'db.sqlite3'), port=0)
+            server = create_server(Repository(Path(tmp) / 'db.sqlite3'), port=0, require_auth=False)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             def req(method, path, body=None, origin=None):

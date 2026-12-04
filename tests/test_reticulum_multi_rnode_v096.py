@@ -89,7 +89,7 @@ class MultiRNodeTests(unittest.TestCase):
     def test_second_radio_port_cannot_also_be_meshtastic(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)
-            server=create_server(Repository(root/'openrf.sqlite3'),port=0)
+            server=create_server(Repository(root/'openrf.sqlite3'),port=0, require_auth=False)
             runner=threading.Thread(target=server.serve_forever,daemon=True)
             runner.start()
             try:

@@ -139,7 +139,7 @@ class TileZipHttpTests(unittest.TestCase):
     def setUpClass(cls):
         cls.temp=tempfile.TemporaryDirectory()
         cls.folder=Path(cls.temp.name)
-        cls.server=create_server(Repository(cls.folder/'observations.sqlite3'),port=0)
+        cls.server=create_server(Repository(cls.folder/'observations.sqlite3'),port=0, require_auth=False)
         cls.thread=threading.Thread(target=cls.server.serve_forever,daemon=True)
         cls.thread.start()
         cls.port=cls.server.server_address[1]

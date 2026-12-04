@@ -156,7 +156,7 @@ class ReticulumLocalStoreTests(unittest.TestCase):
     def test_http_contacts_history_and_same_origin_protections(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo=Repository(Path(tmp)/'openrf.sqlite3')
-            server=create_server(repo,port=0)
+            server=create_server(repo,port=0, require_auth=False)
             server.reticulum_manager=ReticulumManager(Path(tmp)/'reticulum',dependencies_available=lambda:False)
             thread=threading.Thread(target=server.serve_forever,daemon=True)
             thread.start()

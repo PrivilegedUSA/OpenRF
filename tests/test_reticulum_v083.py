@@ -57,7 +57,7 @@ class ReticulumFoundationTests(unittest.TestCase):
     def test_http_status_and_explicit_start_only(self):
         with tempfile.TemporaryDirectory() as folder:
             repo=Repository(Path(folder)/'openrf.sqlite3')
-            server=create_server(repo,port=0)
+            server=create_server(repo,port=0, require_auth=False)
             server.reticulum_manager=ReticulumManager(Path(folder)/'reticulum',
                                                       dependencies_available=lambda:False)
             thread=threading.Thread(target=server.serve_forever,daemon=True)

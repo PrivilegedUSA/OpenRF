@@ -89,7 +89,7 @@
     el('halow-diag-check').disabled=true;
     el('halow-diag-status').textContent='Reading this Linux interface and its OS association status; no scan or traffic…';
     try{
-      const response=await fetch(`/api/wifi-halow/diagnostics?interface=${encodeURIComponent(interfaceName)}`,{cache:'no-store'});
+      const response=await OpenRFCore.request(`/api/wifi-halow/diagnostics?interface=${encodeURIComponent(interfaceName)}`,{cache:'no-store'});
       if(!response.ok)throw Error(`Local diagnostic failed (${response.status}); refresh readiness and retry`);
       const report=await response.json();
       if(report.kind!=='PASSIVE_WIFI_HALOW_LINK_DIAGNOSTIC'||report.read_only!==true||
@@ -141,7 +141,7 @@
     el('halow-refresh').disabled=true;
     status('Checking Linux-only driver hints; no radio connection or scan…');
     try{
-      const response=await fetch('/api/wifi-halow/status',{cache:'no-store'});
+      const response=await OpenRFCore.request('/api/wifi-halow/status',{cache:'no-store'});
       if(!response.ok)throw Error(`Status request failed (${response.status})`);
       const report=await response.json();
       if(report.kind!=='PASSIVE_WIFI_HALOW_READINESS'||report.read_only!==true)

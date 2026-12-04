@@ -99,10 +99,7 @@
       $('sdr-file-name').textContent = sourceLabel || 'No file or demo loaded';
     }
     async function requestJSON(url, options) {
-      const res = await fetch(url, {cache: 'no-store', ...options});
-      const data = await res.json();
-      if (!res.ok) throw Error(data.error || `HTTP ${res.status}`);
-      return data;
+      return OpenRFCore.requestJSON(url, {cache: 'no-store', ...options},{errorStyle:'http'});
     }
     function captureMessage(text) { $('sdr-capture-status').textContent = text; }
     function setPolling(enabled) {
@@ -184,7 +181,7 @@
     }
     async function reviewCapture(id) {
       if (!/^[0-9a-f]{16}$/.test(id)) throw Error('Invalid capture identifier');
-      const res = await fetch(`/api/sdr/captures/${id}.csv`, {cache: 'no-store'});
+      const res = await OpenRFCore.request(`/api/sdr/captures/${id}.csv`, {cache: 'no-store'});
       if (!res.ok) throw Error(`Saved capture unavailable (HTTP ${res.status})`);
       const raw = await res.text();
       setData(parseRtlPowerCsv(raw), `Locally saved receiver sweep ${id}`, 'recorded');
@@ -462,7 +459,7 @@
         if (chosenId) {
           if (!/^[0-9a-f]{16}$/.test(chosenId)) throw Error('Invalid saved baseline identifier.');
           if (loadedCaptureId && chosenId === loadedCaptureId) throw Error('Choose a different capture for the baseline.');
-          const response = await fetch(`/api/sdr/captures/${chosenId}.csv`, {cache: 'no-store'});
+          const response = await OpenRFCore.request(`/api/sdr/captures/${chosenId}.csv`, {cache: 'no-store'});
           if (!response.ok) throw Error(`Saved baseline unavailable (HTTP ${response.status}).`);
           baseline = parseRtlPowerCsv(await response.text());
         }

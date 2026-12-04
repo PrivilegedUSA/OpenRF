@@ -1,0 +1,44 @@
+      <section class="page" id="page-meshcore" aria-label="MeshCore Companion messaging">
+        <div class="section-heading"><div><h2>MeshCore</h2><p>Private direct text messaging through an explicitly connected MeshCore USB Companion radio. Separate from Meshtastic and Reticulum.</p></div><span class="pill">MESHCORE · USB SERIAL</span></div>
+        <div class="messaging-tabs" id="meshcore-tabs" role="tablist" aria-label="MeshCore tools">
+          <button id="meshcore-tab-dashboard" type="button" role="tab" aria-selected="true" aria-controls="meshcore-tab-panel-dashboard" tabindex="0" data-meshcore-tab="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></button>
+          <button id="meshcore-tab-inbox" type="button" role="tab" aria-selected="false" aria-controls="meshcore-tab-panel-inbox" tabindex="-1" data-meshcore-tab="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Inbox</span><small id="meshcore-tab-unread" hidden></small></button>
+          <button id="meshcore-tab-contacts" type="button" role="tab" aria-selected="false" aria-controls="meshcore-tab-panel-contacts" tabindex="-1" data-meshcore-tab="contacts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-2a5.5 5.5 0 0 1 11 0v2"/><path d="M17 11a3 3 0 0 0 0-6M17.5 14a5 0 0 0 3 5v1"/></svg><span>Contacts</span></button>
+        </div>
+        <div class="panel meshcore-panel" id="meshcore-panel">
+          <div class="panel-title" id="meshcore-dashboard-title"><h3>MeshCore Companion</h3><span class="pill" id="meshcore-link-badge">DISCONNECTED</span></div>
+          <p id="meshcore-status" class="small" role="status" aria-live="polite">No radio connected. Nothing is transmitting.</p>
+          <details class="meshcore-device" id="meshcore-device-settings" open>
+            <summary>USB radio connection</summary>
+            <p class="small muted">Ports are candidates only—not verified MeshCore devices. Select a USB serial port connected to a radio flashed with <strong>MeshCore Companion</strong> firmware. Opening this page or refreshing the port list never opens a port or transmits.</p>
+            <label for="meshcore-port">Linux USB port
+              <select class="field" id="meshcore-port"><option value="">Refresh available Linux ports</option></select>
+            </label>
+            <div class="button-line meshcore-controls">
+              <button type="button" class="btn primary" id="meshcore-connect" disabled>Connect radio</button>
+              <button type="button" class="btn outline" id="meshcore-disconnect" disabled>Disconnect</button>
+              <button type="button" class="btn outline" id="meshcore-refresh">Refresh ports &amp; contacts</button>
+            </div>
+            <p class="small muted" id="meshcore-device-info">Firmware identity not verified. USB device and LoRa reachability are unknown.</p>
+          </details>
+          <div class="mesh-inbox-header" id="meshcore-inbox-heading"><h4>Conversations</h4><span id="meshcore-storage" class="small muted">Session only · last 200 messages</span></div>
+          <div class="button-line message-read-actions" id="meshcore-read-actions"><button type="button" class="btn mini outline" id="meshcore-mark-read" disabled>Mark all as read</button><span id="meshcore-unread-label" class="small muted">No unread MeshCore messages</span></div>
+          <div class="meshcore-layout" id="meshcore-layout">
+            <div class="meshcore-thread-browser" id="meshcore-thread-browser">
+              <p class="small muted">Radio contacts (not verified online). Choose one to open a conversation.</p>
+              <div id="meshcore-contact-list" class="meshcore-contact-list"><p class="small muted">Connect a radio to load its contact list.</p></div>
+            </div>
+            <div class="meshcore-conversation" id="meshcore-conversation" hidden>
+              <div class="meshcore-conversation-head"><button type="button" id="meshcore-back" class="btn mini outline">← Conversations</button><span id="meshcore-thread-title" class="small">Contact</span></div>
+              <div id="meshcore-messages" class="mesh-messages" role="log" aria-label="MeshCore direct messages, oldest at top and newest at bottom"><p class="small muted">No messages in this conversation.</p></div>
+              <form id="meshcore-compose" class="mesh-compose">
+                <label for="meshcore-text">Direct message<textarea id="meshcore-text" class="field" rows="3" maxlength="120" placeholder="Write a direct MeshCore message…" required></textarea></label>
+                <div class="meshcore-compose-footer"><span class="small muted" id="meshcore-byte-count">0 / 120 UTF-8 bytes</span><button class="btn primary" id="meshcore-send" type="submit" disabled>Send</button></div>
+                <p class="small muted" id="meshcore-send-status" role="status" aria-live="polite">Radio acceptance is not a network ACK or proof someone read your message.</p>
+              </form>
+            </div>
+          </div>
+          <div id="meshcore-contact-directory"><div class="reticulum-tab-intro"><h3>Radio contacts</h3><p>Contacts read from the connected Companion radio, not a scan of nearby devices. Choose a contact to open Inbox.</p></div><div id="meshcore-directory-list" class="meshcore-contact-list"><p class="small muted">Connect a radio from Dashboard to load contacts.</p></div></div>
+          <p class="small muted meshcore-privacy-note" id="meshcore-privacy-note">Only direct messages to contacts on your selected MeshCore radio are supported in this patch. No automatic network forwarding, broadcasts, channel messages, GPS sharing or message uploads. Text is kept in memory until server shutdown; it is not encrypted at rest because no persistent message history is created. A network ACK reports an acknowledged packet, not a human reading confirmation.</p>
+        </div>
+      </section>

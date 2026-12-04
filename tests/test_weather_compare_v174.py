@@ -61,7 +61,7 @@ class WeatherComparisonTests(unittest.TestCase):
 class ComparisonHttpTests(unittest.TestCase):
     def test_read_only_comparison_route_and_validation(self):
         with tempfile.TemporaryDirectory() as temp:
-            server=create_server(Repository(Path(temp)/'openrf.sqlite3'),port=0)
+            server=create_server(Repository(Path(temp)/'openrf.sqlite3'),port=0, require_auth=False)
             worker=threading.Thread(target=server.serve_forever,daemon=True)
             worker.start()
             try:

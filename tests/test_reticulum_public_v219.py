@@ -35,7 +35,7 @@ class ReticulumPublicTests(unittest.TestCase):
         from openrf.server import create_server
         from openrf.storage import Repository
         with tempfile.TemporaryDirectory() as tmp:
-            server=create_server(Repository(Path(tmp)/'db.sqlite'),port=0)
+            server=create_server(Repository(Path(tmp)/'db.sqlite'),port=0, require_auth=False)
             server.public_reticulum.fetcher=lambda:[row()]
             thread=Thread(target=server.serve_forever,daemon=True);thread.start()
             route='/api/mesh/public/reticulum'

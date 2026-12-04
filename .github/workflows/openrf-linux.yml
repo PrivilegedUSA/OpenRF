@@ -24,20 +24,7 @@ jobs:
         run: bash -n tools/setup-valhalla-wsl.sh
       - name: Check JavaScript and mapping regressions
         run: |
-          node --check openrf/static/app.js
-          node --check openrf/static/meshcore.js
-          node --check openrf/static/messaging-tabs.js
-          node --check openrf/static/weather.js
-          node --check openrf/static/survival-tabs.js
-          node --check openrf/static/survival-library.js
-          node --check openrf/static/survival-ai.js
-          node --check openrf/static/survival-education.js
-          node --check openrf/static/hardware-tabs.js
-          node --check openrf/static/field-breadcrumbs.js
-          node --check openrf/static/offline-trails.js
-          node --check openrf/static/history-analysis.js
-          node --check openrf/static/navigation.js
-          node --check openrf/static/route_guidance.js
-          node --check openrf/static/survey_map.js
+          for source in openrf/static/*.js; do node --check "$source"; done
+          for source in openrf/static/*.mjs; do node --check "$source"; done
           # Run all in-repository JavaScript suites, including new navigation DEMO tests.
           for test_file in tests/*.js; do node "$test_file"; done

@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 
 const directions=html.slice(html.indexOf('<details id="map-directions-review"'),html.indexOf('<section id="map-route-choices"'));
 assert(directions,'Directions panel is available');
@@ -88,7 +88,8 @@ assert(app.includes("state.navPreview?.type==='ROAD_ROUTE'"),
 assert(app.includes("$('map-directions-review').open=false; // Two genuine choices"),
   'Alternative chooser does not fight the automatically expanded Directions panel');
 assert(app.includes('Walking routing unavailable:'),'Walking fallback says direct line is not a path');
-vm.runInContext(extract("state.navTravelMode='auto';",'// Quick "Where to?"'),ctx);
+state.navTravelMode=require('../openrf/static/frontend-core.js').createApplicationState().navTravelMode;
+vm.runInContext(extract("// Only highlight OSM ways",'// Quick "Where to?"'),ctx);
 assert.equal(state.navTravelMode,'auto','Default mode is driving');
 $('map-mode-walk').on_click();
 assert.equal(state.navTravelMode,'pedestrian','Tapping walk selects pedestrian costing');

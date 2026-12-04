@@ -124,7 +124,7 @@ class CaptureHTTPTests(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.root = Path(cls.tmp.name)
         cls.tool = stub_tool(cls.root)
-        cls.server = create_server(Repository(cls.root / 'db.sqlite3'), port=0)
+        cls.server = create_server(Repository(cls.root / 'db.sqlite3'), port=0, require_auth=False)
         cls.server.sdr_captures.lookup = lambda name: cls.tool
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()

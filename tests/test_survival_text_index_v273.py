@@ -80,7 +80,7 @@ class TextIndexTests(TestCase):
             ai.search(self.lib,self.body('manual.epub'))
         self.assertEqual(ai.clear_index(self.lib,{'confirm':True})['cleared'],0)
     def test_http_search_and_clear(self):
-        server=create_server(Repository(self.base/'main.db'),port=0)
+        server=create_server(Repository(self.base/'main.db'),port=0, require_auth=False)
         server.survival_library.set_root(self.root);server.survival_library.scan()
         t=Thread(target=server.serve_forever,daemon=True);t.start()
         def request(action,body,headers=None):

@@ -135,7 +135,7 @@ class CaptureTests(unittest.TestCase):
 class CaptureApiTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.server = create_server(Repository(Path(self.tmp.name) / 'db.sqlite3'), port=0)
+        self.server = create_server(Repository(Path(self.tmp.name) / 'db.sqlite3'), port=0, require_auth=False)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.port = self.server.server_address[1]
@@ -167,7 +167,7 @@ class CaptureApiTests(unittest.TestCase):
                                     {'scan_id': 'forged', 'survey_location': None})
         self.assertEqual(status, 400)
         self.server.wifi_scan_last = float('-inf')
-        with patch('openrf.server.scan_once', return_value=sample_scan()):
+        with patch('openrf.drivers.wifi_nmcli.scan_once', return_value=sample_scan()):
             status, receipt = self.req('POST', '/api/wifi/scan', {})
         self.assertEqual(status, 200)
         status, saved = self.req('POST', '/api/sensors/networkmanager-wifi/save-scan',

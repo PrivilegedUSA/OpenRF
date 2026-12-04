@@ -134,9 +134,7 @@
       ctx.fillText('Oldest',left,height-12);ctx.fillText('Newest',Math.max(left,width-right-49),height-12);
     }
     async function api(url) {
-      const res=await global.fetch(url,{cache:'no-store'});
-      if(!res.ok)throw Error(`Local saved-capture API returned HTTP ${res.status}.`);
-      return res.json();
+      return OpenRFCore.requestJSON(url,{cache:'no-store'},{statusFirst:true,fallbackError:status=>`Local saved-capture API returned HTTP ${status}.`});
     }
     async function refreshSessions() {
       const sessions=await api('/api/sessions');
@@ -175,7 +173,7 @@
         for(const capture of chosen){
           if(epoch!==revision)return;
           try {
-            const response=await global.fetch(`/api/sdr/captures/${capture.id}.csv`,{cache:'no-store'});
+            const response=await OpenRFCore.request(`/api/sdr/captures/${capture.id}.csv`,{cache:'no-store'});
             if(!response.ok) throw Error('Capture is no longer readable.');
             const data=global.OpenRFSpectrum.parseRtlPowerCsv(await response.text());
             samples.push({capture,data});

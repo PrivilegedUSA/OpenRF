@@ -75,10 +75,10 @@
     }controls();
   }
   async function remove(state){if(acting)return;acting=true;controls();try{
-    const res=await fetch('/api/cellular/coverage/downloads/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true,state})});const result=await res.json();if(!res.ok)throw Error(result.error||'Removal failed');await refresh();el('cellular-reload')?.click();jobStatus.textContent=`Removed ${size(result.removed_bytes)} of coverage.`;
+    const res=await OpenRFCore.request('/api/cellular/coverage/downloads/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true,state})});const result=await res.json();if(!res.ok)throw Error(result.error||'Removal failed');await refresh();el('cellular-reload')?.click();jobStatus.textContent=`Removed ${size(result.removed_bytes)} of coverage.`;
     }catch(e){jobStatus.textContent=e.message;}finally{acting=false;controls();}}
   async function refresh(){if(busy)return;busy=true;status.textContent='Checking local coverage inventory…';try{
-    const res=await fetch('/api/cellular/coverage/downloads/status',{cache:'no-store'});if(!res.ok)throw Error('Inventory unavailable');data=await res.json();
+    const res=await OpenRFCore.request('/api/cellular/coverage/downloads/status',{cache:'no-store'});if(!res.ok)throw Error('Inventory unavailable');data=await res.json();
     const count=data.states.filter(r=>r.status==='active').length;
     const source=data.catalog==='openrf-coverage-distribution-draft'?'Local compiler draft; not a public download catalog.':data.catalog==='openrf-coverage-distribution'?(data.downloads_enabled?(data.catalog_signature_verified?'Signed catalog verified with pinned key.':'Unsigned legacy catalog configured; publisher identity not signature-verified.'):'Published catalog; downloads unavailable. Check HTTPS source, transport metadata and storage.'):'No distribution catalog available yet.';
     status.textContent=`${count} active state packs. ${source}${data.catalog_error?' '+data.catalog_error:''}`;render();
@@ -94,12 +94,12 @@
     controls();
   }
   async function poll(){if(polling)return;polling=true;try{
-    const r=await fetch('/api/cellular/coverage/downloads/job',{cache:'no-store'});if(!r.ok)throw Error('Job status unavailable');
+    const r=await OpenRFCore.request('/api/cellular/coverage/downloads/job',{cache:'no-store'});if(!r.ok)throw Error('Job status unavailable');
     const old=job.status;job=await r.json();showJob();
     if(['running','pausing','cancelling'].includes(old)&&!running()){await refresh();el('cellular-reload')?.click();}
   }catch(e){jobStatus.textContent='Transfer status unavailable; refresh to reconnect.';}finally{polling=false;}}
   async function action(name,body){if(acting)return;acting=true;controls();try{
-    const r=await fetch('/api/cellular/coverage/downloads/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true,...body})});const result=await r.json();if(!r.ok)throw Error(result.error||'Transfer request failed');job=result;showJob();if(['complete','cancelled'].includes(job.status)){await refresh();el('cellular-reload')?.click();}
+    const r=await OpenRFCore.request('/api/cellular/coverage/downloads/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true,...body})});const result=await r.json();if(!r.ok)throw Error(result.error||'Transfer request failed');job=result;showJob();if(['complete','cancelled'].includes(job.status)){await refresh();el('cellular-reload')?.click();}
   }catch(e){jobStatus.textContent=e.message;}finally{acting=false;controls();}}
   start.onclick=()=>{if(!data)return;const rows=data.states.filter(r=>mode.value==='nation'||selected().includes(mode.value==='region'?r.region:r.state));const ready=downloadable(data.states,mode.value,selected());if(ready.length&&window.confirm(`Download ${ready.length} missing coverage pack(s)? Existing packs will be kept.`))action('start',{states:rows.map(r=>r.state)});};
   update.onclick=()=>{if(!data)return;const rows=updatable(data.states,mode.value,selected());if(rows.length&&window.confirm(`Update ${rows.length} installed state pack(s)? Existing coverage is retained until replacements validate.`))action('update',{states:rows.map(r=>r.state)});};

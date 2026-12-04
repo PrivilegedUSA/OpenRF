@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
 const root=path.resolve(__dirname,'../openrf');
 const html=fs.readFileSync(path.join(root,'static/index.html'),'utf8');
-const app=fs.readFileSync(path.join(root,'static/app.js'),'utf8');
+const app=require('./workspace_source.cjs')();
 const cams=fs.readFileSync(path.join(root,'static/camera-layers.js'),'utf8');
 const radio=fs.readFileSync(path.join(root,'static/chirp-import.js'),'utf8');
 const server=fs.readFileSync(path.join(root,'server.py'),'utf8');

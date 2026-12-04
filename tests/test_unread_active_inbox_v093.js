@@ -26,7 +26,7 @@ function fixture(source,type,sessionStorage){
     'mesh-header-button','messages-nav-toggle','mesh-nav-item','reticulum-nav-item',
     'mesh-global-announcer','page-messages','page-reticulum'])
     nodes[id]=make();
-  const context={nodes,notices,notes,bodyClasses,window:{sessionStorage},document:{
+  const context={OpenRFCore:require('../openrf/static/frontend-core.js'),nodes,notices,notes,bodyClasses,window:{sessionStorage},document:{
     body:{classList:{contains:()=>false,toggle(name,enabled){
       if(enabled)bodyClasses.add(name);else bodyClasses.delete(name);}}},
     addEventListener(){},

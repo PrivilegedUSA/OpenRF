@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 
-const js=fs.readFileSync(path.join(__dirname,'../openrf/static/app.js'),'utf8');
+const js=require('./workspace_source.cjs')();
 const start=js.indexOf("state.map.on('error', evt => {");
 const end=js.indexOf("$('map-mode').textContent = 'Offline / raster';",start);
 assert(start>0&&end>start,'map error handler exists');

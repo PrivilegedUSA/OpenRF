@@ -198,7 +198,7 @@ class WeatherAdapterHTTPTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.repository = Repository(Path(self.temp.name)/'http.sqlite3')
-        self.server = create_server(self.repository, port=0)
+        self.server = create_server(self.repository, port=0, require_auth=False)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.station = self.server.weather_store.create_station({'name': 'Test gateway'})['id']

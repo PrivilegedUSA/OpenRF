@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const pages=['emergency','scanner','spectrum','radio','messages','reticulum','hamradio',
   'discoveries','sessions','hardware'];
 for(const name of pages){
@@ -23,7 +23,7 @@ assert(css.includes('body:not(.map-workspace) .topbar .top-right{display:flex'),
   'Runtime badges retain dedicated left side on wide screens');
 assert(css.includes('body.map-workspace .topbar{position:fixed'),
   'Full-screen map overlay layout remains separate');
-assert(app.includes('const wasNavigationOpen=navigationOpen;') &&
+assert(app.includes('const wasNavigationOpen=state.navigationOpen;') &&
   app.includes("document.querySelector(`#page-${page} .section-heading h2`)"),
   'Keyboard drawer navigation focuses visible page title, not hidden topbar title');
 console.log('PASS v0.2.149 single title on all pages and uncluttered non-map clock alignment');

@@ -116,8 +116,8 @@ class ApiTests(unittest.TestCase):
                 'coordinates':[[-120.7,38.4],[-120.699,38.401]],'maneuvers':[],
                 'origin':[-120.7,38.4],'destination':[-120.699,38.401],
                 'distance_miles':0.1,'duration_seconds':90}
-        with patch('openrf.server.local_route',return_value=sample) as router, \
-             patch('openrf.server.camera_routes.route_cameras',side_effect=AssertionError('camera comparison must not run')):
+        with patch('openrf.routing.local_route',return_value=sample) as router, \
+             patch('openrf.camera_routes.route_cameras',side_effect=AssertionError('camera comparison must not run')):
             status,result=self.call('POST','/api/navigation/route',{'locations':[
                 {'latitude':38.4,'longitude':-120.7},{'latitude':38.401,'longitude':-120.699}],
                 'options':{'travel_mode':'pedestrian'}})
@@ -430,7 +430,7 @@ class ApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp=tempfile.TemporaryDirectory()
-        cls.server=create_server(Repository(Path(cls.tmp.name)/'db.sqlite3'), port=0)
+        cls.server=create_server(Repository(Path(cls.tmp.name)/'db.sqlite3'), port=0, require_auth=False)
         cls.server_thread=threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.server_thread.start()
         cls.port=cls.server.server_address[1]
@@ -487,7 +487,7 @@ class ApiTests(unittest.TestCase):
 
     def test_readiness_endpoint_is_read_only_and_private(self):
         from unittest.mock import patch
-        with patch('openrf.server.status_report', return_value={
+        with patch('openrf.hardware.status_report', return_value={
             'environment':'WSL 2 / Linux', 'serial_ports':['ttyACM0'],
             'serial_port_details':[{'port':'ttyACM0','access':'permission_ok_unverified',
                                     'device_type':'character_device'}],
@@ -541,7 +541,7 @@ class ApiTests(unittest.TestCase):
         from unittest.mock import patch
         from openrf.drivers.wifi_nmcli import WifiScanUnavailable
         self.server.wifi_scan_last = float('-inf')
-        with patch('openrf.server.scan_once', side_effect=WifiScanUnavailable('No Linux Wi-Fi interface is visible.')):
+        with patch('openrf.drivers.wifi_nmcli.scan_once', side_effect=WifiScanUnavailable('No Linux Wi-Fi interface is visible.')):
             status, data = self.call('POST', '/api/wifi/scan', {})
             self.assertEqual(status, 409)
             self.assertIn('No Linux Wi-Fi', data['error'])
@@ -562,7 +562,7 @@ class ApiTests(unittest.TestCase):
                               {'scan_id':'fake', 'bssid':'AA:BB:CC:11:22:33'})
         self.assertEqual(status, 400)
         self.server.wifi_scan_last = float('-inf')
-        with patch('openrf.server.scan_once', return_value=scan):
+        with patch('openrf.drivers.wifi_nmcli.scan_once', return_value=scan):
             status, result = self.call('POST', '/api/wifi/scan', {})
         self.assertEqual(status, 200)
         self.assertIn('scan_id', result)
@@ -581,11 +581,11 @@ class ApiTests(unittest.TestCase):
 
     def test_usb_api_refuses_browser_sensor_values_and_unlisted_port(self):
         from unittest.mock import patch
-        with patch('openrf.server.enumerate_serial_ports', return_value=[]):
+        with patch('openrf.hardware.enumerate_serial_ports', return_value=[]):
             status, data = self.call('POST', '/api/sensors/serial/probe', {'port':'ttyACM0'})
             self.assertEqual(status,409)
             self.assertIn('unavailable', data['error'])
-        with patch('openrf.server.enumerate_serial_ports', return_value=['ttyACM0']):
+        with patch('openrf.hardware.enumerate_serial_ports', return_value=['ttyACM0']):
             status, data = self.call('POST', '/api/sensors/serial/snapshot', {
                 'port':'ttyACM0','records':[{'kind':'RF','rssi_dbm':-42}]})
             self.assertEqual(status,400)
@@ -603,8 +603,8 @@ class ApiTests(unittest.TestCase):
         utc = datetime.now(timezone.utc).isoformat(timespec='seconds')
         sensor_data = parse_snapshot(snapshot, parse_hello(hello), utc)
         sensor_data['interface'] = 'ttyUSB0'
-        with patch('openrf.server.enumerate_serial_ports', return_value=['ttyUSB0']), \
-                patch('openrf.server.query_port', side_effect=[dict(parse_hello(hello), port='ttyUSB0'),sensor_data]) as mock:
+        with patch('openrf.hardware.enumerate_serial_ports', return_value=['ttyUSB0']), \
+                patch('openrf.drivers.serial_openrf.query_port', side_effect=[dict(parse_hello(hello), port='ttyUSB0'),sensor_data]) as mock:
             status, probed = self.call('POST', '/api/sensors/serial/probe', {'port':'ttyUSB0'})
             self.assertEqual(status,200)
             self.assertFalse(probed['identity_verified'])

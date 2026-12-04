@@ -2,11 +2,8 @@
 (() => {
   const $=id=>document.getElementById(id);
   let searchSequence=0;
-  async function api(url,method='GET',body){
-    const response=await fetch(url,{method,headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
-    const result=await response.json();
-    if(!response.ok)throw Error(result.error||`Request failed (${response.status})`);
-    return result;
+  function api(url,method='GET',body){
+    return OpenRFCore.jsonRequest(url,method,body,{noStore:false,errorStyle:'request',tolerateInvalidJSON:false});
   }
   async function load(){
     const sequence=++searchSequence;

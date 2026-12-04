@@ -1,3 +1,13 @@
+# OpenRF Linux architecture — v0.2.275 frontend update
+
+The browser loads `frontend-core.js` before all consumers and `hardware-workspace.js` before `app.js`. The shared frozen namespace centralizes escaping, formatting and JSON transport with compatibility profiles. The hardware workspace uses existing app state at call time. No new runtime dependency, build requirement, authentication or UI redesign. See [frontend migration notes](FRONTEND_MIGRATION.md). Classic script ordering and shared state are transitional; ES-module and HTML extraction remain pending.
+
+# OpenRF Linux architecture — v0.2.274 routing update
+
+The private HTTP server now delegates through an exact/full-match route registry to 16 domain route modules. The request handler retains Host, Origin and Fetch Metadata checks; JSON decoding and size limits; common response/security headers; static asset allowlisting; and server lifecycle management. Early POST dispatch supports specialized uploads and per-handler parsing without passing binary streams through the JSON decoder. The Survival Library and Kiwix handlers remain in the HTTP handler pending unresolved native-reader troubleshooting. Runtime managers and SQLite schemas are unchanged. See [route migration notes](ROUTE_MIGRATION.md) and [Phase 0](PHASE_0_ROADMAP.md). Local API authentication is default-enabled since v0.2.297; see [security notes](PHASE_0G_SECURITY.md). The future public portal is separate from the private loopback-only API.
+
+The following sections record historical architectural decisions at their indicated release versions.
+
 # OpenRF Linux architecture — 0.2.12
 
 ```
@@ -18,7 +28,7 @@ openrf.server (stdlib HTTP server, read-only static asset hosting)
 - **Frontend** uses HTML/CSS/JS, MapLibre GL JS 5.24.0 and OpenFreeMap styles (optionally locally cached JS/CSS; online vector tiles). No credentials or paid map keys.
 - **Storage**: `~/.local/share/openrf/openrf.sqlite3`, not tracked by Git. Has source, survey position, RSSI/frequency (nullable), UTC timestamp, notes, kind, identifiers, accuracy, and sessions.
 - **Instrument contract**: Hardware drivers will implement `SensorBackend`, advertise capabilities, produce typed readings with original source/timestamp/units, and reject stale/partial measurements. v0.2.2 adds one optional NetworkManager AP discovery adapter; no raw RF capture drivers or automatic session measurements.
-- **Security**: localhost-only, Host and Origin checks, JSON and local map-upload limits, no authentication, no external uploads. Do not open to a network until security design changes. Hardware integration must remain lawful and opt-in.
+- **Security**: localhost-only, Host and Origin checks, JSON and local map-upload limits, per-launch local authentication, no automatic external uploads. Do not open to a network until security design changes. Hardware integration must remain lawful and opt-in.
 - **Future**: Linux wireless adapters through appropriate drivers / Kismet integration, BLE BlueZ, RTL-SDR, GNSS, cellular modem, optional ESP32-S3/CC1101, automatic survey correlation, heatmaps, and a touchscreen kiosk image. Preserve separation between observation location and estimated source location; do not place transmitter pins from single RSSI readings.
 - **Legacy Android**: archived under `legacy/android-v0.1.6/`; no migration of the phone's Room database (private). Old APK workflow removed from active `.github/workflows`.
 

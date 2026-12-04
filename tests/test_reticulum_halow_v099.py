@@ -121,7 +121,7 @@ class HalowReticulumTests(unittest.TestCase):
     def test_no_halow_hardware_start_returns_409_at_http_layer(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)
-            server=create_server(Repository(root/'db.sqlite3'),port=0)
+            server=create_server(Repository(root/'db.sqlite3'),port=0, require_auth=False)
             thread=threading.Thread(target=server.serve_forever,daemon=True)
             thread.start()
             try:

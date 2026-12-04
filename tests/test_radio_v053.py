@@ -107,7 +107,7 @@ class RadioApiTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.repo = Repository(Path(self.temp.name) / 'private' / 'openrf.db')
-        self.server = create_server(self.repo, port=0)
+        self.server = create_server(self.repo, port=0, require_auth=False)
         self.server.radio_receiver.lookup = lambda _: '/test/stub'
         self.server.radio_receiver.popen = SyntheticPcmProcess
         self.t = threading.Thread(target=self.server.serve_forever, daemon=True)

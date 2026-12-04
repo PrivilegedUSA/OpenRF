@@ -5,7 +5,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('openrf/static/app.js', 'utf8');
+const source = require('./workspace_source.cjs')();
 function between(begin,end) {
   const start=source.indexOf(begin); const finish=source.indexOf(end,start);
   assert(start>=0 && finish>start, `source boundaries: ${begin}`);
@@ -45,6 +45,7 @@ const context={state,$,window:{addEventListener(){}},
   setMapDestinationStatus(msg){actions.statuses.push(msg)},
   cancelAreaChoosing(){},get activeMapTool(){return null},
   worldPixel(){return[0,0]},pixelWorld(){return[0,0]}};
+Object.assign(context.state, {activeMapTool:context.activeMapTool ?? null, navAddressTimer:context.navAddressTimer ?? null});
 vm.createContext(context);
 vm.runInContext(parts+'\nthis.pickActions={beginDestinationMapPick,handleDestinationMapClick,syncDestinationPickMode};',context);
 assert.equal(surface.listeners.click.capture,true,'capture on map-wrap, not just #map canvas');

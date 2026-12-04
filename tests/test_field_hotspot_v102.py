@@ -178,7 +178,7 @@ class HotspotUnitTests(unittest.TestCase):
 class HotspotHTTPTests(unittest.TestCase):
     def test_loopback_endpoints_require_explicit_confirmation(self):
         with tempfile.TemporaryDirectory() as folder:
-            server=create_server(Repository(Path(folder)/'test.sqlite3'), port=0)
+            server=create_server(Repository(Path(folder)/'test.sqlite3'), port=0, require_auth=False)
             fake=FakeNetworkManager()
             server.hotspot_manager = HotspotManager(Path(folder)/'private',
                 inventory=lambda: AVAILABLE, command_lookup=lambda _: '/usr/bin/nmcli',

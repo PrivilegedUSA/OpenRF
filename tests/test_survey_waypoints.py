@@ -87,7 +87,7 @@ class WaypointHttpTests(unittest.TestCase):
     def setUpClass(cls):
         cls.temp=tempfile.TemporaryDirectory()
         cls.repo=Repository(Path(cls.temp.name)/'api.sqlite3')
-        cls.server=create_server(cls.repo,port=0)
+        cls.server=create_server(cls.repo,port=0, require_auth=False)
         cls.thread=threading.Thread(target=cls.server.serve_forever,daemon=True)
         cls.thread.start()
         cls.port=cls.server.server_port

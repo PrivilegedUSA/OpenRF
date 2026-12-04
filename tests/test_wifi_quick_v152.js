@@ -39,7 +39,7 @@ const fetch=async (path,options)=>{
   ]})};
   return {ok:true,json:async()=>({connected:true,ssid:'HomeWiFi'})};
 };
-vm.runInNewContext(source,{document,fetch,console,Promise});
+vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+source,{document,fetch,console,Promise});
 (async()=>{
   await Promise.resolve(); await Promise.resolve();
   assert.equal(calls.length,1,'Only read-only status at startup');

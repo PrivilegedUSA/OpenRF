@@ -201,7 +201,7 @@
       (typeof turn.instruction==='string'?turn.instruction.slice(0,300):null);
     return {memory:{key,stage:nextStage},text};
   }
-  function htmlEscape(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  const htmlEscape = (typeof module!=='undefined'&&module.exports ? require('./frontend-core.js') : root.OpenRFCore).escapeHTML;
   function turnAvoidPoint(route,turn){
     if(!route || !Array.isArray(route.coordinates) || !turn || !Number.isInteger(turn.shape_index))return null;
     const coords=route.coordinates,start=turn.shape_index;

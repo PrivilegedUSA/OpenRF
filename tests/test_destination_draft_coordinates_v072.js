@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const src=fs.readFileSync('openrf/static/app.js','utf8');
+const src=require('./workspace_source.cjs')();
 function between(start,end){
   const i=src.indexOf(start),j=src.indexOf(end,i);
   assert(i>=0&&j>i,`missing source region ${start}`);
@@ -12,7 +12,7 @@ function between(start,end){
 }
 const js=[
   between('function navigationTypedCoordinates(value) {','function locationForQuickPreview()'),
-  between("let navAddressTimer=null;","$('map-destination-query').addEventListener('keydown'"),
+  between("$('map-destination-query').addEventListener('input'","$('map-destination-query').addEventListener('keydown'"),
   between("$('map-destination-query').addEventListener('focus'", "$('map-online-address').addEventListener('change'")
 ].join('\n');
 const listeners={};
@@ -23,14 +23,13 @@ const nodes={
 };
 const oldRoute={is_driving_route:true,type:'ROAD_ROUTE'};
 const state={navPreview:oldRoute,navRouteChoices:{standard:oldRoute},navPickedPoint:[-120.65,38.46],
-  navSelectedAddress:null,navDestinations:[],navStreetMatches:[],navSearchToken:0};
+  navSelectedAddress:null,navDestinations:[],navStreetMatches:[],navSearchToken:0,navAddressCache:new Map(),addressProviderInfo:{maptiler_configured:true},navAddressTimer:null};
 const stats={clears:0,lookups:0,scheduled:0,notices:[]};
 const context={state,$:id=>nodes[id],navGeometry:{point(lat,lon){
     const a=Number(lat),b=Number(lon);
     if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a)>90||Math.abs(b)>180)throw Error('invalid coordinates');
     return [b,a];
   }},
-  navAddressCache:new Map(),addressProviderInfo:{maptiler_configured:true},
   hideMapAddressMatches(){},setMapDestinationStatus(msg){stats.notices.push(msg);},
   resetRouteForNewDestination(){stats.clears++;state.navPreview=null;},
   api(){stats.lookups++;return Promise.resolve({results:[]});},

@@ -93,7 +93,7 @@ class HaLowTests(unittest.TestCase):
     def test_http_endpoint_is_read_only_and_serves_local_ui(self):
         with tempfile.TemporaryDirectory() as folder:
             base=Path(folder)
-            server=create_server(Repository(base/'db.sqlite3'),port=0)
+            server=create_server(Repository(base/'db.sqlite3'),port=0, require_auth=False)
             thread=threading.Thread(target=server.serve_forever,daemon=True)
             thread.start()
             try:
@@ -104,7 +104,7 @@ class HaLowTests(unittest.TestCase):
                     code,raw=resp.status,resp.read()
                     conn.close()
                     return code,raw
-                with patch('openrf.server.halow_status_report', return_value={'kind':'PASSIVE_WIFI_HALOW_READINESS','read_only':True}):
+                with patch('openrf.wifi_halow.status_report', return_value={'kind':'PASSIVE_WIFI_HALOW_READINESS','read_only':True}):
                     code,raw=get('/api/wifi-halow/status')
                 self.assertEqual(code,200)
                 self.assertTrue(json.loads(raw)['read_only'])

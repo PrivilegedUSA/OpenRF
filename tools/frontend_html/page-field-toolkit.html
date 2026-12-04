@@ -1,0 +1,10 @@
+      <section class="page" id="page-field-toolkit" aria-label="Offline Field Toolkit">
+        <div class="section-heading"><div><h2>Field Toolkit</h2><p>Offline radio, power, navigation and outdoor calculations. Estimates, not sensor measurements.</p></div><span class="pill">OFFLINE</span></div>
+        <nav class="field-toolkit-tabs" role="tablist" aria-label="Field Toolkit categories"><button type="button" role="tab" id="field-toolkit-tab-radio" aria-controls="field-toolkit-panel" aria-selected="true" tabindex="0">Radio</button><button type="button" role="tab" id="field-toolkit-tab-power" aria-controls="field-toolkit-panel" aria-selected="false" tabindex="-1">Power</button><button type="button" role="tab" id="field-toolkit-tab-navigation" aria-controls="field-toolkit-panel" aria-selected="false" tabindex="-1">Navigation</button><button type="button" role="tab" id="field-toolkit-tab-outdoors" aria-controls="field-toolkit-panel" aria-selected="false" tabindex="-1">Outdoors</button></nav>
+        <div class="panel" role="tabpanel" id="field-toolkit-panel" aria-labelledby="field-toolkit-tab-radio">
+          <label for="field-toolkit-selector">Choose calculator</label><select class="field" id="field-toolkit-selector"></select>
+          <h3 id="field-toolkit-heading"></h3><p class="muted small" id="field-toolkit-description"></p>
+          <form id="field-toolkit-form"></form><div id="field-toolkit-results" aria-live="polite"></div>
+          <p class="muted small" id="field-toolkit-note"></p>
+        </div><p class="muted small">Inputs are local to this page session. No network request, automatic location access, logging or upload is performed by these calculators.</p>
+      </section>

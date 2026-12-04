@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const source=fs.readFileSync('openrf/static/app.js','utf8');
+const source=require('./workspace_source.cjs')();
 function part(a,b){
   const i=source.indexOf(a),j=source.indexOf(b,i);
   assert(i>=0&&j>i,`Missing source section: ${a}`);
@@ -48,6 +48,7 @@ const context={closeMapFeatureInfo(){},state,$,mapSearchForm,mapSearchPanel,mapS
   stopNavigationFollow(){},renderDirectionsReview(){},renderNavigationOverlay(){},renderRoadAvoidList(){},syncMapPickedAction(){},
   cameraPanelVisibility(){},showPage(){},setNavigationStatus(){},setMapDestinationStatus(){},cancelAreaChoosing(){},
   hideMapAddressMatches(){},get activeMapTool(){return null;},worldPixel(){return [0,0];},pixelWorld(){return [0,0];}};
+Object.assign(context.state, {activeMapTool:context.activeMapTool ?? null, navAddressTimer:context.navAddressTimer ?? null});
 vm.createContext(context);
 vm.runInContext(pieces+'\nthis.openSearch=setMapSearchCollapsed;this.renderChoices=renderRouteChoices;this.beginPick=beginDestinationMapPick;',context);
 const route={type:'ROAD_ROUTE',is_driving_route:true,distance_miles:10,duration_seconds:1200};

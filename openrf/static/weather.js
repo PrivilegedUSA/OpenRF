@@ -1,4 +1,4 @@
-/* OpenRF v0.2.289 weather hub — opt-in local recording and source-tagged history. */
+/* OpenRF v0.2.297 weather hub — opt-in local recording and source-tagged history. */
 (() => {
   'use strict';
   const el = id => document.getElementById(id);
@@ -11,10 +11,7 @@
   async function request(path, body) {
     const options = body === undefined ? {cache:'no-store'} :
       {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'};
-    const response = await fetch(path,options);
-    const content = await response.json();
-    if (!response.ok) throw Error(content.error || `Weather operation failed (${response.status}).`);
-    return content;
+    return OpenRFCore.requestJSON(path,options,{fallbackError:status=>`Weather operation failed (${status}).`});
   }
   const status = (message, error=false) => {
     const label = el('weather-sensors-status');

@@ -86,7 +86,7 @@ class WifiConnectionTests(unittest.TestCase):
 class WifiApiTests(unittest.TestCase):
     def test_status_scan_connect_are_loopback_and_explicit(self):
         with tempfile.TemporaryDirectory() as folder:
-            server = create_server(Repository(Path(folder) / 'db.sqlite3'), port=0)
+            server = create_server(Repository(Path(folder) / 'db.sqlite3'), port=0, require_auth=False)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
@@ -99,7 +99,7 @@ class WifiApiTests(unittest.TestCase):
                     payload = json.loads(response.read())
                     conn.close()
                     return response.status, payload
-                with patch('openrf.server.wifi_status', return_value={'available':False,'connected':False,'reason':'no adapter'}):
+                with patch('openrf.wifi_connect.wifi_status', return_value={'available':False,'connected':False,'reason':'no adapter'}):
                     self.assertEqual(call('GET', '/api/network/wifi/status')[0], 200)
                     self.assertEqual(call('GET', '/api/network/wifi/status?connect=yes')[0], 400)
                 code, source = call('GET','/api/health')
@@ -112,11 +112,11 @@ class WifiApiTests(unittest.TestCase):
                 self.assertIn(b'header-wifi-panel',asset.read())
                 conn.close()
                 self.assertEqual(call('POST','/api/network/wifi/scan',{})[0],403)
-                with patch('openrf.server.list_wifi', return_value={'networks':[]}):
+                with patch('openrf.wifi_connect.list_wifi', return_value={'networks':[]}):
                     self.assertEqual(call('POST','/api/network/wifi/scan',{}, {'X-OpenRF-Wifi-Consent':'scan'})[0],200)
                 self.assertEqual(call('POST','/api/network/wifi/connect',
                     {'ssid':'Home','password':'12345678','confirm':True})[0],403)
-                with patch('openrf.server.connect_wifi', return_value={'connected':True,'ssid':'Home'}) as join:
+                with patch('openrf.wifi_connect.connect_wifi', return_value={'connected':True,'ssid':'Home'}) as join:
                     reply = call('POST','/api/network/wifi/connect',
                         {'ssid':'Home','password':'12345678','confirm':True},
                         {'X-OpenRF-Wifi-Consent':'connect'})

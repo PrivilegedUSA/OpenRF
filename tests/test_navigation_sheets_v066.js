@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
-const js=fs.readFileSync('openrf/static/app.js','utf8');
+const js=require('./workspace_source.cjs')();
 const sheet=html.match(/<details id="map-directions-review"[\s\S]*?<\/details>/);
 assert(sheet,'Directions details must exist');
 const summary=sheet[0].indexOf('id="map-directions-summary"');

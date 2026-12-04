@@ -22,7 +22,7 @@ class Assets(HTMLParser):
 class StaticHTTPTests(TestCase):
     def test_main_ui_assets_served(self):
         with TemporaryDirectory() as tmp:
-            server=create_server(Repository(Path(tmp)/'test.sqlite3'),port=0)
+            server=create_server(Repository(Path(tmp)/'test.sqlite3'),port=0, require_auth=False)
             thread=Thread(target=server.serve_forever,daemon=True);thread.start()
             def get(url):
                 conn=HTTPConnection('127.0.0.1',server.server_port,timeout=10)

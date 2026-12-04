@@ -72,7 +72,7 @@
     $('emergency-sos-prepare-radio').disabled=true;
     let savedDraftId=null;
     try{
-      const response=await fetch('/api/emergency/sos/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const response=await OpenRFCore.request('/api/emergency/sos/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const data=await response.json();if(!response.ok)throw Error(data.error||'Save failed');
       savedDraftId=data.record.id;
       $('emergency-sos-status').textContent=`Saved local draft #${savedDraftId}. NOT transmitted.`;

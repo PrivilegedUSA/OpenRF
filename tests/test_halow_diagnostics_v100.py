@@ -116,7 +116,7 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(stats['tx_packets'], '0')
 
     def test_query_endpoint_requires_one_valid_candidate_and_never_writes(self):
-        server = create_server(Repository(Path(self.temp.name) / 'openrf.sqlite3'), port=0)
+        server = create_server(Repository(Path(self.temp.name) / 'openrf.sqlite3'), port=0, require_auth=False)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         self.addCleanup(lambda: (server.shutdown(), server.server_close(), thread.join(timeout=3)))
@@ -129,7 +129,7 @@ class DiagnosticTests(unittest.TestCase):
             conn.close()
             return status, body
 
-        with patch('openrf.server.halow_diagnostic_report', return_value=self.inspect()) as mock:
+        with patch('openrf.halow_diagnostics.diagnostic_report', return_value=self.inspect()) as mock:
             status, report = get('/api/wifi-halow/diagnostics?interface=halow0')
             self.assertEqual(status, 200)
             self.assertEqual(report['interface'], 'halow0')
@@ -140,7 +140,7 @@ class DiagnosticTests(unittest.TestCase):
                          '/api/wifi-halow/diagnostics?interface=halow0&scan=true'):
                 self.assertEqual(get(path)[0], 400)
             self.assertEqual(mock.call_count, 1)
-        with patch('openrf.server.halow_diagnostic_report', side_effect=HaLowDiagnosticError('Not a candidate', 409)):
+        with patch('openrf.halow_diagnostics.diagnostic_report', side_effect=HaLowDiagnosticError('Not a candidate', 409)):
             self.assertEqual(get('/api/wifi-halow/diagnostics?interface=wlan0')[0], 409)
 
 

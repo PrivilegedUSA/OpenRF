@@ -51,7 +51,7 @@ class TransferTests(unittest.TestCase):
         from openrf.server import create_server
         from openrf.storage import Repository
         with tempfile.TemporaryDirectory() as folder:
-            server=create_server(Repository(Path(folder)/'db.sqlite3'),port=0)
+            server=create_server(Repository(Path(folder)/'db.sqlite3'),port=0, require_auth=False)
             ready=threading.Event();release=threading.Event();results=[]
             def fetch():
                 server.public_mesh._progress(phase='downloading',received_bytes=10,total_bytes=20)

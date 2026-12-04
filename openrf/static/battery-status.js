@@ -38,7 +38,7 @@
   }
   async function refresh(){
     try{
-      const response=await fetch('/api/device/power',{cache:'no-store',headers:{'Accept':'application/json'}});
+      const response=await OpenRFCore.request('/api/device/power',{cache:'no-store',headers:{'Accept':'application/json'}});
       if(!response.ok)throw Error('power endpoint unavailable');
       apply(await response.json());
     }catch(_){unavailable('Unable to read Linux battery status. No percentage is being assumed.');}

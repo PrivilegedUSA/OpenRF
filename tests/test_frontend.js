@@ -1,7 +1,8 @@
 // Dependency-free frontend regression: pure web mercator conversions and basic markup.
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
-const src = fs.readFileSync('openrf/static/app.js', 'utf8');
+const src = require('./workspace_source.cjs')();
+const hardware = fs.readFileSync('openrf/static/hardware-workspace.mjs','utf8');
 const css = fs.readFileSync('openrf/static/app.css', 'utf8');
 const html = fs.readFileSync('openrf/static/index.html', 'utf8');
 const begin = src.indexOf('function worldPixel(');
@@ -47,8 +48,8 @@ console.log('v0.2.3 map-first and touchscreen contract checks passed.');
 
 // v0.2.4: no horizontally scrolling tabs/tables on compact touchscreen widths.
 assert(src.includes('function setNavigationOpen(') && src.includes("event.key === 'Escape'"), 'drawer can be opened and dismissed with Escape');
-assert(src.includes('mainSidebar.inert = compact && !navigationOpen') && src.includes("document.querySelector('.main').inert = compact && navigationOpen"), 'closed drawer and background are non-focusable as appropriate');
-assert(src.includes('const wasNavigationOpen=navigationOpen;') && src.includes("heading.focus({preventScroll:true})") && src.includes("document.querySelector(`#page-${page} .section-heading h2`)"), 'drawer closes and focuses the visible destination heading');
+assert(src.includes('mainSidebar.inert = compact && !state.navigationOpen') && src.includes("document.querySelector('.main').inert = compact && state.navigationOpen"), 'closed drawer and background are non-focusable as appropriate');
+assert(src.includes('const wasNavigationOpen=state.navigationOpen;') && src.includes("heading.focus({preventScroll:true})") && src.includes("document.querySelector(`#page-${page} .section-heading h2`)"), 'drawer closes and focuses the visible destination heading');
 assert(css.includes('.data-table td:before {content:attr(data-label)') && src.includes('data-label="BSSID"') && src.includes('data-label="RSSI"'), 'measurement tables become stacked labeled rows');
 assert(css.includes('.sidebar .nav {display:grid;grid-template-columns:minmax(0,1fr)') && css.includes('transform:translateX(-110%)'), 'mobile navigation is vertical rather than scrolling horizontally');
 console.log('v0.2.4 menu and non-scrolling table contract checks passed.');
@@ -78,8 +79,8 @@ console.log('v0.2.6 survey snapshot, quality units, and small-screen contract ch
 // v0.2.7 standardized external serial sensor handshake and snapshot UI.
 assert(html.includes('id="usb-sensor-port"') && html.includes('id="usb-sensor-probe"') && html.includes('id="usb-sensor-capture"'), 'explicit USB sensor controls required');
 assert(html.includes('id="usb-sensor-location"') && html.includes('USB sensor setup'), 'opt-in survey position and map path to hardware');
-assert(src.includes('async function runSerialSensor(snapshot)') && src.includes('/api/sensors/serial/snapshot'), 'hardware snapshot must be user-triggered');
-assert(src.includes('recentSerialSurveyLocation()') && src.includes('seconds > 60'), 'only recent observer position may be attached');
+assert(hardware.includes('async function runSerialSensor(snapshot)') && hardware.includes('/api/sensors/serial/snapshot'), 'hardware snapshot must be user-triggered');
+assert(hardware.includes('recentSerialSurveyLocation()') && hardware.includes('seconds > 60'), 'only recent observer position may be attached');
 assert(css.includes('@media(max-width:900px){.usb-sensor-actions{grid-template-columns:minmax(0,1fr)') , 'USB controls must stack on handheld display');
 console.log('v0.2.7 USB serial field controls and compact layout contract passed.');
 
@@ -95,7 +96,7 @@ console.log('v0.2.9 local mapping controls, offline tiles, and OSM policy checks
 // v0.2.10: only operator-selected local files are imported; do not enable remote tile download.
 assert(html.includes('id="map-area-manager"') && html.includes('id="offline-map-import"') && html.includes('id="offline-map-file"'), 'compact browser-based local MBTiles import');
 assert(html.includes('id="offline-map-zoom"') && html.includes('id="offline-map-remove"'), 'coverage view and explicit removal controls');
-assert(src.includes("fetch('/api/maps/import'") && src.includes('application/octet-stream'), 'stream browser-selected file to loopback API');
+assert(src.includes("OpenRFCore.request('/api/maps/import'") && src.includes('application/octet-stream'), 'stream browser-selected file to loopback API');
 assert(src.includes('function renderOfflineAreaDetail()') && src.includes('function zoomToOfflineArea(pack)'), 'package coverage and zoom functions');
 assert(src.includes('confirm(`Remove the local map file') && src.includes("'/api/maps'"), 'deletion is explicitly confirmed and catalog is refreshed');
 assert(!src.includes('tile.openstreetmap.org'), 'public OSM tile downloads remain disabled');

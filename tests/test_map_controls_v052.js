@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const css = fs.readFileSync('openrf/static/app.css', 'utf8');
 const html = fs.readFileSync('openrf/static/index.html', 'utf8');
-const js = fs.readFileSync('openrf/static/app.js', 'utf8');
+const js = require('./workspace_source.cjs')();
 const patch = css.split('/* v0.2.52: one consistent quiet map-control style.')[1];
 assert(patch,'new controls stylesheet section retained');
 assert(/\.topbar \.menu-toggle\{[^}]*height:40px/.test(patch));

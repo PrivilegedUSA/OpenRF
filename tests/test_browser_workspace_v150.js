@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const script=fs.readFileSync('openrf/static/browser-workspace.js','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 const ids=['page-browser','browser-viewport','browser-tabs','browser-tab-add','browser-address-form',
   'browser-address','browser-back','browser-forward','browser-reload','browser-home',
@@ -13,7 +13,7 @@ const ids=['page-browser','browser-viewport','browser-tabs','browser-tab-add','b
   'browser-preview','browser-placeholder','browser-bookmark-add','browser-bookmarks'];
 for(const id of ids)assert(html.includes(`id="${id}"`),`Missing ${id}`);
 assert(html.includes('data-page="browser"'));
-assert(html.includes('/static/browser-workspace.js?v=0.2.151'));
+assert(html.includes('/static/browser-workspace.js?v=0.2.297'));
 assert(html.includes('sandbox="allow-scripts allow-forms"'));
 assert(html.includes('referrerpolicy="no-referrer"'));
 assert(html.includes('rel="noopener noreferrer"'));
@@ -58,7 +58,7 @@ const document={getElementById:id=>elements[id],createElement:tag=>{
   const element=new FakeElement(tag);created.push(element);return element;
 },listeners:{},addEventListener(name,fn){this.listeners[name]=fn;}};
 const window={localStorage,listeners:{},addEventListener(name,fn){this.listeners[name]=fn;}};
-const context={window,document,navigator:{onLine:true},URL};
+const context={OpenRFCore:require('../openrf/static/frontend-core.js'),window,document,navigator:{onLine:true},URL};
 vm.runInNewContext(script,context);
 const browser=window.OpenRFBrowserWorkspace;
 assert(browser,'Browser helper must load');
@@ -119,7 +119,7 @@ const document2={...document};
 const elements2=Object.fromEntries(ids.map(id=>[id,new FakeElement()]));
 document2.getElementById=id=>elements2[id];
 const window2={localStorage,listeners:{},addEventListener(name,fn){this.listeners[name]=fn;}};
-vm.runInNewContext(script,{window:window2,document:document2,navigator:{onLine:false},URL});
+vm.runInNewContext(script,{OpenRFCore:require('../openrf/static/frontend-core.js'),window:window2,document:document2,navigator:{onLine:false},URL});
 assert.equal(elements2['browser-preview'].src,'about:blank');
 assert.equal(elements2['browser-preview'].hidden,true);
 assert.equal(elements2['browser-tabs'].children.length,2);

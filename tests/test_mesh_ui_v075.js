@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const mesh=fs.readFileSync('openrf/static/mesh.js','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 
@@ -23,7 +23,7 @@ for(const id of ['mesh-panel','mesh-serial','mesh-mode','mesh-connect','mesh-dis
   'mesh-set-mode','mesh-send','mesh-compose','mesh-text','mesh-destination','mesh-channel',
   'mesh-messages','mesh-status'])assert(html.includes(`id="${id}"`),id);
 assert(html.includes('/static/mesh.js?v='));
-assert(html.includes('/static/navigation_health.js?v=0.2.76'));
+assert(html.includes('/static/navigation_health.js?v=0.2.297'));
 assert(css.includes('.mesh-control-grid')&&css.includes('@media(max-width:650px)'));
 assert(mesh.includes("'/api/mesh/connect'")&&mesh.includes("'/api/mesh/send'"));
 assert(mesh.includes('TextEncoder().encode(text).length>180'));

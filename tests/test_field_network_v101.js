@@ -5,13 +5,13 @@ const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 const network=fs.readFileSync('openrf/static/field_network.js','utf8');
 const offline=fs.readFileSync('openrf/static/offline_readiness.js','utf8');
-const server=fs.readFileSync('openrf/server.py','utf8');
+const server=fs.readFileSync('openrf/server.py','utf8')+fs.readFileSync('openrf/routes/hardware.py','utf8')+fs.readFileSync('openrf/routes/navigation.py','utf8');
 for(const id of ['field-network-panel','field-network-refresh','field-network-mode',
   'field-network-status','field-network-mode-detail','field-network-interfaces',
   'map-offline-readiness','map-offline-check','map-offline-status','map-offline-results'])
   assert(html.includes(`id="${id}"`),id);
-assert(html.includes('/static/field_network.js?v=0.2.104'));
-assert(html.includes('/static/offline_readiness.js?v=0.2.104'));
+assert(html.includes('/static/field_network.js?v=0.2.297'));
+assert(html.includes('/static/offline_readiness.js?v=0.2.297'));
 assert(css.includes('.field-network-row')&&css.includes('.map-offline-row'));
 assert(server.includes("'/api/network/field-readiness'"));
 assert(server.includes("'/api/navigation/offline-readiness'"));
@@ -43,8 +43,8 @@ const context={document:{getElementById:id=>nodes[id],createElement:node},
   fetch:async(path,options)=>{
     requests.push([path,options]);return {ok:true,json:async()=>path.includes('field-readiness')?field:route};
   }};
-vm.runInNewContext(network,context);
-vm.runInNewContext(offline,context);
+vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+network,context);
+vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+offline,context);
 const flatten=id=>nodes[id].children.map(x=>(x.children||[]).map(c=>c.textContent).join(' ')).join('\n');
 (async()=>{
   assert.equal(requests.length,0,'No background network check, hotspot or GPS request');

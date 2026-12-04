@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..', 'openrf', 'static');
-const src = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+const src = require('./workspace_source.cjs')();
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'app.css'), 'utf8');
 
@@ -40,7 +40,7 @@ const refresh = Function('api','state','$','refreshDiscoverySessions','renderDis
 
 // Use simulated browser callbacks to verify location works without submitting,
 // and that earlier callback results cannot override a later dialog.
-const observationStart = src.indexOf('let observationLocationRequestId = 0;');
+const observationStart = src.indexOf('function openObservation(');
 const observationEnd = src.indexOf('// v0.2.16:',observationStart);
 assert(observationStart>0 && observationEnd>observationStart);
 const form = {elements:{},reset(){for(const field of Object.values(this.elements))field.value='';}};
@@ -58,9 +58,9 @@ const inputNodes = {
 let getPosition = null;
 const navigator = {geolocation:{getCurrentPosition(onSuccess,onError,options){getPosition={onSuccess,onError,options};}}};
 const clock = {now:()=>100000};
-const locationHandlers = Function('$','navigator','Date',src.slice(observationStart,observationEnd)+
+const locationHandlers = Function('$','navigator','Date','state',src.slice(observationStart,observationEnd)+
   '\nreturn {openObservation,observationCoordinateEdited,useLocationForObservation};')(
-  id=>{assert(Object.hasOwn(inputNodes,id),id);return inputNodes[id];},navigator,clock);
+  id=>{assert(Object.hasOwn(inputNodes,id),id);return inputNodes[id];},navigator,clock,require('../openrf/static/frontend-core.js').createApplicationState());
 
 (async()=>{
   await refresh();

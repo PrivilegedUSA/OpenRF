@@ -40,7 +40,7 @@ class SavedAI(TestCase):
                 with self.assertRaisesRegex(ValueError,'limit'):history.action(lib,'save',body)
     def test_http_auto_save_and_origin(self):
         with TemporaryDirectory() as tmp:
-            server=create_server(Repository(Path(tmp)/'openrf.sqlite3'),port=0)
+            server=create_server(Repository(Path(tmp)/'openrf.sqlite3'),port=0, require_auth=False)
             worker=Thread(target=server.serve_forever,daemon=True);worker.start()
             def req(path,body=None,headers=None):
                 c=HTTPConnection('127.0.0.1',server.server_port,timeout=10)

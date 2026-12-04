@@ -5,7 +5,7 @@
   const base='/api/emergency/survival-library/education';
   let status=null,media=null,busy=false,timer=null;
   async function api(path='',body){
-    const res=await fetch(base+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const res=await OpenRFCore.request(base+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await res.json();if(!res.ok)throw Error(data.error||'Education request failed');return data;
   }
   function controls(){

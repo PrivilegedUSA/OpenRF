@@ -125,11 +125,11 @@
     let error='',poll=null,finished=false;
     if(action==='refresh'){
       progressView(d,{phase:'connecting'});
-      const update=async()=>{try{const res=await fetch(d.endpoint+'/status',{cache:'no-store'});if(res.ok){const data=await res.json();if(!finished)progressView(d,data);}}catch(_){}finally{if(!finished)poll=setTimeout(update,500);}};
+      const update=async()=>{try{const res=await OpenRFCore.request(d.endpoint+'/status',{cache:'no-store'});if(res.ok){const data=await res.json();if(!finished)progressView(d,data);}}catch(_){}finally{if(!finished)poll=setTimeout(update,500);}};
       poll=setTimeout(update,300);
     }
     try{
-      const res=await fetch(d.endpoint+(action?'/'+action:''),action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true})}:{cache:'no-store'});
+      const res=await OpenRFCore.request(d.endpoint+(action?'/'+action:''),action?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true})}:{cache:'no-store'});
       const data=await res.json();if(!res.ok)throw Error(data.error||'HTTP '+res.status);d.snapshot=data;
       if(action==='refresh'){el(d.prefix+'-nodes').checked=true;window.OpenRFMapLayerPreferences?.save?.();progressView(d,{phase:'complete'});el(d.prefix+'-progress-wrap').hidden=true;}
       if(action==='clear')el(d.prefix+'-progress-wrap').hidden=true;

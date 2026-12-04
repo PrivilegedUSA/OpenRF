@@ -39,7 +39,7 @@ class TripCoverageTests(unittest.TestCase):
 
     def test_local_http_route_plan(self):
         with tempfile.TemporaryDirectory() as tmp,patch.dict('os.environ',{'OPENRF_COVERAGE_CATALOG':'','OPENRF_COVERAGE_BASE_URL':''}):
-            server=create_server(Repository(Path(tmp)/'main.sqlite'),port=0)
+            server=create_server(Repository(Path(tmp)/'main.sqlite'),port=0, require_auth=False)
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
             try:
                 def request(path,body=None,host=None):

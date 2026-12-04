@@ -5,12 +5,12 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const script=fs.readFileSync('openrf/static/saved-trips.js','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const ids=['page-trips','trip-library-count','trip-library-bytes','trip-library-area-count',
   'trip-library-filter','trip-library-refresh','trip-library-status','trip-library-list',
   'trip-library-areas','trip-library-readiness','offline-map-select'];
 for(const id of ids)assert(html.includes(`id="${id}"`),id);
-assert(html.includes('/static/saved-trips.js?v=0.2.151'));
+assert(html.includes('/static/saved-trips.js?v=0.2.297'));
 assert(html.includes('data-page="trips"'));
 assert(app.includes("'trips'"));
 assert(!/https?:\/\//.test(script),'Map inventory must never contact online providers');
@@ -43,7 +43,7 @@ const fetch=async(url,options={})=>{
     mapList=mapList.filter(map=>map.id!=='local-walk');return {ok:true,json:async()=>({removed:true})};}
   throw Error('Unexpected request '+url);
 };
-vm.runInNewContext(script,{window,document,fetch,Number,Event:class {constructor(name){this.type=name;}},
+vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+script,{window,document,fetch,Number,Event:class {constructor(name){this.type=name;}},
   setTimeout:()=>{},refreshOfflineMaps:async()=>{},showPage:()=>{},URL});
 (async()=>{
   await window.OpenRFSavedTrips.refresh();

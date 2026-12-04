@@ -14,12 +14,7 @@
     const options=payload===undefined?{cache:'no-store'}:{method:'POST',cache:'no-store',
       headers:{'Content-Type':'application/json','X-OpenRF-Bluetooth-Consent':action},
       body:JSON.stringify(payload)};
-    const response=await fetch(action==='status'?'/api/bluetooth/status':`/api/bluetooth/${action}`,options);
-    let result;
-    try{result=await response.json();}
-    catch(_){throw Error('Unreadable response from the local Bluetooth file service.');}
-    if(!response.ok)throw Error(result.error||`Bluetooth request failed (${response.status})`);
-    return result;
+    return OpenRFCore.requestJSON(action==='status'?'/api/bluetooth/status':`/api/bluetooth/${action}`,options,{parseError:'Unreadable response from the local Bluetooth file service.',fallbackError:status=>`Bluetooth request failed (${status})`});
   }
   function controls(){
     const enabled=Boolean(report?.supported&&report?.local_address);

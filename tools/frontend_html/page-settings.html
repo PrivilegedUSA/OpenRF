@@ -1,0 +1,32 @@
+      <section class="page" id="page-settings" aria-label="Application and device settings">
+        <div class="section-heading"><div><h2>App settings</h2><p>Device information and offline preparation, separate from map-specific settings. Everything is read-only unless a control explicitly says otherwise.</p></div><span class="pill">LOCAL · PRIVATE</span></div>
+        <div class="panel app-device-storage" id="app-device-storage">
+          <div class="panel-title"><h3>Device storage</h3><span class="pill" id="app-storage-status-pill">NOT CHECKED</span></div>
+          <p class="muted small">Space available on the filesystem containing OpenRF's private database and maps. On Windows/WSL this may describe your Windows drive, not the future Raspberry Pi SD card. No files are scanned, deleted or uploaded.</p>
+          <div class="app-storage-numbers"><div><span>Free space</span><strong id="app-storage-free">—</strong></div><div><span>Used space</span><strong id="app-storage-used">—</strong></div><div><span>Total capacity</span><strong id="app-storage-total">—</strong></div></div>
+          <div class="app-storage-track" id="app-storage-track" role="progressbar" aria-label="Device storage used" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Storage not checked"><div id="app-storage-fill"></div></div>
+          <div class="button-line"><button class="btn outline" id="app-storage-refresh" type="button">Refresh storage</button></div>
+          <p id="app-storage-detail" class="muted small" role="status" aria-live="polite">Waiting for a read-only Linux storage check.</p>
+        </div>
+        <div class="panel" id="app-native-runtime" hidden>
+          <div class="panel-title"><h3>Desktop shell resources</h3><span class="pill">ELECTRON · READ ONLY</span></div>
+          <p class="muted small">A quick measurement of this OpenRF window and its embedded browser processes. Use this to compare idle, map and multi-tab usage on your actual Raspberry Pi. No data is uploaded or recorded.</p>
+          <div class="app-storage-numbers app-native-metrics">
+            <div><span>Process working sets (approx.)</span><strong id="app-native-working">—</strong></div>
+            <div><span>Available device memory</span><strong id="app-native-available">—</strong></div>
+            <div><span>Electron processes</span><strong id="app-native-processes">—</strong></div>
+            <div><span>Loaded browser tabs</span><strong id="app-native-tabs">—</strong></div>
+          </div>
+          <div class="button-line"><button class="btn outline" id="app-native-refresh" type="button">Refresh resource reading</button></div>
+          <p id="app-native-detail" class="muted small" role="status" aria-live="polite">Open this page in the Electron desktop shell to inspect its resource use.</p>
+          <p class="muted small">Process working sets can count shared memory more than once. They do not equal OpenRF's unique RAM use; the Python backend and operating system are separate. Inactive browser tabs stay loaded for quick switching but are hidden and background-throttled.</p>
+        </div>
+        <div class="panel app-field-preflight" id="app-field-preflight">
+          <div class="panel-title"><h3>Offline field readiness</h3><span class="pill">PREFLIGHT · NOT CERTIFICATION</span></div>
+          <p class="muted small">Check local map packages, road routing, optional terrain data, battery reporting and storage before heading out. This does not request GPS permission, start navigation, test actual route coverage or contact an online service.</p>
+          <div class="button-line"><button class="btn primary" id="app-field-check" type="button">Check field readiness</button></div>
+          <p id="app-field-status" class="muted small" role="status" aria-live="polite">Not checked yet.</p>
+          <div id="app-field-results" class="app-field-results" role="list" aria-label="Local device field checks"></div>
+          <p class="muted small">A reachable router cannot prove that a specific route works. GPS accuracy and road/trail access require separate checks. Battery levels depend on your actual Linux driver and power board.</p>
+        </div>
+      </section>

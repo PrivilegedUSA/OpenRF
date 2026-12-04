@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const js=fs.readFileSync('openrf/static/app.js','utf8');
+const js=require('./workspace_source.cjs')();
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 assert.match(js,/\$\('page-map'\)\.classList\.toggle\('map-search-editing', !isCollapsed\)/,'editing and review are exclusive');

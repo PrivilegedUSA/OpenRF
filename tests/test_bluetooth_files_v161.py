@@ -194,7 +194,7 @@ class BluetoothFileTests(unittest.TestCase):
 
     def test_loopback_api_requires_consent_and_binary_download(self):
         with tempfile.TemporaryDirectory() as temp:
-            server=create_server(Repository(Path(temp)/'db.sqlite3'),port=0)
+            server=create_server(Repository(Path(temp)/'db.sqlite3'),port=0, require_auth=False)
             token='a'*32
             manager=server.bluetooth_file_manager
             manager._inbox={'id':token,'filename':'private-file.pdf','size':4,'peer':SENDER,

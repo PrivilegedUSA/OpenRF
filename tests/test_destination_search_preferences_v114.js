@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const js=fs.readFileSync('openrf/static/app.js','utf8');
+const js=require('./workspace_source.cjs')();
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 const start=js.indexOf('function cameraPanelVisibility(open){');
 const end=js.indexOf('function openCameraRouteOptions(){',start);
@@ -17,6 +17,7 @@ function $(id){
 const state={navCameraPanelOpen:false,navPreview:{type:'ROAD_ROUTE'}};
 let collapsed=0;
 const context={$,state,activeMapTool:null,setMapSearchCollapsed(){collapsed++},closeMapToolOverlay(){}};
+Object.assign(context.state, {activeMapTool:context.activeMapTool ?? null, navAddressTimer:context.navAddressTimer ?? null});
 vm.createContext(context);
 vm.runInContext(js.slice(start,end),context);
 context.cameraPanelVisibility(true);

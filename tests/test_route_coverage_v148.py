@@ -66,7 +66,7 @@ class RouteCoverageTests(unittest.TestCase):
 
     def test_loopback_api_is_read_only_bounded_and_only_probes_local_sources(self):
         with tempfile.TemporaryDirectory() as temp:
-            server = create_server(Repository(Path(temp) / 'test.sqlite3'), port=0)
+            server = create_server(Repository(Path(temp) / 'test.sqlite3'), port=0, require_auth=False)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
@@ -83,11 +83,11 @@ class RouteCoverageTests(unittest.TestCase):
                     conn.close()
                     return code, json.loads(body)
 
-                with patch('openrf.server.local_status', return_value={'reachable': True}), \
-                     patch('openrf.server.vector_maps.status', return_value={
+                with patch('openrf.routing.local_status', return_value={'reachable': True}), \
+                     patch('openrf.vector_maps.status', return_value={
                          'ready': True, 'fonts_ready': True, 'minzoom': 0, 'maxzoom': 12}), \
-                     patch('openrf.server.available_maps', return_value=[]), \
-                     patch('openrf.server.vector_maps.tile', return_value=(b'tile', False)) as tile:
+                     patch('openrf.offline_maps.available_maps', return_value=[]), \
+                     patch('openrf.vector_maps.tile', return_value=(b'tile', False)) as tile:
                     code, report = post({'points': [[-120.5, 38.4], [-120.4, 38.5]]})
                     self.assertEqual(code, 200)
                     self.assertTrue(report['some_basemap_has_all_sampled_tiles'])

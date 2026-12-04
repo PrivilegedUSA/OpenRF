@@ -50,7 +50,7 @@
   async function refresh(){
     $('emergency-ops-refresh').disabled=true;
     try{
-      const response=await fetch('/api/emergency/dashboard');
+      const response=await OpenRFCore.request('/api/emergency/dashboard');
       const data=await response.json();if(!response.ok)throw Error(data.error||`HTTP ${response.status}`);
       render(data);
     }catch(error){$('emergency-ops-message').textContent=`Dashboard unavailable: ${error.message}`;}

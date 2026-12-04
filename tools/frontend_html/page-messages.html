@@ -1,0 +1,66 @@
+      <section class="page" id="page-messages" aria-label="Meshtastic messages and conversations">
+        <div class="section-heading"><div><h2>Meshtastic</h2><p>Local-first Meshtastic texts and conversations. No internet connection or account is required.</p></div><span class="pill">MESHTASTIC · USB RADIO</span></div>
+        <div class="messaging-tabs" id="meshtastic-tabs" role="tablist" aria-label="Meshtastic tools">
+          <button id="meshtastic-tab-dashboard" type="button" role="tab" aria-selected="true" aria-controls="meshtastic-tab-panel-dashboard" tabindex="0" data-meshtastic-tab="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></button>
+          <button id="meshtastic-tab-inbox" type="button" role="tab" aria-selected="false" aria-controls="meshtastic-tab-panel-inbox" tabindex="-1" data-meshtastic-tab="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Inbox</span><small id="meshtastic-tab-unread" hidden></small></button>
+          <button id="meshtastic-tab-contacts" type="button" role="tab" aria-selected="false" aria-controls="meshtastic-tab-panel-contacts" tabindex="-1" data-meshtastic-tab="contacts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-2a5.5 5.5 0 0 1 11 0v2"/><path d="M17 11a3 3 0 0 0 0-6M17.5 14a5 5 0 0 1 3 5v1"/></svg><span>Contacts</span></button>
+        </div>
+        <div class="panel mesh-panel" id="mesh-panel" aria-label="LoRa mesh messaging">
+          <div class="panel-title" id="mesh-dashboard-title"><h3>Meshtastic radio</h3><span class="pill" id="mesh-link-badge">NOT CONNECTED</span></div>
+          <p id="mesh-status" class="small" role="status" aria-live="polite">No Meshtastic node connected. No transmission has been attempted.</p>
+          <p class="small muted" id="mesh-dashboard-intro">Messages are from a connected Meshtastic USB radio only. Sending requires your action; received-node identity is unverified. There are no simulated chats or automatic network connections.</p>
+          <div class="mesh-inbox-header" id="mesh-inbox-heading"><h4>Inbox</h4><span class="small muted" id="mesh-storage-label">Session · last 100</span></div>
+          <div class="button-line message-read-actions" id="mesh-read-actions"><button type="button" class="btn mini outline" id="mesh-mark-read" disabled>Mark all as read</button><span id="mesh-inbox-unread" class="small muted" role="status">No unread Meshtastic messages</span></div>
+          <details class="mesh-device-settings" id="mesh-node-directory">
+            <summary>Node directory &amp; nicknames</summary>
+            <p class="small muted">Contacts come from local conversations or nicknames you saved. These are not a live list of nearby radios.</p>
+            <div id="mesh-nodes" class="mesh-nodes"><p class="small muted">No contacts recorded yet.</p></div>
+            <div class="mesh-control-grid">
+              <label for="mesh-alias-node">Node ID<input class="field" id="mesh-alias-node" placeholder="!1234abcd" maxlength="9" autocomplete="off" spellcheck="false"></label>
+              <label for="mesh-alias-text">Nickname<input class="field" id="mesh-alias-text" maxlength="40" placeholder="Optional nickname" autocomplete="off"></label>
+            </div>
+            <div class="button-line"><button type="button" class="btn outline" id="mesh-save-alias">Save nickname</button><span class="small muted">Blank nickname removes the saved label.</span></div>
+          </details>
+          <div class="mesh-chat-grid" id="mesh-chat-grid">
+          <div class="mesh-conversation-column">
+          <label class="mesh-conversation-select">Conversation
+            <select class="field" id="mesh-conversation"><option value="all">All messages</option></select>
+          </label>
+          <div class="button-line"><button type="button" class="btn outline" id="mesh-reply-conversation" disabled>Reply to selected conversation</button></div>
+          <div id="mesh-messages" class="mesh-messages" role="log" aria-label="Received and submitted Meshtastic text messages"><p class="small muted">No Meshtastic messages. Connect a compatible node to begin.</p></div>
+          </div>
+          <div class="mesh-compose-column">
+          <div class="mesh-inbox-header"><h4>Write a message</h4><span class="small muted">Direct node or channel broadcast</span></div>
+          <form id="mesh-compose" class="mesh-compose">
+            <div class="mesh-control-grid">
+              <label for="mesh-destination">Destination node<input id="mesh-destination" class="field" type="text" value="^all" maxlength="9" autocomplete="off" spellcheck="false" aria-describedby="mesh-destination-help"></label>
+              <label for="mesh-channel">Configured channel<select class="field" id="mesh-channel"><option value="0">0 · Primary</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></label>
+            </div>
+            <p id="mesh-destination-help" class="small muted">Use <code>^all</code> for channel broadcast, or <code>!1234abcd</code> for a direct node message. OpenRF cannot verify the other node is online.</p>
+            <label for="mesh-text">Message<textarea id="mesh-text" class="field" rows="3" placeholder="Type a short Meshtastic message…" aria-describedby="mesh-byte-count" required></textarea></label>
+            <p id="mesh-byte-count" class="small muted" role="status">0 / 180 UTF-8 bytes</p>
+            <div class="button-line"><button id="mesh-send" class="btn primary" type="submit" disabled>Send via connected radio</button><span class="small muted">Maximum 180 UTF-8 bytes. Submitting to the radio does not prove recipient delivery.</span></div>
+          </form>
+          </div>
+          </div>
+          <details class="mesh-device-settings" id="mesh-device-settings">
+            <summary>USB radio connection &amp; relay settings</summary>
+            <p class="small muted">Connect a compatible Meshtastic USB node explicitly. OpenRF does not supply a transmitter. Normal mode lets you compose text; relay-focused mode disables sending on this screen.</p>
+            <div class="mesh-diagnostics" id="mesh-diagnostics" role="group" aria-label="Read-only USB and radio diagnostics"><p class="small muted">USB and SDK checks will appear here. They do not transmit or scan for nearby nodes.</p></div>
+          <div class="mesh-control-grid">
+            <label for="mesh-serial">Linux USB port<select id="mesh-serial" class="field"><option value="">No USB node detected</option></select></label>
+            <label for="mesh-mode">OpenRF operating mode<select id="mesh-mode" class="field"><option value="normal">Normal · text and automatic radio relay</option><option value="relay_only">Relay-focused · disable text sending</option></select></label>
+          </div>
+          <div class="button-line mesh-actions"><button type="button" id="mesh-connect" class="btn primary" disabled>Connect USB node</button><button type="button" id="mesh-disconnect" class="btn outline" disabled>Disconnect</button><button type="button" id="mesh-set-mode" class="btn outline">Apply OpenRF mode</button><button type="button" id="mesh-refresh" class="btn outline">Refresh</button></div>
+          <p class="small muted">An ordinary Meshtastic <strong>CLIENT</strong> radio already rebroadcasts when appropriate. <strong>Relay-focused</strong> mode disables sending from this OpenRF screen; it does <em>not</em> change the radio firmware role or guarantee repeater coverage. The old Meshtastic REPEATER role is deprecated; infrastructure routing roles require deliberate site-specific configuration and testing.</p>
+          </details>
+          <details class="mesh-device-settings mesh-history-settings" id="mesh-history-settings">
+            <summary>Message storage &amp; privacy</summary>
+          <div class="mesh-history-controls">
+            <label><input id="mesh-save-history" type="checkbox"> Save message history locally (opt-in)</label>
+            <button id="mesh-clear-history" class="btn outline" type="button">Clear messages</button>
+          </div>
+          <p class="small muted">Saved text remains on this device outside Git, is not encrypted at rest, and can be erased here. Disabling saving removes the saved messages. No messages are generated without a connected radio.</p>
+          </details>
+        </div>
+      </section>

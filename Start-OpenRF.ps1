@@ -9,6 +9,7 @@ if (-not (Test-Path -LiteralPath 'C:\projects\OpenRF\openrf\server.py')) {
     throw 'OpenRF Linux application not found. Install OpenRF-v0.2.1.zip with Update-OpenRF.ps1.'
 }
 Write-Host "Open http://localhost:$Port in a Windows web browser." -ForegroundColor Cyan
+Write-Host 'Login as openrf using the per-launch password file shown by the Linux server.'
 Write-Host 'This console runs the OpenRF server. Press Ctrl+C to stop.'
 & wsl.exe --cd /mnt/c/projects/OpenRF python3 -m openrf --port $Port
 if ($LASTEXITCODE -ne 0) { throw "OpenRF exited with code $LASTEXITCODE" }

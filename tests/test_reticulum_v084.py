@@ -76,7 +76,7 @@ class ReticulumTCPTests(unittest.TestCase):
     def test_idle_http_diagnostics_does_not_start_worker(self):
         with tempfile.TemporaryDirectory() as folder:
             repo = Repository(Path(folder) / 'openrf.sqlite3')
-            server = create_server(repo, port=0)
+            server = create_server(repo, port=0, require_auth=False)
             root = Path(folder) / 'reticulum'
             server.reticulum_manager = ReticulumManager(root, dependencies_available=lambda:False)
             thread = threading.Thread(target=server.serve_forever, daemon=True)

@@ -93,7 +93,7 @@ class FoundationTests(unittest.TestCase):
 
     def test_new_endpoints_are_get_only_and_reject_query_options(self):
         with tempfile.TemporaryDirectory() as folder:
-            server=create_server(Repository(Path(folder)/'db.sqlite3'),port=0)
+            server=create_server(Repository(Path(folder)/'db.sqlite3'),port=0, require_auth=False)
             thread=threading.Thread(target=server.serve_forever,daemon=True)
             thread.start()
             try:
@@ -102,13 +102,13 @@ class FoundationTests(unittest.TestCase):
                     c.request('GET',path)
                     res=c.getresponse();status=res.status;body=json.loads(res.read());c.close()
                     return status,body
-                with (patch('openrf.server.field_network_readiness_report',
+                with (patch('openrf.field_network.readiness_report',
                              return_value={'kind':'PASSIVE_FIELD_NETWORK_FOUNDATION','read_only':True}) as field,
-                      patch('openrf.server.offline_navigation_readiness_report',
+                      patch('openrf.offline_navigation_readiness.readiness_report',
                             return_value={'kind':'OFFLINE_NAVIGATION_PREFLIGHT','read_only':True}) as offline,
-                      patch('openrf.server.local_status',return_value={'reachable':False}) as route,
-                      patch('openrf.server.vector_maps.status',return_value={'ready':False}),
-                      patch('openrf.server.available_maps',return_value=[])):
+                      patch('openrf.routing.local_status',return_value={'reachable':False}) as route,
+                      patch('openrf.vector_maps.status',return_value={'ready':False}),
+                      patch('openrf.offline_maps.available_maps',return_value=[])):
                     self.assertEqual(get('/api/network/field-readiness')[0],200)
                     self.assertEqual(get('/api/navigation/offline-readiness')[0],200)
                     self.assertEqual(get('/api/network/field-readiness?enable=yes')[0],400)

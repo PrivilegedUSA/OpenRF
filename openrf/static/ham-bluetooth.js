@@ -12,7 +12,7 @@
     if(busy||!valid()||!confirm.checked)return;
     busy=true;hz=null;address.disabled=confirm.disabled=true;buttons();result.replaceChildren();status.textContent='Reading paired radio…';
     try{
-      const r=await fetch('/api/radio/bluetooth/snapshot',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:address.value.trim(),confirm_receive_only:true})});
+      const r=await OpenRFCore.request('/api/radio/bluetooth/snapshot',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:address.value.trim(),confirm_receive_only:true})});
       if(!r.ok)throw Error(`HTTP ${r.status}`);
       const d=await r.json();status.textContent=`${d.state} · ${d.observed_utc||'No timestamp'} · TX LOCKED${d.note?' · '+d.note:''}`;
       if(d.state!=='reported')return;

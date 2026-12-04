@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const mesh=fs.readFileSync('openrf/static/mesh.js','utf8');
 const retic=fs.readFileSync('openrf/static/reticulum.js','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
@@ -34,7 +34,7 @@ const pageCode=app.slice(app.indexOf('const SELECTED_PAGE_SESSION_KEY'),app.inde
 const pageData=new Map();
 const storage={getItem:key=>pageData.get(key)||null,setItem:(key,value)=>pageData.set(key,value)};
 function pages(sessionStorage, navigation='navigate'){
-  const context={window:{sessionStorage,performance:{getEntriesByType:()=>[{type:navigation}]}}};
+  const context={OpenRFCore:require('../openrf/static/frontend-core.js'),window:{sessionStorage,performance:{getEntriesByType:()=>[{type:navigation}]}}};
   vm.runInNewContext(pageCode+'\nglobalThis.getPage=rememberedPage;globalThis.setPage=rememberPage;',context);
   return context;
 }
@@ -59,7 +59,7 @@ function inboxFixture(source,system,sessionStorage){
     'mesh-header-mesh-unread','mesh-header-reticulum-unread','mesh-header-button',
     'messages-nav-toggle','mesh-nav-item','reticulum-nav-item','mesh-global-announcer'])nodes[id]=mk();
   const messages=[];
-  const context={window:{sessionStorage},viewing:false,messages};
+  const context={OpenRFCore:require('../openrf/static/frontend-core.js'),window:{sessionStorage},viewing:false,messages};
   context.document={getElementById(id){
     if(id==='page-messages'||id==='page-reticulum')return {classList:{contains:()=>context.viewing}};
     return nodes[id]||null;

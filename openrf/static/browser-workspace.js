@@ -41,7 +41,7 @@
   function load(){
     const fallback={tabs:[blank()],active:1,bookmarks:[]};
     let stored;
-    try{stored=JSON.parse(window.localStorage?.getItem(STORAGE_KEY)||'null');}catch(_){return fallback;}
+    try{stored=JSON.parse(OpenRFCore.preferences.read(window, 'local', STORAGE_KEY)||'null');}catch(_){return fallback;}
     if(!stored||stored.version!==1||!Array.isArray(stored.tabs)||!Array.isArray(stored.bookmarks))return fallback;
     const ids=new Set(),tabs=[];
     for(const item of stored.tabs.slice(0,MAX_TABS)){
@@ -133,7 +133,7 @@
     return visible;
   }
   function save(){
-    try{window.localStorage?.setItem(STORAGE_KEY,JSON.stringify({version:1,
+    try{OpenRFCore.preferences.write(window, 'local', STORAGE_KEY,JSON.stringify({version:1,
       tabs:state.tabs,active:state.active,bookmarks:state.bookmarks}));}catch(_){}
   }
   function node(tag,text,css=''){

@@ -99,7 +99,7 @@ class HTTPTests(unittest.TestCase):
         from openrf.server import create_server
         with tempfile.TemporaryDirectory() as root:
             repo=Repository(Path(root)/'openrf.sqlite3')
-            server=create_server(repo,port=0)
+            server=create_server(repo,port=0, require_auth=False)
             worker=threading.Thread(target=server.serve_forever,daemon=True)
             worker.start()
             try:

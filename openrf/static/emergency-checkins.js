@@ -2,9 +2,8 @@
 (() => {
   const $=id=>document.getElementById(id);
   let fix=null,sequence=0,checkins=[],markers=[];
-  async function api(path,method='GET',data){
-    const res=await fetch(path,{method,headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});
-    const result=await res.json();if(!res.ok)throw Error(result.error||`HTTP ${res.status}`);return result;
+  function api(url,method='GET',body){
+    return OpenRFCore.jsonRequest(url,method,body,{noStore:false,errorStyle:'http',tolerateInvalidJSON:false});
   }
   function currentFix(){
     if(!fix)return null;

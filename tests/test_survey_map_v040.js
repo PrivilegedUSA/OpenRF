@@ -43,7 +43,7 @@ assert.equal(survey.seriesForRecord(set,set[4],history)[0].metric,'signal_qualit
 assert.equal(survey.seriesForRecord(set,set[0],history,false).some(s=>s.rows.some(r=>r.source==='DEMO')),false);
 assert.equal(survey.recent([sample(1),sample(2,{observed_at:'2026-11-12T18:00:00Z'}),sample(3,{kind:'MANUAL'})])[0].id,2);
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const src=fs.readFileSync('openrf/static/app.js','utf8');
+const src=require('./workspace_source.cjs')();
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 for(const id of ['map-metric-mode','map-survey-age','map-wireless-recent','map-observation-detail','map-scan-ble','map-ble-readings']) assert(html.includes(`id="${id}"`),id);
 assert.match(html, /\/static\/survey_map\.js\?v=\d+\.\d+\.\d+/);

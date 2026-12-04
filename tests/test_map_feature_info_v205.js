@@ -9,7 +9,7 @@ assert.match(mapStatus([unlocated],[],enabled,true,null,false),/No map pins/);
 assert.match(mapStatus([],[],enabled,false,'HTTP 503',false),/unavailable/);
 assert.match(mapStatus([located],[],enabled,true,'busy',false),/Last successful snapshot retained/);
 assert.match(mapStatus([],[],new Set(),false,null,false),/off/);
-const source=fs.readFileSync('openrf/static/app.js','utf8');
+const source=require('./workspace_source.cjs')();
 const snippet=source.slice(source.indexOf('function closeMapFeatureInfo()'),source.indexOf('function showPage(page'));
 const camera={hidden:false,textContent:'old camera'}, state={mapObservationId:7};let rendered=0,updated=0;
 const window={};vm.runInNewContext(snippet,{state,window,$:()=>camera,renderMapObservationDetail:()=>rendered++,updateMap:()=>updated++});

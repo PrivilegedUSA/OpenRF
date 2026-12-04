@@ -52,7 +52,7 @@ class CameraInventoryTests(unittest.TestCase):
 class CameraHTTPTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.server = create_server(Repository(Path(self.temp.name)/'openrf.sqlite3'),port=0)
+        self.server = create_server(Repository(Path(self.temp.name)/'openrf.sqlite3'),port=0, require_auth=False)
         self.thread = threading.Thread(target=self.server.serve_forever,daemon=True)
         self.thread.start()
 

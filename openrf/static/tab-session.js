@@ -5,17 +5,16 @@
   'use strict';
   const prefix = 'openrf.workspace-tab.v1.';
   function isReload() {
-    try { return window.performance?.getEntriesByType?.('navigation')?.[0]?.type === 'reload'; }
-    catch (_) { return false; }
+    return OpenRFCore.preferences.isReload(window);
   }
   function restore(scope, allowed, fallback) {
     if (!isReload()) return fallback;
     try {
-      const saved = window.sessionStorage?.getItem(prefix + scope);
+      const saved = OpenRFCore.preferences.read(window, 'session', prefix + scope);
       return allowed.includes(saved) ? saved : fallback;
     } catch (_) { return fallback; }
   }
-  const scrollScopes = new Set(['emergency','hardware','hamradio','weather','surveillance']);
+  const scrollScopes = new Set(['emergency','hardware','hamradio','weather','surveillance','field-toolkit']);
   const current = new Map();
   const scrollKey = scope => prefix + scope + '.scroll';
   let restoreGeneration = 0;
@@ -31,20 +30,20 @@
     const previous = current.get(scope);
     current.set(scope, value);
     if (scrollScopes.has(scope) && previous !== undefined && previous !== value) resetScroll(scope);
-    try { window.sessionStorage?.setItem(prefix + scope, value); }
+    try { OpenRFCore.preferences.write(window, 'session', prefix + scope, value); }
     catch (_) { /* Blocked storage: the current tab still works. */ }
   }
   // Save only the visible tab, never a previous tab's scroll position.
   function saveScroll() {
     for (const scope of scrollScopes) {
       if (!active(scope)) continue;
-      try { window.sessionStorage?.setItem(scrollKey(scope), JSON.stringify({tab:current.get(scope), y:Math.max(0, window.scrollY || 0)})); } catch (_) {}
+      try { OpenRFCore.preferences.write(window, 'session', scrollKey(scope), JSON.stringify({tab:current.get(scope), y:Math.max(0, window.scrollY || 0)})); } catch (_) {}
     }
   }
   function restoreScroll(scope) {
     if (!isReload() || !scrollScopes.has(scope) || !active(scope)) return;
     let saved;
-    try { saved=JSON.parse(window.sessionStorage?.getItem(scrollKey(scope)) || 'null'); } catch (_) { return; }
+    try { saved=JSON.parse(OpenRFCore.preferences.read(window, 'session', scrollKey(scope)) || 'null'); } catch (_) { return; }
     if (!saved || saved.tab !== current.get(scope) || !Number.isFinite(saved.y) || saved.y < 0) return;
     const generation=++restoreGeneration;
     let attempts=0;

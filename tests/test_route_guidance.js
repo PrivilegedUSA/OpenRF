@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const routeGuide=require('../openrf/static/route_guidance.js');
 const base='openrf/static/';
 const html=fs.readFileSync(base+'index.html','utf8');
-const js=fs.readFileSync(base+'app.js','utf8');
+const js=require('./workspace_source.cjs')();
 const css=fs.readFileSync(base+'app.css','utf8');
 const server=fs.readFileSync('openrf/server.py','utf8');
 const road={type:'ROAD_ROUTE',is_driving_route:true,provider:'local-valhalla',distance_miles:1.45,duration_seconds:350,
@@ -29,7 +29,7 @@ assert(sheet.includes('<li>') && sheet.includes('OPENRF'));
 assert(sheet.includes('no live traffic') && !sheet.includes('<script'));
 for(const id of ['map-directions-review','map-directions-list','map-print-directions','map-save-directions-html','map-save-directions-json','map-follow-distance'])
  assert(html.includes(`id="${id}"`),id);
-assert(html.includes('/static/route_guidance.js?v=0.2.151'));
+assert(html.includes('/static/route_guidance.js?v=0.2.297'));
 assert(server.includes("'/static/route_guidance.js'"));
 assert(js.includes("$('page-map').classList.add('navigation-driving')"));
 assert(js.includes('routeGuide.guidance('));

@@ -7,16 +7,12 @@
   const empty={type:'FeatureCollection',features:[]};
   let trails=[],selected=null,selectedData=null,attachedMap=null,busy=false;
   const status = message => { $('offline-trail-status').textContent=message; };
-  const safe = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const safe = OpenRFCore.escapeString;
   const distance = m => m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(2)} km`;
   const formatDate = utc => {const date=new Date(utc);return Number.isFinite(date.getTime())?date.toLocaleString():'Time unavailable';};
 
-  async function api(url,method='GET',payload) {
-    const response=await fetch(url,{method,cache:'no-store',...(payload===undefined?{}:{
-      headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})});
-    const result=await response.json().catch(()=>({}));
-    if (!response.ok) throw Error(result.error||`HTTP ${response.status}`);
-    return result;
+  function api(url,method='GET',body){
+    return OpenRFCore.jsonRequest(url,method,body,{noStore:true,errorStyle:'http',tolerateInvalidJSON:true});
   }
 
   function render() {

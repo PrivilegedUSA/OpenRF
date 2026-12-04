@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const root = path.join(__dirname, '..', 'openrf', 'static');
-const js = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+const js = require('./workspace_source.cjs')();
 const css = fs.readFileSync(path.join(root, 'app.css'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 

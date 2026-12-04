@@ -6,7 +6,7 @@
   const unreadKey='openrf.reticulum.unread.v1';
   function restoredUnread(){
     try{
-      const value=JSON.parse(window.sessionStorage?.getItem(unreadKey)||'null');
+      const value=JSON.parse(OpenRFCore.preferences.read(window, 'session', unreadKey)||'null');
       if(value&&Number.isSafeInteger(value.sequence)&&value.sequence>=0&&
          Number.isSafeInteger(value.unread)&&value.unread>=0)
         return {receiveSequence:value.sequence,unread:value.unread};
@@ -24,7 +24,7 @@
   const viewingMessages=()=>Boolean(el('page-reticulum')?.classList.contains('active'));
   function persistUnread(){
     try{
-      if(state.receiveSequence!==null)window.sessionStorage?.setItem('openrf.reticulum.unread.v1',
+      if(state.receiveSequence!==null)OpenRFCore.preferences.write(window, 'session', 'openrf.reticulum.unread.v1',
         JSON.stringify({sequence:state.receiveSequence,unread:state.unread}));
     }catch(_){/* Memory-only counters remain visible. */}
   }
@@ -70,12 +70,7 @@
   async function request(path,payload){
     const settings=payload===undefined?{cache:'no-store'}:{method:'POST',cache:'no-store',
       headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)};
-    const response=await fetch(path,settings);
-    let result;
-    try{result=await response.json();}
-    catch(_){throw Error('The local Reticulum service returned an unreadable response.');}
-    if(!response.ok)throw Error(result.error||`Request failed (${response.status}).`);
-    return result;
+    return OpenRFCore.requestJSON(path,settings,{parseError:'The local Reticulum service returned an unreadable response.',fallbackError:status=>`Request failed (${status}).`});
   }
   function updateControls(){
     const count=new TextEncoder().encode(el('reticulum-text').value).length;

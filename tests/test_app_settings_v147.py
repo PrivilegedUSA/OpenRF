@@ -47,7 +47,7 @@ class AppStorageTests(unittest.TestCase):
 
     def test_storage_endpoint_is_local_and_new_settings_script_is_served(self):
         with tempfile.TemporaryDirectory() as temp:
-            server=create_server(Repository(Path(temp)/'db.sqlite3'),port=0)
+            server=create_server(Repository(Path(temp)/'db.sqlite3'),port=0, require_auth=False)
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
             try:
                 port=server.server_address[1]

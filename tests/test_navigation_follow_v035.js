@@ -4,7 +4,7 @@
 const fs=require('node:fs'), assert=require('node:assert/strict');
 const routeGuide=require('../openrf/static/route_guidance.js');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const src=fs.readFileSync('openrf/static/app.js','utf8');
+const src=require('./workspace_source.cjs')();
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 assert(html.includes('id="map-follow-planned"'));
 assert(html.includes('id="map-follow-turns"'));

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const server=fs.readFileSync('openrf/server.py','utf8');
 const code=fs.readFileSync('openrf/static/meshcore.js','utf8');
 assert(html.includes('id="meshcore-nav-item"')&&html.includes('data-page="meshcore"'));

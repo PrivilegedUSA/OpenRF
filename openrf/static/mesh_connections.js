@@ -81,12 +81,7 @@
     controls();
   }
   async function request(path,body){
-    const response=await fetch(path,body===undefined?{cache:'no-store'}:{method:'POST',cache:'no-store',
-      headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    let data;
-    try{data=await response.json();}catch(_){throw Error('The local service returned an unreadable response.');}
-    if(!response.ok)throw Error(data.error||`Request failed (${response.status}).`);
-    return data;
+    return OpenRFCore.requestJSON(path,body===undefined?{cache:'no-store'}:{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},{parseError:'The local service returned an unreadable response.',fallbackError:status=>`Request failed (${status}).`});
   }
   async function refresh(){
     if(state.polling||state.busy)return;

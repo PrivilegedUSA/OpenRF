@@ -5,8 +5,8 @@ const vm=require('node:vm');
 
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
-const script=fs.readFileSync('openrf/static/field-breadcrumbs.js','utf8');
+const app=require('./workspace_source.cjs')();
+const script=fs.readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+fs.readFileSync('openrf/static/field-breadcrumbs.js','utf8');
 assert(html.includes('id="map-breadcrumbs-panel"'));
 assert(html.includes('data-page="emergency" aria-label="Open Emergency readiness"'));
 assert(html.indexOf('id="header-emergency-shortcut"') < html.indexOf('id="header-messages-menu"'));

@@ -2,7 +2,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 assert(app.includes('function positionRouteChoicePanel()'), 'positioning helper exists');
 assert(app.includes('heading.bottom-area.top+12'), '12px below actual heading');

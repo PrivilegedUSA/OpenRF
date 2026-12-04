@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const source=fs.readFileSync('openrf/static/app.js','utf8');
+const source=require('./workspace_source.cjs')();
 function part(a,b){const i=source.indexOf(a),j=source.indexOf(b,i);assert(i>=0&&j>i,a);return source.slice(i,j);}
 const scripts=[part('function resetRouteForNewDestination() {','function syncMapPickedAction()'),part('function syncDestinationPickMode() {','// Tap once to drop a destination'),part('function beginDestinationMapPick() {',"$('nav-pick-map').addEventListener")].join('\n');
 const elements=new Map();
@@ -25,6 +25,7 @@ const context={state,$,window:{addEventListener(k,fn){keyHandlers[k]=fn}},Math,D
  cameraPanelVisibility(){},showPage(){},setMapSearchCollapsed(){},setNavigationStatus(){},setMapDestinationStatus(){},cancelAreaChoosing(){},
  hideMapAddressMatches(){},navAddressTimer:null,
  get activeMapTool(){return null},worldPixel(){return [0,0]},pixelWorld(){return [0,0]}};
+Object.assign(context.state, {activeMapTool:context.activeMapTool ?? null, navAddressTimer:context.navAddressTimer ?? null});
 vm.createContext(context);
 vm.runInContext(scripts+'\nthis.beginPick=beginDestinationMapPick;',context);
 function dispatch(type,x,y,props={}){

@@ -93,8 +93,8 @@ class MultiNodeHTTPTests(unittest.TestCase):
     def test_two_loopback_management_instances_and_no_public_peer_action(self):
         with tempfile.TemporaryDirectory() as folder:
             parent=Path(folder)
-            left=create_server(Repository(parent/'A'/'state.sqlite3'),port=0)
-            right=create_server(Repository(parent/'B'/'state.sqlite3'),port=0)
+            left=create_server(Repository(parent/'A'/'state.sqlite3'),port=0, require_auth=False)
+            right=create_server(Repository(parent/'B'/'state.sqlite3'),port=0, require_auth=False)
             left.reticulum_manager=ReticulumManager(parent/'A'/'reticulum',dependencies_available=lambda:False)
             right.reticulum_manager=ReticulumManager(parent/'B'/'reticulum',dependencies_available=lambda:False)
             self.assertNotEqual(left.server_address,right.server_address)

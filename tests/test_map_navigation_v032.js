@@ -3,7 +3,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
 const base=path.join(__dirname,'../openrf/static');
 const routeGuide=require('../openrf/static/route_guidance.js');
-const source=fs.readFileSync(path.join(base,'app.js'),'utf8');
+const source=require('./workspace_source.cjs')();
 const html=fs.readFileSync(path.join(base,'index.html'),'utf8');
 const css=fs.readFileSync(path.join(base,'app.css'),'utf8');
 assert(html.indexOf('class="map-wrap"')<html.indexOf('class="map-destination-panel is-collapsed"'));

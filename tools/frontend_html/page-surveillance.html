@@ -1,0 +1,116 @@
+      <section class="page surveillance-page" id="page-surveillance" aria-label="Local surveillance camera hub">
+        <div class="section-heading"><div><h2>Surveillance</h2><p>Private camera monitoring and local recordings. Entering Surveillance Overview opens up to two saved camera previews; recordings and motion analysis still require your action. No cloud uploads.</p></div><span class="pill">LOCAL · OPT-IN</span></div>
+        <div class="surveillance-tabs" role="tablist" aria-label="Surveillance tools">
+          <button class="surveillance-tab" id="surveillance-tab-overview" role="tab" aria-selected="true" aria-controls="surveillance-panel-overview" tabindex="0" data-surveillance-tab="overview" type="button">Overview</button>
+          <button class="surveillance-tab" id="surveillance-tab-cameras" role="tab" aria-selected="false" aria-controls="surveillance-panel-cameras" tabindex="-1" data-surveillance-tab="cameras" type="button">Cameras</button>
+          <button class="surveillance-tab" id="surveillance-tab-recordings" role="tab" aria-selected="false" aria-controls="surveillance-panel-recordings" tabindex="-1" data-surveillance-tab="recordings" type="button">Recordings</button>
+          <button class="surveillance-tab" id="surveillance-tab-events" role="tab" aria-selected="false" aria-controls="surveillance-panel-events" tabindex="-1" data-surveillance-tab="events" type="button">Motion &amp; Events</button>
+          <button class="surveillance-tab" id="surveillance-tab-schedules" role="tab" aria-selected="false" aria-controls="surveillance-panel-schedules" tabindex="-1" data-surveillance-tab="schedules" type="button">Schedules</button>
+        </div>
+        <section class="surveillance-tab-panel" id="surveillance-panel-overview" role="tabpanel" aria-labelledby="surveillance-tab-overview">
+        <div class="panel surveillance-viewer" id="surveillance-viewer" hidden>
+          <div class="panel-title"><div><h3 id="surveillance-live-title">Camera previews</h3>
+            <p class="small muted surveillance-wall-intro">Previews open when you enter this Surveillance tab. No recording starts automatically. Up to two live feeds at once; other saved cameras stay paused until you choose one.</p></div>
+            <div class="button-line"><button class="btn outline" type="button" id="surveillance-add-camera">Add camera</button><button class="btn outline" type="button" id="surveillance-fullscreen" hidden>Expand grid</button><button class="btn outline" type="button" id="surveillance-close-live">Pause all previews</button></div></div>
+          <div class="surveillance-live-grid" id="surveillance-live-grid" aria-label="Saved cameras with live previews, recording, screenshots and fullscreen controls"></div>
+          <p class="small muted" id="surveillance-live-status" role="status">Not connected.</p>
+        </div>
+        <div class="panel surveillance-wall-empty" id="surveillance-wall-help">
+          <p class="small muted">Camera feeds are only requested while Surveillance Overview is open. Open Camera tools on a preview to zoom, pan the displayed image, capture a screenshot or enable opt-in motion clips. A black preview isn't proof of camera availability: it may be starting, unsupported, or disconnected. To add or troubleshoot devices, open Cameras.</p>
+          <details class="surveillance-wall-help-details"><summary>What does “Motion clips” do?</summary><p class="small muted">Motion clips starts a separate, <strong>opt-in</strong> video frame-change monitor. It may save a 20-second recording after substantial pixel changes, not before them. It is not person detection, and stops after 20 minutes unless stopped earlier. Choose sensitivity in Motion &amp; Events.</p></details>
+          <p class="small muted" id="surveillance-status" role="status">Camera inventory not loaded.</p>
+        </div>
+                </section>
+        <section class="surveillance-tab-panel" id="surveillance-panel-cameras" role="tabpanel" aria-labelledby="surveillance-tab-cameras" hidden>
+        <div class="panel"><div class="panel-title"><h3>Add or edit a camera</h3><span class="pill">LOCAL RTSP / LINUX USB</span></div>
+          <form id="surveillance-form" class="surveillance-camera-form">
+            <label>Camera name<input class="field" id="surveillance-name" maxlength="64" placeholder="Front door" required></label>
+            <label>Camera type<select class="field" id="surveillance-source"><option value="RTSP">Private-LAN RTSP</option><option value="USB">Linux USB (V4L2)</option></select></label>
+            <label id="surveillance-rtsp-field">Private RTSP URL<input class="field" id="surveillance-url" maxlength="1024" placeholder="rtsp://192.168.1.50:554/stream1" autocomplete="off" spellcheck="false" required></label>
+            <div id="surveillance-usb-field" class="surveillance-usb-picker" hidden>
+              <label>Detected Linux USB/video camera<select class="field" id="surveillance-usb-choice"><option value="">Choose a connected Linux camera…</option></select></label>
+              <div class="button-line"><button class="btn outline" type="button" id="surveillance-usb-refresh">Refresh USB cameras</button><button class="btn outline" type="button" id="surveillance-usb-manual-toggle">Advanced: enter device path</button></div>
+              <label id="surveillance-usb-manual-field" hidden>Manual Linux video path<input class="field" id="surveillance-usb" maxlength="16" placeholder="/dev/video0" spellcheck="false"></label>
+              <p class="small muted" id="surveillance-usb-status" role="status">Open the Cameras tab to check local Linux devices. Detected names don't confirm video capture.</p>
+            </div>
+            <div class="surveillance-audio-options">
+              <label><input type="checkbox" id="surveillance-record-audio"> Include audio in new recordings (when supported)</label>
+              <p class="small muted" id="surveillance-audio-hint">RTSP: use the camera stream's optional audio track. USB: select a separate local Linux ALSA microphone.</p>
+              <div id="surveillance-audio-usb" hidden>
+                <label>Linux audio capture device <select class="field" id="surveillance-audio-device"><option value="">Select a microphone…</option></select></label>
+                <button type="button" class="btn outline" id="surveillance-audio-refresh">Refresh microphones</button>
+                <p class="small muted" id="surveillance-audio-status" role="status">Audio devices have not been checked.</p>
+              </div>
+            </div>
+            <div class="button-line"><button type="submit" class="btn primary" id="surveillance-save">Add camera</button><button type="button" class="btn outline" id="surveillance-cancel" hidden>Cancel edit</button></div>
+          </form>
+          <p class="small muted">For RTSP use a real RFC1918 IPv4 camera URL, including a dedicated least-privilege login if needed. RTSP credentials are stored locally in SQLite without at-rest encryption and are never returned in camera inventory responses. USB cameras are listed automatically when Linux exposes V4L2 nodes; choose a detected device, or use the advanced path field. WSL may not expose a Windows-connected NexiGo webcam without USB passthrough. A detected device does not guarantee video capture, and paths can change across reboots. Entering Surveillance Overview may open up to two camera previews automatically. Recordings, screenshots and motion clips still require an explicit action and FFmpeg. ONVIF discovery and PTZ, Bluetooth camera video, unverified camera-specific motion performance, remote access and battery telemetry are not implemented.</p>
+        </div>
+        <div class="panel"><div class="panel-title"><h3>Saved camera management</h3><button class="btn outline" type="button" id="surveillance-refresh">Refresh saved cameras</button></div>
+          <p class="small muted" id="surveillance-capabilities">Capabilities not checked.</p>
+          <div class="surveillance-grid" id="surveillance-grid"></div>
+        </div>
+        </section>
+        <section class="surveillance-tab-panel" id="surveillance-panel-recordings" role="tabpanel" aria-labelledby="surveillance-tab-recordings" hidden>
+        <div class="panel"><div class="panel-title"><h3>Local recordings &amp; snapshots</h3><button class="btn outline" type="button" id="surveillance-refresh-media">Refresh history</button></div>
+          <p class="small muted" id="surveillance-storage">Storage not checked.</p>
+          <div class="surveillance-recordings-filters" role="group" aria-label="Recording history filters">
+            <label class="surveillance-history-filter" for="surveillance-recordings-camera">Camera history <select class="field" id="surveillance-recordings-camera"><option value="">All cameras</option></select></label>
+            <label class="surveillance-history-filter" for="surveillance-recordings-range">Date range <select class="field" id="surveillance-recordings-range"><option value="all">All time</option><option value="today">Today</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option></select></label>
+          </div>
+          <p class="small muted">Recordings stay in your local OpenRF data folder, not the source ZIP. Recording is manual, limited to one hour per session and two feeds at a time; stop recording before deleting a saved camera. Export/download or delete individual files here. Your browser may require MP4/H.264 playback support.</p>
+          <div class="button-line surveillance-cleanup-controls">
+            <label>Review media older than <input class="field" id="surveillance-cleanup-days" type="number" min="1" max="3650" value="30" style="width:6rem"> days</label>
+            <button class="btn outline" type="button" id="surveillance-cleanup-review">Review old media</button>
+            <button class="btn outline" type="button" id="surveillance-cleanup-apply" hidden>Delete reviewed media</button>
+          </div>
+          <p class="small muted" role="status" id="surveillance-cleanup-status">Cleanup is always manual. Review first; no files are automatically deleted.</p>
+          <div id="surveillance-recordings" class="surveillance-recordings"></div>
+          <section id="surveillance-recording-detail" class="surveillance-recording-detail" aria-label="Selected local recording" hidden></section>
+        </div>
+        </section>
+        <section class="surveillance-tab-panel" id="surveillance-panel-events" role="tabpanel" aria-labelledby="surveillance-tab-events" hidden>
+          <div class="panel"><div class="panel-title"><h3>Opt-in live motion monitoring</h3><span class="pill">LIVE · MANUAL START</span></div>
+            <p class="small muted">Choose Motion clips on a camera tile in Surveillance Overview (or Start motion + clips in Cameras). OpenRF will analyze real decoded frames (one camera at a time), and request a 20-second local recording for each qualifying change, with a 30-second cooldown. A session stops when you stop it or after 20 minutes. Camera access and recordings are never started on app launch. This is frame-change detection, not people or intrusion recognition; clips begin <strong>after</strong> a change is noticed (no pre-roll).</p>
+            <label class="surveillance-live-sensitivity" for="surveillance-live-motion-sensitivity">Live sensitivity <select class="field" id="surveillance-live-motion-sensitivity"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></label>
+            <p class="small muted" id="surveillance-live-motion-status" role="status">Live motion monitoring is off.</p>
+            <div class="button-line"><button class="btn outline" id="surveillance-live-motion-stop" type="button" hidden>Stop live motion monitor</button><button class="btn outline" id="surveillance-live-motion-refresh" type="button">Refresh live events</button></div>
+            <div class="surveillance-alert-options">
+              <label><input type="checkbox" id="surveillance-alert-toggle"> Enable local motion alerts in this open app session</label>
+              <button class="btn outline" id="surveillance-alert-permission" type="button">Allow desktop notifications</button>
+              <p class="small muted" id="surveillance-alert-status" role="status">Alerts are off. Desktop notifications require browser permission and an open OpenRF window; no cloud or push service.</p>
+            </div>
+            <label class="surveillance-history-filter" for="surveillance-events-camera">Filter motion events by camera <select class="field" id="surveillance-events-camera"><option value="">All cameras</option></select></label>
+            <div id="surveillance-live-motion-events" class="surveillance-motion-history"></div>
+          </div>
+        <div class="panel"><div class="panel-title"><h3>Motion review &amp; event history</h3><span class="pill">SAVED VIDEO · MANUAL</span></div>
+          <p class="small muted">Analyze up to the first five minutes of a completed local recording at two sampled frames per second. Pixel changes become <strong>motion candidates</strong>, not confirmed people, movement directions, or live alerts. Analysis runs only when you choose Scan for motion beside a saved video; it does not connect to a camera or start recording. High sensitivity may generate false positives.</p>
+          <div class="button-line surveillance-motion-controls">
+            <label>Detection sensitivity <select class="field" id="surveillance-motion-sensitivity"><option value="low">Low (large changes)</option><option value="medium" selected>Medium</option><option value="high">High (small changes)</option></select></label>
+            <button class="btn outline" type="button" id="surveillance-motion-refresh">Refresh events</button>
+          </div>
+          <p class="small muted" id="surveillance-motion-status" role="status">No automatic analysis. Events are stored only after you scan a saved recording.</p>
+          <div id="surveillance-motion-history" class="surveillance-motion-history"></div>
+        </div>
+        </section>
+        <section class="surveillance-tab-panel" id="surveillance-panel-schedules" role="tabpanel" aria-labelledby="surveillance-tab-schedules" hidden>
+          <div class="panel">
+            <div class="panel-title"><h3>Local scheduled recording</h3><span class="pill">OPT-IN · SESSION ONLY</span></div>
+            <p class="small muted">Create one recurring weekday recording window per camera. OpenRF saves the plan but <strong>never arms schedules after a restart</strong>. Press Arm this session to allow automatic recording during selected windows. Disarm stops recordings started by these schedules, not your manual recordings. Recording segments are limited to one hour; two simultaneous recordings maximum. Schedules require OpenRF to stay running and FFmpeg to work.</p>
+            <form id="surveillance-schedule-form" class="surveillance-schedule-form">
+              <label>Camera<select class="field" id="surveillance-schedule-camera" required><option value="">Select saved camera…</option></select></label>
+              <label>Start (local)<input class="field" id="surveillance-schedule-start" type="time" value="08:00" required></label>
+              <label>End (local)<input class="field" id="surveillance-schedule-end" type="time" value="09:00" required></label>
+              <fieldset class="surveillance-weekdays"><legend>Repeat on</legend>
+                <label><input type="checkbox" data-surveillance-day="0" checked>Mon</label><label><input type="checkbox" data-surveillance-day="1" checked>Tue</label><label><input type="checkbox" data-surveillance-day="2" checked>Wed</label><label><input type="checkbox" data-surveillance-day="3" checked>Thu</label><label><input type="checkbox" data-surveillance-day="4" checked>Fri</label><label><input type="checkbox" data-surveillance-day="5">Sat</label><label><input type="checkbox" data-surveillance-day="6">Sun</label>
+              </fieldset>
+              <p class="small muted" id="surveillance-schedule-timezone">Time zone determined by your browser.</p>
+              <div class="button-line"><button type="submit" class="btn primary">Save recording schedule</button></div>
+            </form>
+            <div class="button-line surveillance-schedule-controls"><button class="btn primary" id="surveillance-schedules-arm" type="button">Arm schedules this session</button><button class="btn outline" id="surveillance-schedules-disarm" type="button">Disarm &amp; stop scheduled recordings</button><button class="btn outline" id="surveillance-schedules-refresh" type="button">Refresh status</button></div>
+            <p id="surveillance-schedule-status" class="small muted" role="status">Disarmed. Schedules don't connect cameras until explicitly armed and within a saved time window.</p>
+            <div id="surveillance-schedule-list" class="surveillance-schedule-list"></div>
+          </div>
+        </section>
+
+      </section>

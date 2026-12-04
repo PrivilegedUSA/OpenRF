@@ -8,7 +8,7 @@
   const setStatus=(msg,error=false)=>{status.textContent=msg;status.classList.toggle('error',error);};
   async function refreshProfiles(){
     try{
-      const result=await fetch('/api/radio/profiles');
+      const result=await OpenRFCore.request('/api/radio/profiles');
       const data=await result.json();if(!result.ok)throw Error(data.error||'Cannot load profiles');
       profiles=data.profiles||[];list.replaceChildren();
       if(!profiles.length){const p=document.createElement('p');p.className='small muted';p.textContent='No imported profiles yet.';list.append(p);return;}
@@ -37,7 +37,7 @@
         const del=document.createElement('button');del.type='button';del.className='btn mini danger-outline';del.textContent='Delete local profile';
         del.addEventListener('click',async()=>{
           if(!confirm(`Delete the local copy of ${profile.name}? Your radio is unaffected.`))return;
-          try{const result=await fetch(`/api/radio/profiles/${profile.id}`,{method:'DELETE'});
+          try{const result=await OpenRFCore.request(`/api/radio/profiles/${profile.id}`,{method:'DELETE'});
             const data=await result.json();if(!result.ok)throw Error(data.error);await refreshProfiles();setStatus('Local profile deleted. Radio was not modified.');
           }catch(e){setStatus(`Could not delete profile: ${e.message}`,true);}
         });details.append(del);list.append(details);
@@ -51,7 +51,7 @@
     button.disabled=true;
     try{
       const body={name:get('chirp-name').value,model:get('chirp-model').value,csv:await file.text()};
-      const response=await fetch('/api/radio/profiles/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const response=await OpenRFCore.request('/api/radio/profiles/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
       const data=await response.json();if(!response.ok)throw Error(data.error||'Import failed');
       await refreshProfiles();setStatus(`${data.profile.channel_count} CHIRP channels imported to private offline storage. No write to your Baofeng.`);
     }catch(e){setStatus(`Import failed: ${e.message}`,true);}

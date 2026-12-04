@@ -64,7 +64,7 @@ const attack=history.makeSeries([sample(55,-60,base,{source_device:'=HYPERLINK("
 const safe=history.historyCsv(attack,history.history(attack));
 assert(safe.includes("'=HYPERLINK"),'CSV formulas neutralized');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 for (const id of ['history-window','history-include-demo','history-summary','history-records','history-export-coordinates','history-export']) {
   assert(html.includes(`id="${id}"`),`history control ${id}`);

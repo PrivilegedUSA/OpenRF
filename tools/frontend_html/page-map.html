@@ -1,0 +1,470 @@
+      <section class="page" id="page-map">
+        <div class="section-heading map-first-heading"><div><h2>Survey map</h2></div></div>
+        <div class="map-wrap"><div id="map"></div><aside id="cellular-detail" class="public-mesh-detail" hidden aria-label="Cellular reference details"></aside><aside id="public-mesh-detail" class="public-mesh-detail" hidden aria-label="Public mesh node details"></aside><div id="map-location-toast" class="map-location-toast" role="status" aria-live="polite" hidden></div><svg id="navigation-preview-overlay" class="navigation-preview-overlay" aria-hidden="true" preserveAspectRatio="none"></svg><div id="navigation-preview-label" class="navigation-preview-label" hidden>DIRECT LINE · NOT A ROAD ROUTE</div>
+        <div id="map-altimeter" class="map-altimeter" role="status" aria-live="off" tabindex="0" title="Altitude is unavailable until a fresh GPS fix reports it; altitude reference and vertical uncertainty vary by device.">
+          <span class="map-altimeter-label">ALTITUDE</span><strong id="map-altimeter-value">— ft</strong>
+        </div>
+        <div class="map-destination-panel is-collapsed" id="map-destination-panel">
+        <div class="map-search-header"><strong>Destination search</strong><button type="button" id="map-search-toggle" class="map-search-toggle" aria-controls="map-destination-form" aria-expanded="false" aria-label="Open destination search"><span class="map-search-icon" aria-hidden="true">⌕</span><span class="map-search-caption">Where to?</span><span class="map-search-chevron" aria-hidden="true">▾</span></button></div>
+        <form id="map-destination-form" class="map-destination-form" hidden autocomplete="off" aria-label="Find a destination and get directions">
+          <div class="map-travel-mode" role="group" aria-label="Choose route travel mode">
+            <button type="button" id="map-mode-drive" class="map-travel-mode-button" aria-pressed="true" title="Driving directions"><svg viewBox="0 0 640 512" fill="currentColor" aria-hidden="true"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0) Copyright 2024 Fonticons, Inc. --><path d="M171.3 96L224 96l0 96-112.7 0 30.4-75.9C146.5 104 158.2 96 171.3 96zM272 192l0-96 81.2 0c9.7 0 18.9 4.4 25 12l67.2 84L272 192zm256.2 1L428.2 68c-18.2-22.8-45.8-36-75-36L171.3 32c-39.3 0-74.6 23.9-89.1 60.3L40.6 196.4C16.8 205.8 0 228.9 0 256L0 368c0 17.7 14.3 32 32 32l33.3 0c7.6 45.4 47.1 80 94.7 80s87.1-34.6 94.7-80l130.7 0c7.6 45.4 47.1 80 94.7 80s87.1-34.6 94.7-80l33.3 0c17.7 0 32-14.3 32-32l0-48c0-65.2-48.8-119-111.8-127zM434.7 368a48 48 0 1 1 90.5 32 48 48 0 1 1 -90.5-32zM160 336a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"/></svg><span>Drive</span></button>
+            <button type="button" id="map-mode-walk" class="map-travel-mode-button" aria-pressed="false" title="Walking route planning"><svg viewBox="0 0 320 512" fill="currentColor" aria-hidden="true"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0) Copyright 2024 Fonticons, Inc. --><path d="M160 48a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zM126.5 199.3c-1 .4-1.9 .8-2.9 1.2l-8 3.5c-16.4 7.3-29 21.2-34.7 38.2l-2.6 7.8c-5.6 16.8-23.7 25.8-40.5 20.2s-25.8-23.7-20.2-40.5l2.6-7.8c11.4-34.1 36.6-61.9 69.4-76.5l8-3.5c20.8-9.2 43.3-14 66.1-14c44.6 0 84.8 26.8 101.9 67.9L281 232.7l21.4 10.7c15.8 7.9 22.2 27.1 14.3 42.9s-27.1 22.2-42.9 14.3L247 287.3c-10.3-5.2-18.4-13.8-22.8-24.5l-9.6-23-19.3 65.5 49.5 54c5.4 5.9 9.2 13 11.2 20.8l23 92.1c4.3 17.1-6.1 34.5-23.3 38.8s-34.5-6.1-38.8-23.3l-22-88.1-70.7-77.1c-14.8-16.1-20.3-38.6-14.7-59.7l16.9-63.5zM68.7 398l25-62.4c2.1 3 4.5 5.8 7 8.6l40.7 44.4-14.5 36.2c-2.4 6-6 11.5-10.6 16.1L54.6 502.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L68.7 398z"/></svg><span>Walk</span></button>
+          </div>
+          <p class="map-travel-mode-note" id="map-travel-mode-note">Driving · local road routes only. Live GPS navigation requires a valid route.</p>
+          <p class="map-walking-layer-note" id="map-walking-layer-note" hidden>Dashed teal paths and amber tracks are OSM-mapped references only. They do not prove public access, safe conditions, or that a walking route exists. Zoom in to see them on a vector map.</p>
+          <div class="map-origin-control" id="map-origin-control">
+            <div class="map-origin-summary"><span>From</span><strong id="map-origin-caption">Current location</strong><button type="button" id="map-origin-edit" aria-expanded="false" aria-controls="map-origin-editor">Change</button></div>
+            <div class="map-origin-editor" id="map-origin-editor" hidden>
+              <label for="map-origin-query">Starting address or coordinates</label>
+              <div class="map-origin-address-host"><input class="field" id="map-origin-query" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" role="combobox" aria-autocomplete="list" placeholder="Current location (default)" maxlength="140"></div>
+              <div class="map-origin-actions"><button type="button" id="map-origin-pick" aria-pressed="false">⌖ Pick start on map</button><button type="button" id="map-origin-use-location">Use current location</button></div>
+            </div>
+          </div>
+          <label for="map-destination-query">Destination <span class="small muted">(street address, saved place or coordinates)</span></label>
+          <div class="map-destination-row"><div class="map-address-input-wrap"><input class="field" id="map-destination-query" type="search" name="openrf_destination_lookup" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="search" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-controls="map-address-options" aria-expanded="false" placeholder="Search an address or saved place" maxlength="140" required><div id="map-address-options" class="address-suggestions" role="listbox" aria-label="Address suggestions" hidden></div></div><datalist id="map-destination-suggestions"></datalist></div><button type="button" class="map-pick-destination" id="map-pick-destination">⌖ Choose destination on map</button>
+<button type="button" class="map-camera-open" id="map-search-camera-options">⚙ Route preferences <span id="map-search-camera-choice">Off</span></button>
+<div class="map-destination-actions">            <button class="btn primary nav-start-button" type="submit" id="map-start-navigation" title="Calculate a road route with local Valhalla"><span id="map-route-action-text">Get driving directions</span></button><button class="btn nav-follow-button" type="button" id="map-begin-guidance" disabled title="Start GPS follow-view after getting real directions">Start navigation</button></div>
+          <div class="map-router-quick"><button type="button" id="map-router-check">Check local road router</button><span id="map-router-result" role="status" aria-live="polite"></span></div>
+          <p id="map-destination-status" class="small muted" role="status" aria-live="polite" hidden>Starting point: browser location. Select a U.S. address suggestion before routing. Get directions with local Valhalla, then start the optional GPS follow-view. Optional spoken prompts; route recalculation requires reliable movement data and local Valhalla.</p>
+        </form>
+        </div>
+<details id="map-navigation-options" class="map-navigation-options map-navigation-settings"><summary aria-label="Navigation, addresses and offline readiness" title="Navigation and offline readiness settings">⚙</summary><div class="map-settings-popup" role="group" aria-label="Navigation, addresses and offline readiness"><div class="map-settings-heading"><span>Navigation &amp; field readiness</span><button type="button" class="map-settings-close" id="map-settings-close" aria-label="Close navigation settings" title="Close settings">×</button></div><div class="route-avoid-settings" id="route-avoid-settings">
+  <strong>Route avoidance preferences</strong>
+  <label><input type="checkbox" id="route-avoid-highways"> Prefer to avoid highways</label>
+  <label><input type="checkbox" id="route-avoid-tolls"> Prefer to avoid toll roads</label>
+  <p class="small muted">These are Valhalla preferences, not absolute restrictions. Road closures, private gates, and current access rules are not verified.</p>
+  <details class="route-road-control" id="route-road-control">
+    <summary>Avoid a particular road or gate <span id="route-road-count">No exclusions</span></summary>
+    <label for="route-avoid-road-name">Road name or label</label>
+    <input type="search" class="field" id="route-avoid-road-name" maxlength="100" placeholder="e.g. Private driveway or Main St">
+    <button type="button" class="btn outline mini" id="route-road-find">Find in planned turns</button>
+    <select class="field" id="route-road-matches" hidden aria-label="Choose matching road segment"></select>
+    <button type="button" class="btn outline mini" id="route-road-pick">Or pick a road spot on map</button>
+    <label for="route-road-scope">Avoid for</label>
+    <select id="route-road-scope" class="field"><option value="trip">This trip only</option><option value="saved">Future trips on this browser</option></select>
+    <button type="button" class="btn primary mini" id="route-road-add">Add road avoidance</button>
+    <p class="small muted" id="route-road-status" role="status">A road name alone is not enough to locate an exact segment. Choose a matched turn or map point. Up to eight combined excluded points.</p>
+    <div id="route-road-list" aria-label="Chosen road exclusions"></div>
+  </details>
+</div>
+<details class="camera-approach-settings" id="camera-approach-settings">
+  <summary>Camera approach alerts <span id="camera-alert-settings-summary">On · 0.5 mi</span></summary>
+  <label><input id="camera-alert-enable" type="checkbox" checked> Visual warnings during real GPS navigation</label>
+  <div class="camera-alert-types" role="group" aria-label="Camera report categories for approach alerts">
+    <label><input data-camera-alert-type="ALPR" type="checkbox" checked> ALPR / Flock</label>
+    <label><input data-camera-alert-type="SPEED" type="checkbox" checked> Speed cameras</label>
+    <label><input data-camera-alert-type="RED_LIGHT" type="checkbox" checked> Red-light cameras</label>
+  </div>
+  <label for="camera-alert-distance">Warn at</label>
+  <select id="camera-alert-distance" class="field"><option value="0.25">0.25 mile</option><option value="0.5" selected>0.5 mile</option><option value="1">1 mile</option></select>
+  <label><input id="camera-alert-voice" type="checkbox"> Speak camera alerts (off by default)</label>
+  <p class="small muted">Alerts use locally saved camera reports near your planned road, not live detections. Direction of operation is usually unknown. Reports and route coverage may be incomplete. Requires fresh, accurate, moving GPS fixes; no position history is saved.</p>
+</details>
+<div class="map-gear-readiness-slot" id="map-gear-readiness-slot"></div>
+<details class="map-address-advanced" id="map-address-advanced"><summary>Address search and provider settings</summary>
+<div class="map-navigation-options-inner">
+          <label class="map-online-address"><input type="checkbox" id="map-online-address"><span>Online U.S. address search</span><small>When enabled, typed addresses are sent to your selected geocoder (MapTiler when configured, otherwise public Photon/Census). Your GPS coordinates are never sent. Disable here to search local saved places only.</small></label>
+</div>            <details class="map-provider-config" id="map-provider-config"><summary>Provider <span id="map-provider-summary">· Public Photon (best effort)</span></summary>
+              <p class="muted small">The public Photon demo may not respond. For more dependable street-address autocomplete, add your own <a href="https://cloud.maptiler.com/" target="_blank" rel="noopener noreferrer">MapTiler geocoding API key</a> (account required; provider terms and quotas apply). This key stays in private Ubuntu configuration, outside Git and OpenRF releases.</p>
+              <label for="map-maptiler-key">MapTiler API key (optional)</label><input id="map-maptiler-key" class="field" type="password" autocomplete="new-password" maxlength="256" placeholder="Paste a MapTiler key (not in chat)">
+              <div class="map-provider-actions"><button class="btn outline" type="button" id="map-save-provider">Save key locally</button><button class="btn outline" type="button" id="map-remove-provider">Remove saved key</button><button class="btn outline" type="button" id="map-test-provider">Test suggestions</button></div>
+              <p class="muted small" role="status" aria-live="polite" id="map-provider-status">No credentials are included in the app or uploaded automatically.</p>
+            </details>
+</details>
+</div></details>
+
+
+<details id="map-directions-review" class="map-directions-review" hidden><summary id="map-directions-summary">Directions · planned road route</summary><div id="map-directions-actions" class="map-directions-actions" role="group" aria-label="Export directions"><button type="button" class="btn outline" id="map-print-directions">Print</button><button type="button" class="btn outline" id="map-save-directions-html">Save HTML</button><button type="button" class="btn outline" id="map-save-directions-json">Save JSON</button></div><div class="map-directions-follow-actions"><button type="button" class="btn primary" id="map-directions-start" disabled>Start navigation</button></div><div class="map-walking-follow-actions" id="map-walking-follow-actions" hidden><button type="button" class="btn primary" id="map-directions-walk-start" disabled>Start walking navigation</button></div><div class="map-directions-body"><p class="small muted" id="map-directions-intro">Tap a turn to avoid its mapped road point for this trip or future trips. Recalculate afterward. Signs and legal access rules take priority; no live traffic feed.</p><details class="route-elevation-panel" id="map-route-elevation"><summary>Route elevation profile</summary><p class="muted small">Estimated ground elevation, not live GPS height. Use a saved USGS profile or imported HGT terrain completely offline. Optional online preparation sends up to 13 route points to USGS only with your confirmation.</p><div class="button-line"><button class="btn outline mini" type="button" id="map-elevation-cached">View offline profile</button><button class="btn primary mini" type="button" id="map-elevation-prepare">Prepare online</button></div><div id="map-route-elevation-chart" class="route-elevation-chart" role="group" aria-label="Terrain profile" hidden></div><p class="muted small" id="map-elevation-status" role="status">No profile requested yet.</p></details><details class="route-elevation-panel" id="map-route-offline-coverage"><summary>Offline tiles along this route</summary><p class="muted small">Check 13 sampled points against actual installed map tiles. Runs locally, with no network or GPS request. A successful sample does not guarantee continuous tile coverage, routing, or safe access.</p><button class="btn outline mini" type="button" id="map-route-coverage-check">Check offline map tiles</button><div class="route-coverage-results" id="map-route-coverage-results" role="group" aria-label="Offline route tile checks"></div><p class="muted small" id="map-route-coverage-status" role="status">Not checked for this route.</p></details><details class="route-elevation-panel" id="map-trip-offline"><summary>Download map for this trip</summary><p class="muted small">Prepare topographic or satellite tiles along this planned route. Choose a corridor and detail level, review the estimate, then confirm. Only the tile areas are requested from USGS; no route history or RF observations are uploaded. Road/trail routing graphs are NOT downloaded.</p><div class="trip-map-controls"><label>Map type<select class="field" id="map-trip-source"><option value="topographic">USGS Topographic</option><option value="satellite">USGS Satellite imagery</option></select></label><label>Area on each side<select class="field" id="map-trip-corridor"><option value="0.5">½ mile</option><option value="1" selected>1 mile</option><option value="2">2 miles</option></select></label><label>Map detail<select class="field" id="map-trip-detail"><option value="compact">Compact · zoom 9–11</option><option value="standard" selected>Standard · zoom 9–12</option><option value="detailed">Detailed · zoom 9–13</option></select></label><label>New package filename<input class="field" id="map-trip-name" maxlength="80" placeholder="e.g. weekend-trip-topo"></label></div><button class="btn outline mini" id="map-trip-estimate" type="button">Estimate trip map</button><p class="muted small" id="map-trip-estimate-status" role="status">No estimate yet. Maximum 384 tiles and 128 MiB; long routes may need separate trips.</p><label class="switchline"><input type="checkbox" id="map-trip-confirm"> I approve downloading these USGS tile areas. The map service will receive tile coordinates.</label><div class="button-line"><button type="button" class="btn primary mini" id="map-trip-start" disabled>Download trip map</button><button type="button" class="btn outline mini" id="map-trip-cancel" disabled>Cancel download</button></div><p class="muted small" id="map-trip-download-status" role="status" aria-live="polite">Download not started. Completed packages appear in Layers → Offline maps.</p></details><details class="route-elevation-panel" id="map-trip-cellular"><summary>Offline cellular coverage for this trip</summary><p class="small muted">Check the current planned route locally against generalized US state boundaries. Review any suggested states before downloading; modeled coverage does not guarantee service.</p><div class="button-line"><button type="button" class="btn outline" id="trip-coverage-map-check">Check route coverage packs</button><button type="button" class="btn outline" id="trip-coverage-map-review" disabled>Review selected downloads</button></div><p class="small muted" role="status" aria-live="polite" id="trip-coverage-map-status">Plan driving or walking directions first.</p><div id="trip-coverage-map-results" class="small"></div></details><ol id="map-directions-list"></ol><p class="small muted" id="map-directions-note">Saved HTML works offline after downloading. JSON includes route coordinates and should be kept private.</p></div></details>
+<section id="map-route-choices" class="map-route-choices" hidden aria-label="Available road routes">
+ <div class="route-choice-head"><strong>Choose a route</strong><button type="button" id="route-choice-close" aria-label="Hide route choices">×</button></div>
+ <div class="route-choice-scroll">
+ <div class="route-choice-buttons"><button type="button" id="route-choice-standard" class="route-choice-btn" aria-pressed="true"><strong>Main route</strong><span id="route-choice-standard-details"></span></button><button type="button" id="route-choice-alternate" class="route-choice-btn" aria-pressed="false" hidden><strong>Alternate route</strong><span id="route-choice-alternate-details"></span><small id="route-choice-difference"></small></button></div>
+ <p id="route-choice-status" class="small muted" role="status">Tap a route to preview it.</p>
+ </div>
+ <div class="route-choice-footer">
+ <button type="button" id="route-choice-start" class="btn primary route-choice-start" disabled>Start navigation</button>
+ <button type="button" id="route-choice-settings" class="route-choice-settings">⚙ Avoidances and route settings</button>
+ </div>
+</section>
+<button type="button" id="map-camera-route-chip" class="map-camera-route-chip" hidden aria-expanded="false" aria-controls="map-camera-route-panel">Camera routes · options</button><section class="camera-route-review" id="map-camera-route-panel" hidden aria-label="Camera reports along planned route">
+  <div class="camera-route-heading"><strong>Prefer to avoid mapped cameras</strong><button type="button" id="map-camera-route-close" aria-label="Close camera route options" title="Close">×</button></div>
+  <input type="checkbox" id="map-camera-route-enable" hidden aria-hidden="true" tabindex="-1">
+  <div class="camera-route-types" role="group" aria-label="Camera categories for alternative routing">
+    <label><input type="checkbox" data-route-camera-type="ALPR"> ALPR / Flock cameras</label>
+    <label><input type="checkbox" data-route-camera-type="RED_LIGHT"> Red-light cameras</label>
+    <label><input type="checkbox" data-route-camera-type="SPEED"> Speed cameras</label>
+  </div>
+  <label class="route-camera-priority" id="route-camera-priority-control" for="route-camera-priority">Camera routing priority
+    <select class="field" id="route-camera-priority"><option value="balanced">Balanced · one alternate</option><option value="maximum">Maximum avoidance · cameras before time and distance</option></select>
+  </label>
+  <small class="muted">Maximum mode checks up to four local road-exclusion candidates and prefers the fewest nearby mapped cameras, even on a much longer route. It cannot guarantee no cameras or verify road access.</small>
+  <small class="muted">Preferences request alternatives; coverage may be incomplete and avoidance is not guaranteed.</small>
+  <details class="camera-route-details"><summary>Camera reports and route comparison</summary>
+  <p class="small" id="map-route-camera-summary" role="status">Camera report not checked.</p>
+  <div class="camera-route-actions"><button type="button" id="map-compare-camera-routes" class="btn outline">Recompare available routes</button><button type="button" id="map-use-camera-alternate" class="btn outline" hidden>Use alternative route</button></div>
+  <p class="small" id="map-camera-comparison-status" role="status">Reports are not proof of enforcement or camera direction. The normal route remains selected until you choose an alternative. No guarantee of avoiding cameras.</p></details>
+</section><aside id="map-follow-hud" class="map-follow-hud" hidden aria-live="polite"><div class="map-follow-top"><span class="map-follow-icon" aria-hidden="true">⌖</span><span class="map-follow-instructions"><strong id="map-follow-instruction">Waiting for a browser position…</strong><small id="map-follow-distance"></small></span><button type="button" class="btn outline mini" id="map-stop-guidance">Stop</button></div><div class="map-follow-extras"><button type="button" id="map-voice-toggle" class="btn outline mini" aria-pressed="false">Voice off</button><span id="map-voice-status" role="status">Tap Voice to enable spoken turns</span><span id="map-traffic-status">Live traffic: unavailable · offline ETA only</span><button type="button" id="map-follow-camera-options" class="btn outline mini" aria-label="Camera-aware route preferences">Route preferences</button></div><div id="map-lane-guidance" class="map-lane-guidance" hidden aria-label="Mapped road lane guidance"><strong>Reported lanes</strong><div id="map-lane-arrows" class="map-lane-arrows"></div><small>Based on available map lane tags · follow road signs</small></div><small id="map-follow-camera-note" class="map-follow-camera-note">Camera direction is not a verified moving heading.</small><p id="map-follow-planned" class="map-follow-planned">Planned directions remain available when GPS is approximate.</p><button type="button" class="btn outline" id="map-walking-replan" hidden>Replan walk from here</button><small id="map-follow-source" class="map-follow-source">Source: browser or optional local GNSS while navigation is active.</small><div id="map-nav-record-panel" class="map-nav-record" hidden><strong class="map-nav-record-header">Trip recording · optional and private</strong><div class="map-nav-record-actions"><button type="button" class="btn outline" id="map-nav-record-start">Record this trip</button><button type="button" class="btn danger-outline" id="map-nav-record-stop" hidden>Stop &amp; save trail</button></div><small id="map-nav-record-status" role="status">Not recording. Starting navigation does not save a GPS history.</small></div><details class="map-follow-turns" id="map-follow-turns"><summary>Planned turns (not live positioning)</summary><ol id="map-follow-turn-list"></ol></details><details id="map-demo-panel" class="map-demo-panel"><summary>Test route (DEMO · no GPS)</summary><div class="map-demo-controls" role="group" aria-label="Route DEMO playback controls"><button type="button" id="map-demo-play" class="btn outline mini">Play DEMO</button><button type="button" id="map-demo-pause" class="btn outline mini" hidden>Pause</button><button type="button" id="map-demo-end" class="btn outline mini" hidden>Stop DEMO</button><label for="map-demo-speed">Speed <select id="map-demo-speed" class="field"><option value="1">1×</option><option value="5" selected>5×</option><option value="20">20×</option></select></label></div><small id="map-demo-status" role="status">DEMO inactive. Play simulates the Valhalla route; no GPS or recordings.</small><small>DEMO uses a virtual 35 mph multiplied by the selected speed. No real GPS, recording, or live turn alerts. Never use it while driving.</small></details><details class="map-follow-details"><summary>Location accuracy and guidance details</summary><small id="map-follow-quality">Browser location can be approximate. Optional local gpsd GNSS data may be used during explicitly started navigation; source, age and accuracy are shown. No travel positions are stored. Automatic rerouting needs repeated accurate moving fixes and a working local Valhalla service. Spoken turns are opt-in and depend on browser/OS speech support; lane guidance only appears when Valhalla supplies turn-lane data. No verified live traffic feed.</small></details></aside><details class="map-credits" id="map-credits"><summary aria-label="Open map data credits and licenses" title="Map credits">ⓘ</summary><div class="map-credits-links"><strong>Map credits</strong><span id="offline-map-attribution" hidden></span><div id="online-map-credits"><span>Online vector basemap:</span><a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a><a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors (ODbL)</a></div><div id="cellular-credits" hidden><a href="https://www.fcc.gov/wireless/universal-licensing-system" target="_blank" rel="noopener noreferrer">FCC ULS / HIFLD tower records</a><a href="https://opencellid.org/" target="_blank" rel="noopener noreferrer">OpenCellID estimated cells</a><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0 (US-filtered and normalized)</a><a href="https://broadbandmap.fcc.gov/" target="_blank" rel="noopener noreferrer">FCC BDC modeled coverage</a></div></div></details><div id="map-error" class="map-error" hidden><strong>Map could not load.</strong><p>Online vector map unavailable. Offline coordinates and any installed local raster package remain accessible.</p></div><div class="map-legend"><span><i class="legend-dot man"></i> Survey location</span><span><i class="legend-dot dem"></i> DEMO (optional)</span><span id="cellular-map-legend" hidden></span></div>
+          <!-- v0.2.52: right-side tool stack follows zoom, compass and recenter. -->
+          <nav id="map-tool-rail" class="map-tool-rail" aria-label="Map workspaces">
+            <button type="button" class="map-tool-button" data-map-tool="trip" aria-label="Plan a trip" title="Plan a trip" aria-controls="map-tool-overlay" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18h7a5 5 0 0 0 0-10H9a4 4 0 0 0-4 4"/></svg></button>
+            <button type="button" class="map-tool-button" data-map-tool="settings" aria-label="Map settings" title="Map settings" aria-controls="map-tool-overlay" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Z M9 3v16M15 5v16"/></svg></button>
+            <button type="button" class="map-tool-button" data-map-tool="gps" aria-label="GPS: record walking and driving tracks, backtrack and return to start" title="GPS tracks: walking, driving and backtrack" aria-controls="map-tool-overlay" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></button>
+            <button type="button" class="map-tool-button" data-map-tool="offline" aria-label="Offline maps" title="Offline maps" aria-controls="map-tool-overlay" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v14H4Z M7 14l3-4 3 3 2-2 3 3M12 19v4M7 23h10"/></svg></button>
+          </nav>
+          <section id="map-tool-overlay" class="map-tool-overlay" hidden aria-label="Map tool panel">
+            <header class="map-tool-heading"><strong id="map-tool-title">Map tools</strong><button type="button" id="map-tool-close" class="map-tool-close" aria-label="Close map tools" title="Close">×</button></header>
+            <div id="map-tool-content" class="map-tool-content"></div>
+          </section>
+          <aside id="map-breadcrumb-follow-hud" class="map-breadcrumb-follow-hud" hidden aria-label="Live recorded-track backtrack" aria-live="polite">
+            <div class="breadcrumb-follow-head"><strong id="breadcrumb-follow-title">Following recorded track backward</strong><button type="button" class="btn outline mini" id="breadcrumb-follow-stop">Stop</button></div>
+            <strong id="breadcrumb-follow-distance">Waiting for a fresh browser GPS fix…</strong>
+            <p id="breadcrumb-follow-status" role="status">Historical GPS track · not verified as safe or accessible.</p>
+            <small>Reverse line = saved positions, blue dot = your current browser-reported position. No turn-by-turn road or trail guidance, rerouting, recording or transmission.</small>
+          </aside>
+          <aside id="map-picked-action" class="map-picked-action" hidden aria-label="Selected destination">
+            <div class="map-picked-top"><strong>Destination selected</strong><button type="button" id="map-picked-close" aria-label="Hide destination actions" title="Hide destination actions">×</button></div>
+            <small id="map-picked-coordinates"></small><p id="map-picked-status" role="status" aria-live="polite"></p>
+            <div class="map-picked-buttons"><button type="button" id="map-picked-route" class="btn primary">Driving directions</button><button type="button" id="map-picked-origin" class="btn outline">Change start</button><button type="button" id="map-picked-change" class="btn outline">Change destination</button><button type="button" id="map-picked-begin" class="btn outline" hidden>Start navigation</button><button type="button" id="map-picked-camera-options" class="btn outline">Route preferences</button></div>
+          </aside>
+
+          <button type="button" id="map-add-observation" class="map-add-observation" aria-label="Add a manual observation" title="Add a manual observation (enter a location or tap the map)">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button type="button" id="map-survey-toggle" class="map-survey-toggle" aria-expanded="false" aria-controls="map-survey-panel" aria-label="Layers and scan" title="Layers and wireless survey"><span class="map-scan-symbol" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2-9 5 9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></span><span id="map-layer-count" class="layer-count" hidden>0</span></button>
+          <section id="map-survey-panel" class="map-survey-panel" aria-label="Observation and camera map layers" hidden>
+            <div class="map-sheet-head"><div><strong>Map layers</strong><small>Observations and camera locations</small></div><button type="button" class="map-sheet-close" id="map-survey-close" aria-label="Close map layers">×</button></div>
+            <div class="map-basemap-picker" role="group" aria-label="Choose base map">
+              <strong>Base map</strong>
+              <div class="map-basemap-options">
+                <label><input type="radio" name="map-basemap" value="default" checked> Default</label>
+                <label><input type="radio" name="map-basemap" value="satellite"> Satellite</label>
+                <label><input type="radio" name="map-basemap" value="topographic"> Topographic</label>
+              </div>
+              <small id="map-basemap-note" role="status">Default OpenRF map · online worldwide or installed offline region.</small>
+            </div>
+            <div class="map-layer-options" role="group" aria-label="Show saved survey categories">
+              <label><input type="checkbox" data-map-kind="WIFI" checked> <i class="layer-dot wifi"></i> Wi-Fi</label>
+              <label><input type="checkbox" data-map-kind="BLE" checked> <i class="layer-dot ble"></i> BLE</label>
+              <label><input type="checkbox" data-map-kind="RF" checked> <i class="layer-dot rf"></i> RF</label>
+              <label><input type="checkbox" data-map-kind="INFRASTRUCTURE" checked> <i class="layer-dot infrastructure"></i> Infrastructure</label>
+              <label><input type="checkbox" data-map-kind="MANUAL" checked> <i class="layer-dot manual"></i> Manual</label>
+              <label><input type="checkbox" data-camera-type="ALPR"> <i class="layer-dot camera-alpr"></i> ALPR / Flock</label>
+              <label><input type="checkbox" data-camera-type="RED_LIGHT"> <i class="layer-dot camera-red"></i> Red-light cameras</label>
+              <label><input type="checkbox" data-camera-type="SPEED"> <i class="layer-dot camera-speed"></i> Speed cameras</label>
+            </div>
+            <section class="camera-map-manager" id="camera-map-manager" aria-label="Camera locations and imports">
+              <strong class="camera-section-heading">Camera locations</strong>
+              <p class="small muted">Community reports · not verified or necessarily operational.</p>
+              <div class="camera-action-buttons">
+                <button type="button" class="btn outline" id="camera-refresh" title="Reload saved cameras in the visible area">Reload saved</button>
+                <button type="button" class="btn outline" id="camera-download-national" title="Download or update nationwide ALPRs, speed and red-light cameras (online)">Update US cameras</button>
+              </div>
+              <p id="camera-snapshot-status" class="small muted" role="status" aria-live="polite">National ALPR snapshot: checking local status…</p>
+              <progress id="camera-snapshot-progress" max="100" hidden style="width:100%" aria-label="National camera download progress"></progress>
+              <p id="camera-traffic-status" class="small muted" role="status" aria-live="polite">Speed and red-light snapshots: checking local status…</p>
+              <p id="camera-traffic-warning" class="small" role="status" aria-live="polite" hidden></p>
+              <progress id="camera-traffic-progress" max="100" hidden style="width:100%" aria-label="National speed and red-light camera download progress"></progress>
+            <details id="camera-area-import" aria-label="Regional speed and red-light camera import"><summary>Advanced: regional OSM import</summary>
+              <button type="button" class="btn outline" id="camera-import-osm">Import speed / red-light in view</button>
+              <progress id="camera-import-progress" max="100" hidden style="width:100%" aria-label="Regional camera import progress"></progress>
+              <p id="camera-import-status" class="small muted" role="status" aria-live="polite">Regional OSM speed and red-light reports only. Zoom to a city or county; only visible map bounds are sent to Overpass.</p>
+            </details>
+              <p id="camera-map-status" class="small muted" role="status" aria-live="polite">All camera layers off. No network requests happen automatically.</p>
+              <details class="camera-download-info"><summary>About the nationwide download</summary><p class="small muted">The nationwide download is <strong>optional</strong> and starts only when you press the button. OpenRF downloads two independent nationwide snapshots: FlockHopper ALPRs and <a href="https://speedcams.world/download/united-states" target="_blank" rel="noopener noreferrer">SpeedCams.world</a> speed and red-light reports (© OpenStreetMap contributors, ODbL 1.0). The traffic update also attempts separate City of Chicago speed and red-light location feeds (agency-reported; <a href="https://data.cityofchicago.org/" target="_blank" rel="noopener noreferrer">portal terms</a> apply). Chicago data is modified from its original city source; the City makes no warranty. Counts are source reports, which may overlap. All are saved in local private SQLite; the visible map area only affects display. Coverage is incomplete. Later map use is offline. No GPS fixes, RF observations, or travel history are uploaded. Sources: <a href="https://github.com/flockhopper3/deflock-data" target="_blank" rel="noopener noreferrer">FlockHopper</a> / DeFlock-compatible OSM tags; © OpenStreetMap contributors (ODbL 1.0). Community mapped means <strong>not verified or necessarily operational</strong>. Each refresh replaces only its own downloaded snapshot after validation; previous saved data remain available if a download fails. Private reports are untouched.</p></details>
+              <details class="camera-advanced-import"><summary>Advanced: alternative imports</summary>
+                <div class="camera-action-buttons"><button type="button" class="btn outline" id="camera-alpr-only">Update ALPRs only</button><button type="button" class="btn outline" id="camera-traffic-only">Update speed / red-light only</button></div>
+                <p class="small muted">If direct download is blocked, manually download a compatible national GeoJSON / GeoJSON.gz snapshot to your computer, then import it here. Your file is processed locally and is not uploaded to an outside service. The data's origin cannot be independently verified.</p>
+                <label class="small" for="camera-import-file">Select local snapshot file</label>
+                <input type="file" id="camera-import-file" class="field" accept=".geojson,.json,.gz,application/gzip,application/geo+json">
+                <button type="button" class="btn outline" id="camera-import-upload">Import selected snapshot file</button>
+              </details>
+              <details id="camera-add-manual"><summary>Add a camera location manually</summary>
+                <form id="camera-manual-form" class="camera-manual-form">
+                  <label>Category<select class="field" id="camera-kind"><option value="ALPR">ALPR / Flock</option><option value="RED_LIGHT">Red-light enforcement</option><option value="SPEED">Speed enforcement</option></select></label>
+                  <label>Evidence status<select class="field" id="camera-verification"><option value="REPORTED">Reported / not verified</option><option value="VERIFIED">Verified with documentary source</option><option value="REMOVED">Removed / inactive report</option></select></label>
+                  <label>Location label<input class="field" id="camera-label" maxlength="160" required placeholder="Intersection / direction"></label>
+                  <div class="camera-coordinates"><label>Latitude<input class="field" id="camera-latitude" type="number" min="-90" max="90" step="any" required></label><label>Longitude<input class="field" id="camera-longitude" type="number" min="-180" max="180" step="any" required></label></div>
+                  <label>Source / reporter<input class="field" id="camera-source" maxlength="140" required placeholder="Site visit, public record, etc."></label>
+                  <label>Document source URL (required for verified)<input class="field" id="camera-source-url" type="url" maxlength="500" placeholder="https://..."></label>
+                  <label>Notes<input class="field" id="camera-notes" maxlength="1000" placeholder="What was observed / date, optional"></label>
+                  <button class="btn primary" type="submit">Save local camera report</button>
+                </form>
+              </details>
+              <div id="camera-selected" class="small muted" hidden></div>
+            </section>
+            <section class="camera-map-manager" aria-label="APRS position snapshot">
+              <strong class="camera-section-heading">APRS snapshot</strong>
+              <div class="map-layer-options"><label><input type="checkbox" id="ham-aprs-map-visible" disabled> <i class="aprs-layer-dot" aria-hidden="true"></i> Selected APRS report</label></div>
+              <p class="small muted" id="ham-aprs-map-status">No report selected. Choose an authorized snapshot in Ham Radio → APRS.</p>
+              <button class="btn outline" type="button" id="ham-aprs-map-clear" disabled>Clear snapshot</button>
+            </section>
+            <section class="camera-map-manager" id="public-mesh-manager" aria-label="Public mesh directory layers">
+              <strong class="camera-section-heading">Public mesh network</strong>
+              <div class="map-layer-options"><label><input type="checkbox" id="public-mesh-nodes" data-public-mesh-layer="nodes"> <i class="mesh-layer-dot" aria-hidden="true"></i> MeshCore nodes</label><label><input type="checkbox" id="public-mesh-repeaters" data-public-mesh-layer="repeaters"> <i class="mesh-layer-dot repeater" aria-hidden="true"></i> MeshCore repeaters</label></div>
+              <p class="small muted" id="public-mesh-status" role="status" aria-live="polite">Checking local directory cache…</p>
+              <div id="public-mesh-progress-wrap" hidden><progress id="public-mesh-progress" max="100" aria-label="Public directory download progress" style="width:100%"></progress><p class="small muted" id="public-mesh-progress-text" role="status" aria-live="polite"></p></div>
+              <div class="camera-action-buttons"><button class="btn outline" type="button" id="public-mesh-download">Download / refresh MeshCore (online)</button><button class="btn outline" type="button" id="public-mesh-clear">Clear public cache</button></div>
+              <p class="small muted">Source: <a href="https://map.meshcore.io/" target="_blank" rel="noopener noreferrer">Official MeshCore Map</a>. Published positions, not verified reachability. Manual download only; no radio, location upload or automatic provider polling.</p>
+              <div class="map-layer-options"><label><input type="checkbox" id="public-meshtastic-nodes" data-public-mesh-layer="meshtasticNodes"> <i class="mesh-layer-dot meshtastic" aria-hidden="true"></i> Meshtastic nodes</label><label><input type="checkbox" id="public-meshtastic-repeaters" data-public-mesh-layer="meshtasticRepeaters"> <i class="mesh-layer-dot meshtastic" aria-hidden="true"></i> Meshtastic routers</label></div>
+              <p class="small muted" id="public-meshtastic-status" role="status" aria-live="polite">Checking local directory cache…</p>
+              <div id="public-meshtastic-progress-wrap" hidden><progress id="public-meshtastic-progress" max="100" aria-label="Meshtastic directory download progress" style="width:100%"></progress><p class="small muted" id="public-meshtastic-progress-text" role="status" aria-live="polite"></p></div>
+              <div class="camera-action-buttons"><button class="btn outline" type="button" id="public-meshtastic-download">Download / refresh Meshtastic</button><button class="btn outline" type="button" id="public-meshtastic-clear">Clear Meshtastic cache</button></div>
+              <p class="small muted">Source: <a href="https://meshmap.net/" target="_blank" rel="noopener noreferrer">MeshMap.net</a>. Approximate published positions; offline snapshot, not live reachability. Manual refresh only. No messages or telemetry stored.</p>
+              <div class="map-layer-options"><label><input type="checkbox" id="public-reticulum-nodes" data-public-mesh-layer="reticulumNodes"> <i class="mesh-layer-dot reticulum" aria-hidden="true"></i> Reticulum nodes</label><label><input type="checkbox" id="public-reticulum-repeaters" data-public-mesh-layer="reticulumRepeaters"> <i class="mesh-layer-dot reticulum" aria-hidden="true"></i> Reticulum transport</label></div>
+              <p class="small muted" id="public-reticulum-status" role="status" aria-live="polite">Checking local directory cache…</p>
+              <div id="public-reticulum-progress-wrap" hidden><progress id="public-reticulum-progress" max="100" aria-label="Reticulum directory download progress" style="width:100%"></progress><p class="small muted" id="public-reticulum-progress-text" role="status" aria-live="polite"></p></div>
+              <div class="camera-action-buttons"><button class="btn outline" type="button" id="public-reticulum-download">Download / refresh Reticulum</button><button class="btn outline" type="button" id="public-reticulum-clear">Clear Reticulum cache</button></div>
+              <p class="small muted">Source: <a href="https://repmap.arg0net.org/" target="_blank" rel="noopener noreferrer">Reticulum Entry Points Map (REPMAP)</a>. Approximate operator-published infrastructure positions only; excludes inferred or missing locations. Offline snapshot, not live reachability. Manual refresh only.</p>
+            </section>
+            <section class="camera-map-manager" id="cellular-map-manager" aria-label="Public cellular reference layers">
+              <strong class="camera-section-heading">Cellular infrastructure &amp; coverage</strong>
+              <div class="map-layer-options"><label><input type="checkbox" data-cellular-kind="towers"> <i class="cellular-dot tower"></i> Public tower records</label><label><input type="checkbox" data-cellular-kind="estimates"> <i class="cellular-dot estimate"></i> Estimated cell sites</label><label title="Saved receiver observations, not tower positions"><input type="checkbox" data-map-kind="CELLULAR" checked> <i class="layer-dot cellular"></i> Cellular observations</label></div>
+              <p id="cellular-tower-status" class="small muted" role="status">Checking offline tower cache…</p>
+              <button class="btn outline" type="button" id="cellular-download">Download / update US towers</button>
+              <div id="cellular-progress-wrap" hidden><progress id="cellular-progress" max="100" aria-label="Tower download progress"></progress><p class="small muted" id="cellular-progress-text" role="status"></p></div>
+              <p id="cellular-estimate-status" class="small muted">Checking estimated cells…</p>
+              <strong class="camera-section-heading">Modeled carrier coverage</strong>
+              <div class="map-layer-options" id="cellular-carrier-grid"><div class="cellular-carrier-tile"><input type="checkbox" data-cellular-carrier="att" aria-label="Show AT&amp;T coverage"><i class="cellular-dot att" aria-hidden="true"></i><button type="button" class="cellular-carrier-name" data-carrier-info="att" aria-expanded="false" aria-controls="cellular-carrier-info">AT&amp;T</button></div><div class="cellular-carrier-tile"><input type="checkbox" data-cellular-carrier="tmobile" aria-label="Show T-Mobile coverage"><i class="cellular-dot tmobile" aria-hidden="true"></i><button type="button" class="cellular-carrier-name" data-carrier-info="tmobile" aria-expanded="false" aria-controls="cellular-carrier-info">T-Mobile</button></div><div class="cellular-carrier-tile"><input type="checkbox" data-cellular-carrier="verizon" aria-label="Show Verizon coverage"><i class="cellular-dot verizon" aria-hidden="true"></i><button type="button" class="cellular-carrier-name" data-carrier-info="verizon" aria-expanded="false" aria-controls="cellular-carrier-info">Verizon</button></div><div class="cellular-carrier-tile"><input type="checkbox" data-cellular-carrier="aggregate" aria-label="Show Any provider coverage"><i class="cellular-dot aggregate" aria-hidden="true"></i><button type="button" class="cellular-carrier-name" data-carrier-info="aggregate" aria-expanded="false" aria-controls="cellular-carrier-info">Any provider</button></div></div>
+              <section id="cellular-carrier-info" class="cellular-carrier-info" aria-label="Carrier network information" hidden><div class="cellular-carrier-info-head"><strong id="cellular-carrier-info-title"></strong><button type="button" id="cellular-carrier-info-close" aria-label="Close carrier information">×</button></div><p id="cellular-carrier-info-text" class="small"></p></section>
+              <details id="cellular-regional-carriers"><summary>Advanced: independent regional carriers</summary><div class="map-layer-options"><label><input type="checkbox" data-cellular-carrier="other"> <i class="cellular-dot other"></i> Regional carrier packs</label></div><p class="small muted">For separately imported networks, not brands that use a major carrier's network.</p></details>
+              <div id="cellular-profiles"></div><p id="cellular-coverage-status" class="small muted" role="status">Checking offline coverage packs…</p>
+              <p id="cellular-coverage-selection" class="small muted" role="status"></p>
+              <details id="coverage-download-manager"><summary>Offline coverage downloads</summary>
+                <div class="coverage-download-panel">
+                  <p class="small muted" id="coverage-download-status" role="status">Open to check saved state packs.</p>
+                  <label>Selection<select class="field" id="coverage-download-mode"><option value="state">Individual states</option><option value="region">Regions</option><option value="nation">Entire United States</option></select></label>
+                  <div class="coverage-download-actions"><button class="btn outline" type="button" id="coverage-download-all">Select all</button><button class="btn outline" type="button" id="coverage-download-none">Clear</button><button class="btn outline" type="button" id="coverage-download-refresh">Refresh inventory</button></div>
+                  <div id="coverage-download-choices" class="coverage-download-choices" aria-label="Choose coverage regions or states"></div>
+                  <div id="coverage-download-plan" class="small" aria-live="polite"></div>
+                  <button class="btn outline" type="button" id="coverage-transfer-start" disabled>Download missing selected coverage</button>
+                  <div class="coverage-download-actions"><button class="btn outline" type="button" id="coverage-transfer-pause" disabled>Pause</button><button class="btn outline" type="button" id="coverage-transfer-resume" disabled>Resume / retry</button><button class="btn outline" type="button" id="coverage-transfer-cancel" disabled>Cancel queue</button></div>
+                  <div id="coverage-transfer-status" class="small" role="status"></div>
+                  <progress id="coverage-transfer-progress" max="1" value="0" style="width:100%" hidden></progress>
+                  <details><summary>Transfer queue details</summary><div id="coverage-transfer-items" class="coverage-download-choices"></div></details>
+                  <button class="btn outline" type="button" id="coverage-transfer-update" disabled>Update selected installed coverage</button>
+                  <button class="btn outline" type="button" id="coverage-transfer-update-all" disabled>Update all eligible installed states</button>
+                  <details><summary>Manage installed coverage</summary>
+                    <p id="coverage-management-status" class="small muted" role="status"></p>
+                    <div id="coverage-management-list" class="coverage-download-choices"></div>
+                  </details>
+                  <p class="small muted">Downloads and updates need a configured published catalog. Updates preserve the old pack until validation. Only active standalone packs without legacy originals can be removed. Trip selection is available from planned directions or Trips &amp; Maps. Partial files are retained for retry, including after cancellation. After restarting OpenRF, explicitly resume a saved queue or cancel it before starting another. Each state pack contains its carrier profiles together.</p>
+                </div>
+              </details>
+              <details><summary>Build coverage from downloaded FCC ZIPs</summary><p class="small muted">Run in Ubuntu WSL from the OpenRF project folder. The compiler finds original FCC 4G LTE, 5G NR and Mobile Voice H3 archives in Downloads, builds independent state/provider packs, and leaves the ZIPs untouched. Install the optional compiler dependencies once:</p><p class="small"><code>sudo apt install python3-pyshp python3-pyproj</code></p><p class="small"><code>/usr/bin/python3 -m openrf.fcc_coverage scan --state 06</code></p><p class="small"><code>/usr/bin/python3 -m openrf.fcc_coverage build --state 06</code></p><p class="small muted">06 is California. Add --provider 131425 for Verizon only, or --aggregate for statewide coverage. After completion, choose Reload saved cellular data. See docs/FCC_COVERAGE_COMPILER.md. Coverage is modeled, not measured.</p></details>
+              <details id="cellular-import-coverage"><summary>Import carrier coverage for offline use</summary>
+                <p class="small muted">Get a state/region file from the <a href="https://broadbandmap.fcc.gov/data-download" target="_blank" rel="noopener noreferrer">FCC download portal</a> (By Provider → Mobile Broadband). Convert the selected single carrier, technology, speed and environment to WGS84 GeoJSON first. <a href="https://help.bdc.fcc.gov/hc/en-us/articles/43909220634651-How-to-Download-Mobile-Broadband-Coverage-Data-from-the-FCC-s-National-Broadband-Map-Step-by-Step-Instructions" target="_blank" rel="noopener noreferrer">FCC download guide</a>. Conversion instructions are in Sources &amp; offline import instructions below.</p>
+                <form id="cellular-coverage-form" class="cellular-import-form">
+                  <label>Carrier<select id="cellular-import-carrier" class="field" required><option value="att">AT&amp;T</option><option value="tmobile">T-Mobile</option><option value="verizon">Verizon</option><option value="other">Other carrier</option></select></label>
+                  <label>Pack name (region / profile)<input id="cellular-import-pack" class="field" maxlength="80" placeholder="California LTE outdoor" required></label>
+                  <label>Coverage as-of date<input id="cellular-import-date" class="field" type="date" required></label>
+                  <label>Technology / speed<input id="cellular-import-tech" class="field" maxlength="60" placeholder="4G LTE 5/1 Mbps" required></label>
+                  <label>Modeled environment<input id="cellular-import-env" class="field" maxlength="80" placeholder="Outdoor stationary" required></label>
+                  <label>Local GeoJSON file<input id="cellular-import-file" class="field" type="file" accept=".geojson,.json,application/geo+json" required></label>
+                  <label class="switchline"><input id="cellular-import-confirm" type="checkbox" required> I confirm the file contains only the declared profile. Same carrier and pack name replaces that pack.</label>
+                  <button id="cellular-import-submit" class="btn outline" type="submit">Import coverage pack</button>
+                  <progress id="cellular-import-progress" max="100" hidden aria-label="Local coverage file transfer progress"></progress>
+                  <p id="cellular-import-status" class="small muted" role="status" aria-live="polite"></p>
+                </form>
+              </details>
+              <p id="cellular-view-status" class="small muted" role="status"></p>
+              <button class="btn outline" id="cellular-reload" type="button">Reload saved cellular data</button>
+              <details><summary>Sources &amp; offline import instructions</summary><p class="small muted">FCC ULS / HIFLD public license-location records, not verified active towers. OpenCellID logical cell positions are estimates (CC BY-SA 4.0). FCC modeled coverage is not measured reception; blank areas do not establish absence of service. No survey positions are uploaded.</p><p class="small"><a href="https://opencellid.org/downloads" target="_blank" rel="noopener noreferrer">OpenCellID downloads (token required)</a> · <a href="https://broadbandmap.fcc.gov/data-download" target="_blank" rel="noopener noreferrer">FCC coverage downloads</a></p><p class="small muted">For raw FCC GeoPackage files, install GDAL in Ubuntu (<code>sudo apt install gdal-bin</code>), inspect layers and fields with <code>ogrinfo -al -so INPUT.gpkg</code>, and export the chosen single profile to GeoJSON using <code>ogr2ogr -f GeoJSON -t_srs EPSG:4326 -lco RFC7946=YES coverage.geojson INPUT.gpkg LAYER_NAME</code> (filter by actual source fields first). Import that file above. OpenCellID imports still use <code>python3 -m openrf.cellular_catalog --help</code>. See docs/CELLULAR_REFERENCE.md for details. Coverage packs require a declared carrier, vintage, technology and environment.</p></details>
+            </section>
+            <section class="camera-map-manager" id="mesh-map-manager" aria-label="Mesh node layers"><strong class="camera-section-heading">Local mesh nodes</strong><div class="map-layer-options"><label><input type="checkbox" data-mesh-layer="Meshtastic"> <i class="mesh-layer-dot meshtastic" aria-hidden="true"></i> Meshtastic</label><label><input type="checkbox" data-mesh-layer="MeshCore"> <i class="mesh-layer-dot" aria-hidden="true"></i> MeshCore</label><label><input type="checkbox" data-mesh-layer="Reticulum"> <i class="mesh-layer-dot reticulum" aria-hidden="true"></i> Reticulum</label><label><input type="checkbox" data-mesh-layer="infrastructure"> <i class="mesh-layer-dot infrastructure" aria-hidden="true"></i> Repeaters / infrastructure</label></div><p id="mesh-map-status" class="small muted" role="status" aria-live="polite">Mesh layers are off.</p><p class="small muted">Reported positions only; may be stale. Reticulum destinations remain unlocated; MeshCore uses stored advertisement positions.</p><button class="btn outline" id="mesh-network-unlocated">Unlocated nodes</button></section>
+            <div class="map-sheet-tools" aria-label="Map controls"><button type="button" class="btn outline" id="map-geolocate-sheet">⌖ My location</button><button type="button" class="btn outline" id="map-style-sheet">OpenRF light / dark</button><button type="button" class="btn outline" id="map-mode-sheet">Offline / online</button><label class="switchline"><input type="checkbox" id="show-demo-map-sheet"> Show DEMO</label></div>
+            <div class="map-metric-controls" aria-label="Map observation filters">
+              <label for="map-metric-mode">Marker colors<select class="field" id="map-metric-mode"><option value="kind">By observation category</option><option value="rssi">Recorded RSSI (dBm)</option><option value="quality">Wi-Fi quality (%)</option></select></label>
+              <label for="map-survey-age">Saved records<select class="field" id="map-survey-age"><option value="all">All dates</option><option value="day">Last 24 hours</option><option value="week">Last 7 days</option><option value="month">Last 30 days</option></select></label>
+            </div>
+            <p id="map-metric-legend" class="map-metric-legend">Colors identify categories. All markers show observer locations, not transmitters.</p>
+            <div class="map-sheet-meta" id="map-survey-summary" role="status" aria-live="polite">No mapped observations yet.</div>
+            <details class="map-wireless-history" id="map-wireless-history"><summary>Saved wireless readings on this map <span id="map-wireless-count">0</span></summary><div id="map-wireless-recent" class="map-wireless-recent"><p class="small muted">No saved wireless survey positions.</p></div></details>
+            <details class="map-survey-howto" id="map-survey-howto"><summary>Record a multi-location wireless survey</summary><p class="small muted">At each actual receiver position, start an on-demand Wi-Fi or BLE scan using supported Linux hardware. Choose Save and attach the fresh observer location from scan time; move to another position and repeat. No background scan or GPS tracking. A saved pair of compatible readings can be inspected as separate measured sites; RSSI and Wi-Fi quality are not interchangeable. A blue location dot alone is not an RF measurement.</p></details>
+            <p class="small field-linked-session" id="field-map-link" role="status">No active investigation. Saved readings are not automatically linked.</p>
+            <section id="map-observation-detail" class="map-observation-detail" aria-label="Selected observation details" hidden></section>
+            <section id="map-series-detail" class="map-series-detail" aria-label="Multi-location saved signal survey" hidden></section>
+            <div class="map-sheet-scan"><button class="btn primary" id="map-scan-wifi" type="button">Scan Linux Wi-Fi once</button><button class="btn outline" id="map-scan-ble" type="button">Scan BLE once</button><button class="btn outline" type="button" data-jump="scanner">Detailed analysis</button><button class="btn outline" type="button" data-jump="hardware">USB sensor setup</button></div>
+            <div class="capture-actions"><label class="capture-locate"><input type="checkbox" id="map-capture-location"> Attach observer position from scan time (optional)</label><button class="btn primary" id="map-save-scan" type="button" disabled>Save scan snapshot</button></div>
+            <div class="map-survey-save-help" id="map-save-help">Linux Wi-Fi scans are not automatically stored. Save a specific result to record its source and retrieval time; location is optional and represents the browser, not the access point.</div><div id="map-survey-status" class="map-sheet-status" role="status" aria-live="polite">Wi-Fi scans are on demand and require a Linux-visible compatible adapter. Nothing is mapped without recorded coordinates.</div>
+            <div id="map-wifi-readings" class="map-wifi-readings" aria-live="polite"></div>
+            <div id="map-ble-readings" class="map-wifi-readings" aria-live="polite"></div>
+      </section></div>
+        <div class="map-actions" id="map-tools-anchor"><p class="muted small">Tap the <strong>+</strong> on the map to add a manual observation, or tap a point on the map to enter its coordinates. No positions are automatically saved.</p></div>
+        <p id="map-location-status" class="muted small map-location-status" role="status" aria-live="polite">Location will be requested when you open the map. Coordinates are not saved.</p>
+        
+        <details class="map-area-manager map-trip-planner" id="map-trip-planner"><summary>Plan a trip <span class="small muted">(optional · alternate starting point and saved destinations)</span></summary>
+          <p class="muted small">Choose a starting point, optional stops and a destination for driving or walking from local Valhalla. Both can be picked directly on the map. Without a matching local graph, previews are direct-line references—not usable routes.</p>
+        <div class="navigation-grid">
+          <form id="nav-preview-form" class="panel nav-form">
+            <h3>Plan a trip · detailed controls</h3>
+            <p class="muted small">Street address suggestions require Photon or MapTiler; complete U.S. street addresses can use Census lookup after online opt-in. Local Valhalla must contain the relevant roads and paths. Live GPS navigation currently supports driving routes only; walking is planning-only.</p>
+            <h4>Starting point</h4>
+            <label for="nav-start-query">Starting address <input id="nav-start-query" class="field" type="text" placeholder="Current browser location (default)" maxlength="140"></label>
+            <details class="nav-advanced-coords"><summary>Coordinates (advanced)</summary><div class="navigation-coordinate-grid"><label>Latitude<input id="nav-start-lat" type="number" min="-90" max="90" step="any" class="field" placeholder="38.48"></label><label>Longitude<input id="nav-start-lon" type="number" min="-180" max="180" step="any" class="field" placeholder="-120.62"></label></div></details>
+            <div class="nav-start-actions"><button type="button" class="btn outline" id="nav-use-location">⌖ Use fresh browser location</button><button type="button" class="btn outline" id="nav-pick-start-map" aria-pressed="false">⌖ Pick starting point on map</button></div>
+            <p class="muted small" id="nav-origin-status" role="status" aria-live="polite">Your browser position fills this automatically when available; you may enter a different origin for trip planning. No continuous tracking.</p>
+            <h4>Stops (in order)</h4>
+            <div id="nav-stops" class="nav-stops" aria-label="Intermediate trip stops"></div>
+            <button type="button" id="nav-add-stop" class="btn outline">+ Add a stop</button>
+            <h4>Final destination</h4>
+            <label for="nav-dest-query">Destination address<input id="nav-dest-query" class="field" type="text" maxlength="140" placeholder="Street address, saved place, or coordinates"></label>
+            <label for="nav-dest-name">Saved name (optional)<input id="nav-dest-name" class="field" type="text" maxlength="120" placeholder="Name this saved destination"></label>
+            <details class="nav-advanced-coords"><summary>Destination coordinates (advanced)</summary><div class="navigation-coordinate-grid"><label>Latitude<input id="nav-dest-lat" type="number" min="-90" max="90" step="any" class="field" placeholder="38.6"></label><label>Longitude<input id="nav-dest-lon" type="number" min="-180" max="180" step="any" class="field" placeholder="-120.8"></label></div></details>
+            <div class="nav-button-row"><button type="button" class="btn outline" id="nav-pick-map">Pick on map</button><button type="submit" class="btn primary" id="nav-preview-map">Plan driving route</button><button type="button" class="btn outline" id="nav-preview-walking">Plan walking route</button></div>
+            <div class="nav-button-row"><button type="button" class="btn outline" id="nav-save-destination">Save destination</button><button type="button" class="btn ghost" id="nav-clear-preview">Clear preview</button></div>
+            <p id="nav-status" class="muted small" role="status" aria-live="polite">Ready to plan. Only local Valhalla can produce a road route; fallback previews are direct lines.</p>
+            <div class="nav-button-row"><button type="button" class="btn outline" id="nav-check-local-router">Check local routing service</button></div><p id="nav-router-status" class="muted small" role="status" aria-live="polite">Valhalla status not checked. Setup: docs/LOCAL_VALHALLA_WSL.md.</p>
+            <div id="nav-preview-summary" class="nav-preview-summary" aria-live="polite"></div><div id="nav-directions" class="nav-directions" aria-live="polite"></div>
+          </form>
+          <div class="panel nav-saved"><h3>Saved destinations <span class="pill">PRIVATE / LOCAL</span></h3>
+            <p class="muted small">Stored only in your local OpenRF database. No address lookup, internet requests, or automatic GPS history.</p>
+            <div id="nav-destination-list" class="nav-destination-list"><div class="empty">Loading local destinations…</div></div>
+            <p class="muted small">A saved location is a destination coordinate, not an observation or a verified camera/police position.</p>
+          </div>
+        </div>
+        </details>
+        <details class="map-area-manager map-control-settings" id="map-control-settings"><summary>Map settings <span class="small muted">(style, location and survey options)</span></summary><div class="button-line"><label class="switchline"><input id="show-demo-map" type="checkbox"> Show demo</label><button class="btn outline" id="map-geolocate">My browser location</button><button class="btn outline" id="map-style">OpenRF Light</button><button class="btn outline" id="map-vector-source">Use offline regional vectors</button><button class="btn outline" id="map-mode">Offline / raster</button></div><p id="map-vector-status" class="muted small" role="status" aria-live="polite">Checking regional OpenRF vector maps…</p><button type="button" class="btn outline" id="map-open-address-setup">Address search setup</button></details>
+        <details class="map-area-manager map-offline-readiness" id="map-offline-readiness">
+          <summary>Offline navigation readiness <span class="small muted">(road routing · map tiles · GPS limitations)</span></summary>
+          <div class="map-offline-inner">
+            <p class="small muted">Check the local road router and installed visual map packages before leaving coverage. This does not start navigation, request your location, or contact online services. A real route still requires coverage between your actual start and destination.</p>
+            <button type="button" class="btn outline" id="map-offline-check">Check offline readiness</button>
+            <p class="small muted" id="map-offline-status" role="status" aria-live="polite">Not checked yet.</p>
+            <div id="map-offline-results" class="map-offline-results"></div>
+          </div>
+        </details>
+        <details class="map-area-manager" id="offline-trail-library">
+          <summary>Offline walking trails <span class="small muted">(import GPX · local map reference)</span></summary>
+          <div class="offline-trail-manager">
+            <p class="small muted">Import an existing GPX walking route or trail file you have permission to use. OpenRF stores its path locally for offline map viewing; it does not download trails, contact trail providers, verify trail access, check closures or upload positions. Imported routes are <strong>not</strong> your live location or recorded breadcrumbs.</p>
+            <form id="offline-trail-import-form" class="offline-trail-form">
+              <label>GPX trail file (up to 500 kB)<input type="file" class="field" id="offline-trail-file" accept=".gpx,application/gpx+xml,application/xml,text/xml" required></label>
+              <label>Trail or route name<input type="text" class="field" id="offline-trail-name" maxlength="100" placeholder="e.g. Ridge loop" required></label>
+              <label>File source / attribution<input type="text" class="field" id="offline-trail-credit" maxlength="240" placeholder="Creator or publisher, source, usage rights" required></label>
+              <button class="btn primary" id="offline-trail-import" type="submit">Import into offline trail library</button>
+            </form>
+            <p id="offline-trail-status" class="small muted" role="status" aria-live="polite">No file imported this session.</p>
+            <div class="offline-trail-actions"><button class="btn outline" id="offline-trail-refresh" type="button">Refresh library</button><button class="btn ghost" id="offline-trail-clear-map" type="button" disabled>Clear trail preview</button></div>
+            <div id="offline-trail-list" class="offline-trail-list" aria-label="Locally imported offline walking trails"><p class="small muted">Loading local trail files…</p></div>
+            <p class="small muted">Purple = imported reference path; green/orange = your separately recorded breadcrumbs. GPX track breaks are kept separate, with no invented connections. Map view needs a loaded basemap; coordinates stay available locally even without internet. Stored geometry is in a separate local database and is <strong>not</strong> included in the emergency database backup.</p>
+          </div>
+        </details>
+        <details class="map-area-manager" id="map-breadcrumbs-panel">
+          <summary>Walking &amp; driving tracks / backtrack <span class="small muted">(opt-in · private · browser location)</span></summary>
+          <div class="breadcrumb-manager">
+            <div class="breadcrumb-howto"><strong>How to record a walk or drive and return</strong><ol>
+              <li>Choose <strong>Walking</strong> or <strong>Driving</strong>, name the trip, and tap <strong>Start recording</strong>. Keep OpenRF visible. Starting navigation alone never saves a track.</li>
+              <li>Tap <strong>Stop recording</strong> to save your private history. Recording started from a navigation HUD also finishes when that navigation session stops.</li>
+              <li>Under <strong>Saved tracks</strong>, choose <strong>Reverse track preview</strong> for the original reported points backward, or <strong>Follow reverse track (GPS)</strong> to compare your new live position with that historical line. Stop any time; the browser tab must remain visible.</li>
+              <li><strong>Route to recorded start</strong> requests a new local walking/driving plan from your current position. It may differ from the recorded path. Neither historical GPS nor local routing verifies access, closures or safety.</li>
+            </ol></div>
+            <p class="small muted">Record reported browser positions only while OpenRF stays visible. This is a private navigation aid, not an SOS beacon or verified GNSS logger. Recording stops when the tab is hidden; never depend on it as your only way back.</p>
+            <label for="breadcrumb-mode">Travel mode</label>
+            <select id="breadcrumb-mode" class="field"><option value="pedestrian">Walking</option><option value="auto">Driving</option></select>
+            <label for="breadcrumb-label">Name this trip</label>
+            <input type="text" class="field" id="breadcrumb-label" maxlength="80" value="My recorded trip" autocomplete="off">
+            <div class="breadcrumb-action-row">
+              <button class="btn primary" type="button" id="breadcrumb-start">● Start recording</button>
+              <button class="btn danger-outline" type="button" id="breadcrumb-stop" disabled>■ Stop recording</button>
+              <button class="btn outline" type="button" id="breadcrumb-refresh">Refresh tracks</button>
+            </div>
+            <p id="breadcrumb-status" class="small muted" role="status" aria-live="polite">No position watch running. Your location is not being recorded.</p>
+            <div class="breadcrumb-current" id="breadcrumb-current" hidden></div>
+            <h4>Saved tracks <span class="pill">DEVICE ONLY</span></h4>
+            <div id="breadcrumb-list" class="breadcrumb-list"><p class="small muted">Loading locally saved tracks…</p></div>
+            <p class="small muted"><strong>Follow reverse track (GPS)</strong> is an opt-in, live location comparison against saved points; it warns when your fix is inaccurate or you are off the recorded line. It does not offer verified turn-by-turn path guidance. <strong>Route to recorded start</strong> asks local Valhalla for a different, potentially safer route based on currently mapped streets/paths. Both can be wrong about actual access. Driving requires attention to posted signs and traffic; do not handle the device while moving. GPX/GeoJSON exports contain precise history. Background/locked-screen recording is unsupported.</p>
+            <button type="button" id="breadcrumb-clear-map" class="btn ghost" disabled>Clear trail from map</button>
+          </div>
+        </details>
+        <details class="map-area-manager survey-waypoint-manager" id="survey-waypoint-manager">
+          <summary>GPS-linked survey waypoints <span class="small muted">(manual · private · no background tracking)</span></summary>
+          <div class="survey-waypoint-inner">
+            <p class="small muted">Record a fresh browser-reported observer position for an active investigation. This is not a transmitter location, RF detection, verified external GPS fix or recorded driving route. Each point requires a click.</p>
+            <label for="waypoint-session" class="fieldlabel">Investigation to view</label>
+            <select class="field" id="waypoint-session"><option value="">No investigation selected</option></select>
+            <label for="waypoint-note" class="fieldlabel">Optional waypoint note</label>
+            <input class="field" id="waypoint-note" type="text" maxlength="500" placeholder="Roadside check, survey stop, landmark…">
+            <div class="button-line waypoint-actions"><button type="button" id="waypoint-record" class="btn primary">Save a fresh location waypoint</button>
+              <button type="button" id="waypoint-export" class="btn outline" disabled>Export session GeoJSON</button></div>
+            <label class="switchline"><input type="checkbox" id="waypoint-show-map"> Show saved waypoints on map</label>
+            <p id="waypoint-status" class="small muted" role="status" aria-live="polite">Select an active investigation to save a waypoint. This records only when requested.</p>
+            <div id="waypoint-list" class="waypoint-list"></div>
+            <p class="small muted">GeoJSON includes precise coordinates. Review before sharing. Waypoints never represent a continuous track, known police position or RF transmitter position.</p>
+          </div>
+        </details>
+        <details class="map-area-manager" id="sdr-site-map-manager"><summary>Recorded SDR survey sites <span class="small muted">(opt-in · operator locations only)</span></summary>
+          <p class="muted small">Completed RTL-SDR sweeps with a fresh browser location explicitly attached at sweep start. These points are <strong>operator browser positions</strong>, NOT verified antenna or transmitter positions. No continuous location tracking, emitter direction or power heatmap.</p>
+          <label for="sdr-sites-session-filter">Investigation to view</label>
+          <select class="field" id="sdr-sites-session-filter"><option value="">All saved SDR sweeps</option></select>
+          <label class="switchline"><input type="checkbox" id="sdr-sites-show-map"> Show saved SDR observer sites on map</label>
+          <p class="small muted" id="sdr-sites-map-status" role="status">No located sweeps loaded.</p>
+          <button type="button" class="btn outline" id="sdr-sites-map-export">Export precise site coordinates (GeoJSON)</button>
+        </details>
+        <details class="map-area-manager" id="offline-basemap-settings"><summary>Offline basemap <span class="small muted">(optional · local tiles)</span></summary>
+        <div class="offline-map-manager" aria-label="Offline map package selector"><label for="offline-map-select">Offline basemap</label><select class="field" id="offline-map-select" aria-label="Local raster map"><option value="">Coordinate grid · no map package</option></select><button type="button" class="btn outline" id="offline-map-refresh">Refresh maps</button><span id="offline-map-status" role="status" aria-live="polite">Local packages are optional; tile downloads require explicit confirmation in Offline map files.</span></div>
+        </details>
+        <details class="map-area-manager" id="map-area-manager"><summary>Offline map files <span class="small muted">(optional · tiles for use without internet)</span></summary>
+          <div class="map-area-controls"><label for="offline-map-file">Import licensed raster MBTiles</label><input class="field" id="offline-map-file" type="file" accept=".mbtiles,application/octet-stream" aria-describedby="offline-map-guidance"><button type="button" class="btn primary" id="offline-map-import">Import selected file</button></div>
+          <p id="offline-map-guidance" class="muted small">Import a PNG/JPEG/WebP raster MBTiles file, or explicitly prepare a small USGS Topographic package below. Files stay in OpenRF's private maps directory (1 GiB import limit); no automatic downloads.</p>
+          <div id="offline-map-detail" class="offline-map-detail muted small" aria-live="polite">Choose an installed map to see its geographic coverage, zoom range, and local file size.</div>
+          <div class="button-line offline-area-actions"><button type="button" class="btn outline" id="offline-map-zoom" disabled>View area on map</button><button type="button" class="btn danger-outline" id="offline-map-remove" disabled>Remove selected map</button></div>
+          <p id="offline-map-operation" class="muted small" role="status" aria-live="polite">No import in progress. Removing a map does not delete observations or investigations.</p>
+          <div class="area-planning-section" aria-label="Plan and build an offline region">
+            <h3>Plan a geographic area <span class="pill">NO DOWNLOADS</span></h3>
+            <p class="muted small">Select two opposite corners on the map, use its current visible extent, or enter bounds manually. Planning an area does not acquire tiles or collect RF data. Areas are saved locally outside Git.</p>
+            <div class="area-plan-tools"><button type="button" class="btn outline" id="area-plan-choose">Select 2 corners</button><button type="button" class="btn outline" id="area-plan-viewport">Use visible map</button><button type="button" class="btn ghost" id="area-plan-cancel" disabled>Cancel selection</button></div>
+            <p id="area-plan-selection-status" class="muted small" role="status" aria-live="polite">No geographic bounds selected yet.</p>
+            <div class="area-coordinate-grid" aria-label="Area geographic bounds">
+              <label>West longitude<input class="field" type="number" id="area-plan-west" min="-180" max="180" step="any" placeholder="-121.1"></label>
+              <label>South latitude<input class="field" type="number" id="area-plan-south" min="-85.05112878" max="85.05112878" step="any" placeholder="38.2"></label>
+              <label>East longitude<input class="field" type="number" id="area-plan-east" min="-180" max="180" step="any" placeholder="-120.5"></label>
+              <label>North latitude<input class="field" type="number" id="area-plan-north" min="-85.05112878" max="85.05112878" step="any" placeholder="38.8"></label>
+              <label>Minimum zoom<input class="field" type="number" id="area-plan-minzoom" min="0" max="18" step="1" value="6"></label>
+              <label>Maximum zoom<input class="field" type="number" id="area-plan-maxzoom" min="0" max="18" step="1" value="12"></label>
+            </div>
+            <div class="area-plan-create"><label>Area name<input class="field" id="area-plan-name" maxlength="80" placeholder="e.g. Amador County field area"></label><button type="button" id="area-plan-save" class="btn primary">Save area plan</button></div>
+            <p id="area-plan-estimate" class="muted small">Candidate tiles are estimated from map bounds and zooms; actual source coverage, file size and detail can vary.</p>
+            <div class="area-saved-manager"><label for="area-saved-select">Saved area plans</label><select class="field" id="area-saved-select"><option value="">Select a saved area</option></select><button type="button" class="btn outline" id="area-saved-view" disabled>View plan</button><a id="area-saved-export" class="btn outline" aria-disabled="true" tabindex="-1">Export GeoJSON</a><a class="btn outline" id="area-saved-tile-plan" aria-disabled="true" tabindex="-1">Export tile plan JSON</a><button type="button" class="btn danger-outline" id="area-saved-remove" disabled>Delete plan</button></div>
+            <p id="area-saved-detail" class="muted small">No plan selected.</p>
+            <div class="area-topo-download" aria-label="Prepare offline USGS topographic tiles">
+              <h3>Download USGS topographic tiles for offline use</h3>
+              <p class="muted small">Choose a saved area above, then download up to <strong>96</strong> map tiles (maximum 64 MiB). Only after you confirm, OpenRF contacts USGS for the chosen region. The resulting local package includes contours and relief, not numeric elevation values. This can take up to 150 seconds; Wi-Fi is needed for preparation only.</p>
+              <label>New local topo filename (without .mbtiles)<input class="field" id="area-topo-name" maxlength="80" placeholder="topo-field-area"></label>
+              <label class="switchline"><input type="checkbox" id="area-topo-confirm"> I want to download this area from USGS to my device. USGS receives the requested tile coordinates.</label>
+              <div class="button-line"><button type="button" id="area-topo-start" class="btn primary" disabled>Download topo region</button><button type="button" id="area-topo-cancel" class="btn outline" disabled>Cancel</button></div>
+              <p id="area-topo-status" class="muted small" role="status" aria-live="polite">Select a saved area to prepare offline topography.</p>
+            </div>
+            <div class="area-terrain-import" aria-label="Install local HGT terrain heights">
+              <h3>Offline elevation data for routes <span class="pill">OPTIONAL HGT</span></h3>
+              <p class="muted small">Import a legally obtained, uncompressed SRTM-compatible <code>N38W121.hgt</code> file (1° area, 1- or 3-arc-second grid). Unlike contour-image tiles, HGT has numeric modeled terrain heights for offline route profiles. Data accuracy, vertical datum and source provenance are not verified by OpenRF; missing/void areas show gaps. Files remain private and are never uploaded to USGS.</p>
+              <label>Local terrain .hgt file<input class="field" id="area-hgt-file" type="file" accept=".hgt"></label>
+              <label>Data source / provenance<input class="field" id="area-hgt-source" maxlength="120" placeholder="e.g. NASA SRTM v3 downloaded via Earthdata"></label>
+              <div class="button-line"><button type="button" class="btn outline" id="area-hgt-import">Import offline terrain tile</button><button type="button" class="btn outline" id="area-hgt-refresh">Refresh terrain tiles</button></div>
+              <label>Installed terrain tiles<select class="field" id="area-hgt-installed"><option value="">No HGT tiles installed</option></select></label>
+              <button type="button" class="btn danger-outline" id="area-hgt-remove" disabled>Remove selected terrain tile</button>
+              <p class="muted small" id="area-hgt-status" role="status" aria-live="polite">No terrain data import attempted. Planned routes can still use previously cached USGS elevation profiles.</p>
+            </div>
+            <h3>Build a smaller map from an installed package</h3>
+            <p class="muted small">This copies only tiles already present in a local raster MBTiles source; it never downloads tiles. You must have permission to make derivatives. Sources remain untouched. Missing tiles stay missing.</p>
+            <div class="area-build-controls"><label>Source raster map<select class="field" id="area-build-source"><option value="">Choose an installed source map</option></select></label><label>New package filename (without .mbtiles)<input class="field" id="area-build-name" maxlength="80" placeholder="my-region"></label></div>
+            <label class="switchline area-license-confirm"><input type="checkbox" id="area-license-confirm"> I have checked the source license and have permission to create a local derivative package.</label>
+            <button type="button" class="btn primary" id="area-build" disabled>Create local MBTiles subset</button>
+            <p id="area-build-status" class="muted small" role="status" aria-live="polite">Select a saved area and source map first.</p>
+            <div class="area-zip-section" aria-label="Import a licensed XYZ raster tile archive">
+              <h3>Prepare a map from a licensed tile ZIP <span class="pill">v0.2.12</span></h3>
+              <p class="muted small">Choose a <strong>saved area</strong> above. The tile plan JSON lists XYZ x/y ranges to use with an offline-authorized provider or your own tile renderer; it makes <strong>no network requests</strong>. Import a ZIP that contains raster tiles named <code>z/x/y.png</code> (or JPG/WebP), optionally inside a <code>tiles/</code> or single folder. The original ZIP is not changed. Provider permissions and attribution are required.</p>
+              <div class="area-zip-fields">
+                <label>Licensed raster tile ZIP<input type="file" id="area-zip-file" class="field" accept=".zip,application/zip"></label>
+                <label>New offline map filename (without .mbtiles)<input id="area-zip-map-id" class="field" maxlength="100" placeholder="my-area-tiles"></label>
+                <label>Provider or tile source name<input id="area-zip-source" class="field" maxlength="120" placeholder="Name of my permitted source"></label>
+                <label>Tile rows in ZIP<select id="area-zip-scheme" class="field"><option value="xyz">XYZ · y from north (most ZIP tiles)</option><option value="tms">TMS · y from south</option></select></label>
+                <label class="area-zip-wide">Required visible attribution / map credit<input id="area-zip-attribution" class="field" maxlength="240" placeholder="As required by the map's license"></label>
+              </div>
+              <label class="switchline area-license-confirm"><input type="checkbox" id="area-zip-rights"> I checked the tile provider's terms and confirm offline storage and package creation are permitted. I will retain required attribution.</label>
+              <button type="button" class="btn primary" id="area-zip-import" disabled>Import local ZIP to MBTiles</button>
+              <p id="area-zip-status" class="muted small" role="status" aria-live="polite">Save or select an area first. Maximum ZIP upload 512 MiB, up to 10,000 selected raster tiles. No external downloads.</p>
+            </div>
+          </div>
+        </details>
+      </section>

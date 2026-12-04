@@ -5,13 +5,13 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const code=fs.readFileSync('openrf/static/weather.js','utf8');
 assert(html.includes('data-page="weather"'));
 assert(html.includes('id="page-weather"'));
 assert(html.includes('/static/weather.js?v='));
 assert(app.includes("'weather','messages'"));
-assert(app.includes("'openrf:weather-shown'"));
+assert(app.includes('OpenRFCore.emitPageLifecycle(document, page)') && require('../openrf/static/frontend-core.js').pageLifecycleEvents('weather').includes('openrf:weather-shown'));
 assert(css.includes('.weather-tab-panel[hidden]'));
 assert(!/setInterval\(|WebSocket\(|getUserMedia\(|geolocation/.test(code),'Weather archive must not start sensor monitoring');
 
@@ -136,7 +136,7 @@ const context={
   clearTimeout:()=>{},
 };
 const pendingTimers=[];
-vm.runInNewContext(code,context);
+vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+code,context);
 assert.equal(calls.length,0,'No hardware scan, file import, or read request on script load');
 assert.equal(typeof context.window.OpenRFWeather.openTab,'function');
 const next=()=>new Promise(resolve=>setTimeout(resolve,0));

@@ -1,0 +1,9 @@
+# v0.2.273 — Parameterized routing and surveillance/hardware extraction
+
+Base: complete v0.2.272 ZIP. Linux Python 3.13.5 / Node 22.16.0. No live hardware, visual browser, installed-user or GitHub CI verification.
+
+- Full prior Python suite: 898/898 passed in 129.432 seconds. Expanded routing suite: 14/14 passed separately, including four additional tests (902 distinct tests covered). Full suite started before the additional tests; no production code changed between the runs.
+- All 204 JavaScript regression suites passed across original run and two targeted retests. Two source-location checks in field network and HaLow tests needed to reference the migrated hardware module; no behavior assertions were dropped. Python compilation, first-party JS syntax and Valhalla setup shell syntax passed.
+- Compared ASTs of all 55 extracted handler bodies with original executable statements (matching suffixes after dependency imports and path/match bindings, plus the final observation deletion try block). 60 new registrations: 29 exact, 31 patterns; 221 total. Exact precedence, ordered full-match patterns, early POST stages, invalid IDs, wrong methods, cross-origin and cross-site protections tested. DELETE cross-site rejection is an intentional security change.
+- server.py: 1,857 -> 1,297 lines. Deferred imports preserve existing server dependency/mock hooks; future cleanup into dedicated services remains necessary. Remaining library, mapping, uploads, cellular and messaging/navigation glue still uses legacy dispatch. Existing SQLite ResourceWarnings remain for 0H. Kiwix troubleshooting remains open.
+- Package uses all prior managed paths plus new modules and release documentation; offline map and Kiwix implementation retained byte-for-byte. Version markers refreshed; no generated caches or user files. ZIP manifest and CRC checked.

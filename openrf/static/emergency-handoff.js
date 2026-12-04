@@ -4,11 +4,8 @@
   let drafts=[];
   let busy=false;
   const bytes=text=>new TextEncoder().encode(text).length;
-  async function api(path,method='GET',body){
-    const reply=await fetch(path,{method,headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
-    const result=await reply.json();
-    if(!reply.ok)throw Error(result.error||`Request failed (${reply.status})`);
-    return result;
+  function api(url,method='GET',body){
+    return OpenRFCore.jsonRequest(url,method,body,{noStore:false,errorStyle:'request',tolerateInvalidJSON:false});
   }
   function textFromDraft(record){
     return record.details.split('\n').filter(line=>!line.startsWith('UNSENT EMERGENCY DRAFT')&&

@@ -40,7 +40,7 @@
     const button=el('field-network-refresh');button.disabled=true;
     el('field-network-status').textContent='Inspecting local Linux interface and supported-mode hints; no radio action…';
     try{
-      const response=await fetch('/api/network/field-readiness',{cache:'no-store'});
+      const response=await OpenRFCore.request('/api/network/field-readiness',{cache:'no-store'});
       if(!response.ok)throw Error(`Host request failed (${response.status})`);
       const data=await response.json();
       if(data.kind!=='PASSIVE_FIELD_NETWORK_FOUNDATION'||data.read_only!==true||

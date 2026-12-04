@@ -33,7 +33,7 @@ class TripLibraryTests(unittest.TestCase):
     def test_catalog_is_read_only_local_bounded_and_counts_separate_plans(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            server = create_server(Repository(root / 'db.sqlite3'), port=0)
+            server = create_server(Repository(root / 'db.sqlite3'), port=0, require_auth=False)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:

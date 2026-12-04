@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const source=fs.readFileSync(path.join(__dirname,'../openrf/static/app.js'),'utf8');
+const source=require('./workspace_source.cjs')();
 const html=fs.readFileSync(path.join(__dirname,'../openrf/static/index.html'),'utf8');
 assert.match(html,/id="map-destination-query"[^>]*type="search"/);
 assert.match(html,/id="map-destination-query"[^>]*autocomplete="off"/);
@@ -54,13 +54,12 @@ const status=[];
 let reply={results:[],attribution:'U.S. Census Bureau'};
 const api=async url=>{calls.push(url);return reply;};
 const addressProviderInfo={local_photon:false,maptiler_configured:false};
-const make=Function('$','state','navAddressCache','addressProviderInfo','api','addressLookupUrl',
+const make=Function('$','state','api','addressLookupUrl',
   'setMapDestinationStatus','document','setTimeout','clearTimeout',
   'syncMapPickedAction','renderNavigationOverlay','resetRouteForNewDestination','navigationTypedCoordinates',
   `${source.slice(start,end)};return {showMapAddressMatches,navigationSuggestionDelay,navigationLookupIsComplete}`);
 const lookup=(q,final=false,auto=false)=>`/api/navigation/geocode?q=${encodeURIComponent(q)}&online=1${auto?'&mode=auto':(final?'&mode=final':'')}`;
-const {navigationLookupIsComplete,navigationSuggestionDelay}=make($,state,navAddressCache,
-  addressProviderInfo,api,lookup,(msg,kind)=>status.push([msg,kind]),doc,setTimeoutMock,clearTimeoutMock,
+const {navigationLookupIsComplete,navigationSuggestionDelay}=make($,Object.assign(state,{navAddressCache,addressProviderInfo,navAddressTimer:null}),api,lookup,(msg,kind)=>status.push([msg,kind]),doc,setTimeoutMock,clearTimeoutMock,
   ()=>{},()=>{},()=>{},()=>null);
 const input=nodes['map-destination-query'];
 const box=nodes['map-address-options'];

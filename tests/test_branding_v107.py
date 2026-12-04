@@ -15,7 +15,7 @@ class BrandingHttpTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temporary = tempfile.TemporaryDirectory()
-        cls.server = create_server(Repository(Path(cls.temporary.name) / 'db.sqlite3'), port=0)
+        cls.server = create_server(Repository(Path(cls.temporary.name) / 'db.sqlite3'), port=0, require_auth=False)
         cls.worker = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.worker.start()
         cls.port = cls.server.server_address[1]

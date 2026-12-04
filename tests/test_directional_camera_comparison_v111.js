@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const begin=app.indexOf('function sameRoadCoordinates('),end=app.indexOf('function chooseRouteChoice(',begin);
 assert(begin>0&&end>begin);
 const values=new Map();

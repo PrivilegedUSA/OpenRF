@@ -58,7 +58,7 @@ class VoiceAttachmentTests(unittest.TestCase):
                 return {'filename':'voice-note.ogg','mime':info['mime'],'data':OGG}
             def close(self):pass
         with tempfile.TemporaryDirectory() as temp:
-            server=create_server(Repository(Path(temp)/'db.sqlite3'),port=0)
+            server=create_server(Repository(Path(temp)/'db.sqlite3'),port=0, require_auth=False)
             server.reticulum_manager=FakeReticulum()
             thread=threading.Thread(target=server.serve_forever,daemon=True)
             thread.start()

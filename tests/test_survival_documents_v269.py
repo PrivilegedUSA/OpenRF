@@ -53,7 +53,7 @@ class PersonalDocuments(unittest.TestCase):
         for header,expected in [('bytes=2-4',(2,4)),('bytes=-3',(7,9)),('bytes=8-',(8,9)),(None,(0,9))]:self.assertEqual(d.byte_range(header,10),expected)
         for header in ['bytes=-0','bytes=10-','bytes=4-2','bytes=1-2,4-5']:self.assertRaises(ValueError,d.byte_range,header,10)
     def test_http_import_stream_and_security(self):
-        server=create_server(Repository(self.base/'main.db'),port=0);t=Thread(target=server.serve_forever,daemon=True);t.start()
+        server=create_server(Repository(self.base/'main.db'),port=0, require_auth=False);t=Thread(target=server.serve_forever,daemon=True);t.start()
         prefix='/api/emergency/survival-library'
         def request(path,body=None,headers=None):
             conn=HTTPConnection('127.0.0.1',server.server_port,timeout=10)

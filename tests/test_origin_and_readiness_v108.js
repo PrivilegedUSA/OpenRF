@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const source=fs.readFileSync('openrf/static/app.js','utf8');
+const source=require('./workspace_source.cjs')();
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 const count=(term)=>(html.split(term).length-1);
 function part(a,b){const i=source.indexOf(a),j=source.indexOf(b,i);assert(i>=0&&j>i,a);return source.slice(i,j);}
@@ -54,6 +54,7 @@ const context={state,$,window:{addEventListener(k,fn){keyHandlers[k]=fn}},Math,D
    if(query==='Jackson, CA')return {coordinates:[-120.77,38.35]};
    throw Error('Could not resolve address');
  }};
+Object.assign(context.state, {activeMapTool:context.activeMapTool ?? null, navAddressTimer:context.navAddressTimer ?? null});
 vm.createContext(context);
 vm.runInContext(scripts+'\nthis.beginOriginMapPick=beginOriginMapPick;this.freshNavigationOrigin=freshNavigationOrigin;',context);
 function dispatch(type,x,y){

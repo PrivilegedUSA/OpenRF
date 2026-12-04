@@ -90,7 +90,7 @@ class SessionCsvHttpTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.server = create_server(Repository(Path(self.temp.name) / 'openrf.sqlite3'), port=0)
+        self.server = create_server(Repository(Path(self.temp.name) / 'openrf.sqlite3'), port=0, require_auth=False)
         self.station = self.server.weather_store.create_station({'name': 'HTTP FIXTURE'})['id']
         self.session = self.server.weather_store.create_recording(self.station, 'ECOWITT', '192.168.1.44', 60)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)

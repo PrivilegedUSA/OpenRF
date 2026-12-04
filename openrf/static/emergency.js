@@ -3,11 +3,8 @@
   const el = id => document.getElementById(id);
   let records = [];
   const labels = {contact:'Contact',meeting_point:'Meeting point',checklist:'Checklist',sos_draft:'UNSENT SOS DRAFT'};
-  async function request(url,method='GET',data){
-    const response = await fetch(url,{method,headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});
-    const payload=await response.json();
-    if(!response.ok)throw new Error(payload.error||`Request failed (${response.status})`);
-    return payload;
+  function request(url,method='GET',body){
+    return OpenRFCore.jsonRequest(url,method,body,{noStore:false,errorStyle:'request',tolerateInvalidJSON:false});
   }
   function draw(){
     const container=el('emergency-records');container.replaceChildren();

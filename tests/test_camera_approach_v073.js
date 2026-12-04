@@ -48,7 +48,7 @@ assert.equal(wrongRoute.ready,false,'never alert using a direct-line map preview
 assert.equal(camera.distanceLabel(805),'0.5 mi');
 assert.match(camera.typeLabel('RED_LIGHT'),/red-light/);
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 assert(html.indexOf('/static/route_guidance.js?') < html.indexOf('/static/camera_alerts.js?') &&
   html.indexOf('/static/camera_alerts.js?') < html.indexOf('/static/app.js?'), 'pure alert logic loads before app');
 for(const id of ['camera-alert-enable','camera-alert-voice','camera-alert-distance','camera-approach-settings'])

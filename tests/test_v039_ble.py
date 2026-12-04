@@ -110,7 +110,7 @@ class BleHTTPTests(unittest.TestCase):
         import threading
         self.tmp=tempfile.TemporaryDirectory()
         self.repo=Repository(Path(self.tmp.name)/'rf.sqlite3')
-        self.server=create_server(self.repo,0)
+        self.server=create_server(self.repo,0, require_auth=False)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
         self.thread.start()
 
@@ -131,7 +131,7 @@ class BleHTTPTests(unittest.TestCase):
         self.assertEqual(status,400)
         self.assertEqual(len(self.repo.list_observations()),0)
         self.server.ble_scan_last=float('-inf')
-        with patch('openrf.server.ble_scan_once',return_value=SCAN):
+        with patch('openrf.drivers.ble_bluez.scan_once',return_value=SCAN):
             status,res=self.call('/api/ble/scan',{})
         self.assertEqual(status,200)
         self.assertEqual(len(self.repo.list_observations()),0)
@@ -148,7 +148,7 @@ class BleHTTPTests(unittest.TestCase):
 
     def test_unavailable_and_scan_rate_limit_and_no_auto_save(self):
         self.server.ble_scan_last=float('-inf')
-        with patch('openrf.server.ble_scan_once',side_effect=BleScanUnavailable('No Linux controller','no_controller')):
+        with patch('openrf.drivers.ble_bluez.scan_once',side_effect=BleScanUnavailable('No Linux controller','no_controller')):
             status,res=self.call('/api/ble/scan',{})
         self.assertEqual(status,409)
         self.assertEqual(res['error_code'],'no_controller')

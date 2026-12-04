@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const read=n=>fs.readFileSync('openrf/static/'+n,'utf8');
-const source=read('app.js');
+const source=require('./workspace_source.cjs')();
 const snippet=source.slice(source.indexOf('function closeMapFeatureInfo()'),source.indexOf('function showPage(page'));
 const elements=new Map();const get=id=>{if(!elements.has(id))elements.set(id,{hidden:true,textContent:''});return elements.get(id);};
 const make=()=>({addEventListener(k,f){this[k]=f}});

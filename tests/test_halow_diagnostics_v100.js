@@ -7,7 +7,7 @@ const css=fs.readFileSync('openrf/static/app.css','utf8');
 const script=fs.readFileSync('openrf/static/wifi_halow.js','utf8');
 for(const id of ['halow-diag-interface','halow-diag-check','halow-diag-status','halow-diag-results'])
   assert(html.includes(`id="${id}"`),id);
-assert(html.includes('/static/wifi_halow.js?v=0.2.104'));
+assert(html.includes('/static/wifi_halow.js?v=0.2.297'));
 assert(css.includes('#page-hardware .halow-diag-controls'));
 assert(!script.includes('innerHTML')&&!script.includes('method:\'POST\''));
 
@@ -40,7 +40,7 @@ const context={document:{getElementById:id=>nodes[id],createElement:node,
     requests.push([url,options]);
     return {ok:true,json:async()=>url.includes('/diagnostics?')?next:readiness};
   }};
-vm.runInNewContext(script,context);
+vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+script,context);
 const flatten=()=>nodes['halow-diag-results'].children.map(item=>(item.children||[])
   .map(x=>x.textContent).join(' ')).join('\n');
 (async()=>{

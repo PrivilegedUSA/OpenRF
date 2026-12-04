@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const staticDir = path.join(__dirname, '..', 'openrf', 'static');
 const html = fs.readFileSync(path.join(staticDir, 'index.html'), 'utf8');
-const js = fs.readFileSync(path.join(staticDir, 'app.js'), 'utf8');
+const js = require('./workspace_source.cjs')();
 for(const id of ['scan-ble-once','ble-scan-status','live-ble-results']) {
   assert(html.includes(`id="${id}"`), `${id} should exist in Analysis page`);
 }

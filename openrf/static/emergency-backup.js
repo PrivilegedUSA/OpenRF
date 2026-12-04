@@ -2,7 +2,7 @@
 (() => {
   const $=id=>document.getElementById(id);
   async function post(path,payload){
-    const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const res=await OpenRFCore.request(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     if(!res.ok){const err=await res.json();throw Error(err.error||`HTTP ${res.status}`);}
     return res;
   }
@@ -35,7 +35,7 @@
   });
   async function readiness(){
     try{
-      const res=await fetch('/api/emergency/backup/status');const data=await res.json();
+      const res=await OpenRFCore.request('/api/emergency/backup/status');const data=await res.json();
       if(!data.available){$('emergency-backup-info').textContent='Optional cryptography library is unavailable. Encrypted backup is disabled until it is installed.';
         $('emergency-backup-download').disabled=true;}
     }catch(error){$('emergency-backup-info').textContent=`Backup readiness unavailable: ${error.message}`;}

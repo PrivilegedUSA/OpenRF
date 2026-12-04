@@ -82,7 +82,7 @@ class RNodeExpansionTests(unittest.TestCase):
     def test_api_readiness_is_passive_and_start_requires_dependencies(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            server = create_server(Repository(root / 'openrf.sqlite3'), port=0)
+            server = create_server(Repository(root / 'openrf.sqlite3'), port=0, require_auth=False)
             manager = ReticulumManager(root / 'rnsdata', dependencies_available=lambda: False)
             server.reticulum_manager = manager
             thread = threading.Thread(target=server.serve_forever, daemon=True)

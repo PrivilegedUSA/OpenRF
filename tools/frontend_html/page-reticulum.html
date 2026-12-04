@@ -1,0 +1,210 @@
+      <section class="page" id="page-reticulum" aria-label="Reticulum LXMF inbox and connection">
+        <div class="section-heading"><div><h2>Reticulum</h2><p>Direct LXMF messages over an explicitly enabled LAN, TCP or supported RNode LoRa connection. Separate from Meshtastic radio conversations.</p></div><span class="pill">LXMF · LAN / TCP / RNODE</span></div>
+        <div class="reticulum-tabs" id="reticulum-tabs" role="tablist" aria-label="Reticulum tools">
+          <button id="reticulum-tab-dashboard" type="button" role="tab" aria-selected="true" aria-controls="reticulum-tab-panel-dashboard" tabindex="0" data-reticulum-tab="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></button>
+          <button id="reticulum-tab-inbox" type="button" role="tab" aria-selected="false" aria-controls="reticulum-tab-panel-inbox" tabindex="-1" data-reticulum-tab="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Inbox</span><small id="reticulum-tab-unread" hidden></small></button>
+          <button id="reticulum-tab-contacts" type="button" role="tab" aria-selected="false" aria-controls="reticulum-tab-panel-contacts" tabindex="-1" data-reticulum-tab="contacts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-2a5.5 5.5 0 0 1 11 0v2"/><path d="M17 11a3 3 0 0 0 0-6M17.5 14a5 5 0 0 1 3 5v1"/></svg><span>Contacts</span></button>
+          <button id="reticulum-tab-files" type="button" role="tab" aria-selected="false" aria-controls="reticulum-tab-panel-files" tabindex="-1" data-reticulum-tab="files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg><span>Files</span></button>
+        </div>
+        <details class="panel bluetooth-file-panel" id="bluetooth-file-panel">
+          <summary><span>Nearby Bluetooth file sharing</span><span class="pill">PAIRED DEVICES · OFF BY DEFAULT</span></summary>
+          <p class="small muted">Send a private file directly between two <strong>OpenRF Linux devices</strong> over Bluetooth Classic RFCOMM, with no Wi-Fi, Reticulum or internet required. This is not BLE scanning or standard OBEX phone file transfer. Pair <em>and trust</em> each device using the Linux Bluetooth settings first; on WSL without a passed-through Bluetooth Classic adapter, sharing is unavailable.</p>
+          <p class="small muted">Your adapter address: <strong id="bluetooth-local-address">Checking…</strong> · Fixed OpenRF channel 22 · max 2 MiB per file. Share your address with the other device, and receive only from a sender you recognize. A connected link is not proof that a person reviewed a file.</p>
+          <div class="bluetooth-file-grid">
+            <div class="bluetooth-file-side">
+              <h4>Receive from a paired OpenRF</h4>
+              <label for="bluetooth-expected-peer">Exact sender Bluetooth address</label>
+              <input id="bluetooth-expected-peer" class="field" maxlength="17" placeholder="AA:BB:CC:DD:EE:FF" spellcheck="false" autocomplete="off">
+              <div class="button-line"><button type="button" class="btn primary" id="bluetooth-arm">Receive one file (5 min)</button><button type="button" class="btn outline" id="bluetooth-cancel">Stop / cancel</button></div>
+              <p id="bluetooth-receive-state" class="small muted">Receiving OFF. No Bluetooth listener is open.</p>
+            </div>
+            <form class="bluetooth-file-side" id="bluetooth-send-form">
+              <h4>Send to a paired OpenRF</h4>
+              <label for="bluetooth-destination">Exact receiver Bluetooth address</label>
+              <input id="bluetooth-destination" class="field" maxlength="17" placeholder="AA:BB:CC:DD:EE:FF" spellcheck="false" autocomplete="off" required>
+              <label for="bluetooth-file-picker">File (1 byte–2 MiB)</label>
+              <input id="bluetooth-file-picker" class="field" type="file" required>
+              <div class="button-line"><button class="btn primary" id="bluetooth-send" type="submit">Send Bluetooth file</button></div>
+            </form>
+          </div>
+          <p id="bluetooth-file-notice" class="small muted" role="status" aria-live="polite">Bluetooth is idle. Opening this panel never scans, pairs, listens or sends.</p>
+          <div class="button-line"><button type="button" class="btn mini outline" id="bluetooth-refresh">Refresh transfer status</button></div>
+          <div id="bluetooth-file-transfers" class="bluetooth-file-transfers" aria-label="Bluetooth file transfer status"></div>
+        </details>
+        <div class="panel reticulum-panel" id="reticulum-panel">
+          <div class="panel-title"><h3>Reticulum · Wi‑Fi/LAN messages</h3><span class="pill" id="reticulum-badge">OFF</span></div>
+          <p class="small muted">Experimental, separate from Meshtastic. Reticulum and LXMF are optional Linux packages. Enabling starts local-network multicast discovery, which can be visible to other devices on your LAN; stopping ends the child process. No internet account required.</p>
+          <p id="reticulum-status" class="small muted" role="status" aria-live="polite">Reticulum LAN is off. No network activity has been started by OpenRF.</p>
+          <div id="reticulum-start-help" class="reticulum-start-help" role="note" hidden></div>
+          <p id="reticulum-connection-brief" class="small muted">Connection: off · no TCP listener requested by OpenRF.</p>
+          <div class="reticulum-tcp-settings">
+            <label class="switchline"><input type="checkbox" id="reticulum-tcp-enable"><span class="reticulum-tcp-label-text">Accept direct Reticulum TCP connections from Sideband or another OpenRF box (OFF by default)</span></label>
+            <label class="reticulum-tcp-port-label" for="reticulum-tcp-port">Local TCP listener port
+              <input id="reticulum-tcp-port" type="number" class="field" min="1024" max="65535" step="1" value="4242" disabled>
+            </label>
+            <p class="small muted">Opt-in: this opens a Reticulum TCP listener on the device's network interfaces while messaging is enabled. It is <strong>not</strong> OpenRF's web API. Use only on a trusted LAN, and configure a restricted OS firewall rule before allowing other devices. Stop Reticulum to close the listener.</p>
+            <p class="small muted" id="reticulum-tcp-instructions">For another physical device or Sideband: connect to the listener box's <strong>LAN IPv4 address</strong> and chosen port (default port <strong>4242</strong>). For two test instances on this same Linux host, use 127.0.0.1 as the peer host. On WSL, physical LAN connections may need a separate Windows/Hyper-V firewall rule. Starting a listener does not prove remote reachability.</p>
+            <div class="reticulum-peer-settings">
+              <label class="switchline"><input id="reticulum-peer-enable" type="checkbox"><span>Connect to another OpenRF / Reticulum TCP listener (OFF by default)</span></label>
+              <div class="reticulum-peer-fields">
+                <label for="reticulum-peer-host">Peer IPv4 address (loopback or private network)
+                  <input id="reticulum-peer-host" class="field" type="text" value="127.0.0.1" spellcheck="false" autocomplete="off" disabled>
+                </label>
+                <label for="reticulum-peer-port">Peer TCP port
+                  <input id="reticulum-peer-port" class="field" type="number" min="1024" max="65535" step="1" value="4242" disabled>
+                </label>
+              </div>
+              <p class="small muted">Outbound TCP is only attempted after Enable and separate confirmation. OpenRF accepts numeric loopback or RFC1918 private addresses—no public IPs, DNS hostnames or automatic network search. A configured TCP peer is not proof of an established Reticulum link or delivered LXMF message.</p>
+            </div>
+          </div>
+          <details class="reticulum-diagnostics reticulum-halow-settings" id="reticulum-halow-panel">
+            <summary>Wi-Fi HaLow IP link · optional interface selection</summary>
+            <p class="small muted">First configure and associate your 802.11ah adapter using its vendor tools outside OpenRF. Then check the Linux interface below. A recognized driver, OS UP state and IPv6 link-local address are required for selection, but do <strong>not</strong> prove RF reachability or a working Reticulum peer.</p>
+            <div class="button-line"><button type="button" class="btn mini outline" id="reticulum-halow-refresh">Check HaLow interface (read-only)</button><span class="small muted" id="reticulum-halow-status" role="status">Not checked · no link verified</span></div>
+            <label class="switchline"><input id="reticulum-halow-activate" type="checkbox" disabled><span>Use one selected HaLow interface for Reticulum AutoInterface (OFF by default)</span></label>
+            <label class="reticulum-halow-choice" for="reticulum-halow-device">Linux HaLow interface
+              <select id="reticulum-halow-device" class="field" disabled><option value="">No qualified interface checked</option></select>
+            </label>
+            <p class="small muted">When selected, enabling Reticulum scopes only its managed <strong>AutoInterface</strong> to this device; it may send IPv6 multicast/UDP announcements across the HaLow network. It does not connect/configure Wi-Fi, change firewall/IP routes or enable relay forwarding. Any separately enabled TCP listener still binds all adapters, so keep TCP off if you only intend HaLow. You can stop Reticulum to end the worker.</p>
+          </details>
+          <details class="reticulum-diagnostics reticulum-rnode-setup" id="reticulum-rnode-panel">
+            <summary>RNode / LoRa hardware &amp; relay setup (optional)</summary>
+            <p class="small muted">Choose this only with a real, compatible USB RNode running RNode firmware. Linux USB ports are <strong>candidates, not identified RNodes</strong>. Unlike Meshtastic, RNode runs Reticulum over LoRa. No port probing or RF operation occurs while viewing these settings.</p>
+            <div class="button-line"><button type="button" class="btn mini outline" id="reticulum-rnode-refresh">Check USB ports (read-only)</button><span class="small muted" id="reticulum-rnode-readiness" role="status">Not checked · RNode not verified</span></div>
+            <label class="switchline"><input id="reticulum-rnode-activate" type="checkbox"><span>Add selected USB RNode when I enable Reticulum (OFF by default)</span></label>
+            <div class="reticulum-rnode-fields">
+              <label>Linux USB port<select id="reticulum-rnode-port" class="field"><option value="">No port selected</option></select></label>
+              <label>Frequency (MHz, 902–928)<input id="reticulum-rnode-frequency" class="field" type="number" min="902" max="928" step="0.001" value="915"></label>
+              <label>Bandwidth (kHz)<select id="reticulum-rnode-bandwidth" class="field"><option value="62.5">62.5</option><option value="125" selected>125</option><option value="250">250</option><option value="500">500</option></select></label>
+              <label>TX power (dBm, 0–17)<input id="reticulum-rnode-txpower" class="field" type="number" min="0" max="17" step="1" value="7"></label>
+              <label>Spreading factor<select id="reticulum-rnode-sf" class="field"><option>7</option><option selected>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+              <label>Coding rate<select id="reticulum-rnode-cr" class="field"><option selected>5</option><option>6</option><option>7</option><option>8</option></select></label>
+            </div>
+            <label class="switchline"><input id="reticulum-rnode-second-activate" type="checkbox" disabled><span>Add a second, separate USB RNode (advanced; OFF by default)</span></label>
+            <div id="reticulum-rnode-second-fields" hidden>
+              <p class="small muted">This is a <strong>second physical USB RNode</strong>, not the multi-transceiver RNodeMultiInterface firmware. Choose a different Linux serial port. Each selected radio may transmit when Reticulum starts.</p>
+              <div class="reticulum-rnode-fields">
+                <label>Second Linux USB port<select id="reticulum-rnode-port-2" class="field"><option value="">No second port selected</option></select></label>
+                <label>Second frequency (MHz)<input id="reticulum-rnode-frequency-2" class="field" type="number" min="902" max="928" step="0.001" value="915"></label>
+                <label>Second bandwidth (kHz)<select id="reticulum-rnode-bandwidth-2" class="field"><option value="62.5">62.5</option><option value="125" selected>125</option><option value="250">250</option><option value="500">500</option></select></label>
+                <label>Second TX power (dBm)<input id="reticulum-rnode-txpower-2" class="field" type="number" min="0" max="17" step="1" value="7"></label>
+                <label>Second spreading factor<select id="reticulum-rnode-sf-2" class="field"><option>7</option><option selected>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+                <label>Second coding rate<select id="reticulum-rnode-cr-2" class="field"><option selected>5</option><option>6</option><option>7</option><option>8</option></select></label>
+              </div>
+            </div>
+            <label class="switchline"><input id="reticulum-transport-enable" type="checkbox" disabled><span>Enable Reticulum transport forwarding / relay (advanced; OFF by default)</span></label>
+            <p class="small muted">Starting an RNode can configure its radio, announce your LXMF address and transmit RF. Verify your exact board's supported band, antenna, power, local laws, channel agreement and duty-cycle requirements. OpenRF cannot establish compliance from this form. Do not let Meshtastic or another app open the same USB port. Relay forwarding can produce extra RF traffic; use only on a deliberately deployed node. All interfaces stop with Stop Reticulum.</p>
+            <p class="small muted">Wi-Fi HaLow (802.11ah) has a separate optional AutoInterface selector above once the vendor-configured Linux IP link passes basic readiness checks. OpenRF does not configure HaLow drivers or BATMAN-adv, and no HaLow link is verified.</p>
+          </details>
+          <div class="button-line">
+            <button type="button" class="btn primary" id="reticulum-enable">Enable LAN messaging</button>
+            <button type="button" class="btn outline" id="reticulum-disable" disabled>Stop Reticulum</button>
+            <button type="button" class="btn outline" id="reticulum-refresh">Refresh status</button>
+          </div>
+          <label class="mesh-conversation-select" for="reticulum-address">My LXMF address (share with another device)
+            <input id="reticulum-address" class="field" type="text" readonly value="Not enabled" spellcheck="false" aria-label="Your public LXMF address">
+          </label>
+          <p class="small muted">This public destination is not your private identity key. The private key and LXMF runtime stay in OpenRF's local data folder, outside Git. This release does not automatically sync messages to OpenRF's Meshtastic inbox.</p>
+          <div class="button-line"><button type="button" class="btn outline" id="reticulum-announce" disabled>Announce my address</button><span class="small muted">Only press when you want to advertise your destination on the LAN.</span></div>
+          <details class="reticulum-diagnostics reticulum-resource-panel" id="reticulum-files-panel">
+            <summary>Peer file transfer · up to 2 MiB (Reticulum Resource)</summary>
+            <p class="small muted">For larger files than chat attachments. Requires <strong>two OpenRF devices running this version</strong>, a path to the receiver's separate file address and explicit receiver permission. A transfer can be very slow over low-rate radio. Nothing is received or saved automatically.</p>
+            <label for="reticulum-file-my-address">My file address (different from LXMF chat)
+              <input id="reticulum-file-my-address" class="field" readonly spellcheck="false" value="Enable Reticulum first">
+            </label>
+            <div class="button-line reticulum-files-actions">
+              <button type="button" class="btn outline" id="reticulum-file-announce" disabled>Announce file address</button>
+              <button type="button" class="btn outline" id="reticulum-file-arm" disabled>Receive next file (5 min)</button>
+              <button type="button" class="btn outline" id="reticulum-file-disarm" disabled>Disarm receiving</button>
+            </div>
+            <p class="small muted" id="reticulum-file-window">Receiving is OFF. Anyone with your file address could offer a file while receiving is armed; only arm when expecting a trusted sender.</p>
+            <form id="reticulum-file-send-form" class="reticulum-file-form">
+              <label for="reticulum-file-destination">Recipient's <strong>file</strong> address (32 hex characters)
+                <input id="reticulum-file-destination" class="field" type="text" maxlength="32" spellcheck="false" autocomplete="off" placeholder="Use the peer's file address, not their LXMF address" required>
+              </label>
+              <label for="reticulum-file-picker">Select one file (1 byte–2 MiB)
+                <input id="reticulum-file-picker" class="field" type="file" required>
+              </label>
+              <div class="button-line"><button class="btn primary" id="reticulum-file-send" type="submit" disabled>Send file to peer</button><button class="btn outline" id="reticulum-file-refresh" type="button">Refresh transfers</button></div>
+            </form>
+            <p class="small muted" id="reticulum-file-notice" role="status" aria-live="polite">No file transfer requested. Incoming transfers are off.</p>
+            <div class="reticulum-file-transfers" id="reticulum-file-transfers"><p class="small muted">No transfers this session.</p></div>
+          </details>
+          <details class="reticulum-diagnostics" id="reticulum-diagnostics-panel">
+            <summary>Connection diagnostics · actual interfaces and peers</summary>
+            <div class="button-line"><button type="button" class="btn outline" id="reticulum-diagnostics-refresh">Refresh connection details</button><span class="small muted">RNS-reported counters, not delivery proof.</span></div>
+            <div id="reticulum-interfaces" aria-live="polite"><p class="small muted">Enable Reticulum to view real network interface counters.</p></div>
+            <p class="small muted" id="reticulum-traffic-summary">Refresh twice to compare actual interface byte counters. No RF signal strength or delivery rate is measured.</p>
+            <p class="small muted" id="reticulum-announce-detail">No announce requests this session.</p>
+          </details>
+          <details class="reticulum-diagnostics reticulum-contacts-panel" id="reticulum-contacts-panel">
+            <summary>Contacts · <span id="reticulum-contact-count">0 saved</span></summary>
+            <p class="small muted">Nicknames are private labels on this device, not verified identities. Save a contact only after checking the LXMF address with its owner.</p>
+            <form id="reticulum-contact-form" class="reticulum-contact-form">
+              <label for="reticulum-contact-address">LXMF address<input id="reticulum-contact-address" class="field" maxlength="32" spellcheck="false" autocomplete="off" placeholder="32-character LXMF address" required></label>
+              <label for="reticulum-contact-alias">Nickname<input id="reticulum-contact-alias" class="field" maxlength="40" autocomplete="off" placeholder="e.g. My phone" required></label>
+              <div class="reticulum-contact-form-actions">
+                <button type="submit" class="btn outline" id="reticulum-contact-submit">Save contact</button>
+                <button type="button" class="btn outline" id="reticulum-contact-cancel" hidden>Cancel edit</button>
+              </div>
+            </form>
+            <div id="reticulum-contacts-list" class="reticulum-contacts-list"><p class="small muted">No saved Reticulum contacts.</p></div>
+            <p id="reticulum-contact-status" class="small muted" role="status" aria-live="polite"></p>
+          </details>
+          <div class="mesh-inbox-header"><h4>Reticulum messages</h4><span class="small muted" id="reticulum-storage-label">Current session · last 100</span></div>
+          <div class="button-line message-read-actions"><button type="button" class="btn mini outline" id="reticulum-mark-read" disabled>Mark all as read</button><span id="reticulum-inbox-unread" class="small muted" role="status">No unread Reticulum messages</span></div>
+          <div class="reticulum-thread-browser" id="reticulum-thread-browser">
+            <div class="reticulum-thread-list-heading"><h4>Conversations</h4><button id="reticulum-new-thread" type="button" class="btn mini primary">+ New message</button></div>
+            <div id="reticulum-thread-list" class="reticulum-thread-list" aria-label="Reticulum conversations"><p class="small muted">No conversations yet. Start a new message or save a contact.</p></div>
+          </div>
+          <div id="reticulum-thread-view" class="mesh-chat-grid reticulum-thread-view" hidden>
+            <div class="reticulum-thread-heading">
+              <button type="button" id="reticulum-thread-back" class="btn mini outline">← Conversations</button>
+              <div class="reticulum-thread-identity"><strong id="reticulum-thread-name">New message</strong><small id="reticulum-thread-address">Choose a recipient</small></div>
+              <div class="reticulum-thread-actions">
+                <button id="reticulum-thread-copy" type="button" class="btn mini outline" disabled>Copy address</button>
+                <button id="reticulum-thread-save" type="button" class="btn mini outline" hidden>Save contact</button>
+              </div>
+            </div>
+            <div class="mesh-conversation-column">
+              <label class="mesh-conversation-select visually-hidden" for="reticulum-conversation">Conversation
+                <select class="field" id="reticulum-conversation"><option value="all">All messages</option></select>
+              </label>
+              <div id="reticulum-messages" class="mesh-messages" role="log" aria-label="Reticulum LXMF conversation, oldest first with latest at bottom"><p class="small muted">No received or queued LXMF messages.</p></div>
+            </div>
+            <div class="mesh-compose-column">
+              <form id="reticulum-compose" class="mesh-compose">
+                <label id="reticulum-recipient-label" for="reticulum-recipient">Recipient LXMF address<input id="reticulum-recipient" class="field" maxlength="32" autocomplete="off" spellcheck="false" placeholder="32-character hex address" required></label>
+                <div class="button-line reticulum-quick-contact" id="reticulum-quick-contact"><button id="reticulum-save-recipient" type="button" class="btn mini outline">Save recipient as contact</button></div>
+                <label for="reticulum-text">Message<textarea id="reticulum-text" class="field" rows="3" placeholder="Write a message or attach a file…"></textarea></label>
+                <div class="reticulum-attachment-compose">
+                  <label for="reticulum-attachment-file" class="btn mini outline reticulum-attach-picker"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.6-8.9 8.9a6 6 0 0 1-8.5-8.5L13 3a4 4 0 0 1 5.7 5.7L9.8 17.6a2 2 0 0 1-2.8-2.8l8.2-8.2"/></svg> Attach photo or file<input id="reticulum-attachment-file" type="file" hidden></label>
+                  <button id="reticulum-attachment-remove" type="button" class="btn mini outline" hidden>Remove file</button>
+                  <span id="reticulum-attachment-status" class="small muted" role="status">One file up to 128 KiB · direct LXMF only · available during this session</span>
+                  <img id="reticulum-attachment-preview" class="reticulum-selected-preview" alt="Selected photograph preview" hidden>
+                  <audio id="reticulum-attachment-audio" class="reticulum-voice-preview" controls preload="none" aria-label="Preview voice note before sending" hidden></audio>
+                </div>
+                <div class="reticulum-voice-compose" id="reticulum-voice-compose" aria-label="Optional voice message recording">
+                  <div class="button-line">
+                    <button id="reticulum-voice-record" type="button" class="btn mini outline">Record voice note</button>
+                    <button id="reticulum-voice-stop" type="button" class="btn mini outline" hidden>Stop recording</button>
+                    <button id="reticulum-voice-discard" type="button" class="btn mini outline" hidden>Discard recording</button>
+                    <span id="reticulum-voice-timer" class="small muted" aria-live="off">00:00 / 00:20</span>
+                  </div>
+                  <p id="reticulum-voice-status" class="small muted" role="status" aria-live="polite">Microphone is off. Tap Record to request permission for a voice note up to 20 seconds. Preview, then press Send explicitly.</p>
+                </div>
+                <div class="reticulum-compose-footer"><span id="reticulum-byte-count" class="small muted">0 / 1024 UTF-8 bytes</span><button id="reticulum-send" class="btn primary" type="submit" disabled>Send</button></div>
+                <p id="reticulum-send-status" class="small muted reticulum-send-status" role="status" aria-live="polite">Nothing sent yet. If this peer has no known Reticulum route, Send will request one first; press Send again once the route is available.</p>
+              </form>
+            </div>
+          </div>
+          <details class="reticulum-diagnostics reticulum-history-panel" id="reticulum-history-panel">
+            <summary>Local message history &amp; privacy</summary>
+            <label class="reticulum-history-choice"><input type="checkbox" id="reticulum-save-history"> Save Reticulum messages on this device (opt-in)</label>
+            <p id="reticulum-history-count" class="small muted">No saved history.</p>
+            <div class="button-line"><button type="button" class="btn outline" id="reticulum-clear-history">Clear messages</button></div>
+            <p class="small muted">When enabled, this saves your current session and future LXMF messages in private local SQLite (up to 1,000). The text and attachment names are <strong>not encrypted at rest</strong>. File bytes remain only in current-session memory unless you explicitly download them. Disabling history deletes saved message records; contacts remain. Clear messages removes saved and current-session messages.</p>
+          </details>
+          <p class="small muted">If the recipient path isn't known, OpenRF will request it but won't claim that your message was sent. Try again after the path becomes available. LXMF queue acceptance is not delivery confirmation. Small files and short recorded voice notes require explicit selection and Send, are capped at 128 KiB, and may take a very long time over LoRa. The separate peer file transfer panel supports larger OpenRF-to-OpenRF files. Live voice calls are not supported. No location data is sent.</p>
+        </div>
+      </section>

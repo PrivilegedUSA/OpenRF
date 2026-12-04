@@ -10,7 +10,7 @@ const fs=require('node:fs');
   if(url.endsWith('/refresh')) return new Promise(r=>{finish=()=>r(fail?{ok:false,json:async()=>({error:'No valid geographic records'})}:{ok:true,json:async()=>({state:'cached',nodes:[],cached_count:0,downloaded_at:1})});});
   return {ok:true,json:async()=>({state:'empty',nodes:[],cached_count:0})};
  }};
- vm.runInNewContext(fs.readFileSync('openrf/static/public-mesh.js','utf8'),context);
+ vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+fs.readFileSync('openrf/static/public-mesh.js','utf8'),context);
  start();await new Promise(r=>setImmediate(r));
  const action=element('public-mesh-download').events.click();
  assert.equal(element('public-mesh-download').disabled,true);

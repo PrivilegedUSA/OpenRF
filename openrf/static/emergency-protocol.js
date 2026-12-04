@@ -2,10 +2,8 @@
 (() => {
   const $=id=>document.getElementById(id);
   let prepared=null;
-  async function api(path,method='GET',body){
-    const response=await fetch(path,{method,headers:body===undefined?{}:{'Content-Type':'application/json'},
-      body:body===undefined?undefined:JSON.stringify(body)});
-    const data=await response.json();if(!response.ok)throw Error(data.error||`HTTP ${response.status}`);return data;
+  function api(url,method='GET',body){
+    return OpenRFCore.jsonRequest(url,method,body,{noStore:false,errorStyle:'http',tolerateInvalidJSON:false});
   }
   function reset(){prepared=null;$('emergency-protocol-preview').value='';$('emergency-protocol-queue').disabled=true;}
   for(const id of ['emergency-protocol-person','emergency-protocol-status','emergency-protocol-note']){

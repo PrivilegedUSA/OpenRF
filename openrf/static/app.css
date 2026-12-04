@@ -3222,6 +3222,29 @@ body.map-workspace .topbar button {border:0!important;}
 #page-hamradio #ham-mic-level::-webkit-meter-optimum-value{background:#34c9b1;border-radius:3px}
 #page-hamradio #ham-mic-level::-moz-meter-bar{background:#34c9b1;border-radius:3px}
 
+/* Field Toolkit: same workspace tab treatment, scoped form and result grid. */
+#page-field-toolkit .field-toolkit-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:8px;padding:0;margin:0 0 16px;position:sticky;top:4px;z-index:45;
+  background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none}
+#page-field-toolkit .field-toolkit-tabs>button{display:flex;align-items:center;justify-content:center;
+  gap:8px;min-width:0;min-height:54px;padding:8px 7px;color:#a7c9d3;
+  background:#102732;border:1px solid transparent;border-radius:8px;
+  font-size:12px;font-weight:750;line-height:1.25;text-align:center;white-space:normal;cursor:pointer;transition:background-color .15s,color .15s}
+#page-field-toolkit .field-toolkit-tabs>button:hover{background:#1b3a43;color:#e3fef6}
+#page-field-toolkit .field-toolkit-tabs>button[aria-selected="true"]{background:#173e46;
+  border-color:#38bcae;color:#c5fff1;box-shadow:inset 0 -3px 0 #34c9b1}
+#page-field-toolkit .field-toolkit-tabs>button:focus-visible{outline:2px solid #34c9b1;outline-offset:2px}
+#page-field-toolkit .field-toolkit-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+#field-toolkit-heading{margin-top:20px}
+#field-toolkit-selector{width:100%;margin-top:6px;max-width:460px}
+#field-toolkit-form,#field-toolkit-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+#field-toolkit-form label{display:grid;gap:6px;min-width:0}
+#field-toolkit-form .field{width:100%;min-width:0}
+#field-toolkit-form .btn,#field-toolkit-results>p{grid-column:1/-1}
+.field-toolkit-result{display:grid;gap:6px;padding:12px;background:#102732;border-radius:8px;min-width:0;overflow-wrap:anywhere}
+.field-toolkit-result strong{font-size:20px;color:#c5fff1}
+.field-toolkit-error{color:#ffb3a9}
+@media(max-width:480px){#page-field-toolkit .field-toolkit-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}#field-toolkit-form,#field-toolkit-results{grid-template-columns:1fr}}
 /* Offline guest connection QR: preserve a white quiet zone in either theme. */
 .survival-share-qr { display: block; width: auto; height: auto; max-width: 100%; image-rendering: pixelated; background: #fff; }
 

@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const html = fs.readFileSync('openrf/static/index.html','utf8');
-const js = fs.readFileSync('openrf/static/app.js','utf8');
+const js = require('./workspace_source.cjs')();
 const css = fs.readFileSync('openrf/static/app.css','utf8');
 assert(html.includes('id="session-report-select"'), 'session selection is required');
 assert(html.includes('id="session-report-demo"') && html.includes('id="session-report-coordinates"'), 'explicit opt-in privacy switches');

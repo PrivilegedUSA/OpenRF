@@ -1,3 +1,52 @@
+## OpenRF v0.2.297 — Phase 0G local authentication foundation
+
+- Default-enable per-launch random Basic/Bearer credentials at the central HTTP boundary before private API dispatch, including early upload routes. Keep the loopback-only health status/version and public static assets available. Publish a private Linux/WSL credential file and integrate the optional Electron launcher with exact local origin/realm checks.
+- Tighten Host, Origin, Fetch Metadata and CSP rules. Keep Kiwix and the existing guest-sharing server unchanged. No remote administrative listener or new portal. Preserve current browser/frame and inline-style functionality pending verified CSP separation.
+- **New browser login:** username `openrf`; run `cat ~/.local/share/openrf/runtime/admin-8765.token` in a second WSL/Linux terminal for the current launch password (replace 8765 for a custom port). See [security notes](docs/PHASE_0G_SECURITY.md). Do not share the password or save it in Git. Browser/Electron startup and native reader testing remain open; 0G is not complete.
+
+## OpenRF v0.2.296 — Phase 0F shared state ownership
+
+- Continue only Phase 0F from reconciled v0.2.295. Move all eight identified cross-workspace bindings and 14 initial defaults into the existing state factory (118 fields total), keeping original preference reads and event registration order. Keep GPS fixes, cache entries and timer handles in memory only.
+- Preserve the seven affected workspace/event module bodies except for state qualification. Preserve prior event names, shared object identity and feature-private state. Add native-module checks for dialog cancellation, stale GPS callbacks, topo polling and address cache/provider ownership.
+- No new persistence, visual changes, runtime dependencies or 0G work. Browser startup/lifecycle, native Kiwix and physical hardware testing remain outstanding.
+
+## OpenRF v0.2.295 — Phase 0F browser preference boundary
+
+- Continue only Phase 0F from reconciled v0.2.294. Consolidate all 30 first-party browser storage operations in 11 consuming scripts through a shared, explicit local/session storage API and central reload detection. Retain existing keys, values, scope, validation, and feature-specific fallback policies; no new storage or network operations.
+- Preserve tab/scroll restoration, map settings, navigation preferences, browser bookmarks, cellular coverage selections and unread counters. Add tests for storage scope isolation, absent/blocked storage, quota errors, reload semantics and the centralized boundary. Record state and event ownership in docs/PHASE_0F_STATE_OWNERSHIP.md.
+- Remaining cross-workspace mutable state and event ownership migration stays in 0F; native browser testing, Kiwix troubleshooting and physical hardware verification remain outstanding. No visual changes or 0G work.
+
+## OpenRF v0.2.294 — Phase 0F shared state and page lifecycle foundation
+
+- Start only Phase 0F from reconciled v0.2.293. Centralize the initial shared application state factory in frontend-core.js; retain the existing mutable state identity, subsequent preference initialization and feature-private state. No new persistence or automatic network/hardware actions.
+- Centralize page lifecycle event planning and synchronous native document dispatch, preserving names, order, repeated selections, hide notifications and map initialization order. Keep existing feature listeners unchanged. No runtime dependencies or markup changes beyond cache/version keys.
+- Add regression coverage for exact baseline state defaults, independent collections, all 20 page event sequences, repeat selections and real showPage navigation consent/order. Additional shared state ownership and cross-feature event audit remain within 0F. Browser validation for 0E is still open.
+
+## OpenRF v0.2.293 — Phase 0E frontend dependency and startup contract
+
+- Continue only 0E from reconciled v0.2.292. Convert nine scoped, inert helper scripts to native browser module loading, preserving their source, existing namespaces, parser order and CommonJS test compatibility.
+- Replace implicit publication of every workspace export with an explicit 304-name contract across 22 imported modules. Preflight the complete contract for export drift, collisions and availability before publishing bindings. No state redesign or new runtime dependencies.
+- Record the ordered 76-script HTML entry list and 22 imported workspace dependencies. Regression checks exercise all 98 served script URLs, MIME types and Host rejection, compare the nine helpers in classic and module contexts, and verify that a late collision or unexpected export cannot partially publish the bridge.
+- Remaining classic feature scripts are already privately scoped (IIFEs), apart from the shared app shell; retain these intentionally until an explicit dependency/state migration is safe. The map vendor script remains unchanged. App state/event lifecycle work belongs to 0F, and feature initialization/lifecycle changes belong to 0I. Native browser startup and layout are not validated; Chromium navigation was blocked by environment policy. 0E is not marked fully complete.
+
+## OpenRF v0.2.292 — Phase 0E application shell and capture separation
+
+- Continue Phase 0E from reconciled v0.2.291 only; no 0F state redesign.
+- Move 32 functions (application shell, map controls, manual observation UI, scan capture) into two native modules, and 18 additional event/startup groups into the event-binding module. Preserve original bodies and invocation positions; central app.js is 579 lines.
+- Retain shared state, preferences, and classic compatibility globals until a separately validated migration. The native entry exports 304 bindings. Preserve existing APIs, consent, map data, and the Survival Library and Field Toolkit implementations.
+- Add regression checks for all 50 extracted source bodies and the real native scan-capture module's confirmation, scan-time observer fix and single-use receipt behavior. Real browser navigation is still blocked by the test environment; 0E remains open.
+
+## OpenRF v0.2.291 — Phase 0E navigation and startup separation
+
+- Continue Phase 0E from the reconciled v0.2.290 source, without starting 0F.
+- Extract 40 offline-map, navigation and application-startup groups (861 original lines) into explicit native module functions. Preserve source bodies, original invocation order, and cross-module lexical bindings.
+- Retain the consent and privacy guards, hardware interfaces and existing page markup. All Survival Library, Kiwix, AI, Kolibri and Field Toolkit source logic is unchanged.
+- New tests verify the original source hashes, actual module registration, explicit GPS and recording gates, and startup success/fallback. Browser and physical validation remain outstanding.
+
+## OpenRF v0.2.290 — Reconciliation candidate
+
+Merge the v0.2.289 Survival Library branch and the separate v0.2.280 architecture branch. Overlapping historical version numbers refer to separate branches. Phase 0E remains underway; no live Kiwix, hardware or browser validation is implied. See docs/BRANCH_RECONCILIATION.md.
+
 ## OpenRF v0.2.289 — Kiwix mirror recovery
 
 - Continue past DNS, HTTP and unsuitable response errors on official endpoints; remove obsolete lbo host from fallback attempts.
@@ -1400,3 +1449,56 @@ Read [Offline Valhalla routing region setup](docs/VALHALLA_ROUTING_REGIONS.md) a
 ### Public cellular reference (v0.2.228)
 
 See [Cellular reference layers and offline imports](docs/CELLULAR_REFERENCE.md) for tower downloads, estimated cell data, FCC carrier coverage and source limitations.
+
+<!-- Architecture branch history (separate version sequence) -->
+
+## OpenRF v0.2.280 — Phase 0E workspace and event separation
+
+- Convert the ten previously extracted classic workspace scripts to native ES modules, preserving the declaration bodies. Keep the map-location timer private, expose the existing receiver registry through the transitional compatibility entry point, and move nine event-registration groups out of the central app while preserving their original invocation order. No new features, runtime dependencies or UI redesign. Phase 0E remains active: navigation-specific event wiring and real-browser validation are still outstanding. See [frontend migration notes](docs/FRONTEND_MIGRATION.md).
+
+## OpenRF v0.2.279 — Phase 0E native navigation workspace modules
+
+- Extract 114 navigation and offline-area function declarations into nine native ES modules. Load them through a versioned, declaration-only module entry point before the classic application. Preserve function bodies, global compatibility, startup/event registration order, HTML page fragments, local API and existing consent behavior. Extend explicit HTTP asset allowlist and CI syntax checks to `.mjs`. Phase 0E remains in progress: remaining classic workspaces and event wiring still need safe boundaries; 0F has not started. See [frontend migration notes](docs/FRONTEND_MIGRATION.md).
+
+## OpenRF v0.2.278 — Phase 0E workspace and HTML modularization
+
+- Extract nine declaration-only workspace scripts and split the offline HTML source into 20 page fragments plus two shell fragments. Generated static HTML remains available offline and is verified against its sources. Preserve startup order, existing interface and native Kiwix code. Phase 0E remains underway; no work on 0F. See [frontend migration notes](docs/FRONTEND_MIGRATION.md).
+
+## OpenRF v0.2.277 — Phase 0D shared frontend utilities
+
+- Route all explicit first-party frontend fetch calls through the shared transport, preserve raw response and consent options, consolidate 21 additional JSON adapters and remaining duplicate HTML escaping tables. No new dependencies, workspace extraction, or intentional visual changes. See [frontend migration notes](docs/FRONTEND_MIGRATION.md).
+
+## OpenRF v0.2.276 — Phase 0C domain extraction
+
+All domain API paths now use the centralized registry; the remaining Survival Library HTTP handlers and USB weather ownership guard have dedicated modules. Existing functionality and native Kiwix implementation are preserved. See [Phase 0 roadmap](docs/PHASE_0_ROADMAP.md) and [route migration](docs/ROUTE_MIGRATION.md).
+
+## OpenRF v0.2.275 — Phase 0D / 0E frontend foundations
+
+Introduce shared escaping, formatting and JSON transport helpers; separate the hardware workspace functions from the main app. No new dependencies or intentional UI changes. See [frontend migration notes](docs/FRONTEND_MIGRATION.md).
+
+## OpenRF v0.2.274 — Phase 0B / 0C remaining backend domains
+
+Extract 67 additional method/path registrations, including binary uploads, map tiles and reports, navigation and messaging. Survival Library and Kiwix handlers remain unchanged pending troubleshooting. See [route migration notes](docs/ROUTE_MIGRATION.md).
+
+## OpenRF v0.2.273 — Phase 0B / 0C parameterized routing
+
+Add full-match route patterns, explicit early POST dispatch and centralized DELETE dispatch; extract surveillance, hardware and deletion routes. The private API remains loopback-only. See [route migration notes](docs/ROUTE_MIGRATION.md).
+
+## OpenRF v0.2.272 — Phase 0B / 0C multi-domain routing
+
+Move another 136 exact API routes into domain modules, preserving API behavior and private loopback boundaries. See [Phase 0](docs/PHASE_0_ROADMAP.md) and [route migration notes](docs/ROUTE_MIGRATION.md). Dynamic and special requests remain in the original dispatcher.
+
+## OpenRF v0.2.271 — Phase 0B / 0C routing foundation
+
+Centralize exact API route matching and JSON limits; migrate the first 25 weather and device/health endpoints into domain modules. See [Phase 0](docs/PHASE_0_ROADMAP.md) and [route migration notes](docs/ROUTE_MIGRATION.md). Existing UI and API contracts are retained; expansion remains paused.
+
+## OpenRF v0.2.270 — Phase 0A stability baseline
+
+Fix the camera diagnostic response race and add concurrency regression tests. The feature expansion roadmap is temporarily paused for [Phase 0 — Architecture, Security & Stability](docs/PHASE_0_ROADMAP.md). No feature removals or new hardware requirements.
+
+## OpenRF v0.2.269 — Field Toolkit foundation
+
+Open Field Toolkit from the sidebar. Four offline tabs cover radio, power, navigation and outdoor calculations. No Kiwix or hardware dependency. See [Field Toolkit](docs/FIELD_TOOLKIT.md) and [Expansion roadmap](docs/EXPANSION_ROADMAP.md).
+
+
+<!-- Shared earlier history -->

@@ -78,7 +78,7 @@ class EducationTests(TestCase):
         while self.manager.process is None and time.monotonic()<deadline:time.sleep(.01)
         self.assertIsNotNone(self.manager.process);self.manager.close();self.assertEqual(self.wait()['state'],'failed')
     def test_http_security_and_status(self):
-        server=create_server(Repository(self.root/'openrf.sqlite3'),port=0);worker=Thread(target=server.serve_forever,daemon=True);worker.start()
+        server=create_server(Repository(self.root/'openrf.sqlite3'),port=0, require_auth=False);worker=Thread(target=server.serve_forever,daemon=True);worker.start()
         def req(path='',body=None,headers=None):
             conn=HTTPConnection('127.0.0.1',server.server_port,timeout=10)
             try:

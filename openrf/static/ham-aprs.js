@@ -3,7 +3,8 @@
   const el=k=>document.getElementById('ham-aprs-'+k);
   if(!el('start'))return;
   const base='/api/radio/aprs';let data=null,timer=null,busy=false;
-  async function api(path,body){const r=await fetch(base+path,{cache:'no-store',...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});const d=await r.json();if(!r.ok)throw Error(d.error||`HTTP ${r.status}`);return d;}
+  async function api(path,body){return OpenRFCore.requestJSON(base+path,{cache:'no-store',...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})},{errorStyle:'http'});
+  }
   // A single explicitly selected snapshot; no persistent station map or tracking.
   let snapshot=null, marker=null, mapOwner=null;
   function snapshotText(){return snapshot?`${snapshot.source} · ${snapshot.origin==='HISTORICAL_IMPORT'?'HISTORICAL IMPORT':'LOCAL TNC · RF UNVERIFIED'} · station-reported, unverified · receipt/import ${snapshot.observed_utc}`:'No report selected.';}

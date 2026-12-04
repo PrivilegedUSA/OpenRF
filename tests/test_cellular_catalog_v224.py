@@ -62,7 +62,7 @@ class CellularCatalogTests(unittest.TestCase):
         from http.client import HTTPConnection
         from urllib.parse import urlencode
         import time
-        server=create_server(Repository(self.root/'main.sqlite'),port=0)
+        server=create_server(Repository(self.root/'main.sqlite'),port=0, require_auth=False)
         t=threading.Thread(target=server.serve_forever,daemon=True);t.start()
         def req(method,path,body=None,origin=None):
             conn=HTTPConnection('127.0.0.1',server.server_address[1],timeout=5)

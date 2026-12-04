@@ -9,7 +9,7 @@
   let entries=[],lastKey='',fetchTimer=null,fetchEpoch=0,active=false;
   const enabled=()=>new Set(controls.filter(c=>c.checked).map(c=>c.dataset.cameraType));
   const setStatus=(message,error=false)=>{const el=get('camera-map-status');el.textContent=message;el.classList.toggle('error',error);};
-  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const escape=OpenRFCore.escapeHTML;
   let snapshotPoll=null,snapshotWasRunning=false,trafficWasRunning=false,trafficPoll=null,startingNational=false;
   function nationalButtons(){
     const both=get('camera-download-national'),alpr=get('camera-alpr-only'),traffic=get('camera-traffic-only');
@@ -21,7 +21,7 @@
   function trafficWarning(message=''){const el=get('camera-traffic-warning');if(el){el.textContent=message;el.hidden=!message;}}
   async function trafficStatus(){
     try{
-      const response=await fetch('/api/cameras/traffic-snapshot',{cache:'no-store'});
+      const response=await OpenRFCore.request('/api/cameras/traffic-snapshot',{cache:'no-store'});
       const result=await response.json();if(!response.ok)throw Error(result.error||'Local status unavailable');
       const info=result.snapshot||{},wasRunning=trafficWasRunning;trafficWasRunning=!!result.running;nationalButtons();
       const bar=get('camera-traffic-progress');
@@ -51,7 +51,7 @@
   async function snapshotStatus(){
     const button=get('camera-download-national');
     try{
-      const response=await fetch('/api/cameras/snapshot',{cache:'no-store'});
+      const response=await OpenRFCore.request('/api/cameras/snapshot',{cache:'no-store'});
       const result=await response.json();if(!response.ok)throw Error(result.error||'Local status unavailable');
       const info=result.snapshot||{},count=Number(info.count||0),wasRunning=snapshotWasRunning;
       snapshotWasRunning=!!result.running;
@@ -153,7 +153,7 @@
     if(!force&&lastKey===key)return;
     const requestId=++fetchEpoch;
     try{
-      const response=await fetch(`/api/cameras?bounds=${encodeURIComponent(JSON.stringify(b))}&types=${encodeURIComponent(types)}`);
+      const response=await OpenRFCore.request(`/api/cameras?bounds=${encodeURIComponent(JSON.stringify(b))}&types=${encodeURIComponent(types)}`);
       const data=await response.json();if(!response.ok)throw Error(data.error||'Could not list cameras');
       if(requestId!==fetchEpoch)return;
       entries=data.sites||[];lastKey=key;updateVector(state.map);
@@ -197,7 +197,7 @@
     const button=get('camera-import-upload');button.disabled=true;
     setSnapshotStatus('Uploading selected snapshot into private OpenRF storage for offline validation…');
     try{
-      const response=await fetch('/api/cameras/snapshot/upload',{method:'POST',
+      const response=await OpenRFCore.request('/api/cameras/snapshot/upload',{method:'POST',
         headers:{'Content-Type':'application/octet-stream'},body:file});
       const result=await response.json();if(!response.ok)throw Error(result.error||'Snapshot upload failed');
       snapshotWasRunning=!!result.running;
@@ -248,7 +248,7 @@
     if(result.running&&importPoll===null)importPoll=setTimeout(()=>{importPoll=null;pollImport();},700);
   }
   async function pollImport(){
-    try{const response=await fetch('/api/cameras/import-status',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(!importRequest)await showImportJob(data);}
+    try{const response=await OpenRFCore.request('/api/cameras/import-status',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(!importRequest)await showImportJob(data);}
     catch(e){setImportStatus(`Import status temporarily unavailable: ${e.message}; retrying.`,'failed');if(importPoll===null)importPoll=setTimeout(()=>{importPoll=null;pollImport();},2000);}
   }
   importButton.addEventListener('click',async()=>{

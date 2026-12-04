@@ -109,7 +109,7 @@ class ReportHttpTests(unittest.TestCase):
         self.session = self.repo.begin_session('My RF survey')
         self.repo.add_observation({'kind': 'MANUAL', 'label': 'Visual candidate', 'session_id': self.session['id'],
                                    'latitude': 38.2, 'longitude': -120.3, 'accuracy_m': 50})
-        self.server = create_server(self.repo, port=0)
+        self.server = create_server(self.repo, port=0, require_auth=False)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
 

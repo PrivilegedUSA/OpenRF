@@ -78,7 +78,7 @@ class ManagementTest(unittest.TestCase):
         with self.assertRaises(ValueError):m.remove_pack(self.folder,'../bad')
 
     def test_http_management_confirmation_and_removal(self):
-        server=create_server(Repository(self.root/'main.sqlite'),port=0)
+        server=create_server(Repository(self.root/'main.sqlite'),port=0, require_auth=False)
         thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
         try:
             def call(action,body):

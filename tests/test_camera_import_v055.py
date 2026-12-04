@@ -101,7 +101,7 @@ class CameraHTTPContractTests(unittest.TestCase):
         from http.client import HTTPConnection
         from openrf.server import create_server
         with tempfile.TemporaryDirectory() as root:
-            server=create_server(Repository(Path(root)/'db.sqlite3'), port=0)
+            server=create_server(Repository(Path(root)/'db.sqlite3'), port=0, require_auth=False)
             thread=threading.Thread(target=server.serve_forever,daemon=True)
             thread.start()
             try:

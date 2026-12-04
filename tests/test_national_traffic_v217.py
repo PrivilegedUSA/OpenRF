@@ -47,7 +47,7 @@ class TrafficTests(unittest.TestCase):
         from http.client import HTTPConnection
         from openrf.server import create_server
         import json
-        server=create_server(self.repo,port=0)
+        server=create_server(self.repo,port=0, require_auth=False)
         worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
         def request(method,path,body=None):
             conn=HTTPConnection('127.0.0.1',server.server_port,timeout=10)

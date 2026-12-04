@@ -14,7 +14,7 @@ class SurveyMapAssetTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as path:
             repo=Repository(Path(path)/'private.sqlite3')
             before=repo.list_observations()
-            server=create_server(repo,port=0)
+            server=create_server(repo,port=0, require_auth=False)
             thread=threading.Thread(target=server.serve_forever,daemon=True)
             thread.start()
             try:

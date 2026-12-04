@@ -130,7 +130,7 @@ class SurveyApi(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory()
         self.root=Path(self.tmp.name)
         self.repo=Repository(self.root/'db.sqlite3')
-        self.server=create_server(self.repo,port=0)
+        self.server=create_server(self.repo,port=0, require_auth=False)
         self.server.sdr_captures.lookup=lambda _:stub(self.root)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
         self.thread.start()

@@ -19,7 +19,7 @@
     document.dispatchEvent(new CustomEvent("openrf:ham-inventory", {detail:null}));
     status.textContent = 'Reading local Linux device descriptors…';
     try {
-      const response = await fetch('/api/radio/interfaces', {cache:'no-store'});
+      const response = await OpenRFCore.request('/api/radio/interfaces', {cache:'no-store'});
       if (!response.ok) throw Error(`HTTP ${response.status}`);
       const report = await response.json();
       drivers = report.drivers || []; describe();

@@ -66,7 +66,7 @@ class ReadingTests(unittest.TestCase):
     def test_parser_rejects_external_absolute(self):
         p=SearchHTML(self.archive.name,'http://127.0.0.1:1234');p.feed('<a href="http://127.0.0.1:5678/content/sample_archive/a">Bad</a><a href="http://127.0.0.1:1234/content/sample_archive/a">Good</a>');self.assertEqual([r['title'] for r in p.results],['Good'])
     def test_http_endpoints(self):
-        server=create_server(Repository(self.base/'openrf.sqlite3'),port=0);worker=Thread(target=server.serve_forever,daemon=True);worker.start()
+        server=create_server(Repository(self.base/'openrf.sqlite3'),port=0, require_auth=False);worker=Thread(target=server.serve_forever,daemon=True);worker.start()
         prefix='/api/emergency/survival-library/reader/'
         def req(path,body=None,headers=None):
             conn=HTTPConnection('127.0.0.1',server.server_port,timeout=10)

@@ -9,9 +9,7 @@
   function copyState(){if(copy)copy.disabled=busy||!Number.isInteger(hz)||hz<24000000||hz>1766000000;}
   if(copy)copy.addEventListener('click',()=>{if(!copy.disabled)document.dispatchEvent(new CustomEvent('openrf:ham-copy-frequency',{detail:{frequency_hz:hz,source:'CAT snapshot'}}));});
   async function request(url, options={}) {
-    const r=await fetch(url,{cache:'no-store', ...options});
-    if (!r.ok) throw Error(`HTTP ${r.status}`);
-    return r.json();
+    return OpenRFCore.requestJSON(url,{cache:'no-store', ...options},{errorStyle:'http',statusFirst:true});
   }
   confirm.addEventListener('change',()=>{read.disabled=busy||!confirm.checked;hz=null;copyState();});
   inspect.addEventListener('click',async()=>{

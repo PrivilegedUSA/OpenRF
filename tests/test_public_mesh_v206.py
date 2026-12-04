@@ -37,7 +37,7 @@ class PublicMeshTests(unittest.TestCase):
         from openrf.server import create_server
         from openrf.storage import Repository
         with tempfile.TemporaryDirectory() as d:
-            server=create_server(Repository(Path(d)/'db.sqlite3'),port=0)
+            server=create_server(Repository(Path(d)/'db.sqlite3'),port=0, require_auth=False)
             calls=[];server.public_mesh.fetcher=lambda: calls.append(1) or [row()]
             thread=Thread(target=server.serve_forever,daemon=True);thread.start()
             port=server.server_address[1]

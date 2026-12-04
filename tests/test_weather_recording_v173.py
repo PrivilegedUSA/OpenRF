@@ -9,7 +9,8 @@ import unittest
 from unittest.mock import patch
 
 from openrf.storage import Repository
-from openrf.server import create_server, safe_weather_serial_query
+from openrf.server import create_server
+from openrf.serial_access import safe_weather_serial_query
 from openrf.weather import WeatherError, WeatherStore
 from openrf.weather_recording import WeatherRecorder, WeatherRecordingError
 from openrf.weather_serial import WeatherSerialError
@@ -111,7 +112,7 @@ class RecordingApiTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.server = create_server(Repository(Path(self.temp.name)/'app.sqlite3'),port=0)
+        self.server = create_server(Repository(Path(self.temp.name)/'app.sqlite3'),port=0, require_auth=False)
         self.thread = threading.Thread(target=self.server.serve_forever,daemon=True)
         self.thread.start()
         self.addCleanup(self.close_server)

@@ -15,8 +15,7 @@
   async function request(path, body) {
     const options = {cache:'no-store'};
     if (body !== undefined) Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    const response = await fetch('/api/radio/ham-audio/'+path,options), report = await response.json();
-    if (!response.ok) throw Error(report.error || `HTTP ${response.status}`); return report;
+    return OpenRFCore.requestJSON('/api/radio/ham-audio/'+path,options,{errorStyle:'http'});
   }
   async function refresh() {
     const serial = ++sequence;

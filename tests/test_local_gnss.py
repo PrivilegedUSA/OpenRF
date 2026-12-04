@@ -94,7 +94,7 @@ class GnssHttp(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp=tempfile.TemporaryDirectory()
-        cls.server=create_server(Repository(Path(cls.tmp.name)/'test.sqlite3'),port=0)
+        cls.server=create_server(Repository(Path(cls.tmp.name)/'test.sqlite3'),port=0, require_auth=False)
         cls.thread=threading.Thread(target=cls.server.serve_forever,daemon=True)
         cls.thread.start()
     @classmethod
@@ -106,7 +106,7 @@ class GnssHttp(unittest.TestCase):
         res=conn.getresponse();data=json.loads(res.read());status=res.status;conn.close()
         return status,data
     def test_gnss_consent_guard_no_implicit_position_collection(self):
-        with patch('openrf.server.read_local_gpsd',return_value={'status':'fix','latitude':38.4,'longitude':-120.6}) as probe:
+        with patch('openrf.gnss.read_local_gpsd',return_value={'status':'fix','latitude':38.4,'longitude':-120.6}) as probe:
             self.assertEqual(self.get()[0],403)
             self.assertEqual(self.get({'X-OpenRF-GNSS-Consent':'navigation-follow','Origin':'https://evil.example'})[0],403)
             self.assertEqual(self.get({'X-OpenRF-GNSS-Consent':'map-recenter','Origin':'https://evil.example'})[0],403)

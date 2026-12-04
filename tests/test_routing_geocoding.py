@@ -263,7 +263,7 @@ class RouteHTTPTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.repo=Repository(Path(self.tmp.name)/'test.db')
-        self.server=create_server(self.repo,port=0)
+        self.server=create_server(self.repo,port=0, require_auth=False)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
         self.thread.start()
 
@@ -291,7 +291,7 @@ class RouteHTTPTests(unittest.TestCase):
             self.assertEqual(self.request('GET','/api/navigation/geocode?q=Jackson')[0],503)
 
     def test_router_status_loopback_only_and_not_a_route_guarantee(self):
-        with patch('openrf.server.local_status',return_value={
+        with patch('openrf.routing.local_status',return_value={
             'reachable':False,'detail':'Local Valhalla is not running'}) as mock:
             status, data=self.request('GET','/api/navigation/routing/status')
         self.assertEqual(status,200)
@@ -302,7 +302,7 @@ class RouteHTTPTests(unittest.TestCase):
         with patch.dict(os.environ, {'OPENRF_MAPTILER_KEY':'','OPENRF_PHOTON_PORT':''}):
             self.assertEqual(self.request('GET','/api/navigation/geocode?q=123%20Main%20St')[0],503)
             self.assertEqual(self.request('GET','/api/navigation/geocode?q=123%20Main%20St&online=1')[0],403)
-            with patch('openrf.server.address_search',return_value={'results':[], 'provider':'photon-public-opt-in'}) as stub:
+            with patch('openrf.geocoding.search',return_value={'results':[], 'provider':'photon-public-opt-in'}) as stub:
                 status,data=self.request('GET','/api/navigation/geocode?q=123%20Main%20St&online=1',
                     headers={'X-OpenRF-Address-Consent':'yes'})
                 self.assertEqual(status,200)
@@ -312,12 +312,12 @@ class RouteHTTPTests(unittest.TestCase):
             self.assertEqual(self.request('GET','/api/navigation/geocode?q=123%20Main%20St&mode=final')[0],503)
             self.assertEqual(self.request('GET','/api/navigation/geocode?q=123%20Main%20St&mode=final&online=1')[0],403)
             self.assertEqual(self.request('GET','/api/navigation/geocode?q=123%20Main%20St&mode=auto&online=1')[0],403)
-            with patch('openrf.server.address_search',return_value={'results':[], 'provider':'us-census-opt-in'}) as suggest:
+            with patch('openrf.geocoding.search',return_value={'results':[], 'provider':'us-census-opt-in'}) as suggest:
                 status,_=self.request('GET','/api/navigation/geocode?q=25005%20Hwy%2088%2C%20Pioneer%2C%20CA&online=1&mode=auto',
                     headers={'X-OpenRF-Address-Consent':'yes'})
                 self.assertEqual(status,200)
                 suggest.assert_called_once_with('25005 Hwy 88, Pioneer, CA', online_allowed=True,final=False,autocomplete=True)
-            with patch('openrf.server.address_search',return_value={'results':[], 'provider':'us-census-opt-in'}) as stub:
+            with patch('openrf.geocoding.search',return_value={'results':[], 'provider':'us-census-opt-in'}) as stub:
                 status,data=self.request('GET','/api/navigation/geocode?q=123%20Main%20St&online=1&mode=final',
                     headers={'X-OpenRF-Address-Consent':'yes'})
                 self.assertEqual(status,200)
@@ -328,7 +328,7 @@ class RouteHTTPTests(unittest.TestCase):
     def test_route_validation_no_implicit_network(self):
         self.assertEqual(self.request('POST','/api/navigation/route',{'locations':[]})[0],422)
         self.assertEqual(self.request('POST','/api/navigation/route',{'locations':[], 'url':'http://example.com'})[0],400)
-        with patch('openrf.server.local_route',side_effect=RouteUnavailable('No local routing available')):
+        with patch('openrf.routing.local_route',side_effect=RouteUnavailable('No local routing available')):
             status,data=self.request('POST','/api/navigation/route',{
                 'locations':[{'latitude':38,'longitude':-120},{'latitude':38.1,'longitude':-120.1}]})
         self.assertEqual(status,503)

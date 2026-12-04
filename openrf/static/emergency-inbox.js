@@ -2,10 +2,8 @@
 (() => {
   const board=document.getElementById('emergency-inbox-board');
   const info=document.getElementById('emergency-inbox-info');
-  async function api(path,method='GET',body){
-    const response=await fetch(path,{method,headers:body===undefined?{}:{'Content-Type':'application/json'},
-      body:body===undefined?undefined:JSON.stringify(body)});
-    const result=await response.json();if(!response.ok)throw Error(result.error||`HTTP ${response.status}`);return result;
+  function api(url,method='GET',body){
+    return OpenRFCore.jsonRequest(url,method,body,{noStore:false,errorStyle:'http',tolerateInvalidJSON:false});
   }
   async function refresh(){
     const items=(await api('/api/emergency/inbox')).candidates;

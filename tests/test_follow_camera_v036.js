@@ -3,7 +3,7 @@
 // geometry visually, never claims a measured heading or live maneuver timing.
 const fs=require('node:fs'), assert=require('node:assert/strict');
 const guide=require('../openrf/static/route_guidance.js');
-const src=fs.readFileSync('openrf/static/app.js','utf8');
+const src=require('./workspace_source.cjs')();
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 assert(html.includes('id="map-follow-camera-note"'));

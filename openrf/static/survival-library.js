@@ -7,8 +7,7 @@
   const fileLabels={present:'Indexed',missing:'Missing',unknown:'Unconfirmed — rescan',storage_unavailable:'Storage unavailable',changed_since_scan:'Changed — rescan',missing_or_unreadable:'Missing or unreadable'};
   const bytes=n=>n==null?'Not available':n===0?'0 B':`${(n/1024**Math.min(4,Math.floor(Math.log(n)/Math.log(1024)))).toFixed(1)} ${['B','KiB','MiB','GiB','TiB'][Math.min(4,Math.floor(Math.log(n)/Math.log(1024)))]}`;
   async function api(path='',body){
-    const response=await fetch(endpoint+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    const data=await response.json();if(!response.ok)throw Error(data.error||`Request failed (${response.status})`);return data;
+    return OpenRFCore.requestJSON(endpoint+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   }
   function message(value){$('status').textContent=value;}
   function controls(active){busy=active;for(const id of ['root','scan','refresh','search','prev','next','default','stop'])$(id).disabled=active;

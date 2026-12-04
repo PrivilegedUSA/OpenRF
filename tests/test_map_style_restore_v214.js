@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const state={baseMap:'default',style:'dark',mapVectorOffline:false,mapReady:true,mapRasterTileSeen:false,map:{setStyle(url,opts){assert.equal(opts.diff,false);this.url=url;this.sources=new Map();this.layers=new Map();}}};
 const picker={hidden:false,textContent:''};
 const ctx={state,$:()=>picker,document:{querySelectorAll:()=>[]},rememberBaseMap(){},updateOfflineAttribution(){},syncWalkingPathOverlay(){},frameInstalledRegion(){},setTimeout(){},checkVectorBasemap(){},applyNavigationFit(){},applyPendingLocation(){},renderAreaOverlay(){},renderNavigationOverlay(){},updateBrowserLocationMarker(){},installMapFeatureHoverCursors(){}};

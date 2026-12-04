@@ -55,7 +55,7 @@ class PTZUnitTests(unittest.TestCase):
 class PTZAPITests(unittest.TestCase):
     def test_only_saved_usb_and_same_origin_actuation(self):
         with tempfile.TemporaryDirectory() as tmp:
-            server = create_server(Repository(Path(tmp) / 'db.sqlite3'), port=0)
+            server = create_server(Repository(Path(tmp) / 'db.sqlite3'), port=0, require_auth=False)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             usb = server.surveillance_store.save({'name':'USB camera', 'source_type':'USB','usb_device':'/dev/video0'})
@@ -69,8 +69,8 @@ class PTZAPITests(unittest.TestCase):
                 response=conn.getresponse(); result=response.status,json.loads(response.read());conn.close();return result
             path=f'/api/surveillance/cameras/{usb["id"]}/ptz'
             try:
-                with patch('openrf.server.usb_ptz_controls',return_value={'supported':True,'controls':{'zoom':{'value':10}}}) as read, \
-                     patch('openrf.server.set_usb_ptz',return_value={'axis':'zoom','value':11}) as write:
+                with patch('openrf.surveillance.usb_ptz_controls',return_value={'supported':True,'controls':{'zoom':{'value':10}}}) as read, \
+                     patch('openrf.surveillance.set_usb_ptz',return_value={'axis':'zoom','value':11}) as write:
                     self.assertEqual(request('GET','/api/surveillance')[0],200)
                     read.assert_not_called(); write.assert_not_called()
                     self.assertEqual(request('GET',path)[0],200)

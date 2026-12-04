@@ -82,7 +82,7 @@ class TransferTest(unittest.TestCase):
             self.assertTrue(c.active_pack(self.dest,'06',[]))
     def test_http_controls_gate(self):
         with patch.dict(os.environ,{'OPENRF_COVERAGE_CATALOG':'','OPENRF_COVERAGE_BASE_URL':''}):
-            server=create_server(Repository(self.root/'main.sqlite'),port=0);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+            server=create_server(Repository(self.root/'main.sqlite'),port=0, require_auth=False);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
             try:
                 def call(method,path,body=None,headers=None):
                     conn=HTTPConnection('127.0.0.1',server.server_address[1],timeout=10)

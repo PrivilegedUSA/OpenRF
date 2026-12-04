@@ -57,13 +57,7 @@
     setButtons();
   }
   async function request(path,body){
-    const response=await fetch(path,{
-      method:body?'POST':'GET',cache:'no-store',
-      ...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
-    });
-    const data=await response.json();
-    if(!response.ok)throw Error(data?.error||`Local request failed (${response.status})`);
-    return data;
+    return OpenRFCore.requestJSON(path,{method:body?'POST':'GET',cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})},{optionalError:true,fallbackError:status=>`Local request failed (${status})`});
   }
   async function update(){
     if(busy)return;

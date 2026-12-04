@@ -1,0 +1,343 @@
+{
+  "scripts": [
+    {
+      "path": "/static/frontend-core.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/vendor/maplibre-gl.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/history-analysis.js",
+      "mode": "module"
+    },
+    {
+      "path": "/static/spectrum-analysis.js",
+      "mode": "module"
+    },
+    {
+      "path": "/static/spectrum.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/sdr-history.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/survey_map.js",
+      "mode": "module"
+    },
+    {
+      "path": "/static/navigation.js",
+      "mode": "module"
+    },
+    {
+      "path": "/static/route_guidance.js",
+      "mode": "module"
+    },
+    {
+      "path": "/static/navigation_health.js",
+      "mode": "module"
+    },
+    {
+      "path": "/static/camera_alerts.js",
+      "mode": "module"
+    },
+    {
+      "path": "/static/map-elevation.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/battery-status.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/wifi-quick.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/route-elevation.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/trip-map.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/tab-session.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/public-mesh.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/cellular-map.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/coverage-downloads.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/coverage-trip.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/mesh-dashboard.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/ham-aprs.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/field-calculations.js",
+      "mode": "module"
+    },
+    {
+      "path": "/static/field-toolkit.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/navigation-workspaces.mjs",
+      "mode": "module"
+    },
+    {
+      "path": "/static/app.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/app-settings.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/browser-workspace.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/saved-trips.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/emergency-tabs.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/breadcrumb_follow.js",
+      "mode": "module"
+    },
+    {
+      "path": "/static/field-breadcrumbs.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/offline-trails.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/emergency.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/emergency-library.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/survival-tabs.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/survival-library.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/survival-ai.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/survival-education.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/emergency-sos.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/emergency-handoff.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/emergency-teams.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/emergency-checkins.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/emergency-inbox.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/emergency-protocol.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/emergency-dashboard.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/emergency-survival.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/emergency-backup.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/field-calendar.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/radio.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/mesh.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/meshcore.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/messaging-tabs.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/weather.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/surveillance.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/reticulum.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/reticulum-files.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/bluetooth-files.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/reticulum-tabs.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/mesh_connections.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/wifi_halow.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/field_network.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/field_hotspot.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/hardware-tabs.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/offline_readiness.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/camera-layers.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/chirp-import.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/ham-tabs.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/ham-operating.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/ham-scan.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/ham-cat.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/ham-bluetooth.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/ham-transceiver.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/ham-audio.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/ham-live.js",
+      "mode": "classic-defer"
+    }
+  ],
+  "workspace_modules": [
+    "offline-area-workspace.mjs",
+    "destination-search-workspace.mjs",
+    "navigation-alerts-workspace.mjs",
+    "directions-review-workspace.mjs",
+    "road-planning-workspace.mjs",
+    "destination-preview-workspace.mjs",
+    "destination-map-workspace.mjs",
+    "navigation-follow-workspace.mjs",
+    "navigation-demo-workspace.mjs",
+    "hardware-workspace.mjs",
+    "investigations-workspace.mjs",
+    "survey-workspace.mjs",
+    "wireless-results.mjs",
+    "history-workspace.mjs",
+    "vector-map-workspace.mjs",
+    "vector-map-renderer.mjs",
+    "map-location-workspace.mjs",
+    "waypoint-workspace.mjs",
+    "raster-map-workspace.mjs",
+    "event-bindings.mjs",
+    "application-shell-workspace.mjs",
+    "scan-capture-workspace.mjs"
+  ],
+  "dual_use_module_helpers": [
+    "history-analysis.js",
+    "spectrum-analysis.js",
+    "survey_map.js",
+    "navigation.js",
+    "route_guidance.js",
+    "navigation_health.js",
+    "camera_alerts.js",
+    "breadcrumb_follow.js",
+    "field-calculations.js"
+  ]
+}

@@ -111,7 +111,7 @@ class LiveMotionHTTPTests(unittest.TestCase):
     def test_origin_validation_and_monitor_api_rejects_automatic_setup(self):
         with tempfile.TemporaryDirectory() as temp:
             repository = Repository(Path(temp) / 'db.sqlite')
-            server = create_server(repository, port=0)
+            server = create_server(repository, port=0, require_auth=False)
             camera = server.surveillance_store.save({'name':'Private test', 'rtsp_url':'rtsp://192.168.1.22/live'})
             worker = threading.Thread(target=server.serve_forever, daemon=True)
             worker.start()

@@ -15,7 +15,7 @@ class TerrainPowerApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp=tempfile.TemporaryDirectory()
-        cls.server=create_server(Repository(Path(cls.temp.name)/'db.sqlite3'),port=0)
+        cls.server=create_server(Repository(Path(cls.temp.name)/'db.sqlite3'),port=0, require_auth=False)
         cls.thread=threading.Thread(target=cls.server.serve_forever,daemon=True)
         cls.thread.start()
         cls.port=cls.server.server_address[1]

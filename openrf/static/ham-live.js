@@ -9,8 +9,7 @@
   let micStream = null, micContext = null, micGeneration = 0, micTimer, holdTimer, held = false, micBusy = false;
   const Audio = window.AudioContext || window.webkitAudioContext;
   async function request(path, body, signal) {
-    const r = await fetch('/api/radio/ham-live/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal});
-    const data = await r.json(); if (!r.ok) throw Error(data.error || `HTTP ${r.status}`); return data;
+    return OpenRFCore.requestJSON('/api/radio/ham-live/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal},{errorStyle:'http'});
   }
   function controls() { start.disabled = starting || !!token || !available || !confirm.checked || !input.value || !Audio; stop.disabled = !starting && !token; input.disabled = starting || !!token; }
   function release() { clearTimeout(holdTimer); held = false; hold.setAttribute('aria-pressed','false'); pttStatus.textContent = 'Rehearsal idle · RF transmission locked'; }

@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const source=app.match(/function revealSelectedSidebarPage\(page\) \{[\s\S]*?\n\}\nfunction syncNavigation/);
 assert(source,'Sidebar selection reveal must exist');
 assert(app.includes('revealSelectedSidebarPage(page);'), 'Selection must be revealed when showPage restores the remembered page');
@@ -17,7 +17,7 @@ function fixture({drawer=false,drawerOpen=false,scrollableNav=true,selectedTop=5
   const sidebar={scrollHeight:1000,clientHeight:500,scrollTop:7,
     getBoundingClientRect(){return {top:0,bottom:500};},
     querySelector(selector){return selector==='.nav'?nav:selector==='.nav-btn[data-page="weather"]'?selected:null;}};
-  const context={mainSidebar:sidebar,compactNavigation:{matches:drawer},navigationOpen:drawerOpen};
+  const context={mainSidebar:sidebar,compactNavigation:{matches:drawer},state:{navigationOpen:drawerOpen}};
   vm.runInNewContext(source[0].replace(/\nfunction syncNavigation$/,''),context);
   return {nav,sidebar,reveal:()=>context.revealSelectedSidebarPage('weather')};
 }

@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
+const app=require('./workspace_source.cjs')();
 const css=fs.readFileSync('openrf/static/app.css','utf8');
 for(const id of ['field-active-summary','field-active-state','field-action-row','field-open-receiver',
  'field-open-map','field-edit-plan','field-add-observation','field-scanner-link','field-map-link',

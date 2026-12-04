@@ -165,7 +165,7 @@ class ResourceTransferTests(unittest.TestCase):
                 if ident != 'f'*32:raise ReticulumError('Not found','resource_unavailable',404)
                 return {'filename':'report.pdf','data':b'%PDF-1.4'}
         with tempfile.TemporaryDirectory() as tmp:
-            server=create_server(Repository(Path(tmp)/'db.sqlite3'),port=0)
+            server=create_server(Repository(Path(tmp)/'db.sqlite3'),port=0, require_auth=False)
             server.reticulum_manager=FakeManager()
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
             try:

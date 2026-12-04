@@ -2,12 +2,8 @@
 (() => {
   const $=id=>document.getElementById(id);
   let members=[];
-  async function api(url,method='GET',body){
-    const response=await fetch(url,{method,headers:body===undefined?{}:{'Content-Type':'application/json'},
-      body:body===undefined?undefined:JSON.stringify(body)});
-    const data=await response.json();
-    if(!response.ok)throw Error(data.error||`Request failed (${response.status})`);
-    return data;
+  function api(url,method='GET',body){
+    return OpenRFCore.jsonRequest(url,method,body,{noStore:false,errorStyle:'request',tolerateInvalidJSON:false});
   }
   function syncTransport(){
     const mesh=$('emergency-team-transport').value==='meshtastic';

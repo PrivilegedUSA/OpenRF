@@ -4,8 +4,8 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 const css=fs.readFileSync('openrf/static/app.css','utf8');
-const app=fs.readFileSync('openrf/static/app.js','utf8');
-const script=fs.readFileSync('openrf/static/field-breadcrumbs.js','utf8');
+const app=require('./workspace_source.cjs')();
+const script=fs.readFileSync('openrf/static/frontend-core.js','utf8')+'\n'+fs.readFileSync('openrf/static/field-breadcrumbs.js','utf8');
 
 assert.match(html,/id="breadcrumb-mode"[^>]*>.*value="pedestrian".*value="auto"/s);
 assert.match(html,/id="map-nav-record-start"/);

@@ -9,7 +9,7 @@
     if(busy)return;busy=true;el('map-offline-check').disabled=true;
     el('map-offline-status').textContent='Checking localhost road router and offline map packages; no GPS or online request…';
     try{
-      const response=await fetch('/api/navigation/offline-readiness',{cache:'no-store'});
+      const response=await OpenRFCore.request('/api/navigation/offline-readiness',{cache:'no-store'});
       if(!response.ok)throw Error(`Local readiness request failed (${response.status})`);
       const data=await response.json();
       if(data.kind!=='OFFLINE_NAVIGATION_PREFLIGHT'||data.read_only!==true||

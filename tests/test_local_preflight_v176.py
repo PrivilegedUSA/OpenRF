@@ -1,6 +1,5 @@
 """Local WSL preflight launchers: syntax and CI source-list drift checks."""
 from pathlib import Path
-import re
 import subprocess
 import unittest
 
@@ -29,10 +28,14 @@ class LocalPreflightTests(unittest.TestCase):
     def test_node_syntax_files_match_github_linux_ci(self):
         workflow = (ROOT / '.github/workflows/openrf-linux.yml').read_text('utf-8')
         local = (ROOT / 'tools/test-openrf-linux.sh').read_text('utf-8')
-        checked = set(re.findall(r'node --check (openrf/static/[\w-]+\.js)', workflow))
-        local_sources = set(re.findall(r'openrf/static/[\w-]+\.js', local))
+        for source in (workflow, local):
+            self.assertIn('for source in openrf/static/*.js; do', source)
+            self.assertIn('for source in openrf/static/*.mjs; do', source)
+            self.assertIn('node --check "$source"', source)
+        checked = {p.name for p in (ROOT / 'openrf/static').glob('*.js')} | {p.name for p in (ROOT / 'openrf/static').glob('*.mjs')}
         self.assertGreater(len(checked), 8)
-        self.assertEqual(checked, local_sources)
+        self.assertTrue({'app.js', 'frontend-core.js', 'hardware-workspace.mjs'} <= checked)
+
 
 
 if __name__ == '__main__':

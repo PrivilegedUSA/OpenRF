@@ -7,7 +7,7 @@ function setup(type){
   const listeners={},raf=[];
   const window={scrollY:0,performance:{getEntriesByType:()=>[{type}]},sessionStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},scrollTo(x,y){this.scrollY=y;},addEventListener:(k,v)=>listeners[k]=v,requestAnimationFrame:f=>raf.push(f)};
   const document={getElementById:id=>({classList:{contains:()=>id==='page-'+active}})};
-  vm.runInNewContext(source,{window,document});
+  vm.runInNewContext(source,{window,document,OpenRFCore:require('../openrf/static/frontend-core.js')});
   return {window,t:window.OpenRFWorkspaceTabs,listeners,flush:()=>raf.splice(0).forEach(f=>f())};
 }
 for(const scope of scopes){
@@ -21,5 +21,5 @@ for(const scope of scopes){
   let c=setup('navigate');c.t.remember(scope,'a');c.t.restoreScroll(scope);c.flush();assert.equal(c.window.scrollY,0);
   active='other';c.window.scrollY=300;c.t.remember(scope,'b');assert.equal(c.window.scrollY,300,'hidden workspace must not change visible scroll');
 }
-const app=fs.readFileSync('openrf/static/app.js','utf8');assert(app.includes('if(options.restoreTabScroll) window.OpenRFWorkspaceTabs?.restoreScroll(page)'));
+const app=require('./workspace_source.cjs')();assert(app.includes('if(options.restoreTabScroll) window.OpenRFWorkspaceTabs?.restoreScroll(page)'));
 console.log('PASS five tab scopes, switch reset, same-tab refresh, cancellation, hidden-page guard');
