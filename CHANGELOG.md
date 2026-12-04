@@ -1,3 +1,10 @@
+## v0.2.286 — Survival Library navigation and approval polish
+
+- Keep local AI approval checked for the current open page, not persisted across reloads. Every question still requires explicit submission; model download/removal confirmations remain separate.
+- Switching Survival Library subtabs or using Back to library navigation scrolls to the library card, below the sticky Emergency tabs, instead of the page top.
+- Place storage configuration shortcuts inside the indexed-library and archive-download cards, not as standalone rows above them.
+- Save completed local AI answers manually, or opt in to automatic saving in Settings. Search, reopen and delete saved snapshots (question, model, answer and original excerpts) without inference. Private SQLite storage; off by default, maximum 500 entries; not shared or exported.
+
 ## v0.2.285 — Survival Library navigation delivery fix
 
 - Register the Survival Library tab controller in the local HTTP static allowlist.

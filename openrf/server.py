@@ -71,7 +71,7 @@ from .weather_recording import WeatherRecorder, WeatherRecordingError
 from .emergency import EmergencyStore
 from .survival_library import Library as SurvivalLibrary
 from .survival_sharing import Sharing as SurvivalSharing
-from . import survival_portable, survival_ai, survival_models, survival_education
+from . import survival_portable, survival_ai, survival_models, survival_education, survival_ai_history
 from .survival_migration import Migration as SurvivalMigration
 from . import survival_documents as documents
 from .survival_kiwix import KiwixReader
@@ -234,6 +234,8 @@ class Handler(BaseHTTPRequestHandler):
         if request_path == '/api/navigation/trails/import':
             max_size = 750000  # One explicitly chosen GPX file, capped again during parsing.
         if request_path in ('/api/emergency/survival-library/sharing/start','/api/emergency/survival-library/portable/export','/api/emergency/survival-library/portable/restore','/api/emergency/survival-library/migration/preview','/api/emergency/survival-library/migration/start'):
+            max_size = 512*1024
+        if request_path == '/api/emergency/survival-library/ai/history/save':
             max_size = 512*1024
         if length < 1 or length > max_size:
             raise ValueError(f'JSON request must be 1–{max_size} bytes')
@@ -552,6 +554,11 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get('Sec-Fetch-Site', 'same-origin') not in ('same-origin','none'):
                 return self._error(403, 'Local model management requires same-origin access')
             return self._json(200, survival_models.status())
+        if path == '/api/emergency/survival-library/ai/history':
+            if self.headers.get('Sec-Fetch-Site','same-origin') not in ('same-origin','none'):
+                return self._error(403,'Local AI history requires same-origin access')
+            try: return self._json(200,survival_ai_history.listing(self.server.survival_library))
+            except (ValueError,OSError,sqlite3.Error): return self._error(503,'Saved answers unavailable')
         if path == '/api/emergency/survival-library/ai/status':
             if self.headers.get('Sec-Fetch-Site', 'same-origin') not in ('same-origin','none'):
                 return self._error(403, 'Local AI requires same-origin access')
@@ -1283,12 +1290,26 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error(400, str(exc))
             except (OSError, survival_models.HTTPException):
                 return self._error(503, 'Local model operation not confirmed; refresh inventory')
+        if path in tuple('/api/emergency/survival-library/ai/history/'+a for a in ('save','settings','open','delete')):
+            if self.headers.get('Sec-Fetch-Site','same-origin') not in ('same-origin','none'):
+                return self._error(403,'Local AI history requires same-origin access')
+            try: return self._json(200,survival_ai_history.action(self.server.survival_library,path.rsplit('/',1)[-1],self._decode_body()))
+            except (ValueError,TypeError) as exc: return self._error(400,str(exc))
+            except (OSError,sqlite3.Error): return self._error(503,'Saved answers unavailable')
         if path in tuple('/api/emergency/survival-library/ai/'+action for action in ('ask','search','clear-index')):
             if self.headers.get('Sec-Fetch-Site', 'same-origin') not in ('same-origin','none'):
                 return self._error(403, 'Local AI requires same-origin access')
             try:
                 handler = {'ask':survival_ai.ask,'search':survival_ai.search,'clear-index':survival_ai.clear_index}[path.rsplit('/',1)[-1]]
-                return self._json(200, handler(self.server.survival_library, self._decode_body()))
+                body=self._decode_body()
+                result=handler(self.server.survival_library,body)
+                if path.endswith('/ask') and result.get('state')=='answered':
+                    try:
+                        saved=survival_ai_history.auto_save(self.server.survival_library,body['question'],body['model'],result)
+                        if saved: result['saved_id']=saved
+                    except (ValueError,OSError,sqlite3.Error):
+                        result['save_error']='Answer generated, but automatic saving failed. Try Save response or check saved-answer storage.'
+                return self._json(200,result)
             except (ValueError, TypeError) as exc:
                 return self._error(400, str(exc))
             except (OSError, sqlite3.Error):

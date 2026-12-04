@@ -1,4 +1,4 @@
-# Survival Library — cumulative hands-on validation (v0.2.285)
+# Survival Library — cumulative hands-on validation (v0.2.286)
 
 This is a test plan, not a claim of actual installation or hardware verification. Install the latest cumulative ZIP with the standard Windows updater. Restart OpenRF. Keep backups of important files; use internal WSL storage first, then a known healthy external drive. Never use valuable originals as destructive test fixtures.
 
@@ -91,3 +91,14 @@ Confirm six Emergency tabs stay in one row (horizontal scroll at narrow widths);
 ## v0.2.285
 
 Check all four Survival Library tabs and Manage models through the real HTTP server. Ollama must have a downloaded local model before asking a question. With no models installed, use the model manager or explicitly run `ollama pull qwen2.5:1.5b` in a Linux terminal.
+
+## v0.2.286 — follow-up
+
+- Keep local AI approval checked for the current open page, not persisted across reloads. Every question still requires explicit submission; model download/removal confirmations remain separate.
+- Switching Survival Library subtabs or using Back to library navigation scrolls to the library card, below the sticky Emergency tabs, instead of the page top.
+- Place storage configuration shortcuts inside the indexed-library and archive-download cards, not as standalone rows above them.
+- Save completed local AI answers manually, or opt in to automatic saving in Settings. Search, reopen and delete saved snapshots (question, model, answer and original excerpts) without inference. Private SQLite storage; off by default, maximum 500 entries; not shared or exported.
+
+Check approval remains selected after an answer, clears on reload, and prevents inference when unchecked. Check subtab changes from deep scroll positions and storage shortcut targets.
+
+Generate a response with auto-save off; verify it is absent from history until Save response is pressed. Reopen without Ollama, restart, check retention, then enable auto-save and repeat. Disable auto-save and verify retained records remain. Delete a test snapshot.

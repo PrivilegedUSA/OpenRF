@@ -3285,3 +3285,7 @@ body.map-workspace .topbar button {border:0!important;}
 #survival-library-panel .survival-quick-links{margin:0}
 #survival-library-panel details>h3{margin:14px 0 8px}
 #survival-library-panel .survival-stack>h3{margin:0}
+
+/* v0.2.286 — return to the library card below the sticky Emergency navigation. */
+#survival-library-panel{scroll-margin-top:85px}
+#survival-library-panel .survival-quick-links{margin:12px 0}

@@ -4,11 +4,12 @@
   if(!$('panel'))return;
   const base='/api/emergency/survival-library';
   const selected=new Map();let busy=false,searchSequence=0,refreshSequence=0;
+  const historyEnabled=!!document.querySelector?.('#survival-ai-history');let lastAnswer=null,historyBusy=false,historyItems=[],historyReady=false;
   async function api(path,body){
     const reply=await fetch(base+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await reply.json();if(!reply.ok)throw Error(data.error||'Local request failed');return data;
   }
-  function controls(){ $('ask').disabled=busy; $('ask').textContent=busy?'Working locally…':'Ask local model'; $('refresh').disabled=busy; $('model').disabled=busy; $('clear-answer').disabled=busy; $('search-text').disabled=busy; $('clear-index').disabled=busy; }
+  function controls(){ $('ask').disabled=busy||historyBusy; $('ask').textContent=busy?'Working locally…':'Ask local model'; $('refresh').disabled=busy; $('model').disabled=busy; $('clear-answer').disabled=busy||historyBusy; $('search-text').disabled=busy||historyBusy; $('clear-index').disabled=busy||historyBusy; $('consent').disabled=busy; if(historyEnabled)$('save').disabled=busy||historyBusy||!lastAnswer||!!lastAnswer.saved_id; }
   async function refresh(){
     const seq=++refreshSequence;$('status').textContent='Checking loopback services…';
     try{const data=await api('/ai/status');if(seq!==refreshSequence)return;const prior=$('model').value;$('model').replaceChildren();
@@ -31,7 +32,7 @@
     }catch(e){if(seq===searchSequence)$('selection').textContent=e.message;}
   }
   function revealOutput(){ const output=$('output'); if(output?.getClientRects?.().length)output.scrollIntoView({block:'nearest'}); }
-  function clearAnswer(showPlaceholder=true){ $('sources').replaceChildren(); $('result-status').textContent=showPlaceholder?'No answer yet.':''; $('answer').textContent=''; }
+  function clearAnswer(showPlaceholder=true){ lastAnswer=null;if(historyEnabled){$('save-status').textContent='';controls();} $('sources').replaceChildren(); $('result-status').textContent=showPlaceholder?'No answer yet.':''; $('answer').textContent=''; }
   function showSources(sources){
     for(const source of sources){const d=document.createElement('details'),title=document.createElement('summary'),p=document.createElement('p');
       const location=source.page?` · page ${source.page}`:Number.isInteger(source.chapter)?` · chapter ${source.chapter+1}`:'';
@@ -45,7 +46,7 @@
     }
   }
   async function searchText(){
-    if(busy||!$('question').value.trim())return;
+    if(busy||historyBusy||!$('question').value.trim())return;
     if(!confirm('Search selected local references and cache extracted PDF/EPUB text in the private library database? No AI or internet request is used; selected ZIMs use temporary local Kiwix readers.'))return;
     busy=true;controls();clearAnswer(false);$('result-status').textContent='Extracting and searching local text…';$('answer').textContent='Searching your selected local references…';revealOutput();
     try{const result=await api('/ai/search',{confirm:true,question:$('question').value,files:[...selected.values()],handbook:$('handbook').checked});
@@ -53,20 +54,59 @@
     }catch(e){$('result-status').textContent=e.message;$('answer').textContent='The local text search could not be completed.';}finally{busy=false;controls();revealOutput();}
   }
   async function clearIndex(){
-    if(busy||!confirm('Clear cached extracted PDF/EPUB text for all library folders? Original files are retained.'))return;
+    if(busy||historyBusy||!confirm('Clear cached extracted PDF/EPUB text for all library folders? Original files are retained.'))return;
     busy=true;controls();clearAnswer(false);$('result-status').textContent='Clearing extracted-text cache…';$('answer').textContent='Waiting for the cache clear operation to finish…';revealOutput();try{const result=await api('/ai/clear-index',{confirm:true});$('result-status').textContent=`Cleared ${result.cleared} cached reference entries.`;$('answer').textContent='The extracted-text cache was cleared. Original files were not changed.';}catch(e){$('result-status').textContent=e.message;$('answer').textContent='Unable to clear the extracted-text cache.';}finally{busy=false;controls();revealOutput();}
   }
   async function ask(){
-    if(busy)return;
+    if(busy||historyBusy)return;
     const problem=!$('model').value?'No local model selected. Check local services & models or open Manage models to install one.':!$('question').value.trim()?'Enter a question first.':!$('consent').checked?'Check the local AI confirmation box above the Ask button first.':null;
     if(problem){clearAnswer(false);$('result-status').textContent=problem;revealOutput();return;}
-    busy=true;$('consent').checked=false;controls();clearAnswer(false);$('result-status').textContent='Generating locally. This can be slow on a Raspberry Pi.';$('answer').textContent='Waiting for the local model to respond…';revealOutput();
-    try{const result=await api('/ai/ask',{confirm:true,model:$('model').value,question:$('question').value,files:[...selected.values()],handbook:$('handbook').checked});
+    busy=true;controls();clearAnswer(false);$('result-status').textContent='Generating locally. This can be slow on a Raspberry Pi.';$('answer').textContent='Waiting for the local model to respond…';revealOutput();
+    const question=$('question').value,model=$('model').value;
+    try{const result=await api('/ai/ask',{confirm:true,model,question,files:[...selected.values()],handbook:$('handbook').checked});
       $('answer').textContent=result.answer||'The local model returned no answer text.';$('result-status').textContent=result.state==='no_sources'?'No matching references.':`AI-generated, not verified.${result.citation_warning?' Missing or invalid source IDs; do not rely on this answer.':''} Read the excerpts below.`;
       if(result.notices?.length)$('result-status').textContent+=' · '+result.notices.join(' · ');showSources(result.sources);
+      if(historyEnabled&&result.state==='answered'){lastAnswer={question,model,result,saved_id:result.saved_id};$('save-status').textContent=result.saved_id?'Automatically saved locally.':result.save_error||'Not saved. Use Save response to keep this answer.';if(result.saved_id)await loadHistory();}
     }catch(e){$('result-status').textContent=e.message;$('answer').textContent='The local model request failed before an answer was returned.';}finally{busy=false;controls();revealOutput();}
   }
-  $('refresh').addEventListener('click',refresh);$('model').addEventListener('change',controls);$('find-button').addEventListener('click',find);$('clear').addEventListener('click',()=>{selected.clear();selection();find();});$('ask').addEventListener('click',ask);$('clear-answer').addEventListener('click',()=>clearAnswer(true));$('search-text').addEventListener('click',searchText);$('clear-index').addEventListener('click',clearIndex);clearAnswer(true);controls();
+  $('refresh').addEventListener('click',refresh);$('model').addEventListener('change',controls);$('find-button').addEventListener('click',find);$('clear').addEventListener('click',()=>{selected.clear();selection();find();});$('ask').addEventListener('click',ask);$('clear-answer').addEventListener('click',()=>clearAnswer(true));$('search-text').addEventListener('click',searchText);$('clear-index').addEventListener('click',clearIndex);$('consent').checked=false;clearAnswer(true);controls();
+  function renderHistory(){
+    const query=$('history-search').value.trim().toLowerCase();$('history-list').replaceChildren();
+    const items=historyItems.filter(item=>(item.question+' '+item.model).toLowerCase().includes(query));
+    $('history-status').textContent=`${items.length} matching · ${historyItems.length} saved response(s).`;
+    for(const item of items){
+      const card=document.createElement('article');card.className='emergency-record';
+      const q=document.createElement('strong');q.textContent=item.question;q.style.overflowWrap='anywhere';
+      const meta=document.createElement('p');meta.className='small muted';meta.textContent=`${new Date(item.saved_at).toLocaleString()} · ${item.model}`;
+      const actions=document.createElement('div');actions.className='button-line';
+      const open=document.createElement('button');open.type='button';open.className='btn outline';open.textContent='View response';open.addEventListener('click',()=>historyAction('open',item.id));
+      const remove=document.createElement('button');remove.type='button';remove.className='btn ghost';remove.textContent='Delete';remove.addEventListener('click',()=>{if(remove.textContent==='Delete'){remove.textContent='Confirm delete';return;}historyAction('delete',item.id);});
+      actions.append(open,remove);card.append(q,meta,actions);$('history-list').append(card);
+    }
+  }
+  async function loadHistory(){
+    try{const d=await api('/ai/history');historyItems=d.items;historyReady=true;$('auto-save').checked=d.auto_save;$('auto-save').disabled=false;$('history-settings-status').textContent=d.auto_save?'Auto-save enabled.':'Auto-save off.';renderHistory();}
+    catch(e){historyReady=false;$('auto-save').disabled=true;$('history-settings-status').textContent='History setting unavailable.';$('history-status').textContent=e.message;}
+  }
+  async function historyAction(action,id){
+    if(busy||historyBusy)return;historyBusy=true;controls();
+    try{
+      if(action==='save'){
+        const snapshot=lastAnswer;if(!snapshot||snapshot.saved_id)return;
+        const d=await api('/ai/history/save',{confirm:true,question:snapshot.question,model:snapshot.model,result:snapshot.result});snapshot.saved_id=d.id;$('save-status').textContent='Saved locally.';await loadHistory();
+      }else if(action==='open'){
+        const d=await api('/ai/history/open',{confirm:true,id});clearAnswer(false);$('answer').textContent=d.result.answer;$('result-status').textContent=`Saved response · ${d.model} · ${new Date(d.saved_at).toLocaleString()} · AI-generated, not verified.${d.result.citation_warning?' Missing or invalid source IDs.':''} Question: ${d.question}`;
+        if(d.result.notices?.length)$('result-status').textContent+=' · '+d.result.notices.join(' · ');showSources(d.result.sources);lastAnswer={question:d.question,model:d.model,result:d.result,saved_id:d.id};$('save-status').textContent='Saved snapshot. No model request was made.';revealOutput();
+      }else if(action==='delete'){
+        await api('/ai/history/delete',{confirm:true,id});if(lastAnswer?.saved_id===id){lastAnswer.saved_id=null;$('save-status').textContent='Deleted from saved history.';}await loadHistory();
+      }
+    }catch(e){$(action==='save'?'save-status':'history-status').textContent=e.message;}finally{historyBusy=false;controls();}
+  }
+  if(historyEnabled){
+    $('save').addEventListener('click',()=>historyAction('save'));$('history-refresh').addEventListener('click',loadHistory);$('history-search').addEventListener('input',()=>{if(historyReady)renderHistory();});
+    $('auto-save').addEventListener('change',async()=>{const value=$('auto-save').checked;$('auto-save').disabled=true;try{await api('/ai/history/settings',{confirm:true,auto_save:value});}catch(e){await loadHistory();$('history-settings-status').textContent='Setting not changed: '+e.message;return;}await loadHistory();});
+    loadHistory();
+  }
   // Model management is opt-in; no startup download, removal, or polling.
   if (!$('model-manager')) return;
   let managerBusy=false, managerData=null, managerTimer=null;

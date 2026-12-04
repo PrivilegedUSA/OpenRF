@@ -105,7 +105,7 @@ def fetch_feed():
     deadline = time.monotonic()+90
     chunks = []
     size = 0
-    req = Request(SOURCE, headers={'User-Agent':'OpenRF/0.2.285 Survival Library','Accept':'application/atom+xml'})
+    req = Request(SOURCE, headers={'User-Agent':'OpenRF/0.2.286 Survival Library','Accept':'application/atom+xml'})
     with build_opener(CatalogRedirect()).open(req, timeout=15) as response:
         while True:
             if time.monotonic()>deadline:
