@@ -79,11 +79,18 @@ ROUTER = Router((*weather_routes.ROUTES, *system_routes.ROUTES,
     *emergency_routes.ROUTES, *navigation_routes.ROUTES, *cameras_routes.ROUTES, *radio_routes.ROUTES, *maps_routes.ROUTES, *survey_routes.ROUTES, *cellular_routes.ROUTES, *mesh_routes.ROUTES, *bluetooth_routes.ROUTES, *sdr_routes.ROUTES, *network_routes.ROUTES, *surveillance_routes.ROUTES, *hardware_routes.ROUTES, *deletion_routes.ROUTES, *library_routes.ROUTES))
 
 
+# Retain incomplete shutdowns even if the caller drops its server reference.
+# The OS releases the advisory lock when the owning process exits.
+_incomplete_shutdowns = set()
+_incomplete_shutdowns_guard = threading.Lock()
+
+
 class OpenRFHTTPServer(ThreadingHTTPServer):
     def __init__(self, *args, **kwargs):
         # BaseServer may call server_close itself after a bind failure.
         self._close_lock = threading.Lock()
         self._closed = False
+        self._pending_cleanup = []
         super().__init__(*args, **kwargs)
 
     @staticmethod
@@ -91,9 +98,12 @@ class OpenRFHTTPServer(ThreadingHTTPServer):
         try:
             if action() is False:
                 logging.warning('OpenRF %s worker still active after shutdown wait', name)
+                return False
+            return True
         except Exception as exc:
             # Exception messages and tracebacks can contain private paths or credentials.
             logging.warning('OpenRF %s cleanup failed (%s); manual retry may be needed', name, type(exc).__name__)
+            return False
 
     def handle_error(self, request, client_address):
         # Avoid BaseServer's default traceback and peer address logging.
@@ -102,24 +112,22 @@ class OpenRFHTTPServer(ThreadingHTTPServer):
 
     def server_close(self):
         with self._close_lock:
-            if self._closed:
-                return
-            self._closed = True
-            try:
-                # Stop producers before their dependencies, preserving the established order.
+            if not self._closed:
+                self._closed = True
+                # Stop producers before dependencies in the established order.
                 for name in ('survival_education', 'survival_migration', 'survival_sharing',
                              'survival_downloads', 'survival_reader', 'coverage_transfers',
                              'mesh_monitor', 'surveillance_schedules', 'surveillance_previews',
                              'surveillance_live_motion', 'surveillance_recordings', 'weather_recorder'):
                     manager = getattr(self, name, None)
                     if manager is not None:
-                        self._cleanup(name, manager.close)
+                        self._pending_cleanup.append((name, manager.close))
                 hotspot = getattr(self, 'hotspot_manager', None)
                 if hotspot is not None:
                     def stop_hotspot():
                         if hotspot.state_file.exists():
                             hotspot.stop({}, internal=True)
-                    self._cleanup('hotspot_manager', stop_hotspot)
+                    self._pending_cleanup.append(('hotspot_manager', stop_hotspot))
                 for name in ('camera_import_manager', 'topo_jobs', 'trip_map_jobs',
                              'national_traffic_manager', 'national_alpr_manager',
                              'ham_live', 'ham_audio', 'ham_aprs', 'ham_scan', 'radio_receiver',
@@ -127,19 +135,26 @@ class OpenRFHTTPServer(ThreadingHTTPServer):
                              'bluetooth_file_manager', 'sdr_captures', 'weather_receiver'):
                     manager = getattr(self, name, None)
                     if manager is not None:
-                        self._cleanup(name, manager.close)
+                        self._pending_cleanup.append((name, manager.close))
+            try:
+                # Retry only unsuccessful cleanup actions on a subsequent close.
+                self._pending_cleanup = [(name, action) for name, action in self._pending_cleanup
+                                         if not self._cleanup(name, action)]
+                lock = getattr(self, 'recovery_lock', None)
+                if lock is not None and self._pending_cleanup:
+                    with _incomplete_shutdowns_guard:
+                        _incomplete_shutdowns.add(self)
+                    logging.warning('OpenRF database recovery lock retained: cleanup incomplete; retry close or stop the process')
+                elif lock is not None:
+                    del self.recovery_lock
+                    def release_lock():
+                        lock.__exit__(None, None, None)
+                    self._cleanup('database recovery lock', release_lock)
+                    with _incomplete_shutdowns_guard:
+                        _incomplete_shutdowns.discard(self)
             finally:
-                # Release the lock even after a failed manager cleanup; a timed-out
-                # daemon may still be active (see resource audit).
-                try:
-                    lock = getattr(self, 'recovery_lock', None)
-                    if lock is not None:
-                        del self.recovery_lock
-                        def release_lock():
-                            lock.__exit__(None, None, None)
-                        self._cleanup('database recovery lock', release_lock)
-                finally:
-                    super().server_close()
+                super().server_close()
+            return not self._pending_cleanup
 
 
 class Handler(BaseHTTPRequestHandler):

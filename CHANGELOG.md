@@ -1,3 +1,9 @@
+## OpenRF v0.2.308 — Phase 0H weather, mesh and recovery lock lifecycle
+
+- Reject weather recording starts after close, recover from failed worker construction and final-state updates, bound the thread join, and redact unexpected sample diagnostics.
+- Bound mesh monitor joins, reject collection after stop, and copy nested status data. Report actual join completion from library downloads, coverage transfers and surveillance scheduling.
+- Retain the recovery lock when a service reports incomplete cleanup or raises an exception. Close the listener and continue other cleanup; retry only unsuccessful close actions on a subsequent explicit close. Keep incomplete shutdowns alive until retry or process exit. No schema, UI or authentication changes. See [resource audit](docs/PHASE_0H_RESOURCE_AUDIT.md).
+
 ## OpenRF v0.2.307 — Phase 0H regional worker and server cleanup
 
 - Cooperatively cancel regional camera imports on shutdown, stop provider retries, check cancellation inside the write transaction, reject new work after close, and display a cancelled outcome. Retain existing camera data.

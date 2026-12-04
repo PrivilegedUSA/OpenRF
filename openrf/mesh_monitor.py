@@ -1,4 +1,5 @@
 """Passive local collector and evidence-limited topology."""
+from copy import deepcopy
 import threading
 import time
 import re
@@ -46,10 +47,12 @@ class MeshMonitor:
         self.thread.start()
 
     def status(self):
-        with self.lock: return dict(self.report)
+        with self.lock: return deepcopy(self.report)
 
     def collect(self):
+        if self.stop.is_set(): return
         settings = self.history.settings()
+        if self.stop.is_set(): return
         if not settings['enabled'] or not settings['background_enabled']:
             self.history.prune()
             return
@@ -85,6 +88,9 @@ class MeshMonitor:
                 next_due=time.monotonic()+15
             self.stop.wait(2)
 
-    def close(self):
+    def close(self, timeout=5):
         self.stop.set()
-        self.thread.join()
+        if self.thread is threading.current_thread():
+            return False
+        self.thread.join(timeout=timeout)
+        return not self.thread.is_alive()

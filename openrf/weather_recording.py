@@ -6,6 +6,7 @@ server startup, status queries or page navigation. Samples are source-tagged.
 """
 from __future__ import annotations
 
+import logging
 import threading
 import time
 
@@ -30,6 +31,7 @@ class WeatherRecorder:
         self.serial_snapshot = serial_snapshot
         self._lock = threading.RLock()
         self._active = None
+        self._closed = False
 
     def status(self):
         with self._lock:
@@ -79,6 +81,8 @@ class WeatherRecorder:
             except SerialSensorError as exc:
                 raise WeatherRecordingError(str(exc)) from exc
         with self._lock:
+            if self._closed:
+                raise WeatherRecordingError('Weather recorder is shutting down.')
             if self._active is not None:
                 raise WeatherRecordingError('A weather recording is already running or stopping. Stop it first.')
             label = address if source == 'ECOWITT' else f'{address} / sensor={sensor_id} / channel={channel}'
@@ -89,10 +93,10 @@ class WeatherRecorder:
                    'started_at_utc': utc_now(),
                    'count': 0, 'last_device_time': None}
             self._active = run
-            thread = threading.Thread(target=self._run, args=(run,),
-                                      name=f'openrf-weather-recording-{ident}', daemon=True)
-            run['thread'] = thread
             try:
+                thread = threading.Thread(target=self._run, args=(run,),
+                                          name=f'openrf-weather-recording-{ident}', daemon=True)
+                run['thread'] = thread
                 thread.start()
             except Exception:
                 self._active = None
@@ -112,12 +116,19 @@ class WeatherRecorder:
             return {'state': 'STOPPING', 'session_id': run['id'],
                     'note': 'An in-flight bounded read may finish before the recorder stops.'}
 
-    def close(self):
+    def close(self, timeout=10):
         with self._lock:
+            self._closed = True
             run = self._active
-        if run:
-            self.stop()
-            run['thread'].join(timeout=10)
+            if run is None:
+                return True
+            run['stop'].set()
+        # Do not wait while holding the lock required by the worker's finalizer.
+        thread = run['thread']
+        if thread is threading.current_thread():
+            return False
+        thread.join(timeout=timeout)
+        return not thread.is_alive()
 
     def _sample(self, run):
         if run['source'] == 'ECOWITT':
@@ -161,14 +172,21 @@ class WeatherRecorder:
                     failures += 1
                     # Do not record credentials, raw packets, or third-party response bodies.
                     self.store.update_recording(run['id'], failure=1,
-                        error=f'{type(exc).__name__}: {str(exc)[:150]}')
+                        error=f'{type(exc).__name__}: weather sample failed.')
                     if failures >= MAX_CONSECUTIVE_FAILURES:
                         end_state = 'FAILED'
                         break
                 if run['stop'].wait(run['interval']):
                     break
+        except Exception as exc:
+            end_state = 'FAILED'
+            logging.warning('Weather recording worker failed (%s)', type(exc).__name__)
         finally:
             with self._lock:
-                self.store.update_recording(run['id'], state=end_state)
-                if self._active is run:
-                    self._active = None
+                try:
+                    self.store.update_recording(run['id'], state=end_state)
+                except Exception as exc:
+                    logging.warning('Weather recording final state could not be saved (%s)', type(exc).__name__)
+                finally:
+                    if self._active is run:
+                        self._active = None

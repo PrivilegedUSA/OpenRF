@@ -99,10 +99,15 @@ class ShutdownTests(unittest.TestCase):
         second.close.assert_called_once()
         self.assertNotIn('secret path', '\n'.join(logs.output))
         self.assertEqual(captured[0].socket.fileno(), -1)
+        with self.assertRaises(ValueError):
+            with exclusive_lock(self.repo.path):
+                pass
+        first.close.side_effect = None
+        self.assertTrue(captured[0].server_close())
         with exclusive_lock(self.repo.path):
             pass
-        captured[0].server_close()
-        first.close.assert_called_once()
+        self.assertEqual(first.close.call_count, 2)
+        second.close.assert_called_once()
 
     def test_failed_lock_acquisition_does_not_exit_unentered_context(self):
         lock = Mock()
@@ -126,7 +131,12 @@ class ShutdownTests(unittest.TestCase):
         with self.assertLogs(level='WARNING') as logs:
             http.server_close()
         http.weather_receiver.close.assert_called_once()
-        lock.__exit__.assert_called_once_with(None,None,None)
+        lock.__exit__.assert_not_called()
         self.assertEqual(http.socket.fileno(), -1)
+        http.camera_import_manager.close.return_value = True
+        http.topo_jobs.close.side_effect = None
+        self.assertTrue(http.server_close())
+        lock.__exit__.assert_called_once_with(None,None,None)
+        http.weather_receiver.close.assert_called_once()
         self.assertIn('worker still active', '\n'.join(logs.output))
         self.assertNotIn('private diagnostic', '\n'.join(logs.output))

@@ -374,3 +374,4 @@ class Manager:
     def close(self):
         with self.lock: self.closed=True; self.stop.set()
         if self.thread: self.thread.join(timeout=1)
+        return self.thread is None or not self.thread.is_alive()

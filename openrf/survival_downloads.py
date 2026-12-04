@@ -416,3 +416,4 @@ class Downloads:
         with self.lock:
             self.closed=True;self.stop.set();thread=self.thread
         if thread: thread.join(timeout=2)
+        return thread is None or not thread.is_alive()

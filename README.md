@@ -1,4 +1,4 @@
-## OpenRF v0.2.307 — Phase 0H regional worker and server cleanup
+## OpenRF v0.2.308 — Phase 0H regional worker and server cleanup
 
 - Cooperatively cancel regional camera imports on shutdown, stop provider retries, check cancellation inside the write transaction, reject new work after close, and display a cancelled outcome. Retain existing camera data.
 - Close initialized managers on partial server startup failure. Isolate service cleanup failures, release the acquired recovery lock and socket, and avoid logging arbitrary unexpected exception details. Preserve existing service dependency order. No schema or login changes. See [resource audit](docs/PHASE_0H_RESOURCE_AUDIT.md).

@@ -241,3 +241,4 @@ class SurveillanceSchedules:
                 self._stop_owned(cam)
         if self.thread and self.thread is not threading.current_thread():
             self.thread.join(timeout=5)
+        return self.thread is None or not self.thread.is_alive()
