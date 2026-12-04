@@ -162,3 +162,7 @@ For a Kolibri port conflict, start Kolibri with `KOLIBRI_HTTP_PORT=8091` and lau
 
 ### v0.2.289 mirror recovery
 Official endpoints are tried before exact HTTPS archive URLs supplied by validated publisher Metalink metadata. External mirrors are subject to public DNS checks and restricted redirects; publisher metadata is trusted. Full SHA-256 verification remains mandatory. DNS/HTTP errors are reported by host; existing partials remain on failure. No live network validation in the development environment.
+
+## Native reader security policy (v0.2.303)
+
+Native Kiwix uses a separate unauthenticated loopback HTTP service; the OpenRF admin password does not protect that listener. Only open trusted, non-sensitive archives. For a hardened launch, use `OPENRF_DISABLE_NATIVE_KIWIX=1 python3 -m openrf` from the project directory. Native reader, guest ZIM browsing and AI ZIM retrieval are disabled, but library inventory, files, explicit guest downloads and non-ZIM readers remain available. Restart normally to restore native reading. The policy does not stop separately launched Kiwix processes. Both IPv4 and IPv6 procfs listener tables must be accessible to verify the expected child listener. Native Kiwix runtime compatibility remains to be tested.

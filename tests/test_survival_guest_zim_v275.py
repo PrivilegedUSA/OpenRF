@@ -41,3 +41,15 @@ class GuestZimTests(TestCase):
         self.assertEqual(self.browse(q='water')[0],200)
         (self.root/'alpha.zim').write_bytes(b'ZIM\x04changed')
         self.assertEqual(self.browse(q='water')[0],409)
+
+    def test_hardened_launch_blocks_guest_zim_but_not_file_download(self):
+        self.start('alpha.zim')
+        with mock.patch.dict('os.environ', {'OPENRF_DISABLE_NATIVE_KIWIX':'1'}), \
+             mock.patch('openrf.survival_kiwix.subprocess.Popen') as launch:
+            self.assertEqual(self.browse(q='water')[0],409)
+            self.assertEqual(self.request('/zim/0')[0],409)
+            status,body,_=self.request()
+            self.assertEqual(status,200);self.assertNotIn(b'Browse archive',body)
+            self.assertIn(b'disabled by the host security policy',body)
+            self.assertEqual(self.request('/file/0')[0],200)
+            launch.assert_not_called()

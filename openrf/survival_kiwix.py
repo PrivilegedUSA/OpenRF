@@ -15,6 +15,14 @@ import time
 import uuid
 
 
+DISABLED_REASON = "Native Kiwix disabled by hardened launch policy (OPENRF_DISABLE_NATIVE_KIWIX)."
+
+
+def native_kiwix_enabled():
+    """Default preserves legacy reader; any nonempty setting except 0 disables it."""
+    return os.environ.get("OPENRF_DISABLE_NATIVE_KIWIX", "") in ("", "0")
+
+
 def owns_loopback_listener(process, port):
     """Linux/WSL: prove the selected child owns the IPv4 listening socket.
 
@@ -36,19 +44,23 @@ def owns_loopback_listener(process, port):
             if target.startswith('socket:[') and target.endswith(']'):
                 owned.add(target[8:-1])
         address = f'0100007F:{port:04X}'
-        wildcard = f'00000000:{port:04X}'
         listeners = set()
-        with (proc / 'net' / 'tcp').open(encoding='ascii') as table:
-            next(table, None)
-            for line in table:
-                fields = line.split()
-                if len(fields) < 10:
-                    return False
-                if fields[3] != '0A':  # TCP_LISTEN
-                    continue
-                if fields[1].upper() == wildcard:
-                    return False
-                if fields[1].upper() == address:
+        # Reject any other IPv4 address and any IPv6 listener on this port,
+        # even if the child also owns a legitimate IPv4 loopback socket.
+        for table_name in ('tcp', 'tcp6'):
+            with (proc / 'net' / table_name).open(encoding='ascii') as table:
+                next(table, None)
+                for line in table:
+                    fields = line.split()
+                    if len(fields) < 10:
+                        return False
+                    if fields[3] != '0A':  # TCP_LISTEN
+                        continue
+                    local = fields[1].upper()
+                    if local.rsplit(':', 1)[-1] != f'{port:04X}':
+                        continue
+                    if table_name != 'tcp' or local != address:
+                        return False
                     listeners.add(fields[9])
         return bool(listeners) and listeners <= owned and process.poll() is None
     except (OSError, UnicodeError):
@@ -111,6 +123,8 @@ class KiwixReader:
         if self.process is None:
             return
         try:
+            if not native_kiwix_enabled():
+                raise ValueError(DISABLED_REASON)
             if self.process.poll() is not None:
                 raise ValueError('Kiwix exited; reopen the archive')
             if not owns_loopback_listener(self.process, self.port):
@@ -130,7 +144,10 @@ class KiwixReader:
     def status(self):
         with self.lock:
             self._check()
-            return {'state': self.state, 'error': self.error,
+            enabled = native_kiwix_enabled()
+            return {'state': self.state, 'error': self.error if enabled else DISABLED_REASON,
+                    'enabled': enabled,
+                    'access': 'unauthenticated_loopback' if enabled else 'disabled',
                     'installed': bool(shutil.which('kiwix-serve')),
                     'archive': self.selected[0] if self.selected else None,
                     'session': self.session,
@@ -140,6 +157,10 @@ class KiwixReader:
         with self.lock:
             if self.closed.is_set():
                 raise ValueError('Reader is shutting down')
+            if not native_kiwix_enabled():
+                self._stop()
+                self.state, self.error = 'failed', DISABLED_REASON
+                raise ValueError(self.error)
             executable = shutil.which('kiwix-serve')
             if not executable:
                 raise ValueError('Kiwix is not installed; the optional kiwix-tools system package is required')

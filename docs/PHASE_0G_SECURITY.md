@@ -148,6 +148,14 @@ Electron API references checked for event and permission signatures:
 https://www.electronjs.org/docs/latest/api/session and
 https://www.electronjs.org/docs/latest/api/web-contents.
 
+## v0.2.303 native reader security policy
+
+The reader ownership check now examines both `/proc/<pid>/net/tcp` and `tcp6`. It accepts only the selected child's exact IPv4 127.0.0.1 listener on the chosen port and refuses any other IPv4 or IPv6 listener on that port. This is conservative, requires access to both procfs tables, and is still a point-in-time check. No native HTTP authentication is implied.
+
+Set `OPENRF_DISABLE_NATIVE_KIWIX=1 python3 -m openrf` when starting OpenRF to prevent all managed Kiwix subprocess launches (including guest ZIM browsing and AI ZIM retrieval). Any nonempty value other than `0` disables native Kiwix. Leave the variable unset or set it to `0` for normal operation. A disabled reader reports `enabled: false` and `access: disabled`; enabled readers report `access: unauthenticated_loopback`. The UI hides the disabled reader, and the guest portal no longer offers ZIM browsing links; direct browse requests are refused. Explicitly shared original files can still be downloaded. The launch policy does not delete files or settings, change administrative authentication, or control independently started Kiwix processes. It is not a network sandbox. Existing managed readers stop on the next ownership/status check if the policy changes in-process.
+
+The native reader remains enabled by default for compatibility. Only open trusted, non-sensitive archives. Upstream server options were checked at https://kiwix-tools.readthedocs.io/en/latest/kiwix-serve.html and https://github.com/kiwix/kiwix-tools/blob/main/src/server/kiwix-serve.cpp ; no documented native authentication switch was identified. A standalone reverse proxy would not prevent direct access to its upstream listener. Authenticated native viewing requires a separately validated isolation architecture; it is not implemented here. Keep native reader ports off the LAN.
+
 ## Remaining 0G work
 
 Authenticated real browser startup (including images, map workers, streaming,

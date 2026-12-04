@@ -29,7 +29,7 @@
     const frame=$('frame');
     // A trusted native reader must use a separate loopback port, never the
     // privileged app origin (including its localhost/127.0.0.1 aliases).
-    const candidate=reader?.state==='running' && /^http:\/\/127\.0\.0\.1:\d+\/$/.test(reader.url||'');
+    const candidate=reader?.enabled!==false && reader?.state==='running' && /^http:\/\/127\.0\.0\.1:\d+\/$/.test(reader.url||'');
     let running=false;
     if(candidate){
       try{const url=new URL(reader.url);running=Boolean(url.port)&&url.port!==window.location.port;}catch(_){}
@@ -56,7 +56,7 @@
       if(document.activeElement!==$('root'))$('root').value=state.root||'';
       $('state').textContent=`Storage: ${storageLabels[state.storage]||state.storage}`;
       $('space').textContent=`Free: ${bytes(state.free_bytes)} · Total: ${bytes(state.total_bytes)}`;
-      $('kiwix').textContent=state.kiwix_serve?'Kiwix: installed.':'Kiwix: not installed. Optional Linux package: kiwix-tools.';
+      $('kiwix').textContent=result.reader?.enabled===false?'Kiwix: disabled by launch security policy.':state.kiwix_serve?'Kiwix: installed.':'Kiwix: not installed. Optional Linux package: kiwix-tools.';
       renderReader(result.reader);
       $('results').replaceChildren();
       for(const file of result.resources){
@@ -66,7 +66,7 @@
         card.append(name,meta);
         if(file.title||file.category||file.notes){const details=document.createElement('p');details.className='small muted';details.textContent=[file.title?file.relative_path:'',file.category,file.notes].filter(Boolean).join(' · ');card.append(details);}
         if(file.format==='zim'&&file.availability==='present'){
-          const open=document.createElement('button');open.type='button';open.className='btn outline';open.textContent='Open ZIM';open.disabled=busy||!state.kiwix_serve;
+          const open=document.createElement('button');open.type='button';open.className='btn outline';open.textContent='Open ZIM';open.disabled=busy||!state.kiwix_serve||result.reader?.enabled===false;
           open.addEventListener('click',()=>mutate('/reader/start',{confirm:true,archive:file.relative_path}));card.append(open);
           const favorite=makeButton('Favorite archive',()=>readingAction('favorite',{archive:file.relative_path}));card.append(favorite);
         }

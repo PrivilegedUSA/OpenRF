@@ -63,3 +63,10 @@ class ZimSearchTests(TestCase):
         reader=KiwixReader(self.lib);self.addCleanup(reader.close);reader.start('alpha.zim');root,rev=reader.fingerprint('alpha.zim')
         for path in ('/','/content/beta/A/Water','https://evil.invalid','/content/alpha/A/Redirect','/content/alpha/%2e%2e/a'):
             with self.subTest(path=path),self.assertRaises(ValueError):reader.article_html(path,root,rev)
+
+    def test_hardened_launch_blocks_zim_retrieval(self):
+        with mock.patch.dict('os.environ', {'OPENRF_DISABLE_NATIVE_KIWIX':'1'}), \
+             mock.patch('openrf.survival_kiwix.subprocess.Popen') as launch:
+            with self.assertRaisesRegex(ValueError,'disabled by hardened launch policy'):
+                ai.search(self.lib,self.body('alpha'))
+            launch.assert_not_called()

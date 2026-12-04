@@ -22,6 +22,7 @@ for(const url of ['http://127.0.0.1:8765/','http://127.0.0.1:99999/','http://127
   context.renderReader({...reader,url});assert.equal($('frame').hidden,true);assert.equal($('frame').attrs.src,undefined);
 }
 context.renderReader(reader);assert.equal($('frame').attrs.src,reader.url);
+context.renderReader({...reader,enabled:false,error:'Disabled by policy'});assert.equal($('frame').hidden,true);assert.equal($('reader-state').textContent,'Disabled by policy');
 const html=fs.readFileSync('openrf/static/index.html','utf8');
 for(const id of ['article-form','article-query','article-results','saved-panel','history-enabled','history-clear','reader-favorite'])assert(html.includes(`id="survival-library-${id}"`));
 console.log('PASS Survival Library reader session, navigation, polling and controls');

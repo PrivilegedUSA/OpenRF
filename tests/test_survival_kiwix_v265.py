@@ -96,3 +96,43 @@ class KiwixTests(unittest.TestCase):
             http.assert_not_called()
             self.assertIsNone(self.reader.process)
             self.assertIsNone(self.reader.status()['url'])
+
+    def test_policy_disables_start_before_process_launch(self):
+        with patch.dict(os.environ, {'OPENRF_DISABLE_NATIVE_KIWIX':'1'}), \
+             patch('openrf.survival_kiwix.subprocess.Popen') as launch:
+            self.assertFalse(self.reader.status()['enabled'])
+            self.assertEqual(self.reader.status()['access'], 'disabled')
+            with self.assertRaisesRegex(ValueError,'disabled by hardened launch policy'):
+                self.reader.start(self.archive.name)
+            launch.assert_not_called()
+            self.assertIsNone(self.reader.status()['url'])
+
+    def test_policy_revokes_running_reader(self):
+        with patch.dict(os.environ, {'OPENRF_DISABLE_NATIVE_KIWIX':'0'}), \
+             patch('openrf.survival_kiwix.shutil.which',return_value=str(self.fake)):
+            state=self.reader.start(self.archive.name); proc=self.reader.process
+            self.assertTrue(state['enabled'])
+            self.assertEqual(state['access'],'unauthenticated_loopback')
+            with patch.dict(os.environ, {'OPENRF_DISABLE_NATIVE_KIWIX':'1'}):
+                state=self.reader.status()
+                self.assertEqual(state['state'],'failed')
+                self.assertIsNone(state['url']);self.assertIsNone(state['session'])
+                self.assertIsNotNone(proc.poll())
+
+    def test_other_ipv4_address_on_same_port_rejected(self):
+        with patch('openrf.survival_kiwix.shutil.which',return_value=str(self.fake)):
+            self.reader.start(self.archive.name)
+            with socket.socket() as other:
+                other.bind(('127.0.0.2',self.reader.port));other.listen()
+                self.assertFalse(owns_loopback_listener(self.reader.process,self.reader.port))
+
+    def test_ipv6_listener_on_same_port_rejected(self):
+        with patch('openrf.survival_kiwix.shutil.which',return_value=str(self.fake)):
+            self.reader.start(self.archive.name)
+            try:
+                with socket.socket(socket.AF_INET6) as other:
+                    other.setsockopt(socket.IPPROTO_IPV6,socket.IPV6_V6ONLY,1)
+                    other.bind(('::1',self.reader.port));other.listen()
+                    self.assertFalse(owns_loopback_listener(self.reader.process,self.reader.port))
+            except OSError as exc:
+                self.skipTest(f'IPv6 socket unavailable: {exc}')

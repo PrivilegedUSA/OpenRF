@@ -10,7 +10,7 @@ const ids=['page-trips','trip-library-count','trip-library-bytes','trip-library-
   'trip-library-filter','trip-library-refresh','trip-library-status','trip-library-list',
   'trip-library-areas','trip-library-readiness','offline-map-select'];
 for(const id of ids)assert(html.includes(`id="${id}"`),id);
-assert(html.includes('/static/saved-trips.js?v=0.2.302'));
+assert(html.includes('/static/saved-trips.js?v=0.2.303'));
 assert(html.includes('data-page="trips"'));
 assert(app.includes("'trips'"));
 assert(!/https?:\/\//.test(script),'Map inventory must never contact online providers');

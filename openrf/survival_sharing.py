@@ -15,6 +15,7 @@ import threading
 import time
 from urllib.parse import quote, urlsplit
 from .survival_guest_zim import GuestZim
+from .survival_kiwix import native_kiwix_enabled
 from .survival_qr import connection_qr
 from . import survival_tls
 from . import survival_documents as documents
@@ -126,12 +127,14 @@ class GuestHandler(BaseHTTPRequestHandler):
                     or not hmac.compare_digest(auth[0].encode('utf-8'), s.authorization)):
                 return self.reply(401,b'Enter the session username and password from OpenRF.',[('WWW-Authenticate','Basic realm="OpenRF offline library"')])
             if self.path=='/':
-                links=''.join(f'<li><a href="/file/{i}">{html.escape(Path(f["file"]).name)}</a> ({f["size"]:,} bytes)'+(f' — <a href="/read/{i}">Read text</a>' if f['format'] in ('text','html') else '')+(f' — <a href="/zim/{i}">Browse archive</a>' if f['format']=='zim' else '')+'</li>' for i,f in enumerate(s.files))
-                page='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenRF Shared Library</title><style>body{font:17px system-ui;margin:24px;max-width:760px}li{margin:16px 0;overflow-wrap:anywhere}</style><h1>OpenRF Shared Library</h1><p>Read selected text documents or save files to your device. Browse selected ZIM archives using the host’s optional Kiwix service, or save originals. '+('This connection uses TLS with a temporary self-signed certificate.' if s.scheme=='https' else 'This temporary local connection is not encrypted.')+'</p><ul>'+links+'</ul></html>'
+                links=''.join(f'<li><a href="/file/{i}">{html.escape(Path(f["file"]).name)}</a> ({f["size"]:,} bytes)'+(f' — <a href="/read/{i}">Read text</a>' if f['format'] in ('text','html') else '')+(f' — <a href="/zim/{i}">Browse archive</a>' if f['format']=='zim' and native_kiwix_enabled() else '')+'</li>' for i,f in enumerate(s.files))
+                page='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenRF Shared Library</title><style>body{font:17px system-ui;margin:24px;max-width:760px}li{margin:16px 0;overflow-wrap:anywhere}</style><h1>OpenRF Shared Library</h1><p>Read selected text documents or save files to your device. '+('Browse selected ZIM archives using the host’s optional Kiwix service, or save originals. ' if native_kiwix_enabled() else 'Native ZIM browsing is disabled by the host security policy; original files remain available. ')+('This connection uses TLS with a temporary self-signed certificate.' if s.scheme=='https' else 'This temporary local connection is not encrypted.')+'</p><ul>'+links+'</ul></html>'
                 return self.reply(200,page.encode(),mime='text/html; charset=utf-8')
             import re
             browse=re.fullmatch(r'/zim/([0-9]{1,2})',urlsplit(self.path).path)
             if browse and int(browse[1])<len(s.files) and s.files[int(browse[1])]['format']=='zim':
+                if not native_kiwix_enabled():
+                    return self.reply(409,b'Native ZIM browsing is disabled by the host security policy.')
                 try: status,body=s.zim.render(int(browse[1]),self.path)
                 except (ValueError,OSError,sqlite3.Error):
                     return self.reply(409,b'Archive browsing unavailable. Check Kiwix installation, search index, file revision or session status with the host.')

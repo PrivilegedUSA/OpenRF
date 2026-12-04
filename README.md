@@ -1,3 +1,9 @@
+## OpenRF v0.2.303 — Phase 0G native reader security policy
+
+- Require exclusive IPv4 loopback listener ownership on the selected port across both procfs TCP tables; reject other IPv4 addresses and IPv6 listeners on that port. Fail closed when verification is unavailable.
+- Add optional `OPENRF_DISABLE_NATIVE_KIWIX=1` launch policy for all managed Kiwix readers, including guest browsing and AI ZIM retrieval. Keep indexed files, original downloads and non-ZIM features available. Report disabled state explicitly and hide guest browsing links. Default behavior remains enabled; direct native Kiwix HTTP is still unauthenticated on loopback.
+- No 0H work, new runtime dependencies or admin login changes. Native Kiwix authentication/isolation remains an open design and target-device validation gate.
+
 ## OpenRF v0.2.302 — Phase 0G native browser frame boundaries
 
 - Restrict privileged Electron IPC (browser control and microphone arm/disarm) to the actual main frame of the trusted OpenRF shell, with an exact local origin and shell document path. Revoke the temporary microphone grant on cross-document main-frame navigation; require the requesting frame to be the main shell for permission checks and audio-only permission requests.

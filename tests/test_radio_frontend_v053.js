@@ -7,7 +7,7 @@ const api = fs.readFileSync('openrf/server.py','utf8');
 const css = fs.readFileSync('openrf/static/app.css','utf8');
 assert(html.includes('data-page="radio"'));
 assert(html.includes('id="page-radio"'));
-assert(html.includes('/static/radio.js?v=0.2.302'));
+assert(html.includes('/static/radio.js?v=0.2.303'));
 for (const id of ['radio-frequency','radio-mode','radio-duration','radio-start','radio-stop','radio-refresh','radio-player','radio-playback','radio-state']) {
  assert(html.includes(`id="${id}"`), id);
 }
