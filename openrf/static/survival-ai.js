@@ -14,7 +14,7 @@
     try{const data=await api('/ai/status');if(seq!==refreshSequence)return;const prior=$('model').value;$('model').replaceChildren();
       const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Select installed local model';$('model').append(placeholder);
       for(const model of data.models){const o=document.createElement('option');o.value=model.name;o.textContent=`${model.name} (${(model.size_bytes/1024**3).toFixed(2)} GiB on disk)`;$('model').append(o);}
-      $('model').value=data.models.some(m=>m.name===prior)?prior:'';
+      $('model').value=data.models.some(m=>m.name===prior)?prior:(data.models.length===1?data.models[0].name:'');
       $('status').textContent=`Ollama: ${data.ollama} · CLI ${data.ollama_cli?'found':'not found'} · ${data.architecture} · ${data.memory_bytes?`${(data.memory_bytes/1024**3).toFixed(1)} GiB total RAM`:'RAM unknown'} · Kolibri CLI ${data.kolibri_cli?'found':'not found'}, port ${data.kolibri==='port_responding_unverified'?'responding (identity unverified)':'unavailable'}. PDF text extraction: ${data.pdf_text_available?'available':'requires poppler-utils'}. Model speed and memory fit are not verified.`;
     }catch(e){$('status').textContent=e.message;$('model').replaceChildren();}finally{controls();}
   }
@@ -30,7 +30,8 @@
       if(pages.some(p=>p.has_more)){const p=document.createElement('p');p.textContent='Showing first 100 matches per format. Narrow your search.';$('files').append(p);}
     }catch(e){if(seq===searchSequence)$('selection').textContent=e.message;}
   }
-  function clearAnswer(){ $('answer').textContent='';$('sources').replaceChildren();$('result-status').textContent=''; }
+  function revealOutput(){ $('output')?.scrollIntoView?.({block:'start',behavior:'smooth'}); }
+  function clearAnswer(showPlaceholder=true){ $('sources').replaceChildren(); $('result-status').textContent=showPlaceholder?'No answer yet.':''; $('answer').textContent=''; }
   function showSources(sources){
     for(const source of sources){const d=document.createElement('details'),title=document.createElement('summary'),p=document.createElement('p');
       const location=source.page?` · page ${source.page}`:Number.isInteger(source.chapter)?` · chapter ${source.chapter+1}`:'';
@@ -46,25 +47,26 @@
   async function searchText(){
     if(busy||!$('question').value.trim())return;
     if(!confirm('Search selected local references and cache extracted PDF/EPUB text in the private library database? No AI or internet request is used; selected ZIMs use temporary local Kiwix readers.'))return;
-    busy=true;controls();clearAnswer();$('result-status').textContent='Extracting and searching local text…';
+    busy=true;controls();clearAnswer(false);$('result-status').textContent='Extracting and searching local text…';$('answer').textContent='Searching your selected local references…';revealOutput();
     try{const result=await api('/ai/search',{confirm:true,question:$('question').value,files:[...selected.values()],handbook:$('handbook').checked});
-      $('result-status').textContent=result.state==='no_sources'?'No matching references in the searched text.':`Found ${result.sources.length} ranked excerpts (up to six). No AI used.`;if(result.notices?.length)$('result-status').textContent+=' · '+result.notices.join(' · ');showSources(result.sources);
-    }catch(e){$('result-status').textContent=e.message;}finally{busy=false;controls();}
+      $('result-status').textContent=result.state==='no_sources'?'No matching references in the searched text.':`Found ${result.sources.length} ranked excerpts (up to six). No AI used.`; $('answer').textContent=result.state==='no_sources'?'No matching text excerpts were found in the selected local references. Review the query, handbook toggle or selected files and try again.':'Open the source excerpts below to review the matching local text.'; if(result.notices?.length)$('result-status').textContent+=' · '+result.notices.join(' · ');showSources(result.sources);
+    }catch(e){$('result-status').textContent=e.message;$('answer').textContent='The local text search could not be completed.';}finally{busy=false;controls();revealOutput();}
   }
   async function clearIndex(){
     if(busy||!confirm('Clear cached extracted PDF/EPUB text for all library folders? Original files are retained.'))return;
-    busy=true;controls();clearAnswer();try{const result=await api('/ai/clear-index',{confirm:true});$('result-status').textContent=`Cleared ${result.cleared} cached reference entries.`;}catch(e){$('result-status').textContent=e.message;}finally{busy=false;controls();}
+    busy=true;controls();clearAnswer(false);$('result-status').textContent='Clearing extracted-text cache…';$('answer').textContent='Waiting for the cache clear operation to finish…';revealOutput();try{const result=await api('/ai/clear-index',{confirm:true});$('result-status').textContent=`Cleared ${result.cleared} cached reference entries.`;$('answer').textContent='The extracted-text cache was cleared. Original files were not changed.';}catch(e){$('result-status').textContent=e.message;$('answer').textContent='Unable to clear the extracted-text cache.';}finally{busy=false;controls();revealOutput();}
   }
   async function ask(){
-    if(busy||!$('model').value||!$('question').value.trim())return;
+    if(busy)return;
+    if(!$('model').value||!$('question').value.trim()){ $('result-status').textContent='Select an installed model and enter a question first.'; revealOutput(); return; }
     if(!confirm('Extract and cache selected PDF/EPUB text and search selected ZIMs locally, then send relevant excerpts and this question to your trusted local Ollama service? Confirm cloud features are disabled.'))return;
-    busy=true;controls();clearAnswer();$('result-status').textContent='Generating locally. This can be slow on a Raspberry Pi.';
+    busy=true;controls();clearAnswer(false);$('result-status').textContent='Generating locally. This can be slow on a Raspberry Pi.';$('answer').textContent='Waiting for the local model to respond…';revealOutput();
     try{const result=await api('/ai/ask',{confirm:true,model:$('model').value,question:$('question').value,files:[...selected.values()],handbook:$('handbook').checked});
-      $('answer').textContent=result.answer;$('result-status').textContent=result.state==='no_sources'?'No matching references.':`AI-generated, not verified.${result.citation_warning?' Missing or invalid source IDs; do not rely on this answer.':''} Read the excerpts below.`;
+      $('answer').textContent=result.answer||'The local model returned no answer text.';$('result-status').textContent=result.state==='no_sources'?'No matching references.':`AI-generated, not verified.${result.citation_warning?' Missing or invalid source IDs; do not rely on this answer.':''} Read the excerpts below.`;
       if(result.notices?.length)$('result-status').textContent+=' · '+result.notices.join(' · ');showSources(result.sources);
-    }catch(e){$('result-status').textContent=e.message;}finally{busy=false;controls();}
+    }catch(e){$('result-status').textContent=e.message;$('answer').textContent='The local model request failed before an answer was returned.';}finally{busy=false;controls();revealOutput();}
   }
-  $('refresh').addEventListener('click',refresh);$('model').addEventListener('change',controls);$('find-button').addEventListener('click',find);$('clear').addEventListener('click',()=>{selected.clear();selection();find();});$('ask').addEventListener('click',ask);$('clear-answer').addEventListener('click',clearAnswer);$('search-text').addEventListener('click',searchText);$('clear-index').addEventListener('click',clearIndex);controls();
+  $('refresh').addEventListener('click',refresh);$('model').addEventListener('change',controls);$('find-button').addEventListener('click',find);$('clear').addEventListener('click',()=>{selected.clear();selection();find();});$('ask').addEventListener('click',ask);$('clear-answer').addEventListener('click',()=>clearAnswer(true));$('search-text').addEventListener('click',searchText);$('clear-index').addEventListener('click',clearIndex);clearAnswer(true);controls();
   // Model management is opt-in; no startup download, removal, or polling.
   if (!$('model-manager')) return;
   let managerBusy=false, managerData=null, managerTimer=null;

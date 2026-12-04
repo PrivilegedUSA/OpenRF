@@ -3237,3 +3237,51 @@ body.map-workspace .topbar button {border:0!important;}
 #page-emergency #survival-library-form{grid-template-columns:minmax(0,1fr);gap:10px}
 #survival-library-form>.button-line{margin:0;justify-content:flex-start;align-items:stretch;gap:9px}
 #survival-library-form>.button-line>.btn{min-height:44px;white-space:normal;max-width:100%}
+
+/* v0.2.282 — Survival Library layout reorganization and answer visibility. */
+#survival-library-panel{display:grid;gap:14px}
+#survival-library-panel>p.small.muted{margin:0}
+#survival-library-panel>.emergency-record,
+#survival-library-panel>details.emergency-record,
+#survival-library-panel>section.emergency-record{margin:0}
+#survival-library-panel .button-line{margin-top:10px;margin-bottom:10px;gap:9px;flex-wrap:wrap}
+#survival-library-panel .button-line:last-child{margin-bottom:0}
+#survival-library-panel>.emergency-form,
+#survival-library-panel>label{margin-top:0}
+#survival-library-index-panel>label,
+#survival-library-index-panel>.emergency-form,
+#survival-library-index-panel>#survival-library-status,
+#survival-library-index-panel>#survival-library-results,
+#survival-library-index-panel>.button-line{margin-top:12px}
+#survival-library-index-panel>#survival-library-results{margin-bottom:0}
+#survival-library-panel details.emergency-record summary,
+#survival-library-handbook summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#survival-library-handbook summary .pill{display:inline-flex}
+#survival-library-form{grid-template-columns:minmax(0,1fr);gap:10px}
+#survival-library-form .button-line{margin-top:0;align-items:stretch}
+#survival-library-form .button-line>.btn{min-height:44px;white-space:normal}
+#survival-ai-panel>label,
+#survival-ai-panel>.button-line,
+#survival-ai-panel>p.small.muted,
+#survival-ai-panel>.emergency-records,
+#survival-ai-panel>.emergency-record,
+#survival-ai-panel>a{margin-top:12px}
+#survival-ai-panel #survival-ai-model-manager{margin-top:12px}
+#survival-ai-model-manager>button,
+#survival-ai-model-manager>label,
+#survival-ai-model-manager>progress,
+#survival-ai-model-manager>p{display:block;margin-top:12px}
+#survival-ai-model-progress{width:100%}
+#survival-ai-output{background:#122733;border:1px solid #2b4954}
+#survival-ai-output h3{margin-top:0;margin-bottom:8px}
+#survival-ai-answer{min-height:3.5em}
+#survival-ai-sources{margin-top:12px}
+#survival-library-reader .button-line,
+#survival-library-saved-panel .button-line,
+#survival-library-documents .button-line,
+#survival-library-sharing-panel .button-line,
+#survival-library-migration-panel .button-line,
+#survival-library-packs-panel .button-line,
+#survival-library-downloads-panel .button-line,
+#survival-library-catalog-panel .button-line,
+#survival-education-panel .button-line{margin-top:12px}

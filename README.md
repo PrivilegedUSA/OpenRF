@@ -1,3 +1,14 @@
+## OpenRF v0.2.283 — Clean source bundle and Survival Library corrections
+
+- Build with the official source-only release builder; exclude Python bytecode and cache files. Correct indexed-library card markup and preserve prior release notes. Auto-select a sole installed AI model and provide a missing-question message.
+
+## OpenRF v0.2.282 — Survival Library AI layout and spacing pass
+
+- Reorganize Emergency → Survival Library so the Offline reference assistant is visible near the top instead of hidden inside an accordion.
+- Move the Built-in Survival Handbook lower on the page and collapse it by default so it no longer blocks quicker access to library tools.
+- Wrap the indexed-file search area in its own card and add consistent spacing between library cards, labels, button rows and pager controls.
+- Make the AI answer area permanently visible with clearer idle, working, success and failure states, and auto-scroll results into view after local search or model requests.
+
 ## OpenRF v0.2.281 — Survival Library hands-on UI refinements
 
 - Space handbook accordions and adjacent library panels. Put storage actions on a separate wrapping row under the full-width folder input.
