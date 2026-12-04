@@ -67,32 +67,36 @@ class ReticulumLocalStore:
             self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
             self.root.chmod(0o700)
         connection = sqlite3.connect(self.path, timeout=5)
-        if create:
-            os.chmod(self.path, 0o600)
-            with connection:
-                connection.executescript('''
-                    CREATE TABLE IF NOT EXISTS preferences (
-                        key TEXT PRIMARY KEY, value TEXT NOT NULL
-                    );
-                    CREATE TABLE IF NOT EXISTS contacts (
-                        address TEXT PRIMARY KEY, alias TEXT NOT NULL,
-                        updated_at_utc TEXT NOT NULL
-                    );
-                    CREATE TABLE IF NOT EXISTS messages (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        worker_id TEXT NOT NULL, event_id INTEGER NOT NULL,
-                        direction TEXT NOT NULL, destination TEXT NOT NULL,
-                        body TEXT NOT NULL, utc TEXT NOT NULL, status TEXT NOT NULL,
-                        attachment_id TEXT, attachment_name TEXT,
-                        attachment_size INTEGER, attachment_mime TEXT,
-                        UNIQUE(worker_id, event_id)
-                    );
-                ''')
-                columns = {row[1] for row in connection.execute('PRAGMA table_info(messages)')}
-                for name, column_type in (('attachment_id','TEXT'),('attachment_name','TEXT'),
-                                          ('attachment_size','INTEGER'),('attachment_mime','TEXT')):
-                    if name not in columns:
-                        connection.execute(f'ALTER TABLE messages ADD COLUMN {name} {column_type}')
+        try:
+            if create:
+                os.chmod(self.path, 0o600)
+                with connection:
+                    connection.executescript('''
+                        CREATE TABLE IF NOT EXISTS preferences (
+                            key TEXT PRIMARY KEY, value TEXT NOT NULL
+                        );
+                        CREATE TABLE IF NOT EXISTS contacts (
+                            address TEXT PRIMARY KEY, alias TEXT NOT NULL,
+                            updated_at_utc TEXT NOT NULL
+                        );
+                        CREATE TABLE IF NOT EXISTS messages (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            worker_id TEXT NOT NULL, event_id INTEGER NOT NULL,
+                            direction TEXT NOT NULL, destination TEXT NOT NULL,
+                            body TEXT NOT NULL, utc TEXT NOT NULL, status TEXT NOT NULL,
+                            attachment_id TEXT, attachment_name TEXT,
+                            attachment_size INTEGER, attachment_mime TEXT,
+                            UNIQUE(worker_id, event_id)
+                        );
+                    ''')
+                    columns = {row[1] for row in connection.execute('PRAGMA table_info(messages)')}
+                    for name, column_type in (('attachment_id','TEXT'),('attachment_name','TEXT'),
+                                              ('attachment_size','INTEGER'),('attachment_mime','TEXT')):
+                        if name not in columns:
+                            connection.execute(f'ALTER TABLE messages ADD COLUMN {name} {column_type}')
+        except BaseException:
+            connection.close()
+            raise
         return connection
 
     def history_enabled(self):

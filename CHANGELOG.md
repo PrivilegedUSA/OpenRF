@@ -1,3 +1,9 @@
+## OpenRF v0.2.304 — Phase 0H SQLite resource lifetime
+
+- Close raster MBTiles connections explicitly on catalog, sample and tile reads; close both source and staging connections before validating/publishing local map subsets, retaining transaction and rollback behavior.
+- Close SQLite handles when weather PRAGMA setup, Meshtastic history permissions, Reticulum initialization, or emergency backup secondary connection creation fails.
+- Add seven explicit lifetime regression tests. Preserve database schemas, existing security policies, application behavior and private data. Phase 0H begins; authenticated native Kiwix and native-device validation remain deferred 0G gates.
+
 ## OpenRF v0.2.303 — Phase 0G native reader security policy
 
 - Require exclusive IPv4 loopback listener ownership on the selected port across both procfs TCP tables; reject other IPv4 addresses and IPv6 listeners on that port. Fail closed when verification is unavailable.

@@ -39,8 +39,9 @@ def _cipher():
 
 def _snapshot(path):
     source=sqlite3.connect(f'file:{Path(path).resolve()}?mode=ro',uri=True,timeout=3)
-    memory=sqlite3.connect(':memory:')
+    memory=None
     try:
+        memory=sqlite3.connect(':memory:')
         size=source.execute('PRAGMA page_count').fetchone()[0]*source.execute('PRAGMA page_size').fetchone()[0]
         if size>MAX_DB_BYTES:
             raise ValueError('Database too large for emergency in-memory backup (16 MiB max)')
@@ -60,8 +61,11 @@ def _snapshot(path):
             raise ValueError('Database too large for emergency in-memory backup (16 MiB max)')
         return bytes(plaintext)
     finally:
-        memory.close()
-        source.close()
+        try:
+            if memory is not None:
+                memory.close()
+        finally:
+            source.close()
 
 
 def create(path,passphrase):

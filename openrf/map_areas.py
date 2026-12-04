@@ -11,6 +11,7 @@ import os
 import secrets
 import sqlite3
 import threading
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -218,7 +219,7 @@ def build_subset(folder: Path, area_id: str, source_id: str, dest_id: str,
             count = 0
             total_bytes = 0
             actual_zooms = set()
-            with _connection(source) as src, sqlite3.connect(stage) as dst:
+            with closing(_connection(source)) as src, closing(sqlite3.connect(stage)) as dst, dst:
                 dst.execute('CREATE TABLE metadata (name text, value text)')
                 dst.execute('CREATE TABLE tiles (zoom_level integer, tile_column integer, tile_row integer, tile_data blob)')
                 dst.execute('CREATE UNIQUE INDEX tile_index ON tiles (zoom_level, tile_column, tile_row)')

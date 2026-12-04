@@ -100,9 +100,9 @@ class WeatherStore:
     def _connect(self):
         with self._lock:
             db = sqlite3.connect(str(self.path), timeout=10)
-            db.row_factory = sqlite3.Row
-            db.execute('PRAGMA foreign_keys=ON')
             try:
+                db.row_factory = sqlite3.Row
+                db.execute('PRAGMA foreign_keys=ON')
                 with db:
                     yield db
             finally:

@@ -10,8 +10,8 @@ Approved December 4, 2026. Incrementally strengthen the existing Linux applicati
 | 0D | Shared frontend utilities and API client | v0.2.277: all explicit first-party fetch calls use shared transport; 21 additional JSON adapters and both remaining duplicate HTML escaping helpers consolidated; specialized raw response handling retained. Software gates recorded in release notes. |
 | 0E | Modularize JavaScript and HTML incrementally | v0.2.293: 579-line app shell, 23 .mjs files plus nine dual-use helper module scripts; explicit 304-name workspace contract, ordered script inventory and 98 HTTP asset checks. Classic feature scripts intentionally retain scoped IIFEs and existing namespace APIs; state migration reserved for 0F. Browser startup/layout validation remains blocked; 0E stays open. |
 | 0F | Shared state and event lifecycle | v0.2.296: 118 initial state fields centralized, including eight former shared bindings; all 30 browser storage calls centralized; lifecycle dispatch and ownership documented. Software implementation and applicable automated regressions complete; actual browser startup/lifecycle verification remains open with 0E/0K. |
-| 0G | Local authentication, CSRF and CSP hardening, private/public service separation | v0.2.303: strengthened IPv4/IPv6 Kiwix listener verification and optional launch policy disables managed native Kiwix across admin, guest and AI use. Retain prior authentication, response policies and native frame restrictions. Authenticated native viewing, real browser/Electron and Kiwix validation remain open; 0G not complete. |
-| 0H | Thread safety, error handling, privacy-safe diagnostics and resource lifetime audit | Planned |
+| 0G | Local authentication, CSRF and CSP hardening, private/public service separation | v0.2.303: strengthened IPv4/IPv6 Kiwix listener verification and optional launch policy disables managed native Kiwix across admin, guest and AI use. Retain prior authentication, response policies and native frame restrictions. Authenticated native viewing, real browser/Electron and Kiwix validation remain open; 0G not complete; remaining native validation/isolation explicitly deferred by user approval to begin 0H. |
+| 0H | Thread safety, error handling, privacy-safe diagnostics and resource lifetime audit | v0.2.304: started with SQLite resource ownership fixes across six backend modules; further thread, shutdown and diagnostic review remains open. |
 | 0I | Optional feature module lifecycle and dependency management | Planned |
 | 0J | Standard packaging and development tooling, linting and type checking | Planned |
 | 0K | Automated browser tests, target 1280×800 and coverage measurement | Planned |
@@ -35,6 +35,10 @@ One subphase per cumulative patch. Close its architecture and applicable softwar
 - Separate future public hotspot portal from the administrative API and private data. Pairing, opt-in sharing and least-privilege permissions precede any remote access. Local authentication is default-enabled since v0.2.297; remote administration is not supported.
 - Do not remove the bundled Amador/Calaveras map until a replacement offline distribution path and test fixtures are validated. Preserve release history while reorganizing documentation.
 - CI and local regression results are software evidence only. Physical Pi, touchscreen, camera, radio, Wi-Fi and power tests remain separate.
+
+## Deferred 0G gate (v0.2.304)
+
+User approved moving to 0H with native Kiwix authentication unresolved. This is an explicit sequencing exception, not security completion. Native Kiwix remains unauthenticated on loopback in normal mode; `OPENRF_DISABLE_NATIVE_KIWIX=1` disables managed reader processes. Actual Electron and browser security policy validation and stronger native service isolation remain open. Do not expose the private administrative API to the LAN.
 
 ## Known issues and follow-up
 

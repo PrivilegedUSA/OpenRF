@@ -161,9 +161,9 @@ class MeshManager:
             raise MeshError('Persistent message history is not configured.', 'history_unavailable', 503)
         self._history_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         connection = sqlite3.connect(self._history_path, timeout=5)
-        # Linux local-data is private to the current user even with a broad umask.
-        self._history_path.chmod(0o600)
         try:
+            # Linux local-data is private to the current user even with a broad umask.
+            self._history_path.chmod(0o600)
             with connection: yield connection
         finally:
             connection.close()

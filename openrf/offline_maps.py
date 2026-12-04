@@ -10,6 +10,7 @@ import re
 import secrets
 import sqlite3
 import threading
+from contextlib import closing
 from pathlib import Path
 from urllib.parse import quote
 
@@ -58,7 +59,7 @@ def _int_field(metadata: dict, name: str, default: int):
 def _inspect_map(path: Path, map_id: str) -> dict:
     """Validate a local file as a raster MBTiles archive, without trusting its metadata."""
     try:
-        with _connection(path) as db:
+        with closing(_connection(path)) as db:
             metadata = dict(db.execute('SELECT name, value FROM metadata'))
             # Verify canonical tile table exists; precompiled/alternative vector
             # layouts are deliberately not accepted as a raster package.
@@ -83,7 +84,7 @@ def _inspect_map(path: Path, map_id: str) -> dict:
         pass
     # Validate image data as well as declared metadata before listing or import.
     try:
-        with _connection(path) as db:
+        with closing(_connection(path)) as db:
             sample = db.execute('SELECT tile_data FROM tiles LIMIT 1').fetchone()
         raw = sample[0] if sample else b''
         if not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_TILE_BYTES or not _image_matches_format(raw, fmt):
@@ -219,7 +220,7 @@ def tile_bytes(folder: Path, map_id: str, zoom: int, x: int, y: int) -> tuple[by
             x < 0 or y < 0 or x >= 2 ** zoom or y >= 2 ** zoom):
         raise TileMissing('Tile outside package zoom or coordinate range')
     path = _map_path(folder, map_id)
-    with _connection(path) as db:
+    with closing(_connection(path)) as db:
         row = db.execute('SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=? LIMIT 1',
                          (zoom, x, (2 ** zoom - 1 - y))).fetchone()
     if not row or not isinstance(row[0], bytes) or not 0 < len(row[0]) <= MAX_TILE_BYTES:
