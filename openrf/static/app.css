@@ -3289,3 +3289,17 @@ body.map-workspace .topbar button {border:0!important;}
 /* v0.2.286 — return to the library card below the sticky Emergency navigation. */
 #survival-library-panel{scroll-margin-top:85px}
 #survival-library-panel .survival-quick-links{margin:12px 0}
+
+/* v0.2.287 — compact English catalog, aligned pack selections and themed progress. */
+#survival-library-panel .survival-pack-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;margin:14px 0;align-items:start}
+#survival-library-panel .survival-pack-grid .survival-check{display:flex;flex-direction:row;align-items:flex-start;gap:8px;min-width:0;margin:0;padding:4px 0;cursor:pointer}
+#survival-library-panel .survival-pack-grid .survival-check span{min-width:0;overflow-wrap:anywhere}
+#survival-library-panel .survival-catalog-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+#survival-library-panel .survival-catalog-filters>label{display:grid;gap:6px;min-width:0}
+#survival-library-panel .survival-catalog-filters>label:first-child{grid-column:1/-1}
+#survival-library-panel progress.survival-download-progress{display:block;appearance:none;-webkit-appearance:none;width:min(100%,420px);height:8px;border:0;border-radius:5px;background:#081923;color:#34c9b1;accent-color:#34c9b1;overflow:hidden;margin:10px 0}
+#survival-library-panel progress.survival-download-progress::-webkit-progress-bar{background:#081923;border-radius:5px}
+#survival-library-panel progress.survival-download-progress::-webkit-progress-value{background:#34c9b1;border-radius:5px}
+#survival-library-panel progress.survival-download-progress::-moz-progress-bar{background:#34c9b1;border-radius:5px}
+@media(max-width:1000px){#survival-library-panel .survival-pack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#survival-library-panel .survival-pack-grid,#survival-library-panel .survival-catalog-filters{grid-template-columns:minmax(0,1fr)}}

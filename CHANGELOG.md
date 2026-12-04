@@ -1,3 +1,9 @@
+## v0.2.287 — English reference catalog and download reliability
+
+- Display English-containing Kiwix entries only, including old cached metadata; remove language dropdown. Local files and old download jobs are retained.
+- Align survival pack checkboxes in four responsive columns, simplify catalog filters, and use compact teal progress bars.
+- On HTTP 404/410, retry publisher checksum requests on official Kiwix endpoints and use strictly validated Metalink SHA-256 metadata if needed. Retry archive requests on official endpoints; report metadata versus archive failures. Preserve exact archive edition, strict range resume, mandatory SHA-256 verification, and no-overwrite publication. Non-official redirects remain refused.
+
 ## v0.2.286 — Survival Library navigation and approval polish
 
 - Keep local AI approval checked for the current open page, not persisted across reloads. Every question still requires explicit submission; model download/removal confirmations remain separate.

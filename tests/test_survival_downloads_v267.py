@@ -1,4 +1,6 @@
 import hashlib, io, json, tempfile, time, unittest
+from urllib.error import HTTPError
+from openrf.survival_downloads import metalink_hash
 from pathlib import Path
 from threading import Event
 from openrf.survival_library import Library
@@ -63,3 +65,37 @@ class DownloadTests(unittest.TestCase):
         self.assertEqual(resource['possible_older_editions'],['ifixit_en_2026-09.zim'])
     def test_handbook_is_static(self):
         html=(Path(__file__).parents[1]/'openrf/static/index.html').read_text();self.assertEqual(html.count('data-handbook-entry'),12);self.assertIn('ALWAYS OFFLINE',html);self.assertIn('6,500 ft',html)
+
+    def test_missing_mirror_checksum(self):
+        original=self.manager.opener
+        def open_(url,headers=None):
+            if url.endswith('.sha256'):
+                if 'mirror.download.' in url:raise HTTPError(url,404,'Not Found',{},None)
+                self.assertIn('lb.download.',url);return Reply(hashlib.sha256(DATA).hexdigest().encode())
+            return original(url,headers)
+        self.manager.opener=open_;self.start();self.assertEqual(self.wait()['state'],'complete')
+    def test_metalink_fallback_existing_job(self):
+        original=self.manager.opener
+        def open_(url,headers=None):
+            if url.endswith('.sha256'):raise HTTPError(url,404,'Not Found',{},None)
+            if url.endswith('.meta4'):
+                return Reply(f'<metalink xmlns="urn:ietf:params:xml:ns:metalink"><file name="{self.item["filename"]}"><size>{len(DATA)}</size><hash type="sha-256">{hashlib.sha256(DATA).hexdigest()}</hash></file></metalink>'.encode())
+            return original(url,headers)
+        self.mode='short';self.start();job=self.wait();self.assertEqual(job['received'],5)
+        self.mode='normal';self.manager.opener=open_;self.manager.action('resume',job['id']);self.assertEqual(self.wait()['state'],'complete')
+    def test_missing_checksum_is_explicit(self):
+        def missing(url,headers=None):
+            self.assertTrue(url.endswith(('.sha256','.meta4')));raise HTTPError(url,404,'Not Found',{},None)
+        self.manager.opener=missing;self.start();job=self.wait();self.assertIn('Publisher checksum not found',job['error']);self.assertEqual(job['received'],0);self.assertFalse((self.root/job['filename']).exists())
+    def test_archive_404(self):
+        original=self.manager.opener
+        def open_(url,headers=None):
+            if url.endswith('.sha256'):return original(url,headers)
+            if 'mirror.download.' in url:raise HTTPError(url,404,'Not Found',{},None)
+            self.assertIn('lb.download.',url);return Reply(DATA,headers={'Content-Length':str(len(DATA))})
+        self.manager.opener=open_;self.start();self.assertEqual(self.wait()['state'],'complete')
+    def test_metalink_strict(self):
+        digest=hashlib.sha256(DATA).hexdigest();raw=f'<metalink xmlns="urn:ietf:params:xml:ns:metalink"><file name="x.zim"><size>4</size><hash type="sha-256">{digest}</hash></file></metalink>'.encode()
+        self.assertEqual(metalink_hash(raw,'x.zim',4),digest)
+        for bad in [raw.replace(b'x.zim',b'y.zim'),raw.replace(b'>4<',b'>5<'),raw.replace(b'sha-256',b'sha-1'),b'<!DOCTYPE x>'+raw]:
+            with self.assertRaises(ValueError):metalink_hash(bad,'x.zim',4)

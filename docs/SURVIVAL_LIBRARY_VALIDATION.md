@@ -1,4 +1,4 @@
-# Survival Library — cumulative hands-on validation (v0.2.286)
+# Survival Library — cumulative hands-on validation (v0.2.287)
 
 This is a test plan, not a claim of actual installation or hardware verification. Install the latest cumulative ZIP with the standard Windows updater. Restart OpenRF. Keep backups of important files; use internal WSL storage first, then a known healthy external drive. Never use valuable originals as destructive test fixtures.
 
@@ -102,3 +102,7 @@ Check all four Survival Library tabs and Manage models through the real HTTP ser
 Check approval remains selected after an answer, clears on reload, and prevents inference when unchecked. Check subtab changes from deep scroll positions and storage shortcut targets.
 
 Generate a response with auto-save off; verify it is absent from history until Save response is pressed. Reopen without Ollama, restart, check retention, then enable auto-save and repeat. Disable auto-save and verify retained records remain. Delete a test snapshot.
+
+## v0.2.287 — catalog and download follow-up
+
+- Confirm English-only catalog, aligned pack checkboxes, teal progress and retry of existing failed download. Actual remote transfer remains to be tested.

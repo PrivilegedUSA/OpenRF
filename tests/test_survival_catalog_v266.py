@@ -1,3 +1,4 @@
+import json
 import tempfile, unittest, time
 from pathlib import Path
 from openrf.survival_library import Library
@@ -48,3 +49,11 @@ class CatalogTests(unittest.TestCase):
         end=time.monotonic()+3
         while self.catalog.running and time.monotonic()<end:time.sleep(.01)
         self.assertFalse(self.catalog.running);self.assertEqual(len(calls),1)
+
+    def test_english_only_cached_and_refresh(self):
+        foreign={**parse_feed(FEED)[0], 'id':'foreign', 'languages':['ara'], 'title':'Arabic only', 'category':'foreign'}
+        with self.lib.connect() as db:db.execute('INSERT INTO catalog_cache VALUES(1,?,?)',('old',json.dumps([*parse_feed(FEED),foreign])))
+        result=self.catalog.browse();self.assertEqual(result['total'],2);self.assertNotIn('foreign',result['categories']);self.assertEqual(self.catalog.browse(language='ara')['matches'],0)
+        self.catalog.fetch=lambda: FEED.replace(b'>2</os:',b'>3</os:').replace(b'</feed>',b'<entry><id>foreign</id><title>Arabic only</title><language>ara</language><link rel="http://opds-spec.org/acquisition" href="https://download.kiwix.org/zim/a.zim" length="10"/></entry></feed>')
+        self.refresh()
+        with self.lib.connect() as db:self.assertEqual(len(json.loads(db.execute('SELECT payload FROM catalog_cache').fetchone()[0])),2)

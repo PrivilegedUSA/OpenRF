@@ -238,14 +238,13 @@
     clearTimeout(catalogPoll);
     const seq=++catalogSequence;
     if(!c('panel').open)return;
-    const params=new URLSearchParams({q:c('search').value,language:c('language').value,category:c('category').value,max_bytes:c('size').value,offset:String(catalogOffset)});
+    const params=new URLSearchParams({q:c('search').value,category:c('category').value,max_bytes:c('size').value,offset:String(catalogOffset)});
     try{
       const data=await api('/catalog?'+params);
       if(seq!==catalogSequence)return;
-      options(c('language'),data.languages,'All languages',langName);
       options(c('category'),data.categories,'All categories');
       c('refresh').disabled=data.state==='refreshing';
-      const snapshot=data.refreshed?`Cached ${new Date(data.refreshed).toLocaleString()} · ${data.total.toLocaleString()} resources.`:'No catalog cached yet.';
+      const snapshot=data.refreshed?`Cached ${new Date(data.refreshed).toLocaleString()} · ${data.total.toLocaleString()} English resources.`:'No catalog cached yet.';
       c('status').textContent=`${data.state==='refreshing'?'Refreshing catalog… ':data.error?'Refresh failed: '+data.error+' · ':''}${snapshot} ${data.matches} matching.`;
       c('results').replaceChildren();
       for(const item of data.resources){
@@ -273,7 +272,7 @@
   });
   function resetCatalog(){catalogOffset=0;browseCatalog();}
   c('search').addEventListener('input',()=>{clearTimeout(catalogDebounce);catalogDebounce=setTimeout(resetCatalog,180);});
-  for(const name of ['language','category','size'])c(name).addEventListener('change',resetCatalog);
+  for(const name of ['category','size'])c(name).addEventListener('change',resetCatalog);
   c('prev').addEventListener('click',()=>{catalogOffset=Math.max(0,catalogOffset-50);browseCatalog();});
   c('next').addEventListener('click',()=>{catalogOffset+=50;browseCatalog();});
   document.addEventListener('openrf:emergency-shown',browseCatalog);
@@ -300,7 +299,7 @@
         const title=document.createElement('strong');title.textContent=job.title;
         const percent=job.size_bytes?Math.min(100,Math.floor(job.received/job.size_bytes*100)):0;
         const meta=document.createElement('p');meta.className='small muted';meta.textContent=`${job.state} · ${bytes(job.received)} / ${bytes(job.size_bytes)} (${percent}%) · ${job.root}`;
-        const progress=document.createElement('progress');progress.max=100;progress.value=percent;progress.style.width='100%';progress.setAttribute('aria-label',`${job.title} download progress`);
+        const progress=document.createElement('progress');progress.max=100;progress.value=percent;progress.className='survival-download-progress';progress.setAttribute('aria-label',`${job.title} download progress`);
         card.append(title,meta,progress);
         if(job.error){const error=document.createElement('p');error.textContent=job.error;card.append(error);}
         if(job.state==='complete'){const ok=document.createElement('p');ok.className='small muted';ok.textContent='SHA-256 matched publisher checksum at completion. Scan if the file is not in inventory.';card.append(ok);}

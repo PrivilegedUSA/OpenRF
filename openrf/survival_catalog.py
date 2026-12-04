@@ -42,6 +42,9 @@ def acquisition(link):
     except ValueError:
         return None
 
+def is_english(item):
+    return any(code.split("-", 1)[0] in ("en", "eng") for code in item.get("languages", []))
+
 def parse_feed(raw):
     if not raw or len(raw) > MAX_BYTES or b'\x00' in raw or re.search(br'<!\s*(DOCTYPE|ENTITY)', raw, re.I):
         raise ValueError('Unsupported or oversized catalog XML')
@@ -105,7 +108,7 @@ def fetch_feed():
     deadline = time.monotonic()+90
     chunks = []
     size = 0
-    req = Request(SOURCE, headers={'User-Agent':'OpenRF/0.2.286 Survival Library','Accept':'application/atom+xml'})
+    req = Request(SOURCE, headers={'User-Agent':'OpenRF/0.2.287 Survival Library','Accept':'application/atom+xml'})
     with build_opener(CatalogRedirect()).open(req, timeout=15) as response:
         while True:
             if time.monotonic()>deadline:
@@ -137,7 +140,9 @@ class Catalog:
 
     def _refresh(self):
         try:
-            items = parse_feed(self.fetch())
+            items = [item for item in parse_feed(self.fetch()) if is_english(item)]
+            if not items:
+                raise ValueError("No English archives in catalog; previous cache retained")
             with self.library.connect() as db:
                 db.execute('INSERT OR REPLACE INTO catalog_cache VALUES (1,?,?)',(utc(),json.dumps(items,ensure_ascii=False)))
         except Exception as exc:
@@ -154,7 +159,7 @@ class Catalog:
             running, error = self.running, self.error
         with self.library.connect() as db:
             row = db.execute('SELECT * FROM catalog_cache WHERE id=1').fetchone()
-        items = json.loads(row['payload']) if row else []
+        items = [item for item in json.loads(row['payload']) if is_english(item)] if row else []
         languages = sorted({lang for item in items for lang in item['languages']})
         categories = sorted({item['category'] for item in items}, key=str.casefold)
         tokens = q.casefold().split()

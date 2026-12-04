@@ -11,13 +11,33 @@ import threading
 import time
 import uuid
 from urllib.parse import urlsplit
+from urllib.error import HTTPError
+import xml.etree.ElementTree as ET
 from urllib.request import Request, build_opener, HTTPRedirectHandler
-from .survival_catalog import acquisition
+from .survival_catalog import acquisition, is_english
 from .survival_library import utc
 from . import survival_packs
 
 ACTIVE = ('downloading', 'verifying', 'pausing', 'cancelling')
 MIRROR = 'https://mirror.download.kiwix.org'
+METADATA_HOSTS = ('https://lb.download.kiwix.org','https://lbo.download.kiwix.org','https://download.kiwix.org')
+METALINK = '{urn:ietf:params:xml:ns:metalink}'
+
+def metalink_hash(raw, filename, size):
+    if len(raw)>8*1024*1024 or b'\x00' in raw or re.search(br'<!\s*(DOCTYPE|ENTITY)',raw,re.I):
+        raise ValueError('Invalid publisher Metalink metadata')
+    root=ET.fromstring(raw)
+    files=root.findall(METALINK+'file')
+    if root.tag!=METALINK+'metalink' or len(files)!=1 or files[0].get('name')!=filename:
+        raise ValueError('Publisher Metalink filename mismatch')
+    file=files[0]
+    if file.findtext(METALINK+'size')!=str(size):
+        raise ValueError('Publisher Metalink size mismatch; refresh catalog')
+    hashes=[(h.text or '').strip().lower() for h in file.findall(METALINK+'hash') if h.get('type')=='sha-256']
+    if len(hashes)!=1 or not re.fullmatch('[0-9a-f]{64}',hashes[0]):
+        raise ValueError('Publisher Metalink lacks a valid full-file SHA-256')
+    return hashes[0]
+
 
 class OfficialRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -90,7 +110,7 @@ class Downloads:
             with self.library.connect() as db:
                 row = db.execute('SELECT payload FROM catalog_cache WHERE id=1').fetchone()
             item = next((i for i in json.loads(row[0]) if i['id']==ident),None) if row else None
-            if not item or not isinstance(item['size_bytes'],int) or item['size_bytes']<=0:
+            if not item or not is_english(item) or not isinstance(item['size_bytes'],int) or item['size_bytes']<=0:
                 raise ValueError('Catalog entry with known size required')
             url = archive_url(item)
             status = self.library.status()
@@ -190,12 +210,40 @@ class Downloads:
         except FileNotFoundError: pass
 
     def _checksum(self, job):
-        with self.opener(job['url']+'.sha256') as response:
-            raw=response.read(4097)
-        if len(raw)>4096: raise ValueError('Invalid publisher checksum')
-        m=re.fullmatch(rb'([0-9a-fA-F]{64})(?:[ \t]+[^\r\n]+)?\s*',raw)
-        if not m: raise ValueError('Publisher SHA-256 unavailable or invalid')
-        return m[1].decode().lower()
+        path=urlsplit(job['url']).path
+        # Older jobs already contain a mirror URL. Derive official metadata URLs
+        # from that same validated path without changing the archive edition.
+        if archive_url({'acquisition_url':job['url'],'filename':job['filename']})!=job['url']:
+            raise ValueError('Invalid stored archive URL')
+        for host in (MIRROR,*METADATA_HOSTS):
+            try:
+                with self.opener(host+path+'.sha256') as response:
+                    raw=response.read(4097)
+            except HTTPError as exc:
+                if exc.code not in (404,410): raise ValueError(f'Checksum request failed (HTTP {exc.code}) at {host}') from exc
+                continue
+            if len(raw)>4096: raise ValueError('Invalid publisher checksum')
+            m=re.fullmatch(rb'([0-9a-fA-F]{64})(?:[ \t]+[^\r\n]+)?\s*',raw)
+            if not m: raise ValueError('Publisher SHA-256 unavailable or invalid')
+            return m[1].decode().lower()
+        for host in METADATA_HOSTS:
+            try:
+                with self.opener(host+path+'.meta4') as response:
+                    raw=response.read(8*1024*1024+1)
+            except HTTPError as exc:
+                if exc.code not in (404,410): raise ValueError(f'Metalink request failed (HTTP {exc.code}) at {host}') from exc
+                continue
+            return metalink_hash(raw,job['filename'],job['size_bytes'])
+        raise ValueError('Publisher checksum not found (HTTP 404/410 on official endpoints). Refresh catalog; if this edition is gone, cancel and select a current edition. No unverified download started.')
+
+    def _archive_response(self, job, headers):
+        path=urlsplit(job['url']).path
+        for host in (MIRROR,*METADATA_HOSTS):
+            try:
+                return self.opener(host+path,headers)
+            except HTTPError as exc:
+                if exc.code not in (404,410): raise ValueError(f'Archive request failed (HTTP {exc.code}) at {host}') from exc
+        raise ValueError('Archive not found (HTTP 404/410 on official endpoints). Refresh catalog; if this edition is gone, cancel and select a current edition. Partial retained.')
 
     def _run(self, job):
         fd=None
@@ -218,7 +266,7 @@ class Downloads:
                 self._save(job,received=offset)
                 if offset<total:
                     headers={'Range':f'bytes={offset}-'} if offset else {}
-                    with self.opener(job['url'],headers) as response:
+                    with self._archive_response(job,headers) as response:
                         if response.headers.get('Content-Encoding','identity').lower()!='identity': raise ValueError('Unexpected content encoding')
                         if offset and response.status!=206: raise ValueError('Server refused range resume; partial retained. Cancel and restart if needed')
                         if not offset and response.status!=200: raise ValueError('Unexpected download response')
