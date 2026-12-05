@@ -17,7 +17,7 @@ Approved December 4, 2026. Incrementally strengthen the existing Linux applicati
 | 0K | Automated browser tests, target 1280×800 and coverage measurement | v0.2.329: all four planned implementation batches delivered: Chromium smoke, offline map/fallback, settings/scroll/responsive checks, risk-focused backend regression tests and initial coverage floors. Operator confirmed v0.2.330 CI passed after the offline vector-worker URL correction. Planned 0K software gate complete; local browser policy still prevents independent local rendering. See [0K contract](PHASE_0K_BROWSER_COVERAGE.md). |
 | 0L | Documentation/archive and repository hygiene | v0.2.331: current README, index, architecture and feature inventory; root roadmap links to preserved expansion plan. v0.2.332: contributor/developer/API/driver and recovery guides, generated route inventory with drift check, dependency and redistribution review checklist. Planned 0L documentation implementation delivered; fresh CI pending. Actual third-party redistribution clearance and external installation checks remain open. |
 | 0M | Performance, memory, power and long-running reliability testing | v0.2.333: disposable Linux benchmark harness and measured baseline; v0.2.334: bounded observation reads, consistent statistics, insert readback, session indexes and on-demand QR loading; v0.2.335: idle coverage poll gating, event-driven map attachment and linear message-history indexing for contact sorting; v0.2.336: bounded endurance and resource monitoring, repeated authenticated HTTP reads, persisted synthetic writes and integrity checks; 4 of 4 planned implementation batches delivered. Fresh CI, longer-duration and representative large-dataset workloads, rendered frontend performance, target-device and power measurements remain. See [performance methodology](PHASE_0M_PERFORMANCE.md). |
-| 0N | Full release validation, regression and compatibility checks | v0.2.340: second batch delivered; v0.2.339 populated-data/migration tests retained; clean installed-wheel offline CLI lifecycle, startup failure/retry and backup recovery checked locally. Final security review, fresh CI and native/Windows/target tests remain. See [release validation](PHASE_0N_RELEASE_VALIDATION.md). |
+| 0N | Full release validation, regression and compatibility checks | v0.2.341: all three planned batches delivered; populated-data/migration and clean installed-wheel offline CLI/recovery tests retained; final HTTP boundary and request-log privacy tests added. Fresh CI, operator acceptance and native/Windows/target tests remain. See [release validation](PHASE_0N_RELEASE_VALIDATION.md) and [completion assessment](PHASE_0_COMPLETION.md). |
 
 ## Reconciled baseline (v0.2.290)
 
@@ -55,3 +55,7 @@ Each cumulative bundle must pass source compilation, applicable regression tests
 ## Deferred 0H gate (v0.2.314)
 
 User approved beginning 0I. The intermittent SQLite warnings and native/blocked-operation lifecycle validation remain unresolved; see [resource audit](PHASE_0H_RESOURCE_AUDIT.md).
+
+## Final planned development batch (v0.2.341)
+
+See the [Phase 0 completion assessment](PHASE_0_COMPLETION.md) for the implementation inventory, residual security/validation gates and scoped milestone acceptance. No automatic Phase 1B transition or v0.3.0 version bump; native isolation remains open.

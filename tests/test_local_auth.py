@@ -119,6 +119,8 @@ class DefaultAuthHTTPTests(unittest.TestCase):
                     self.assertIn('Basic realm=', headers['WWW-Authenticate'])
                     self.assertEqual(headers['Cache-Control'], 'no-store')
                     self.assertNotIn(self.token.encode(), raw)
+                    self.assertEqual(self.call(method, path, self.bearer,
+                                               {'Sec-Fetch-Site': 'cross-site'})[0], 403)
             for method, path in [('GET','/api/surveillance/recordings/1/file'), ('GET','/api/surveillance/cameras/1/live'), ('POST','/api/surveillance/cameras/1/probe'), ('DELETE','/api/surveillance/cameras/1'), ('POST','/api/unknown'),('DELETE','/api/unknown'),('GET','/api/unknown')]:
                 self.assertEqual(self.call(method,path)[0],401)
 
@@ -203,3 +205,71 @@ class DefaultAuthHTTPTests(unittest.TestCase):
             self.assertEqual(guest_request('/',guest),200)
             self.assertEqual(guest_request('/api/meta',guest),404)
         finally:sharing.stop()
+
+
+    def test_all_registered_pattern_routes_reject_before_dispatch(self):
+        # Use a concrete path for each currently registered regex; fail if a
+        # new expression requires a different witness or shadows this one.
+        from collections import Counter
+        checked = Counter()
+        with patch.object(ROUTER, 'dispatch', side_effect=AssertionError('unauthenticated dispatch')) as dispatch:
+            for route, expression in ROUTER.patterns:
+                path = route.path
+                for syntax, witness in (
+                    ('(?:/[1-9][0-9]{0,9})?', '/341'),
+                    ('(?:.*/)?', '341/'),
+                    ('([1-9][0-9]{0,9})', '341'),
+                    ('(start|stop)', 'start'),
+                    ('(record|stop|snapshot)', 'record'),
+                    ('[^/]*', '341'), ('.*', '341'), (r'\.', '.'),
+                ):
+                    path = path.replace(syntax, witness)
+                with self.subTest(method=route.method, pattern=route.path):
+                    self.assertIsNotNone(expression.fullmatch(path))
+                    self.assertIs(ROUTER.match(route.method, path, route.stage), route)
+                    status, headers, raw = self.call(route.method, path)
+                    self.assertEqual(status, 401)
+                    self.assertEqual(headers['Cache-Control'], 'no-store')
+                    self.assertNotIn(self.token.encode(), raw)
+                    self.assertEqual(self.call(route.method, path, self.bearer,
+                                               {'Sec-Fetch-Site': 'cross-site'})[0], 403)
+                    checked[route.stage] += 1
+            dispatch.assert_not_called()
+        self.assertEqual(sum(checked.values()), len(ROUTER.patterns))
+        self.assertGreater(checked['early'], 0)
+
+    def test_private_paths_never_served_through_static_aliases(self):
+        for path in ('/static/../local-data/openrf.sqlite3',
+                     '/static/%2e%2e/local-data/openrf.sqlite3',
+                     '/static/../index.html', '/static/index.html',
+                     '/static/../__init__.py', '/local-data/openrf.sqlite3',
+                     '/.openrf-state/admin.token', '/static/assets/private.txt'):
+            with self.subTest(path=path):
+                self.assertEqual(self.call('GET', path)[0], 404)
+                self.assertEqual(self.call('GET', path, self.bearer)[0], 404)
+
+    def test_http_diagnostics_redact_unrecognized_paths_and_parser_errors(self):
+        import io
+        import socket
+        secret = 'SYNTHETIC_PRIVATE_MARKER_341'
+        logs = io.StringIO()
+        with patch('sys.stderr', logs):
+            self.assertEqual(self.call('GET', '/api/' + secret + '?q=' + secret)[0], 401)
+            self.assertEqual(self.call('GET', '/api/meta?q=' + secret, self.bearer)[0], 200)
+            self.assertEqual(self.call(secret, '/api/meta')[0], 501)
+            with socket.create_connection(('127.0.0.1', self.server.server_port), timeout=5) as sock:
+                sock.sendall(('GET /' + secret + ' HTTP/INVALID\r\n\r\n').encode('ascii'))
+                sock.shutdown(socket.SHUT_WR)
+                received = bytearray()
+                while True:
+                    chunk = sock.recv(4096)
+                    if not chunk:
+                        break
+                    received.extend(chunk)
+                self.assertIn(b'400', received)
+        output = logs.getvalue()
+        self.assertNotIn(secret, output)
+        self.assertNotIn(self.token, output)
+        self.assertIn('GET /api/unknown 401', output)
+        self.assertIn('GET /api/meta 200', output)
+        self.assertIn('HTTP request rejected or interrupted', output)

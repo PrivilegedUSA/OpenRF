@@ -195,3 +195,7 @@ with rotated credentials), native Electron challenge handling and further CSP
 separation must be verified. Audit non-main-server reader/guest boundaries before
 marking 0G complete. Hardware, native Kiwix and physical network validation
 remain outstanding. No existing services are exposed by this patch.
+
+## v0.2.341 final private HTTP review
+
+All private exact route declarations and one resolving witness per parameterized declaration are checked for credential and cross-site denial before dispatch. Static alias rejection and parser diagnostic redaction tests are included. Request logs retain known API domain, method and numeric status, but unrecognized paths/methods are generalized and default HTTP parser error text is no longer logged. This does not establish exhaustive endpoint fuzzing or sanitization of all crash diagnostics. The native Kiwix, Electron and OS limitations above remain; see [completion assessment](PHASE_0_COMPLETION.md).

@@ -80,6 +80,11 @@ ROUTER = Router((*weather_routes.ROUTES, *system_routes.ROUTES,
     *emergency_routes.ROUTES, *navigation_routes.ROUTES, *cameras_routes.ROUTES, *radio_routes.ROUTES, *maps_routes.ROUTES, *survey_routes.ROUTES, *cellular_routes.ROUTES, *mesh_routes.ROUTES, *bluetooth_routes.ROUTES, *sdr_routes.ROUTES, *network_routes.ROUTES, *surveillance_routes.ROUTES, *hardware_routes.ROUTES, *deletion_routes.ROUTES, *library_routes.ROUTES))
 
 
+# Log only registered API domain names, never arbitrary user-controlled path segments.
+_LOG_API_DOMAINS = frozenset(route.path.split('/')[2] for route in (
+    *ROUTER.routes.values(), *(route for route, _ in ROUTER.patterns)))
+
+
 # Retain incomplete shutdowns even if the caller drops its server reference.
 # The OS releases the advisory lock when the owning process exits.
 _incomplete_shutdowns = set()
@@ -266,9 +271,25 @@ class Handler(BaseHTTPRequestHandler):
 
     def log_request(self, code='-', size='-'):
         # Do not expose private identifiers, search queries, attachment tokens or GPS in logs.
-        path = urlparse(self.path).path
-        category = '/api/' + path.split('/')[2] if path.startswith('/api/') else '/static' if path.startswith('/static/') else '/'
-        self.log_message('%s %s %s %s', self.command, category, str(code), str(size))
+        try:
+            path = urlparse(getattr(self, 'path', '')).path
+        except ValueError:
+            path = ''
+        if path.startswith('/api/'):
+            domain = path.split('/')[2]
+            category = '/api/' + domain if domain in _LOG_API_DOMAINS else '/api/unknown'
+        else:
+            category = '/static' if path.startswith('/static/') else '/'
+        method = getattr(self, 'command', None)
+        if method not in ('GET', 'POST', 'DELETE', 'HEAD', 'OPTIONS', 'PUT', 'PATCH'):
+            method = 'OTHER'
+        self.log_message('%s %s %s %s', method, category, str(code), str(size))
+
+    def log_error(self, format, *args):
+        # BaseHTTPRequestHandler includes raw malformed request lines and
+        # unsupported method names in error messages. Keep the numeric status
+        # in log_request, but never echo the parser's raw text into diagnostics.
+        self.log_message('HTTP request rejected or interrupted')
 
     def _json(self, status: int, obj):
         raw = json.dumps(obj, ensure_ascii=False, separators=(',', ':')).encode('utf-8')

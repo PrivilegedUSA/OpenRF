@@ -6,7 +6,7 @@ Use cumulative releases and keep each validation batch distinct. Do not infer fr
 |---|---|---|
 | 1 — v0.2.339 | Feature regression, older database migrations, populated-data upgrade/restart, settings and record preservation | [v0.2.339 validation](RELEASE_0.2.339_TESTS.md); fresh CI required |
 | 2 — v0.2.340 | Clean installed-wheel CLI startup, reduced services, offline assets, startup rejection/retry, backup and recovery fault handling | [v0.2.340 validation](RELEASE_0.2.340_TESTS.md); fresh CI, Windows/native tests and optional integration combinations remain |
-| 3 — planned | Final security review, comprehensive release checks, completion report and explicit residual risks | Fresh CI and documented operator/target gates; do not declare complete simply from a successful source build |
+| 3 — v0.2.341 | Final HTTP boundary and request-log privacy tests, completion assessment and residual risk register | [v0.2.341 validation](RELEASE_0.2.341_TESTS.md); [milestone acceptance](PHASE_0_COMPLETION.md) requires fresh CI and operator/target gates |
 
 ## Repeatable populated-data compatibility check
 

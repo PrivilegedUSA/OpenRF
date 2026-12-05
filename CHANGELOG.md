@@ -1,3 +1,7 @@
+## OpenRF v0.2.341 — Phase 0N final validation and acceptance review
+
+- Extend private HTTP boundary regression tests to every registered exact route (except public health) and one resolving path for every parameterized route, including early POST handlers; test static alias denial and redact unrecognized paths/methods and malformed HTTP parser diagnostics. Add the Phase 0 completion assessment, residual validation register and explicit milestone acceptance criteria. No feature, route, schema, dependency or access-policy changes. Phase 0 planned implementation delivered, fresh CI and scoped operator acceptance pending; native Kiwix isolation and native/target validation remain open. See [validation](docs/RELEASE_0.2.341_TESTS.md).
+
 ## OpenRF v0.2.340 — Phase 0N installation and recovery validation
 
 - Extend the installed-wheel verification with real CLI startup in isolated homes with site-packages disabled, default/reduced service profiles, offline assets, private credential lifecycle, startup collision and permission failure/retry checks, signal shutdown and SQLite integrity. Add three backup/recovery tests for journal sidecars, failed atomic replacement and real optional encrypted WAL snapshots. No application behavior, schema, runtime dependency or security policy changes. Native installers, actual Windows updater/rollback, full optional integration combinations and physical hardware remain unverified. See [validation](docs/RELEASE_0.2.340_TESTS.md).
