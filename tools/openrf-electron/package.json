@@ -1,7 +1,7 @@
 {
   "name": "openrf-native-shell",
   "private": true,
-  "version": "0.2.320",
+  "version": "0.2.322",
   "description": "Chromium-based OpenRF Linux desktop shell and optional Debian packaging",
   "author": "PrivilegedUSA",
   "homepage": "https://github.com/PrivilegedUSA/OpenRF",
@@ -30,7 +30,10 @@
       },
       {"from": "pi-startup.py", "to": "pi-startup.py"},
       {"from": "../../LICENSE", "to": "LICENSE"},
-      {"from": "../../COPYRIGHT", "to": "COPYRIGHT"}
+      {"from": "../../COPYRIGHT", "to": "COPYRIGHT"},
+      {"from": "../../docs/THIRD_PARTY.md", "to": "docs/THIRD_PARTY.md"},
+      {"from": "../../docs/OPENRF_MAP_STYLE_NOTICES.md", "to": "docs/OPENRF_MAP_STYLE_NOTICES.md"},
+      {"from": "../../docs/licenses", "to": "docs/licenses", "filter": ["*.txt"]}
     ],
     "linux": {
       "category": "Utility",

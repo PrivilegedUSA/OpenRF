@@ -40,7 +40,7 @@ assert.throws(()=>guide.locate(walking,...walking.origin),/verified road route/,
   'Existing vehicle GPS matching remains driving-only by default');
 
 assert.match(html,/id="map-directions-walk-start"[^>]*>Start walking navigation/);
-assert.match(html,/route_guidance\.js\?v=0\.2\.320/,'Browser must load new walking guidance helper');
+assert.match(html,new RegExp('route_guidance\\.js\\?v=' + require('./release_version.cjs').replaceAll('.', '\\.') + ''),'Browser must load new walking guidance helper');
 assert.match(css,/#page-map\.navigation-walking \.map-follow-hud/);
 assert.match(css,/#map-directions-walk-start/,'Walking Start reuses bundled Font Awesome arrow');
 

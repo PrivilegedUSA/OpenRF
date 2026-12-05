@@ -18,7 +18,7 @@ const records=[...app.matchAll(/^\/\/ Workspace function: ([a-z-]+\.mjs)#([\w$]+
 assert.equal(records.length,146);
 assert.equal(new Set(records.map(m=>m[2])).size,146);
 assert.equal(new Set(records.map(m=>m[1])).size,11);
-assert(html.includes('<script type="module" src="/static/navigation-workspaces.mjs?v=0.2.320"></script>'));
+assert(html.includes(`<script type="module" src="/static/navigation-workspaces.mjs?v=${require('./release_version.cjs')}"></script>`));
 assert(html.indexOf('/static/navigation-workspaces.mjs?')<html.indexOf('/static/app.js?'));
 const context=vm.createContext({});
 const modules=new Map();
@@ -29,7 +29,8 @@ function load(name){
 (async()=>{
   const bridge=load('navigation-workspaces.mjs');
   await bridge.link(specifier=>{
-    assert.match(specifier,/^\.\/[a-z-]+\.mjs\?v=0\.2\.320$/);
+    assert.match(specifier,/^\.\/[a-z-]+\.mjs\?v=\d+\.\d+\.\d+$/);
+    assert.equal(specifier.split('?v=')[1],require('./release_version.cjs'));
     return load(specifier.slice(2).split('?')[0]);
   });
   // No DOM, timers, or application state available during module evaluation.

@@ -7,7 +7,7 @@ normalization, automatic method fallback, or implicit public access.
 import re
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Callable, Mapping
+from typing import Callable, Iterable, Mapping
 
 DEFAULT_JSON_LIMIT = 16384
 # Legacy and migrated JSON endpoints retain their original byte ceilings.
@@ -36,16 +36,16 @@ JSON_LIMITS: Mapping[str, int] = MappingProxyType({
 class Route:
     method: str
     path: str
-    handler: Callable
+    handler: Callable[..., object]
     requires_object: bool = False
     pattern: bool = False
     stage: str = "normal"
 
 class Router:
-    def __init__(self, routes):
-        entries = {}
-        patterns = []
-        seen = set()
+    def __init__(self, routes: Iterable[Route]) -> None:
+        entries: dict[tuple[str, str], Route] = {}
+        patterns: list[tuple[Route, re.Pattern[str]]] = []
+        seen: set[tuple[str, str]] = set()
         for route in routes:
             if (route.method not in ('GET', 'POST', 'DELETE')
                     or not route.path.startswith('/api/')
@@ -64,7 +64,7 @@ class Router:
         self.routes = MappingProxyType(entries)
         self.patterns = tuple(patterns)
 
-    def resolve(self, method, path, stage='normal'):
+    def resolve(self, method: str, path: str, stage: str = 'normal') -> tuple[Route | None, re.Match[str] | None]:
         route = self.routes.get((method, path))
         if route is not None and route.stage == stage:
             return route, None
@@ -75,10 +75,10 @@ class Router:
                     return candidate, match
         return None, None
 
-    def match(self, method, path, stage='normal'):
+    def match(self, method: str, path: str, stage: str = 'normal') -> Route | None:
         return self.resolve(method, path, stage)[0]
 
-    def dispatch(self, method, path, handler, body=None, *, stage='normal'):
+    def dispatch(self, method: str, path: str, handler: object, body: object = None, *, stage: str = 'normal') -> bool:
         route, match = self.resolve(method, path, stage)
         if route is None:
             return False
@@ -91,5 +91,5 @@ class Router:
         return True
 
     @staticmethod
-    def json_limit(path):
+    def json_limit(path: str) -> int:
         return JSON_LIMITS.get(path, DEFAULT_JSON_LIMIT)

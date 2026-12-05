@@ -1,3 +1,15 @@
+## OpenRF v0.2.322 — Phase 0J Debian packaging checks
+
+- Inspect Debian payloads without installation; check the actual 64-bit ELF machine, executable permissions, backend version, dependency groups, required notices, safe paths and internal links. Compare managed app files and notices with source when building via the existing launcher.
+- Include map/third-party notices and existing data-license texts in Electron installer resources; correct outdated bundled-asset descriptions. No claim of completed redistribution review.
+- Add opt-in amd64/arm64 Debian build jobs on manual GitHub workflow dispatch (no new default push build jobs). Synthetic Debian archives exercise both architecture checks without running Electron. Actual installer builds, Ruff/mypy execution and target-platform testing remain pending. See [Phase 0J](docs/PHASE_0J_PACKAGING.md).
+
+## OpenRF v0.2.321 — Phase 0J developer quality and release validation
+
+- Add pinned developer-only Ruff/mypy and packaging tools, conservative first-party lint rules and strict type checking for the router and response policy modules. Run on the Python 3.11 CI leg; no mandatory runtime dependencies or mass formatting. Actual Ruff/mypy execution remains pending (unavailable locally).
+- Synchronize frontend cache keys, generated HTML, Electron root versions and bundle example from the canonical Python version. Current-version regression fixtures use that version dynamically; keep archived Android and historical release records unchanged.
+- Harden complete ZIP validation against invalid Windows paths, collisions, reserved/private artifact names, invalid manifests and inconsistent release identifiers; validate required source, metadata and frontend inventory. Publish the archive atomically only after successful verification; CI exercises repeatable staged builds. No application behavior, data schema or hardware changes. Phase 0J remains underway. See [Phase 0J](docs/PHASE_0J_PACKAGING.md).
+
 ## OpenRF v0.2.320 — Phase 0J packaging foundation
 
 - Add standard Python package metadata with Python >=3.11, zero mandatory runtime dependencies, optional extras for existing integrations, and a local `openrf` entry point. Keep the cumulative ZIP and source launchers unchanged.

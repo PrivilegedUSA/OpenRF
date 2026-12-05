@@ -19,5 +19,5 @@ assert(js.includes("link.hidden = !completed"));
 assert(js.includes("item.state") && js.includes('Capture stopped by user') === false);
 assert(!js.includes('innerHTML'), 'no server string insertion via innerHTML');
 assert(js.includes("const valid = /^[0-9a-f]{16}$/.test(id)"));
-assert(html.includes('/static/spectrum.js?v=0.2.320'));
+assert(html.includes(`/static/spectrum.js?v=${require('./release_version.cjs')}`));
 console.log('v0.2.52 capture control, saved CSV and DEMO provenance source tests passed');

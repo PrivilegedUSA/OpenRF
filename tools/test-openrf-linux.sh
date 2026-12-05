@@ -27,6 +27,7 @@ printf 'OpenRF local tests (%s, %s). Local fixtures; no GitHub push.\n' \
 printf '\n[1/4] Compile Python sources\n'
 "$python_bin" tools/check_project_sources.py
 "$python_bin" tools/build_frontend_html.py --check
+"$python_bin" tools/sync_release_version.py --check
 
 printf '\n[2/4] Run Python unit tests\n'
 "$python_bin" -m unittest discover -s tests -q

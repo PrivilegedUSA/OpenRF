@@ -5,6 +5,7 @@ import unittest
 from http.client import HTTPConnection
 from pathlib import Path
 
+from openrf import __version__
 from openrf.server import create_server
 from openrf.storage import Repository
 
@@ -26,7 +27,7 @@ class BrowserWorkspaceHTTPTests(unittest.TestCase):
                     conn.close()
                     return data
 
-                status, source, headers = get('/static/browser-workspace.js?v=0.2.320')
+                status, source, headers = get(f'/static/browser-workspace.js?v={__version__}')
                 self.assertEqual(status, 200)
                 self.assertIn(b'openrf.browser.workspace.v1', source)
                 self.assertEqual(headers['X-Frame-Options'], 'DENY')
@@ -36,7 +37,7 @@ class BrowserWorkspaceHTTPTests(unittest.TestCase):
                 status, html, shell_headers = get('/')
                 self.assertIn('frame-src https:', shell_headers['Content-Security-Policy'])
                 self.assertEqual(status, 200)
-                self.assertIn(b'/static/browser-workspace.js?v=0.2.320', html)
+                self.assertIn(f'/static/browser-workspace.js?v={__version__}'.encode(), html)
                 self.assertIn(b'sandbox="allow-scripts allow-forms"', html)
                 self.assertIn(b'rel="noopener noreferrer"', html)
                 self.assertEqual(get('/static/browser-workspace.js', 'evil.example')[0], 403)

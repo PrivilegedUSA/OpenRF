@@ -28,7 +28,7 @@ class ReleaseBuilderTests(unittest.TestCase):
             (project/'__pycache__'/'bad.pyc').write_bytes(b'NOT A SOURCE FILE')
             (root/'Update-OpenRF.ps1').write_text('LOCAL UPDATER STAYS OUTSIDE BUNDLE')
             output=base/'OpenRF-v0.2.177.zip'
-            result=builder.build(root,output)
+            result=builder.build(root,output, complete=False)
             self.assertEqual(result['version'],'0.2.177')
             with ZipFile(output) as archive:
                 self.assertIsNone(archive.testzip())
@@ -46,11 +46,11 @@ class ReleaseBuilderTests(unittest.TestCase):
             (root/'openrf-bundle.json').write_text(json.dumps({
                 'project':'OpenRF','formatVersion':1,'version':'0.2.177'}))
             with self.assertRaisesRegex(ValueError,'filename'):
-                builder.build(root,base/'wrong.zip')
+                builder.build(root,base/'wrong.zip', complete=False)
             (project/'local-data').mkdir()
             (project/'local-data'/'private.log').write_text('PRIVATE')
             with self.assertRaisesRegex(ValueError,'Reserved'):
-                builder.build(root,base/'OpenRF-v0.2.177.zip')
+                builder.build(root,base/'OpenRF-v0.2.177.zip', complete=False)
 
     def test_electron_generated_build_files_are_excluded(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -67,7 +67,7 @@ class ReleaseBuilderTests(unittest.TestCase):
                 generated.mkdir(parents=True)
                 (generated/'giant.bin').write_bytes(b'EXCLUDED')
             target = base/'OpenRF-v0.2.177.zip'
-            builder.build(root,target)
+            builder.build(root,target, complete=False)
             with ZipFile(target) as archive:
                 names = archive.namelist()
                 self.assertIn('project/tools/openrf-electron/package.json',names)
@@ -88,13 +88,13 @@ class ReleaseBuilderTests(unittest.TestCase):
                 (project / folder).mkdir()
                 (project / folder / 'generated.bin').write_bytes(b'EXCLUDED')
             output = base / 'OpenRF-v0.2.177.zip'
-            builder.build(root, output)
+            builder.build(root, output, complete=False)
             with ZipFile(output) as archive:
                 self.assertIn('project/pyproject.toml', archive.namelist())
                 self.assertFalse(any('generated.bin' in n for n in archive.namelist()))
             (project / '.gitignore').write_text('local-only')
             with self.assertRaisesRegex(ValueError, 'Reserved'):
-                builder.build(root, output)
+                builder.build(root, output, complete=False)
 
     def test_site_icon_variants_have_real_transparent_rounded_corners(self):
         asset_dir=Path(__file__).resolve().parents[1]/'openrf'/'static'/'assets'

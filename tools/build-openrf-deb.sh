@@ -54,14 +54,14 @@ npm ci --no-audit --no-fund
 if [[ "$architecture" == 'amd64' || "$architecture" == 'both' ]]; then
   npm run build:deb:x64
   python3 "$project_root/tools/verify_openrf_deb.py" \
-    "$shell_root/dist/OpenRF-$version-amd64.deb" "$version" amd64
+    "$shell_root/dist/OpenRF-$version-amd64.deb" "$version" amd64 --source-root "$project_root"
   sha256sum "$shell_root/dist/OpenRF-$version-amd64.deb"
 fi
 
 if [[ "$architecture" == 'arm64' || "$architecture" == 'both' ]]; then
   npm run build:deb:arm64
   python3 "$project_root/tools/verify_openrf_deb.py" \
-    "$shell_root/dist/OpenRF-$version-arm64.deb" "$version" arm64
+    "$shell_root/dist/OpenRF-$version-arm64.deb" "$version" arm64 --source-root "$project_root"
   sha256sum "$shell_root/dist/OpenRF-$version-arm64.deb"
 fi
 

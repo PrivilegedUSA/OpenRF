@@ -59,33 +59,18 @@ class DebBuildTests(unittest.TestCase):
                             'libatspi2.0-0 | libatspi2.0-0t64, '
                             'libasound2 | libasound2t64'),
             }
-            files = tuple('./'+name for name in (
-                'opt/OpenRF/openrf',
-                'opt/OpenRF/resources/project/openrf/__main__.py',
-                'opt/OpenRF/resources/project/openrf/static/index.html',
-                'opt/OpenRF/resources/pi-startup.py',
-                'opt/OpenRF/resources/LICENSE',
-                'opt/OpenRF/resources/COPYRIGHT',
-                'usr/share/applications/org.openrf.fieldconsole.desktop'))
-
             def fake_dpkg(*args):
-                if args[0] == '-f':
-                    return fields[args[-1]]
-                return '\n'.join('-rw-r--r-- user group 123 Jan 01 00:00 '+p for p in files)
+                return fields[args[-1]]
 
+            # Metadata-only mock: payload is exercised with real dpkg fixtures in v322.
             with patch.object(VERIFIER, '_dpkg', side_effect=fake_dpkg):
-                self.assertEqual(VERIFIER.verify(path, '0.2.177', 'arm64')['status'],
-                                 'metadata and contents passed')
                 fields['Architecture'] = 'amd64'
                 with self.assertRaisesRegex(ValueError, 'Architecture mismatch'):
                     VERIFIER.verify(path, '0.2.177', 'arm64')
                 fields['Architecture'] = 'arm64'
-                with patch.object(VERIFIER, '_dpkg', side_effect=lambda *args:
-                                  '\n'.join('-rw-r--r-- u g 10 Jan 01 00:00 '+p
-                                            for p in files if not p.endswith('/LICENSE'))
-                                  if args[0] == '-c' else fields[args[-1]]):
-                    with self.assertRaisesRegex(ValueError, 'LICENSE'):
-                        VERIFIER.verify(path, '0.2.177', 'arm64')
+                fields['Depends'] = 'not-libnss3, python3 (>= 3.11)'
+                with self.assertRaisesRegex(ValueError, 'mandatory Debian dependencies'):
+                    VERIFIER.verify(path, '0.2.177', 'arm64')
 
             with self.assertRaisesRegex(ValueError, 'Missing expected package'):
                 VERIFIER.verify(path, '0.2.177', 'amd64')
