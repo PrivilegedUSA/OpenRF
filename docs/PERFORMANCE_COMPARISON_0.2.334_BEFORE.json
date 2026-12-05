@@ -1,0 +1,891 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "environment": {
+    "python": "3.13.5",
+    "sqlite": "3.46.1",
+    "system": "Linux",
+    "architecture": "x86_64",
+    "logical_cpus": 5,
+    "available_cpus": 5
+  },
+  "parameters": {
+    "rows": 10000,
+    "samples": 20,
+    "idle_seconds": 1.0,
+    "repeats": 3,
+    "native_kiwix": false
+  },
+  "runs": [
+    {
+      "version": "0.2.333",
+      "profile": "full",
+      "startup_ms": {
+        "import_application": 100.52790999998251,
+        "repository": 20.778183999937028,
+        "server": 72.63826500002324,
+        "first_health_and_authenticated_features": 2.1542680001402914
+      },
+      "features": {
+        "bluetooth_file_manager": "initialized",
+        "camera_import_manager": "initialized",
+        "cellular_catalog": "initialized",
+        "coverage_transfers": "initialized",
+        "ham_aprs": "initialized",
+        "ham_audio": "initialized",
+        "ham_live": "initialized",
+        "ham_scan": "initialized",
+        "mesh_history": "initialized",
+        "mesh_manager": "initialized",
+        "mesh_monitor": "initialized",
+        "meshcore_manager": "initialized",
+        "national_alpr_manager": "initialized",
+        "national_traffic_manager": "initialized",
+        "public_mesh": "initialized",
+        "public_meshtastic": "initialized",
+        "public_reticulum": "initialized",
+        "radio_receiver": "initialized",
+        "reticulum_manager": "initialized",
+        "sdr_captures": "initialized",
+        "surveillance_live_motion": "initialized",
+        "surveillance_motion": "initialized",
+        "surveillance_previews": "initialized",
+        "surveillance_recordings": "initialized",
+        "surveillance_schedules": "initialized",
+        "surveillance_store": "initialized",
+        "survival_catalog": "initialized",
+        "survival_downloads": "initialized",
+        "survival_education": "initialized",
+        "survival_library": "initialized",
+        "survival_migration": "initialized",
+        "topo_jobs": "initialized",
+        "trip_map_jobs": "initialized",
+        "weather_receiver": "initialized"
+      },
+      "initial_memory": {
+        "rss_kib": 111960,
+        "threads": 14,
+        "peak_rss_kib": 111648
+      },
+      "idle": {
+        "wall_seconds": 1.0001457729999856,
+        "cpu_seconds": 0.00026304200000004663,
+        "cpu_percent_one_core": 0.026300366116735106,
+        "before": {
+          "rss_kib": 111956,
+          "threads": 13,
+          "peak_rss_kib": 111648
+        },
+        "after": {
+          "rss_kib": 111956,
+          "threads": 13,
+          "peak_rss_kib": 111648
+        }
+      },
+      "fixture_seed_ms": 29.069784000057552,
+      "database": {
+        "stats": {
+          "count": 20,
+          "min_ms": 1.5379890000986052,
+          "median_ms": 1.6042084998844075,
+          "p95_ms": 1.7433480002182478,
+          "max_ms": 1.8161980001423217
+        },
+        "list_observations": {
+          "count": 20,
+          "min_ms": 45.426613000017824,
+          "median_ms": 46.17954800005464,
+          "p95_ms": 48.04544100034036,
+          "max_ms": 54.880854999737494
+        },
+        "get_observation": {
+          "count": 20,
+          "min_ms": 0.43355399975553155,
+          "median_ms": 0.48488099992027855,
+          "p95_ms": 0.6397249999281485,
+          "max_ms": 0.796751000052609
+        },
+        "add_observation": {
+          "count": 20,
+          "min_ms": 1.9460429998616746,
+          "median_ms": 2.1489845000814967,
+          "p95_ms": 2.8070409998690593,
+          "max_ms": 3.0630629998995573
+        }
+      },
+      "http": {
+        "/api/health": {
+          "count": 20,
+          "min_ms": 0.4438599999048165,
+          "median_ms": 0.5092174999390409,
+          "p95_ms": 0.8111329998428118,
+          "max_ms": 0.8690099998602818,
+          "response_bytes": 35
+        },
+        "/api/stats": {
+          "count": 20,
+          "min_ms": 2.132114000232832,
+          "median_ms": 2.2990714999195916,
+          "p95_ms": 2.590986000086559,
+          "max_ms": 2.7053789999627043,
+          "response_bytes": 72
+        },
+        "/api/observations": {
+          "count": 20,
+          "min_ms": 75.48144100019272,
+          "median_ms": 78.58157749979,
+          "p95_ms": 87.67646599972068,
+          "max_ms": 108.62798200014367,
+          "response_bytes": 5046692
+        },
+        "/api/device/features": {
+          "count": 20,
+          "min_ms": 0.5995339997753035,
+          "median_ms": 0.7122335000531166,
+          "p95_ms": 0.9443439998904068,
+          "max_ms": 1.0760420000224258,
+          "response_bytes": 2455
+        },
+        "/": {
+          "count": 20,
+          "min_ms": 0.5924829997638881,
+          "median_ms": 0.7099100000687031,
+          "p95_ms": 0.8349889999408333,
+          "max_ms": 0.8600460000707244,
+          "response_bytes": 367952
+        }
+      },
+      "after_workload": {
+        "rss_kib": 119400,
+        "threads": 13,
+        "peak_rss_kib": 142424
+      },
+      "shutdown_ms": 203.9466189999075
+    },
+    {
+      "version": "0.2.333",
+      "profile": "minimal",
+      "startup_ms": {
+        "import_application": 114.16312600022138,
+        "repository": 18.96855599989067,
+        "server": 22.751558999971166,
+        "first_health_and_authenticated_features": 2.2269370001595234
+      },
+      "features": {
+        "bluetooth_file_manager": "disabled",
+        "camera_import_manager": "disabled",
+        "cellular_catalog": "disabled",
+        "coverage_transfers": "disabled",
+        "ham_aprs": "disabled",
+        "ham_audio": "disabled",
+        "ham_live": "disabled",
+        "ham_scan": "disabled",
+        "mesh_history": "disabled",
+        "mesh_manager": "disabled",
+        "mesh_monitor": "dependency_unavailable",
+        "meshcore_manager": "disabled",
+        "national_alpr_manager": "disabled",
+        "national_traffic_manager": "disabled",
+        "public_mesh": "disabled",
+        "public_meshtastic": "disabled",
+        "public_reticulum": "disabled",
+        "radio_receiver": "disabled",
+        "reticulum_manager": "disabled",
+        "sdr_captures": "disabled",
+        "surveillance_live_motion": "dependency_unavailable",
+        "surveillance_motion": "dependency_unavailable",
+        "surveillance_previews": "dependency_unavailable",
+        "surveillance_recordings": "dependency_unavailable",
+        "surveillance_schedules": "dependency_unavailable",
+        "surveillance_store": "disabled",
+        "survival_catalog": "disabled",
+        "survival_downloads": "disabled",
+        "survival_education": "disabled",
+        "survival_library": "initialized",
+        "survival_migration": "disabled",
+        "topo_jobs": "disabled",
+        "trip_map_jobs": "disabled",
+        "weather_receiver": "disabled"
+      },
+      "initial_memory": {
+        "rss_kib": 109476,
+        "threads": 11,
+        "peak_rss_kib": 109208
+      },
+      "idle": {
+        "wall_seconds": 1.001245659000233,
+        "cpu_seconds": 0.001138313000000002,
+        "cpu_percent_one_core": 0.1136896814250994,
+        "before": {
+          "rss_kib": 109476,
+          "threads": 11,
+          "peak_rss_kib": 109208
+        },
+        "after": {
+          "rss_kib": 109476,
+          "threads": 11,
+          "peak_rss_kib": 109208
+        }
+      },
+      "fixture_seed_ms": 32.87462000025698,
+      "database": {
+        "stats": {
+          "count": 20,
+          "min_ms": 1.5143929999794636,
+          "median_ms": 1.5733114998965902,
+          "p95_ms": 1.6915499995775463,
+          "max_ms": 1.7654719999882218
+        },
+        "list_observations": {
+          "count": 20,
+          "min_ms": 44.99085599991304,
+          "median_ms": 47.483182999940254,
+          "p95_ms": 53.661511999962386,
+          "max_ms": 62.66550200007259
+        },
+        "get_observation": {
+          "count": 20,
+          "min_ms": 0.4097880000699661,
+          "median_ms": 0.44288250001045526,
+          "p95_ms": 0.5848010000590875,
+          "max_ms": 0.7613579996359476
+        },
+        "add_observation": {
+          "count": 20,
+          "min_ms": 2.038682999682351,
+          "median_ms": 2.4693269999715994,
+          "p95_ms": 4.351580999809812,
+          "max_ms": 6.244073000289063
+        }
+      },
+      "http": {
+        "/api/health": {
+          "count": 20,
+          "min_ms": 0.36011200018037925,
+          "median_ms": 0.45938199991724105,
+          "p95_ms": 0.5500490001395519,
+          "max_ms": 0.6215570001586457,
+          "response_bytes": 35
+        },
+        "/api/stats": {
+          "count": 20,
+          "min_ms": 2.192745000229479,
+          "median_ms": 2.313292499820818,
+          "p95_ms": 4.432080999777099,
+          "max_ms": 4.522908999661013,
+          "response_bytes": 72
+        },
+        "/api/observations": {
+          "count": 20,
+          "min_ms": 73.6429000003227,
+          "median_ms": 76.75994200008063,
+          "p95_ms": 95.20465500008868,
+          "max_ms": 103.15531099968211,
+          "response_bytes": 5046692
+        },
+        "/api/device/features": {
+          "count": 20,
+          "min_ms": 0.5397540003286849,
+          "median_ms": 0.714657499884197,
+          "p95_ms": 0.8189639997908671,
+          "max_ms": 0.8807570002318243,
+          "response_bytes": 2738
+        },
+        "/": {
+          "count": 20,
+          "min_ms": 0.6233499998415937,
+          "median_ms": 0.7407440000406496,
+          "p95_ms": 0.9341089998997631,
+          "max_ms": 1.0817209999913757,
+          "response_bytes": 367952
+        }
+      },
+      "after_workload": {
+        "rss_kib": 120368,
+        "threads": 11,
+        "peak_rss_kib": 141556
+      },
+      "shutdown_ms": 186.6707750000387
+    },
+    {
+      "version": "0.2.333",
+      "profile": "full",
+      "startup_ms": {
+        "import_application": 104.75357099994653,
+        "repository": 27.84165299999586,
+        "server": 89.07847999989826,
+        "first_health_and_authenticated_features": 2.7725200002350903
+      },
+      "features": {
+        "bluetooth_file_manager": "initialized",
+        "camera_import_manager": "initialized",
+        "cellular_catalog": "initialized",
+        "coverage_transfers": "initialized",
+        "ham_aprs": "initialized",
+        "ham_audio": "initialized",
+        "ham_live": "initialized",
+        "ham_scan": "initialized",
+        "mesh_history": "initialized",
+        "mesh_manager": "initialized",
+        "mesh_monitor": "initialized",
+        "meshcore_manager": "initialized",
+        "national_alpr_manager": "initialized",
+        "national_traffic_manager": "initialized",
+        "public_mesh": "initialized",
+        "public_meshtastic": "initialized",
+        "public_reticulum": "initialized",
+        "radio_receiver": "initialized",
+        "reticulum_manager": "initialized",
+        "sdr_captures": "initialized",
+        "surveillance_live_motion": "initialized",
+        "surveillance_motion": "initialized",
+        "surveillance_previews": "initialized",
+        "surveillance_recordings": "initialized",
+        "surveillance_schedules": "initialized",
+        "surveillance_store": "initialized",
+        "survival_catalog": "initialized",
+        "survival_downloads": "initialized",
+        "survival_education": "initialized",
+        "survival_library": "initialized",
+        "survival_migration": "initialized",
+        "topo_jobs": "initialized",
+        "trip_map_jobs": "initialized",
+        "weather_receiver": "initialized"
+      },
+      "initial_memory": {
+        "rss_kib": 111952,
+        "threads": 14,
+        "peak_rss_kib": 111624
+      },
+      "idle": {
+        "wall_seconds": 1.000707071999841,
+        "cpu_seconds": 0.0026229430000002107,
+        "cpu_percent_one_core": 0.26210897008636586,
+        "before": {
+          "rss_kib": 111948,
+          "threads": 13,
+          "peak_rss_kib": 111624
+        },
+        "after": {
+          "rss_kib": 111948,
+          "threads": 13,
+          "peak_rss_kib": 111624
+        }
+      },
+      "fixture_seed_ms": 33.27069799979654,
+      "database": {
+        "stats": {
+          "count": 20,
+          "min_ms": 1.531159000023763,
+          "median_ms": 1.6677339999660035,
+          "p95_ms": 3.1192820001706423,
+          "max_ms": 3.753568999854906
+        },
+        "list_observations": {
+          "count": 20,
+          "min_ms": 45.4810239998551,
+          "median_ms": 46.94212750018778,
+          "p95_ms": 50.12225199970999,
+          "max_ms": 57.589192999785155
+        },
+        "get_observation": {
+          "count": 20,
+          "min_ms": 0.42045299960591365,
+          "median_ms": 0.4574094998588407,
+          "p95_ms": 0.4998029999114806,
+          "max_ms": 0.6255729999793402
+        },
+        "add_observation": {
+          "count": 20,
+          "min_ms": 2.1026399999755085,
+          "median_ms": 2.5596640000458137,
+          "p95_ms": 4.3515699999261415,
+          "max_ms": 8.25048800015793
+        }
+      },
+      "http": {
+        "/api/health": {
+          "count": 20,
+          "min_ms": 0.4573100000015984,
+          "median_ms": 0.5725079997773719,
+          "p95_ms": 3.9474909999626107,
+          "max_ms": 12.369356999897718,
+          "response_bytes": 35
+        },
+        "/api/stats": {
+          "count": 20,
+          "min_ms": 2.1936170001026767,
+          "median_ms": 2.3817604999294417,
+          "p95_ms": 4.37505499985491,
+          "max_ms": 4.424400000061723,
+          "response_bytes": 72
+        },
+        "/api/observations": {
+          "count": 20,
+          "min_ms": 74.51158999992913,
+          "median_ms": 77.355196499866,
+          "p95_ms": 104.59572199988543,
+          "max_ms": 110.93909599958351,
+          "response_bytes": 5046692
+        },
+        "/api/device/features": {
+          "count": 20,
+          "min_ms": 0.5642609999085835,
+          "median_ms": 0.6928600000719598,
+          "p95_ms": 0.8287399996333988,
+          "max_ms": 0.8299619998979324,
+          "response_bytes": 2455
+        },
+        "/": {
+          "count": 20,
+          "min_ms": 0.6061929998395499,
+          "median_ms": 0.6766500000594533,
+          "p95_ms": 0.8528660000592936,
+          "max_ms": 0.8696009999766829,
+          "response_bytes": 367952
+        }
+      },
+      "after_workload": {
+        "rss_kib": 121348,
+        "threads": 13,
+        "peak_rss_kib": 143172
+      },
+      "shutdown_ms": 190.36493300018265
+    },
+    {
+      "version": "0.2.333",
+      "profile": "minimal",
+      "startup_ms": {
+        "import_application": 105.6959409997944,
+        "repository": 23.141397000017605,
+        "server": 21.367523000208166,
+        "first_health_and_authenticated_features": 3.672596999876987
+      },
+      "features": {
+        "bluetooth_file_manager": "disabled",
+        "camera_import_manager": "disabled",
+        "cellular_catalog": "disabled",
+        "coverage_transfers": "disabled",
+        "ham_aprs": "disabled",
+        "ham_audio": "disabled",
+        "ham_live": "disabled",
+        "ham_scan": "disabled",
+        "mesh_history": "disabled",
+        "mesh_manager": "disabled",
+        "mesh_monitor": "dependency_unavailable",
+        "meshcore_manager": "disabled",
+        "national_alpr_manager": "disabled",
+        "national_traffic_manager": "disabled",
+        "public_mesh": "disabled",
+        "public_meshtastic": "disabled",
+        "public_reticulum": "disabled",
+        "radio_receiver": "disabled",
+        "reticulum_manager": "disabled",
+        "sdr_captures": "disabled",
+        "surveillance_live_motion": "dependency_unavailable",
+        "surveillance_motion": "dependency_unavailable",
+        "surveillance_previews": "dependency_unavailable",
+        "surveillance_recordings": "dependency_unavailable",
+        "surveillance_schedules": "dependency_unavailable",
+        "surveillance_store": "disabled",
+        "survival_catalog": "disabled",
+        "survival_downloads": "disabled",
+        "survival_education": "disabled",
+        "survival_library": "initialized",
+        "survival_migration": "disabled",
+        "topo_jobs": "disabled",
+        "trip_map_jobs": "disabled",
+        "weather_receiver": "disabled"
+      },
+      "initial_memory": {
+        "rss_kib": 109480,
+        "threads": 12,
+        "peak_rss_kib": 109188
+      },
+      "idle": {
+        "wall_seconds": 1.0001513000001978,
+        "cpu_seconds": 0.00024655599999989786,
+        "cpu_percent_one_core": 0.02465187017202788,
+        "before": {
+          "rss_kib": 109476,
+          "threads": 11,
+          "peak_rss_kib": 109188
+        },
+        "after": {
+          "rss_kib": 109476,
+          "threads": 11,
+          "peak_rss_kib": 109188
+        }
+      },
+      "fixture_seed_ms": 51.65448200023093,
+      "database": {
+        "stats": {
+          "count": 20,
+          "min_ms": 1.4890950001245074,
+          "median_ms": 1.5924154999993334,
+          "p95_ms": 1.7791720001696376,
+          "max_ms": 1.9379410000510688
+        },
+        "list_observations": {
+          "count": 20,
+          "min_ms": 45.221853999919404,
+          "median_ms": 47.69904349996068,
+          "p95_ms": 65.544200000204,
+          "max_ms": 67.86019199989823
+        },
+        "get_observation": {
+          "count": 20,
+          "min_ms": 0.3845999999612104,
+          "median_ms": 0.42214149993924366,
+          "p95_ms": 0.5330830003913434,
+          "max_ms": 0.5791829998997855
+        },
+        "add_observation": {
+          "count": 20,
+          "min_ms": 1.88457100011874,
+          "median_ms": 2.030020000120203,
+          "p95_ms": 2.727772000071127,
+          "max_ms": 2.887953000026755
+        }
+      },
+      "http": {
+        "/api/health": {
+          "count": 20,
+          "min_ms": 0.4183500000181084,
+          "median_ms": 0.4993529998955637,
+          "p95_ms": 0.5974510004307376,
+          "max_ms": 3.4157290001530782,
+          "response_bytes": 35
+        },
+        "/api/stats": {
+          "count": 20,
+          "min_ms": 2.0635910000237345,
+          "median_ms": 2.29568599979757,
+          "p95_ms": 2.4804899999253394,
+          "max_ms": 2.514199999950506,
+          "response_bytes": 72
+        },
+        "/api/observations": {
+          "count": 20,
+          "min_ms": 76.13356499996371,
+          "median_ms": 81.36170099987794,
+          "p95_ms": 98.03667500000302,
+          "max_ms": 100.66209200022058,
+          "response_bytes": 5046692
+        },
+        "/api/device/features": {
+          "count": 20,
+          "min_ms": 0.5861240001650003,
+          "median_ms": 0.7160589998420619,
+          "p95_ms": 0.867337999807205,
+          "max_ms": 0.9182640001199616,
+          "response_bytes": 2738
+        },
+        "/": {
+          "count": 20,
+          "min_ms": 0.5538349996641045,
+          "median_ms": 0.6235954999738169,
+          "p95_ms": 0.6889289998071035,
+          "max_ms": 0.7807069996488281,
+          "response_bytes": 367952
+        }
+      },
+      "after_workload": {
+        "rss_kib": 119008,
+        "threads": 11,
+        "peak_rss_kib": 140552
+      },
+      "shutdown_ms": 205.81577600023593
+    },
+    {
+      "version": "0.2.333",
+      "profile": "full",
+      "startup_ms": {
+        "import_application": 105.213012999684,
+        "repository": 19.11035000011907,
+        "server": 112.85530399982235,
+        "first_health_and_authenticated_features": 3.4136869999201735
+      },
+      "features": {
+        "bluetooth_file_manager": "initialized",
+        "camera_import_manager": "initialized",
+        "cellular_catalog": "initialized",
+        "coverage_transfers": "initialized",
+        "ham_aprs": "initialized",
+        "ham_audio": "initialized",
+        "ham_live": "initialized",
+        "ham_scan": "initialized",
+        "mesh_history": "initialized",
+        "mesh_manager": "initialized",
+        "mesh_monitor": "initialized",
+        "meshcore_manager": "initialized",
+        "national_alpr_manager": "initialized",
+        "national_traffic_manager": "initialized",
+        "public_mesh": "initialized",
+        "public_meshtastic": "initialized",
+        "public_reticulum": "initialized",
+        "radio_receiver": "initialized",
+        "reticulum_manager": "initialized",
+        "sdr_captures": "initialized",
+        "surveillance_live_motion": "initialized",
+        "surveillance_motion": "initialized",
+        "surveillance_previews": "initialized",
+        "surveillance_recordings": "initialized",
+        "surveillance_schedules": "initialized",
+        "surveillance_store": "initialized",
+        "survival_catalog": "initialized",
+        "survival_downloads": "initialized",
+        "survival_education": "initialized",
+        "survival_library": "initialized",
+        "survival_migration": "initialized",
+        "topo_jobs": "initialized",
+        "trip_map_jobs": "initialized",
+        "weather_receiver": "initialized"
+      },
+      "initial_memory": {
+        "rss_kib": 111944,
+        "threads": 13,
+        "peak_rss_kib": 111624
+      },
+      "idle": {
+        "wall_seconds": 1.0001222400001097,
+        "cpu_seconds": 0.00023283500000004231,
+        "cpu_percent_one_core": 0.023280654172835587,
+        "before": {
+          "rss_kib": 111944,
+          "threads": 13,
+          "peak_rss_kib": 111624
+        },
+        "after": {
+          "rss_kib": 111944,
+          "threads": 13,
+          "peak_rss_kib": 111624
+        }
+      },
+      "fixture_seed_ms": 31.790735999948083,
+      "database": {
+        "stats": {
+          "count": 20,
+          "min_ms": 1.6320909999194555,
+          "median_ms": 1.7366680001487111,
+          "p95_ms": 1.8790529998113925,
+          "max_ms": 1.9705599997905665
+        },
+        "list_observations": {
+          "count": 20,
+          "min_ms": 45.16639999974359,
+          "median_ms": 45.995409999932235,
+          "p95_ms": 63.51192700003594,
+          "max_ms": 68.37117300028694
+        },
+        "get_observation": {
+          "count": 20,
+          "min_ms": 0.46025400024518603,
+          "median_ms": 0.5053920001500956,
+          "p95_ms": 0.5598140000984131,
+          "max_ms": 0.7390440000563103
+        },
+        "add_observation": {
+          "count": 20,
+          "min_ms": 1.837118999901577,
+          "median_ms": 2.1602719998554676,
+          "p95_ms": 3.869363999911002,
+          "max_ms": 4.067331999976886
+        }
+      },
+      "http": {
+        "/api/health": {
+          "count": 20,
+          "min_ms": 0.38059400003476185,
+          "median_ms": 0.46331849989655893,
+          "p95_ms": 0.7215480000013486,
+          "max_ms": 2.4653360001138935,
+          "response_bytes": 35
+        },
+        "/api/stats": {
+          "count": 20,
+          "min_ms": 2.2119099999144964,
+          "median_ms": 2.3154130001330486,
+          "p95_ms": 3.0840490003356535,
+          "max_ms": 3.501178000078653,
+          "response_bytes": 72
+        },
+        "/api/observations": {
+          "count": 20,
+          "min_ms": 74.5377040002495,
+          "median_ms": 77.45513800000481,
+          "p95_ms": 95.51841299980879,
+          "max_ms": 119.39903399979812,
+          "response_bytes": 5046692
+        },
+        "/api/device/features": {
+          "count": 20,
+          "min_ms": 0.5838799997945898,
+          "median_ms": 0.672744000212333,
+          "p95_ms": 0.8091400000012072,
+          "max_ms": 0.8804280000731524,
+          "response_bytes": 2455
+        },
+        "/": {
+          "count": 20,
+          "min_ms": 0.5353470000954985,
+          "median_ms": 0.5797134997465037,
+          "p95_ms": 0.7339470002989401,
+          "max_ms": 0.7617289998052001,
+          "response_bytes": 367952
+        }
+      },
+      "after_workload": {
+        "rss_kib": 120972,
+        "threads": 13,
+        "peak_rss_kib": 142392
+      },
+      "shutdown_ms": 211.159471999963
+    },
+    {
+      "version": "0.2.333",
+      "profile": "minimal",
+      "startup_ms": {
+        "import_application": 113.38311200006501,
+        "repository": 18.673090999982378,
+        "server": 24.139020999882632,
+        "first_health_and_authenticated_features": 2.069820999622607
+      },
+      "features": {
+        "bluetooth_file_manager": "disabled",
+        "camera_import_manager": "disabled",
+        "cellular_catalog": "disabled",
+        "coverage_transfers": "disabled",
+        "ham_aprs": "disabled",
+        "ham_audio": "disabled",
+        "ham_live": "disabled",
+        "ham_scan": "disabled",
+        "mesh_history": "disabled",
+        "mesh_manager": "disabled",
+        "mesh_monitor": "dependency_unavailable",
+        "meshcore_manager": "disabled",
+        "national_alpr_manager": "disabled",
+        "national_traffic_manager": "disabled",
+        "public_mesh": "disabled",
+        "public_meshtastic": "disabled",
+        "public_reticulum": "disabled",
+        "radio_receiver": "disabled",
+        "reticulum_manager": "disabled",
+        "sdr_captures": "disabled",
+        "surveillance_live_motion": "dependency_unavailable",
+        "surveillance_motion": "dependency_unavailable",
+        "surveillance_previews": "dependency_unavailable",
+        "surveillance_recordings": "dependency_unavailable",
+        "surveillance_schedules": "dependency_unavailable",
+        "surveillance_store": "disabled",
+        "survival_catalog": "disabled",
+        "survival_downloads": "disabled",
+        "survival_education": "disabled",
+        "survival_library": "initialized",
+        "survival_migration": "disabled",
+        "topo_jobs": "disabled",
+        "trip_map_jobs": "disabled",
+        "weather_receiver": "disabled"
+      },
+      "initial_memory": {
+        "rss_kib": 109476,
+        "threads": 11,
+        "peak_rss_kib": 109208
+      },
+      "idle": {
+        "wall_seconds": 1.000125381000089,
+        "cpu_seconds": 0.0002530069999999718,
+        "cpu_percent_one_core": 0.02529752817061537,
+        "before": {
+          "rss_kib": 109476,
+          "threads": 11,
+          "peak_rss_kib": 109208
+        },
+        "after": {
+          "rss_kib": 109476,
+          "threads": 11,
+          "peak_rss_kib": 109208
+        }
+      },
+      "fixture_seed_ms": 31.220627000038803,
+      "database": {
+        "stats": {
+          "count": 20,
+          "min_ms": 1.4981680001255882,
+          "median_ms": 1.5949389999150299,
+          "p95_ms": 1.7510499997115403,
+          "max_ms": 2.0443920002435334
+        },
+        "list_observations": {
+          "count": 20,
+          "min_ms": 45.54237700040176,
+          "median_ms": 48.17438100008076,
+          "p95_ms": 56.59995800033357,
+          "max_ms": 65.38070499982496
+        },
+        "get_observation": {
+          "count": 20,
+          "min_ms": 0.4001530001005449,
+          "median_ms": 0.47319350005636807,
+          "p95_ms": 0.7974019999892334,
+          "max_ms": 3.4246130003339204
+        },
+        "add_observation": {
+          "count": 20,
+          "min_ms": 1.8308999997316278,
+          "median_ms": 1.9617625000591943,
+          "p95_ms": 2.9204580000623537,
+          "max_ms": 4.78567500022109
+        }
+      },
+      "http": {
+        "/api/health": {
+          "count": 20,
+          "min_ms": 0.43950300005235476,
+          "median_ms": 0.5578115001299011,
+          "p95_ms": 0.7934059999570309,
+          "max_ms": 0.8341480001945456,
+          "response_bytes": 35
+        },
+        "/api/stats": {
+          "count": 20,
+          "min_ms": 2.208649999829504,
+          "median_ms": 2.4950995000381226,
+          "p95_ms": 3.1803100000615814,
+          "max_ms": 4.38223699984519,
+          "response_bytes": 72
+        },
+        "/api/observations": {
+          "count": 20,
+          "min_ms": 76.15715599968098,
+          "median_ms": 83.48668700000417,
+          "p95_ms": 102.4733100002777,
+          "max_ms": 143.65361699992718,
+          "response_bytes": 5046692
+        },
+        "/api/device/features": {
+          "count": 20,
+          "min_ms": 0.5979110001135268,
+          "median_ms": 0.7376720000138448,
+          "p95_ms": 0.8565620000808849,
+          "max_ms": 2.8373770001053344,
+          "response_bytes": 2738
+        },
+        "/": {
+          "count": 20,
+          "min_ms": 0.6219480001163902,
+          "median_ms": 0.6864394999865908,
+          "p95_ms": 0.775448999775108,
+          "max_ms": 0.8473869997942529,
+          "response_bytes": 367952
+        }
+      },
+      "after_workload": {
+        "rss_kib": 119308,
+        "threads": 11,
+        "peak_rss_kib": 140672
+      },
+      "shutdown_ms": 204.8450059996867
+    }
+  ]
+}

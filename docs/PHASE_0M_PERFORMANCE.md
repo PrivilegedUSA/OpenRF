@@ -2,8 +2,8 @@
 
 ## Planned batches
 
-1. v0.2.333: measurement foundation (this patch).
-2. Backend: profile expensive repository queries, large map/coverage datasets, caching and worker overhead. Preserve response contracts, freshness and privacy; demonstrate before/after evidence.
+1. v0.2.333: measurement foundation (delivered).
+2. v0.2.334: Backend: profile expensive repository queries, large map/coverage datasets, caching and worker overhead. Preserve response contracts, freshness and privacy; demonstrate before/after evidence.
 3. Frontend: measure and reduce redundant loading, polling and map rendering; preserve interaction, offline behavior and security. Use rendered browser measurements, not server timing as a substitute.
 4. Extended reliability: long-running workloads, idle/background activity, optional modules and memory growth. Establish evidence-based regression checks; physical power, thermal and hardware validation are separate.
 
@@ -33,8 +33,12 @@ Try `--rows 1000`, `--rows 12000` (tests the existing 10,000-row response cap), 
 - Timing summaries: sample count, minimum, median, nearest-rank p95 and maximum in milliseconds; no pooling across different profiles or hosts. Small sample p95 is noisy. Startup/shutdown are single observations per process; compare medians across repeats, not a single outlier. JSON preserves unrounded samples' summaries; published tables round for readability.
 - Profiles: `full` means default optional-service configuration (not all hardware installed), `minimal` disables all explicitly disableable startup service IDs. Report real initialized/disabled/dependency-unavailable/unavailable states, not hardware connectivity. Both use fresh data, and initialization can depend on installed optional libraries.
 
-CI runs a small correctness smoke on Python 3.11. No latency/RSS floor is enforced on shared runners; existing coverage, lint, browser, and release gates remain. This patch does not optimize runtime code. Baselines are environment-specific and should be repeated on the intended Pi, WSL storage and representative large datasets before setting performance targets.
+CI runs a small correctness smoke on Python 3.11. No latency/RSS floor is enforced on shared runners; existing coverage, lint, browser, and release gates remain. The initial v0.2.333 benchmark patch did not optimize runtime code. Baselines are environment-specific and should be repeated on the intended Pi, WSL storage and representative large datasets before setting performance targets.
 
 ## Initial measurements
 
 See the [v0.2.333 validation record](RELEASE_0.2.333_TESTS.md) and [raw schema-1 report](PERFORMANCE_BASELINE_0.2.333.json) for the actual measurements and constraints. Future patches should compare using the same commands and configuration, preserve old records, and distinguish meaningful improvements from noise.
+
+## Backend optimization comparison (v0.2.334)
+
+See [validation](RELEASE_0.2.334_TESTS.md), [matched v0.2.333 rerun](PERFORMANCE_COMPARISON_0.2.334_BEFORE.json) and [v0.2.334 results](PERFORMANCE_COMPARISON_0.2.334_AFTER.json). Both reports used identical `--rows 10000 --samples 20 --idle-seconds 1 --repeats 3` parameters. Keep the original five-second baseline separate. No speed assertion is added to CI. The observation API still returns up to 10,000 full records; pagination/response pruning would require a separate frontend/API compatibility review. Existing coverage metadata and spatial caches are retained; real nationwide data, broad optional import changes, worker scheduling and physical power/thermal measurements are not validated by this synthetic workload.

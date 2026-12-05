@@ -1,3 +1,7 @@
+## OpenRF v0.2.334 — Phase 0M backend optimization
+
+- Optimize bounded observation list conversion without omitting any columns or changing ordering; consolidate exact statistics into one read snapshot. Read inserted observations and captures by ID in the same write transaction, eliminating redundant connections and capture-history scans. Add idempotent session lookup indexes; preserve existing rows and response contracts. Defer bundled QR table imports until a validated guest QR request. Add six regression tests and matched baseline/optimized benchmark reports; see [validation](docs/RELEASE_0.2.334_TESTS.md). No new dependencies or changes to API paths, response schema or security policy.
+
 ## OpenRF v0.2.333 — Phase 0M performance baseline
 
 - Add a dependency-free, isolated Linux backend benchmark for fresh startup, idle CPU/RSS, SQLite reads and writes, authenticated HTTP response latency and shutdown. Compare default and reduced-service profiles with deterministic synthetic data, fresh subprocesses and JSON results. Add benchmark contract regression tests and a small CI correctness smoke run without timing thresholds. No runtime optimization, feature, schema or dependency changes; see [methodology](docs/PHASE_0M_PERFORMANCE.md) and [validation](docs/RELEASE_0.2.333_TESTS.md).

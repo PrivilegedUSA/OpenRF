@@ -4,7 +4,6 @@ import ipaddress
 import re
 import struct
 import zlib
-from .vendor_qrcode import QRCode, constants
 
 
 def connection_qr(url):
@@ -16,6 +15,8 @@ def connection_qr(url):
     if not any(address in ipaddress.IPv4Network(net) for net in
                ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','127.0.0.0/8')) or not 1 <= int(match[2]) <= 65535:
         raise ValueError('Invalid guest address')
+    # Load the bundled QR tables only for an explicit valid guest QR request.
+    from .vendor_qrcode import QRCode, constants
     qr = QRCode(error_correction=constants.ERROR_CORRECT_M, border=4)
     qr.add_data(url, optimize=0)
     matrix = qr.get_matrix()

@@ -190,6 +190,8 @@ class Repository:
                 CREATE INDEX IF NOT EXISTS idx_captures_time ON survey_captures(id DESC);
                 CREATE INDEX IF NOT EXISTS idx_observations_time ON observations(observed_at);
                 CREATE INDEX IF NOT EXISTS idx_observations_identifier ON observations(identifier);
+                CREATE INDEX IF NOT EXISTS idx_observations_session ON observations(session_id);
+                CREATE INDEX IF NOT EXISTS idx_captures_session ON survey_captures(session_id);
                 -- v0.2.20: user-triggered location waypoints, never RF detections.
                 CREATE TABLE IF NOT EXISTS survey_waypoints (
                     id INTEGER PRIMARY KEY,
@@ -311,7 +313,14 @@ class Repository:
 
     def list_observations(self) -> list[dict]:
         with self._lock, self._connect() as db:
-            return [dict(r) for r in db.execute("SELECT * FROM observations ORDER BY id DESC LIMIT 10000")]
+            # sqlite3.Row's name lookup is linear in the number of columns.
+            # Use a tuple cursor and extract column names once; preserve every
+            # field, including additive columns in upgraded databases.
+            cursor = db.cursor()
+            cursor.row_factory = None
+            cursor.execute("SELECT * FROM observations ORDER BY id DESC LIMIT 10000")
+            columns = tuple(column[0] for column in cursor.description)
+            return [dict(zip(columns, row)) for row in cursor]
 
     def get_observation(self, record_id: int):
         with self._lock, self._connect() as db:
@@ -338,7 +347,7 @@ class Repository:
             record_id = db.execute(
                 f"INSERT INTO observations ({cols}) VALUES ({placeholders})", values
             ).lastrowid
-        return self.get_observation(record_id)
+            return dict(db.execute("SELECT * FROM observations WHERE id=?", (record_id,)).fetchone())
 
     def delete_observation(self, record_id: int) -> bool:
         with self._lock, self._connect() as db:
@@ -417,7 +426,7 @@ class Repository:
                 cols = list(item) + ['observed_at']
                 db.execute(f"INSERT INTO observations ({', '.join(cols)}) VALUES ({', '.join(['?']*len(cols))})",
                            [*item.values(), timestamp])
-        return next(c for c in self.captures() if c['id'] == capture_id)
+            return dict(db.execute('SELECT * FROM survey_captures WHERE id=?', (capture_id,)).fetchone())
 
     def store_serial_capture(self, capture: dict, session_id: int | None, survey_details: dict) -> dict:
         """Atomically persist one explicitly requested compatible serial module snapshot.
@@ -508,7 +517,7 @@ class Repository:
                 cols = [*signal, 'observed_at']
                 db.execute(f"INSERT INTO observations ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})",
                            [*signal.values(), observed])
-        return next(c for c in self.captures() if c['id'] == capture_id)
+            return dict(db.execute('SELECT * FROM survey_captures WHERE id=?', (capture_id,)).fetchone())
 
     def sessions(self) -> list[dict]:
         """Recorded evidence counts are exact DB aggregates, not live scanner state."""
@@ -599,11 +608,14 @@ class Repository:
 
     def stats(self) -> dict:
         with self._lock, self._connect() as db:
-            total = db.execute("SELECT COUNT(*) FROM observations").fetchone()[0]
-            demo = db.execute("SELECT COUNT(*) FROM observations WHERE source='DEMO'").fetchone()[0]
-            position_count = db.execute("SELECT COUNT(*) FROM observations WHERE latitude IS NOT NULL").fetchone()[0]
-            sessions = db.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
-            captures = db.execute('SELECT COUNT(*) FROM survey_captures').fetchone()[0]
+            # One statement gives all counts the same SQLite read snapshot,
+            # even if another connection commits while this request is running.
+            total, demo, position_count, sessions, captures = db.execute("""
+                SELECT COUNT(*), COUNT(CASE WHEN source='DEMO' THEN 1 END),
+                       COUNT(latitude), (SELECT COUNT(*) FROM sessions),
+                       (SELECT COUNT(*) FROM survey_captures)
+                FROM observations
+            """).fetchone()
             return {"observations": total, "demo": demo, "mapped": position_count, "sessions": sessions,
                     "captures": captures}
 
