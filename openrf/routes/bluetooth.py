@@ -4,6 +4,8 @@ from ..router import Route
 from urllib.parse import urlparse
 
 def get_bluetooth_status(self, body, path):
+    if self.server.bluetooth_file_manager is None:
+        return self._error(503, 'Optional service unavailable: bluetooth_file_manager', 'feature_unavailable')
     if urlparse(self.path).query:
         return self._error(400, 'Bluetooth status accepts no query options')
     return self._json(200, self.server.bluetooth_file_manager.status())
@@ -11,6 +13,8 @@ def get_bluetooth_status(self, body, path):
 
 
 def get_bluetooth_file(self, body, route_match):
+    if self.server.bluetooth_file_manager is None:
+        return self._error(503, 'Optional service unavailable: bluetooth_file_manager', 'feature_unavailable')
     from ..bluetooth_files import BluetoothFileError
     from urllib.parse import quote
     from urllib.parse import urlparse
@@ -27,6 +31,8 @@ def get_bluetooth_file(self, body, route_match):
 
 
 def post_bluetooth_action(self, body, route_match):
+    if self.server.bluetooth_file_manager is None:
+        return self._error(503, 'Optional service unavailable: bluetooth_file_manager', 'feature_unavailable')
     from ..bluetooth_files import BluetoothFileError
     from urllib.parse import urlparse
     path = urlparse(self.path).path

@@ -25,7 +25,7 @@ function node(id){return {id,children:[],textContent:'',style:{},dataset:{},disa
   removeAttribute(k){delete this.attrs[k];},addEventListener(k,fn){this.listeners[k]=fn;}};}
 const names=['page-settings','app-storage-free','app-storage-used','app-storage-total','app-storage-track',
   'app-storage-fill','app-storage-status-pill','app-storage-detail','app-storage-refresh',
-  'app-field-check','app-field-status','app-field-results'];
+  'app-field-check','app-field-status','app-field-results','app-features-refresh','app-features-detail','app-features-results'];
 const nodes=Object.fromEntries(names.map(id=>[id,node(id)]));
 const listeners={};const calls=[];
 const gb=1024**3;
@@ -34,7 +34,7 @@ const storage={read_only:true,scope:'filesystem-containing-openrf-data',
 const route={kind:'OFFLINE_NAVIGATION_PREFLIGHT',read_only:true,external_requests:false,
   routing_service_reachable:false,local_vector_basemap_ready:false,local_raster_package_count:0};
 const resultByPath={'/api/device/storage':storage,'/api/device/power':{battery:{batteries:[]}},
-  '/api/navigation/offline-readiness':route,'/api/terrain/tiles':{tiles:[]}};
+  '/api/device/features':{scope:'startup initialization; not hardware readiness',features:{radio_receiver:{state:'disabled'},ham_scan:{state:'dependency_unavailable',blocked_by:['radio_receiver']},ham_audio:{state:'initialized'},weather_receiver:{state:'unavailable'}}},'/api/navigation/offline-readiness':route,'/api/terrain/tiles':{tiles:[]}};
 const context={window:{},document:{getElementById:id=>nodes[id],createElement:node,
   addEventListener:(kind,fn)=>{listeners[kind]=fn;}},
   fetch:async(path,options)=>{calls.push([path,options]);return {ok:true,json:async()=>resultByPath[path]};}};
@@ -67,5 +67,13 @@ vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.
   assert.equal(nodes['app-storage-track'].attrs['aria-valuenow'],undefined);
   await listeners['openrf:settings-shown']();
   assert.equal(calls.length,6);
+  await nodes['app-features-refresh'].listeners.click();
+  assert.equal(calls.length,7);
+  assert.equal(calls.at(-1)[0],'/api/device/features');
+  const featureRows=nodes['app-features-results'].children;
+  assert.equal(featureRows.length,4);
+  assert.deepEqual(featureRows.map(r=>r.children[1].textContent),['INITIALIZED','DEPENDENCY UNAVAILABLE','DISABLED','UNAVAILABLE']);
+  assert.match(featureRows[1].children[2].textContent,/radio_receiver/);
+  assert.match(nodes['app-features-detail'].textContent,/not confirm hardware/);
   console.log('PASS v0.2.149 standalone App Settings storage and consent-safe field preflight');
 })().catch(err=>{console.error(err);process.exitCode=1;});

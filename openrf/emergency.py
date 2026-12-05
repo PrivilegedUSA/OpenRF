@@ -235,10 +235,16 @@ class EmergencyStore:
         with self.lock, self._connect() as db:
             return [dict(row) for row in db.execute('SELECT * FROM emergency_outbox ORDER BY id DESC LIMIT 100')]
 
-    def claim_queued(self, entry_id):
-        """Atomically claim one manual send; never auto-resend on server recovery."""
+    def claim_queued(self, entry_id, *, allowed_transports=('meshtastic', 'reticulum')):
+        """Atomically claim one manual send only if its startup transport exists."""
+        allowed = tuple(allowed_transports)
+        if not allowed:
+            return None
+        if any(name not in ('meshtastic', 'reticulum') for name in allowed):
+            raise ValueError('Invalid allowed transport')
+        placeholders = ','.join('?' for _ in allowed)
         with self.lock, self._connect() as db:
-            cursor=db.execute("UPDATE emergency_outbox SET state='SENDING' WHERE id=? AND state='READY_LOCAL_ONLY'",(entry_id,))
+            cursor=db.execute("UPDATE emergency_outbox SET state='SENDING' WHERE id=? AND state='READY_LOCAL_ONLY' AND transport IN (" + placeholders + ")", (entry_id, *allowed))
             row=db.execute('SELECT * FROM emergency_outbox WHERE id=?',(entry_id,)).fetchone()
             db.commit()
             return dict(row) if cursor.rowcount and row else None

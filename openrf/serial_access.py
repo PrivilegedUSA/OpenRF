@@ -1,5 +1,7 @@
 """Shared ownership guard for on-demand and recorded USB weather queries."""
 
+from .transport_status import transport_status
+
 def safe_weather_serial_query(server, port, *, snapshot):
     """One USB weather transaction with all messaging port owners protected."""
     from .hardware import enumerate_serial_ports
@@ -8,9 +10,9 @@ def safe_weather_serial_query(server, port, *, snapshot):
         if not server.serial_lock.acquire(blocking=False):
             raise WeatherSerialError('Another OpenRF USB sensor operation is in progress.', 'serial_busy')
         try:
-            mesh = server.mesh_manager.status()
-            core = server.meshcore_manager.status()
-            reticulum = server.reticulum_manager.status()
+            mesh = transport_status(server.mesh_manager)
+            core = transport_status(server.meshcore_manager)
+            reticulum = transport_status(server.reticulum_manager)
             if mesh.get('port') == port and mesh.get('state', 'CONNECTED' if mesh.get('connected') else 'DISCONNECTED') != 'DISCONNECTED':
                 raise WeatherSerialError('USB port is occupied by Meshtastic. Disconnect it first.', 'port_owned_by_meshtastic')
             if core.get('port') == port and core.get('state') != 'DISCONNECTED':

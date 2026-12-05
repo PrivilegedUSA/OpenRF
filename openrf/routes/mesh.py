@@ -4,32 +4,45 @@ from ..router import Route
 from ..mesh import MeshError
 from ..reticulum_lan import ReticulumError
 from ..mesh_connections import connection_report
+from ..transport_status import transport_status
 from urllib.parse import parse_qs
 from ..reticulum_lan import rnode_readiness
 import sqlite3
 from urllib.parse import urlparse
 
 def get_mesh_public_reticulum_status(self, body, path):
+    if self.server.public_reticulum is None:
+        return self._error(503, 'Public mesh directory unavailable')
     return self._json(200, self.server.public_reticulum.download_status())
 
 
 def get_mesh_public_reticulum(self, body, path):
+    if self.server.public_reticulum is None:
+        return self._error(503, 'Public mesh directory unavailable')
     return self._json(200, self.server.public_reticulum.snapshot())
 
 
 def get_mesh_public_meshtastic_status(self, body, path):
+    if self.server.public_meshtastic is None:
+        return self._error(503, 'Public mesh directory unavailable')
     return self._json(200, self.server.public_meshtastic.download_status())
 
 
 def get_mesh_public_meshtastic(self, body, path):
+    if self.server.public_meshtastic is None:
+        return self._error(503, 'Public mesh directory unavailable')
     return self._json(200, self.server.public_meshtastic.snapshot())
 
 
 def get_mesh_public_status(self, body, path):
+    if self.server.public_mesh is None:
+        return self._error(503, 'Public mesh directory unavailable')
     return self._json(200, self.server.public_mesh.download_status())
 
 
 def get_mesh_public(self, body, path):
+    if self.server.public_mesh is None:
+        return self._error(503, 'Public mesh directory unavailable')
     return self._json(200, self.server.public_mesh.snapshot())
 
 
@@ -43,7 +56,10 @@ def get_mesh_dashboard(self, body, path):
     try:
         if self.server.mesh_history is None:
             raise OSError('Mesh history unavailable')
-        result['collector'] = self.server.mesh_monitor.status()
+        if self.server.mesh_monitor is None:
+            result['history_error'] = 'Background history monitor unavailable'
+        else:
+            result['collector'] = self.server.mesh_monitor.status()
         result['history_usage'] = self.server.mesh_history.usage()
         result['history_settings'] = self.server.mesh_history.settings()
         if result['history_settings']['enabled'] and not result['history_settings']['background_enabled']:
@@ -67,6 +83,8 @@ def get_mesh_dashboard_history(self, body, path):
 
 
 def get_mesh_status(self, body, path):
+    if self.server.mesh_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     return self._json(200, self.server.mesh_manager.status())
 
 
@@ -77,22 +95,32 @@ def get_mesh_connections(self, body, path):
 
 
 def get_mesh_messages(self, body, path):
+    if self.server.mesh_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     return self._json(200, self.server.mesh_manager.messages())
 
 
 def get_meshcore_status(self, body, path):
+    if self.server.meshcore_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     return self._json(200, self.server.meshcore_manager.status())
 
 
 def get_meshcore_contacts(self, body, path):
+    if self.server.meshcore_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     return self._json(200, self.server.meshcore_manager.contacts())
 
 
 def get_meshcore_messages(self, body, path):
+    if self.server.meshcore_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     return self._json(200, self.server.meshcore_manager.messages())
 
 
 def get_reticulum_status(self, body, path):
+    if self.server.reticulum_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     return self._json(200, self.server.reticulum_manager.status())
 
 
@@ -101,6 +129,8 @@ def get_reticulum_rnode_readiness(self, body, path):
 
 
 def get_reticulum_diagnostics(self, body, path):
+    if self.server.reticulum_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     try:
         return self._json(200, self.server.reticulum_manager.diagnostics())
     except ReticulumError as exc:
@@ -108,6 +138,8 @@ def get_reticulum_diagnostics(self, body, path):
 
 
 def get_reticulum_messages(self, body, path):
+    if self.server.reticulum_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     try:
         return self._json(200, self.server.reticulum_manager.messages())
     except ReticulumError as exc:
@@ -115,6 +147,8 @@ def get_reticulum_messages(self, body, path):
 
 
 def get_reticulum_files_status(self, body, path):
+    if self.server.reticulum_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     try:
         return self._json(200, self.server.reticulum_manager.files_status())
     except ReticulumError as exc:
@@ -122,28 +156,36 @@ def get_reticulum_files_status(self, body, path):
 
 
 def get_reticulum_contacts(self, body, path):
+    if self.server.reticulum_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     return self._json(200, self.server.reticulum_manager.contacts())
 
 
 def get_reticulum_history(self, body, path):
+    if self.server.reticulum_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     return self._json(200, self.server.reticulum_manager.history_status())
 
 
 def get_mesh_nodes(self, body, path):
+    if self.server.mesh_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     return self._json(200, self.server.mesh_manager.nodes())
 
 
 def post_mesh_connect(self, body, path):
+    if self.server.mesh_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     try:
         with self.server.messaging_port_lock:
-            reticulum = self.server.reticulum_manager.status()
+            reticulum = transport_status(self.server.reticulum_manager)
             if (isinstance(body.get('port'), str) and reticulum['enabled'] and
                     body['port'] in reticulum.get('rnode_ports',
                                                 [reticulum.get('rnode_port')])):
                 raise MeshError('That USB port is already assigned to the running Reticulum RNode. Stop Reticulum first.',
                                 'mesh_port_in_use_by_reticulum', 409)
-            core = self.server.meshcore_manager.status()
-            if body.get('port') == core.get('port') and core['state'] != 'DISCONNECTED':
+            core = transport_status(self.server.meshcore_manager)
+            if core.get('port') and body.get('port') == core['port'] and core['state'] != 'DISCONNECTED':
                 raise MeshError('That USB port is reserved for MeshCore. Disconnect MeshCore first.',
                                 'mesh_port_in_use_by_meshcore', 409)
             result = self.server.mesh_manager.connect(body)
@@ -153,6 +195,8 @@ def post_mesh_connect(self, body, path):
 
 
 def post_mesh_disconnect(self, body, path):
+    if self.server.mesh_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     if body:
         raise ValueError('Disconnect accepts an empty JSON object only')
     try:
@@ -163,6 +207,8 @@ def post_mesh_disconnect(self, body, path):
 
 
 def post_mesh_mode(self, body, path):
+    if self.server.mesh_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     try:
         return self._json(200, self.server.mesh_manager.set_mode(body))
     except MeshError as exc:
@@ -170,6 +216,8 @@ def post_mesh_mode(self, body, path):
 
 
 def post_mesh_history(self, body, path):
+    if self.server.mesh_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     try:
         return self._json(200, self.server.mesh_manager.set_history(body))
     except MeshError as exc:
@@ -177,6 +225,8 @@ def post_mesh_history(self, body, path):
 
 
 def post_mesh_nodes_alias(self, body, path):
+    if self.server.mesh_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     try:
         return self._json(200, self.server.mesh_manager.set_alias(body))
     except MeshError as exc:
@@ -184,12 +234,16 @@ def post_mesh_nodes_alias(self, body, path):
 
 
 def post_mesh_history_clear(self, body, path):
+    if self.server.mesh_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     if body:
         raise ValueError('Clear history accepts an empty object only.')
     return self._json(200, self.server.mesh_manager.clear_history())
 
 
 def post_mesh_send(self, body, path):
+    if self.server.mesh_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     try:
         return self._json(202, self.server.mesh_manager.send(body))
     except MeshError as exc:
@@ -198,6 +252,8 @@ def post_mesh_send(self, body, path):
 
 
 def get_reticulum_attachment(self, body, route_match):
+    if self.server.reticulum_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     from ..reticulum_lan import ReticulumError
     from urllib.parse import parse_qs
     from urllib.parse import quote
@@ -215,6 +271,8 @@ def get_reticulum_attachment(self, body, route_match):
 
 
 def get_reticulum_file(self, body, route_match):
+    if self.server.reticulum_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     from ..reticulum_lan import ReticulumError
     from urllib.parse import quote
     from urllib.parse import urlparse
@@ -231,12 +289,14 @@ def get_reticulum_file(self, body, route_match):
 def post_public_directory(self, body):
     from urllib.parse import urlparse
     path = urlparse(self.path).path
+    directory = self.server.public_reticulum if '/reticulum/' in path else self.server.public_meshtastic if '/meshtastic/' in path else self.server.public_mesh
+    if directory is None:
+        return self._error(503, 'Public mesh directory unavailable')
     from ..public_mesh import DirectoryError
     try:
         body = self._decode_body()
         if not isinstance(body, dict) or set(body) != {'confirm'} or body['confirm'] is not True:
             raise ValueError('Explicit confirmation required')
-        directory = self.server.public_reticulum if '/reticulum/' in path else self.server.public_meshtastic if '/meshtastic/' in path else self.server.public_mesh
         result = directory.refresh() if path.endswith('/refresh') else directory.clear()
         return self._json(200, result)
     except ValueError as exc:
@@ -266,6 +326,8 @@ def post_dashboard_history(self, body):
 
 
 def post_meshcore_action(self, body, route_match):
+    if self.server.meshcore_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     from ..meshcore_radio import MeshCoreError
     from urllib.parse import urlparse
     path = urlparse(self.path).path
@@ -274,11 +336,11 @@ def post_meshcore_action(self, body, route_match):
         if path == '/api/meshcore/connect':
             with self.server.messaging_port_lock:
                 port = body.get('port') if isinstance(body, dict) else None
-                mesh = self.server.mesh_manager.status()
-                if port == mesh.get('port') and mesh.get('state', 'CONNECTED' if mesh.get('connected') else 'DISCONNECTED') != 'DISCONNECTED':
+                mesh = transport_status(self.server.mesh_manager)
+                if mesh.get('port') and port == mesh['port'] and mesh.get('state', 'CONNECTED' if mesh.get('connected') else 'DISCONNECTED') != 'DISCONNECTED':
                     raise MeshCoreError('That USB port is already in use by Meshtastic. Disconnect it first.',
                                         'meshcore_port_in_use_by_meshtastic', 409)
-                reticulum = self.server.reticulum_manager.status()
+                reticulum = transport_status(self.server.reticulum_manager)
                 if (port and reticulum['enabled'] and
                         port in reticulum.get('rnode_ports', [reticulum.get('rnode_port')])):
                     raise MeshCoreError('That USB port is already assigned to a running Reticulum RNode. Stop Reticulum first.',
@@ -301,6 +363,8 @@ def post_meshcore_action(self, body, route_match):
 
 
 def post_reticulum_action(self, body, route_match):
+    if self.server.reticulum_manager is None:
+        return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     from ..reticulum_lan import ReticulumError
     from urllib.parse import urlparse
     path = urlparse(self.path).path
@@ -312,12 +376,12 @@ def post_reticulum_action(self, body, route_match):
             if isinstance(body.get('rnodes'), list):
                 selected_ports.extend(item.get('port') for item in body['rnodes'] if isinstance(item, dict))
             with self.server.messaging_port_lock:
-                mesh = self.server.mesh_manager.status()
-                if mesh.get('state', 'CONNECTED' if mesh.get('connected') else 'DISCONNECTED') != 'DISCONNECTED' and mesh.get('port') in selected_ports:
+                mesh = transport_status(self.server.mesh_manager)
+                if mesh.get('state', 'CONNECTED' if mesh.get('connected') else 'DISCONNECTED') != 'DISCONNECTED' and mesh.get('port') and mesh['port'] in selected_ports:
                     raise ReticulumError('That USB port is already in use by Meshtastic. Disconnect Mesh messages first.',
                                          'rnode_port_in_use_by_mesh', 409)
-                core = self.server.meshcore_manager.status()
-                if core['state'] != 'DISCONNECTED' and core.get('port') in selected_ports:
+                core = transport_status(self.server.meshcore_manager)
+                if core['state'] != 'DISCONNECTED' and core.get('port') and core['port'] in selected_ports:
                     raise ReticulumError('That USB port is reserved for MeshCore. Disconnect MeshCore first.',
                                          'rnode_port_in_use_by_meshcore', 409)
                 result = manager.start(body)

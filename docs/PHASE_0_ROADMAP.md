@@ -11,9 +11,9 @@ Approved December 4, 2026. Incrementally strengthen the existing Linux applicati
 | 0E | Modularize JavaScript and HTML incrementally | v0.2.293: 579-line app shell, 23 .mjs files plus nine dual-use helper module scripts; explicit 304-name workspace contract, ordered script inventory and 98 HTTP asset checks. Classic feature scripts intentionally retain scoped IIFEs and existing namespace APIs; state migration reserved for 0F. Browser startup/layout validation remains blocked; 0E stays open. |
 | 0F | Shared state and event lifecycle | v0.2.296: 118 initial state fields centralized, including eight former shared bindings; all 30 browser storage calls centralized; lifecycle dispatch and ownership documented. Software implementation and applicable automated regressions complete; actual browser startup/lifecycle verification remains open with 0E/0K. |
 | 0G | Local authentication, CSRF and CSP hardening, private/public service separation | v0.2.303: strengthened IPv4/IPv6 Kiwix listener verification and optional launch policy disables managed native Kiwix across admin, guest and AI use. Retain prior authentication, response policies and native frame restrictions. Authenticated native viewing, real browser/Electron and Kiwix validation remain open; 0G not complete; remaining native validation/isolation explicitly deferred by user approval to begin 0H. |
-| 0H | Thread safety, error handling, privacy-safe diagnostics and resource lifetime audit | v0.2.310: guest HTTP admission and drain, retryable guest cleanup and startup rollback, retained recording and Kiwix child ownership, explicit live motion close status and deferred recorder dependency cleanup. Prior private HTTP drain and recovery lock retained. Remaining hardware/service shutdown contracts, timer/subprocess lifetime and residual SQLite warning tracing remain open. |
-| 0I | Optional feature module lifecycle and dependency management | Planned |
-| 0J | Standard packaging and development tooling, linting and type checking | Planned |
+| 0H | Thread safety, error handling, privacy-safe diagnostics and resource lifetime audit | v0.2.313: planned worker/connection ownership batches delivered through surveillance timers, schedule cleanup and library migration/Kolibri; pending final review of residual warning tracing, cooperative shutdown limits and target-device validation. Recommend moving to 0I after review, with deferred issues explicitly tracked. |
+| 0I | Optional feature module lifecycle and dependency management | v0.2.319: startup-only implementation complete; 34 registered services, 27 startup-disable IDs, validated ownership and sealed registration. Individual and all-disabled startup checks and full software regression passed. Native/browser and hardware validation, measured memory savings and deferred 0G/0H issues remain open. |
+| 0J | Standard packaging and development tooling, linting and type checking | v0.2.320: package metadata, optional extras, shared preflight, local wheel verification and build exclusions delivered. Lint/type baseline, release hardening and target CI checks pending. |
 | 0K | Automated browser tests, target 1280×800 and coverage measurement | Planned |
 | 0L | Documentation/archive and repository hygiene | Planned |
 | 0M | Performance, memory, power and long-running reliability testing | Planned |
@@ -51,3 +51,7 @@ User approved moving to 0H with native Kiwix authentication unresolved. This is 
 ## Exit gates
 
 Each cumulative bundle must pass source compilation, applicable regression tests and ZIP validation; disclose failures, skipped or incomplete suites. Before declaring Phase 0 complete, require stable API/launcher behavior, migration and data preservation checks, security negative tests, browser layout and performance validation, and a clear list of physical tests still outstanding. Keep feature work separate from refactors so regressions are attributable.
+
+## Deferred 0H gate (v0.2.314)
+
+User approved beginning 0I. The intermittent SQLite warnings and native/blocked-operation lifecycle validation remain unresolved; see [resource audit](PHASE_0H_RESOURCE_AUDIT.md).

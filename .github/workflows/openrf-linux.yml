@@ -16,15 +16,14 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
-      - name: Verify Python source and run tests
-        run: |
-          python -m compileall -q openrf tests tools
-          python -m unittest discover -s tests -v
-      - name: Check optional Valhalla setup script syntax
-        run: bash -n tools/setup-valhalla-wsl.sh
-      - name: Check JavaScript and mapping regressions
-        run: |
-          for source in openrf/static/*.js; do node --check "$source"; done
-          for source in openrf/static/*.mjs; do node --check "$source"; done
-          # Run all in-repository JavaScript suites, including new navigation DEMO tests.
-          for test_file in tests/*.js; do node "$test_file"; done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run shared Linux preflight
+        run: bash tools/test-openrf-linux.sh python3
+      - name: Prepare optional Python packaging tools
+        if: matrix.python == '3.11'
+        run: python -m pip install 'setuptools>=77'
+      - name: Verify locally installed Python wheel
+        if: matrix.python == '3.11'
+        run: python tools/check_python_package.py

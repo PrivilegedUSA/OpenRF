@@ -2,6 +2,7 @@
 from functools import partial
 from urllib.parse import parse_qs, urlparse
 from ..router import Route
+from ..optional_features import service_running
 from ..weather import WeatherError
 from ..weather_recording import WeatherRecordingError
 from ..weather_rtl433 import WeatherReceiverError
@@ -63,6 +64,8 @@ def get_compare(self, body, path):
 
 
 def get_rtl433_status(self, body, path):
+    if self.server.weather_receiver is None:
+        return self._error(503, 'Optional service unavailable: weather_receiver', 'feature_unavailable')
     if urlparse(self.path).query:
         return self._error(400, 'Weather receiver status takes no query parameters.')
     return self._json(200, self.server.weather_receiver.status())
@@ -127,9 +130,11 @@ def post_recording_stop(self, body, path):
 
 
 def post_rtl433_start(self, body, path):
+    if self.server.weather_receiver is None:
+        return self._error(503, 'Optional service unavailable: weather_receiver', 'feature_unavailable')
     try:
         with self.server.receiver_start_lock:
-            if self.server.ham_scan.status()['running'] or self.server.radio_receiver.status()['running'] or self.server.sdr_captures.status()['running']:
+            if service_running(self.server.ham_scan) or service_running(self.server.radio_receiver) or service_running(self.server.sdr_captures):
                 raise WeatherReceiverError('Stop radio reception and SDR spectrum sweeps before listening for weather sensors.', 'receiver_busy')
             report = self.server.weather_receiver.start(body)
         return self._json(202, {'run': report})
@@ -138,6 +143,8 @@ def post_rtl433_start(self, body, path):
 
 
 def post_rtl433_stop(self, body, path):
+    if self.server.weather_receiver is None:
+        return self._error(503, 'Optional service unavailable: weather_receiver', 'feature_unavailable')
     if body:
         raise ValueError('Weather stop request accepts an empty object only.')
     try:
@@ -147,6 +154,8 @@ def post_rtl433_stop(self, body, path):
 
 
 def post_rtl433_save(self, body, path):
+    if self.server.weather_receiver is None:
+        return self._error(503, 'Optional service unavailable: weather_receiver', 'feature_unavailable')
     try:
         reading = self.server.weather_receiver.save(body, self.server.weather_store)
         return self._json(201, {'reading': reading})

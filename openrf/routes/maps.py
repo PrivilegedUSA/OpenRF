@@ -20,10 +20,14 @@ def get_maps_areas(self, body, path):
 
 
 def get_maps_topographic_status(self, body, path):
+    if self.server.topo_jobs is None:
+        return self._error(503, 'Optional service unavailable: topo_jobs', 'feature_unavailable')
     return self._json(200, {'download': self.server.topo_jobs.status()})
 
 
 def get_maps_trips_status(self, body, path):
+    if self.server.trip_map_jobs is None:
+        return self._error(503, 'Optional service unavailable: trip_map_jobs', 'feature_unavailable')
     if urlparse(self.path).query:
         return self._error(400, 'Trip download status accepts no query parameters')
     return self._json(200, {'download': self.server.trip_map_jobs.status()})
@@ -38,6 +42,8 @@ def post_maps_areas(self, body, path):
 
 
 def post_maps_topographic_start(self, body, path):
+    if self.server.topo_jobs is None:
+        return self._error(503, 'Optional service unavailable: topo_jobs', 'feature_unavailable')
     if set(body) != {'area_id', 'map_id', 'confirm_network'}:
         raise ValueError('Topographic download needs a saved area, safe output filename and explicit network confirmation')
     try:
@@ -48,6 +54,8 @@ def post_maps_topographic_start(self, body, path):
 
 
 def post_maps_topographic_cancel(self, body, path):
+    if self.server.topo_jobs is None:
+        return self._error(503, 'Optional service unavailable: topo_jobs', 'feature_unavailable')
     if body:
         raise ValueError('Cancellation accepts no fields')
     return self._json(200, {'download': self.server.topo_jobs.cancel()})
@@ -60,6 +68,8 @@ def post_maps_trips_estimate(self, body, path):
 
 
 def post_maps_trips_start(self, body, path):
+    if self.server.trip_map_jobs is None:
+        return self._error(503, 'Optional service unavailable: trip_map_jobs', 'feature_unavailable')
     if urlparse(self.path).query or set(body) != {'points','corridor_miles','minzoom','maxzoom','source','preview_id','map_id','confirm_network'}:
         raise ValueError('Trip download requires an unchanged preview, new filename and explicit USGS consent')
     try:
@@ -69,6 +79,8 @@ def post_maps_trips_start(self, body, path):
 
 
 def post_maps_trips_cancel(self, body, path):
+    if self.server.trip_map_jobs is None:
+        return self._error(503, 'Optional service unavailable: trip_map_jobs', 'feature_unavailable')
     if body or urlparse(self.path).query:
         raise ValueError('Trip download cancellation accepts an empty JSON object only')
     return self._json(200, {'download': self.server.trip_map_jobs.cancel()})
@@ -180,8 +192,10 @@ def get_maps_inventory(self, body):
     from ..offline_maps import available_maps
     return self._json(200, {'maps': available_maps(self.server.map_directory),
                             'storage': 'local-raster-mbtiles',
-                            'downloads_enabled': True, 'imports_enabled': True, 'max_import_bytes': MAX_IMPORT_BYTES,
-                            'topographic_download': 'explicit-bounded-usgs-region-only'})
+                            'downloads_enabled': self.server.topo_jobs is not None or self.server.trip_map_jobs is not None,
+                            'imports_enabled': True, 'max_import_bytes': MAX_IMPORT_BYTES,
+                            'topographic_download': 'explicit-bounded-usgs-region-only' if self.server.topo_jobs is not None else 'unavailable',
+                            'trip_download_enabled': self.server.trip_map_jobs is not None})
 
 
 def get_maps_catalog(self, body):

@@ -967,9 +967,10 @@
       cameraChoice.append(option);
     }
     if (cameras.some(camera=>String(camera.id)===selected)) cameraChoice.value=selected;
-    $('surveillance-schedules-arm').disabled=!!data.armed || !(data.schedules || []).length;
-    $('surveillance-schedules-disarm').disabled=!data.armed;
-    scheduleStatus(data.armed ? 'ARMED this session. Saved time windows may start/stop local recording while OpenRF runs. Disarm before leaving.' :
+    const stopping=!data.armed && !!(data.active_camera_ids || []).length;
+    $('surveillance-schedules-arm').disabled=!!data.armed || stopping || !(data.schedules || []).length;
+    $('surveillance-schedules-disarm').disabled=!data.armed && !stopping;
+    scheduleStatus(stopping ? 'STOPPING. Retry Disarm until scheduled recordings have stopped.' : data.armed ? 'ARMED this session. Saved time windows may start/stop local recording while OpenRF runs. Disarm before leaving.' :
       'DISARMED. Saved schedules do not connect to cameras. You must explicitly arm each app session.');
     const list=$('surveillance-schedule-list');list.replaceChildren();
     if (!(data.schedules || []).length) {const p=document.createElement('p');p.className='small muted';p.textContent='No recording schedules configured.';list.append(p);return;}

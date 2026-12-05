@@ -61,6 +61,8 @@ def library_get_education(self, body):
     path = urlparse(self.path).path
     if self.headers.get('Sec-Fetch-Site','same-origin') not in ('same-origin','none'):
         return self._error(403,'Education management requires same-origin access')
+    if self.server.survival_education is None:
+        return self._error(503, 'Education module unavailable')
     return self._json(200,self.server.survival_education.status())
 
 
@@ -166,6 +168,8 @@ def library_post_education_inventory(self, body):
     path = urlparse(self.path).path
     if self.headers.get('Sec-Fetch-Site','same-origin') not in ('same-origin','none'):
         return self._error(403,'Education management requires same-origin access')
+    if self.server.survival_education is None:
+        return self._error(503, 'Education module unavailable')
     try:
         body=self._decode_body();action=path.rsplit('/',1)[-1]
         if action=='import':return self._json(202,self.server.survival_education.start(body))

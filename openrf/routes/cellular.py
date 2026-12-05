@@ -6,21 +6,29 @@ import sqlite3
 from urllib.parse import urlparse
 
 def get_cellular_coverage_downloads_job(self, body, path):
+    if self.server.coverage_transfers is None:
+        return self._error(503, 'Cellular feature unavailable')
     return self._json(200, self.server.coverage_transfers.snapshot())
 
 
 def get_cellular_coverage_downloads_status(self, body, path):
+    if self.server.cellular_catalog is None:
+        return self._error(503, 'Cellular feature unavailable')
     from ..coverage_downloads import inventory
     try: return self._json(200, inventory(self.server.cellular_catalog.path.parent/'fcc-coverage'))
     except (OSError, ValueError, sqlite3.Error): return self._error(503, 'Local coverage inventory unavailable')
 
 
 def get_cellular_reference_status(self, body, path):
+    if self.server.cellular_catalog is None:
+        return self._error(503, 'Cellular feature unavailable')
     try: return self._json(200, self.server.cellular_catalog.status())
     except (OSError, sqlite3.Error): return self._error(503, 'Cellular reference cache unavailable')
 
 
 def get_cellular_reference_view(self, body, path):
+    if self.server.cellular_catalog is None:
+        return self._error(503, 'Cellular feature unavailable')
     try:
         q = parse_qs(urlparse(self.path).query)
         bounds = q.get('bbox',[''])[0].split(',')
@@ -32,6 +40,8 @@ def get_cellular_reference_view(self, body, path):
 
 
 def post_trip_plan(self, body):
+    if self.server.cellular_catalog is None:
+        return self._error(503, 'Cellular feature unavailable')
     import sqlite3
     from ..coverage_trip import trip_plan
     from ..coverage_downloads import inventory
@@ -45,6 +55,8 @@ def post_trip_plan(self, body):
 
 
 def post_coverage_transfer(self, body):
+    if self.server.coverage_transfers is None:
+        return self._error(503, 'Cellular feature unavailable')
     import sqlite3
     from urllib.parse import urlparse
     path = urlparse(self.path).path
@@ -64,6 +76,8 @@ def post_coverage_transfer(self, body):
 
 
 def post_coverage_import(self, body):
+    if self.server.cellular_catalog is None:
+        return self._error(503, 'Cellular feature unavailable')
     from pathlib import Path
     from urllib.parse import parse_qs
     import sqlite3
@@ -104,6 +118,8 @@ def post_coverage_import(self, body):
 
 
 def post_reference_refresh(self, body):
+    if self.server.cellular_catalog is None:
+        return self._error(503, 'Cellular feature unavailable')
     import sqlite3
     try:
         body = self._decode_body()

@@ -124,11 +124,33 @@
       $('app-field-status').textContent=`Readiness check unavailable: ${err.message}. No GPS or radio operation started.`;
     }finally{fieldBusy=false;$('app-field-check').disabled=false;}
   }
+  const featureStates={initialized:'INITIALIZED',disabled:'DISABLED',dependency_unavailable:'DEPENDENCY UNAVAILABLE',unavailable:'UNAVAILABLE'};
+  async function refreshFeatures(){
+    const button=$('app-features-refresh'),output=$('app-features-results'),detail=$('app-features-detail');
+    if(!button||!output||!detail||button.disabled)return;
+    button.disabled=true;output.replaceChildren();detail.textContent='Checking local startup status…';
+    try{
+      const payload=await request('/api/device/features');
+      if(payload?.scope!=='startup initialization; not hardware readiness'||!payload.features||typeof payload.features!=='object'||Array.isArray(payload.features))throw Error('Unexpected feature status');
+      const entries=Object.entries(payload.features).sort(([a],[b])=>a.localeCompare(b));
+      for(const [name,record] of entries){
+        const state=record?.state;
+        const known=typeof state==='string'&&Object.prototype.hasOwnProperty.call(featureStates,state);
+        const note=state==='dependency_unavailable'&&Array.isArray(record.blocked_by)?`Requires: ${record.blocked_by.join(', ')}`:'Startup status only; not a hardware check.';
+        const row=item(name.replaceAll('_',' '),state==='initialized'?'reported':state==='disabled'?'unknown':'attention',note);
+        row.children[1].textContent=known?featureStates[state]:'UNKNOWN';
+        output.append(row);
+      }
+      detail.textContent=`${entries.length} registered services. Initialization does not confirm hardware or native software readiness.`;
+    }catch(_error){output.replaceChildren();detail.textContent='Module startup status unavailable.';}
+    finally{button.disabled=false;}
+  }
+  $('app-features-refresh')?.addEventListener('click',refreshFeatures);
   $('app-storage-refresh').addEventListener('click',refreshStorage);
   $('app-field-check').addEventListener('click',checkField);
   if(native){$('app-native-runtime').hidden=false;
     $('app-native-refresh').addEventListener('click',refreshNative);}
   document.addEventListener('openrf:settings-shown',()=>{refreshStorage();refreshNative();});
   if($('page-settings').classList.contains('active')){refreshStorage();refreshNative();}
-  window.OpenRFAppSettings=Object.freeze({refreshStorage,checkField,renderStorage,refreshNative});
+  window.OpenRFAppSettings=Object.freeze({refreshStorage,checkField,renderStorage,refreshNative,refreshFeatures});
 })();

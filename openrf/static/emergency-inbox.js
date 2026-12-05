@@ -66,7 +66,7 @@
   }
   document.getElementById('emergency-inbox-scan').addEventListener('click',async()=>{
     try{const result=await api('/api/emergency/inbox/scan','POST',{});
-      info.textContent=`${result.new_candidates} new candidates from current radio inbox snapshots. No messages sent.`;await refresh();}
+      info.textContent=`${result.new_candidates} new candidates from available radio inbox snapshots. No messages sent.${result.unavailable_transports?.length?' Unavailable: '+result.unavailable_transports.join(', ')+'.':''}`;await refresh();}
     catch(error){info.textContent=`Scan unavailable: ${error.message}`;}
   });
   document.addEventListener('openrf:emergency-shown',()=>refresh().catch(error=>{info.textContent=error.message;}));

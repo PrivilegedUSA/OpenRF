@@ -21,6 +21,13 @@
           <p id="app-native-detail" class="muted small" role="status" aria-live="polite">Open this page in the Electron desktop shell to inspect its resource use.</p>
           <p class="muted small">Process working sets can count shared memory more than once. They do not equal OpenRF's unique RAM use; the Python backend and operating system are separate. Inactive browser tabs stay loaded for quick switching but are hidden and background-throttled.</p>
         </div>
+        <div class="panel" id="app-feature-status">
+          <div class="panel-title"><h3>Optional feature modules</h3><span class="pill">STARTUP · READ ONLY</span></div>
+          <p class="muted small">Check which optional services initialized, were disabled at launch, or could not initialize. This does not check physical hardware, start services, or change settings.</p>
+          <div class="button-line"><button class="btn outline" id="app-features-refresh" type="button">Check modules</button></div>
+          <p class="muted small" id="app-features-detail" role="status" aria-live="polite">Not checked yet.</p>
+          <div class="app-field-results" id="app-features-results" role="list" aria-label="Optional feature startup status"></div>
+        </div>
         <div class="panel app-field-preflight" id="app-field-preflight">
           <div class="panel-title"><h3>Offline field readiness</h3><span class="pill">PREFLIGHT · NOT CERTIFICATION</span></div>
           <p class="muted small">Check local map packages, road routing, optional terrain data, battery reporting and storage before heading out. This does not request GPS permission, start navigation, test actual route coverage or contact an online service.</p>

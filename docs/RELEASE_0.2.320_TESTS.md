@@ -1,0 +1,9 @@
+# OpenRF v0.2.320 validation
+
+Baseline: complete cumulative v0.2.319 ZIP. Phase 0J packaging foundation only.
+
+- Shared local preflight completed with exit code 0 using Python 3.13.5 and Node 22.16.0: 1,128 Python tests, OK, no skips, all 228 JavaScript suites, 103 JavaScript syntax checks and five shell scripts. Two existing unclosed SQLite connection ResourceWarnings recurred; not suppressed or resolved. The package-check tool was refined after the preflight began and was separately compiled and executed against the final version.
+- 372 Python files compiled and passed best-effort Python 3.11 grammar checks. An initial negative test for PEP 701 f-string quoting exposed that the compatibility parser does not reject every newer syntax construct. The test now exercises a 3.12 type alias and all three new tooling tests passed; real 3.11 CI remains authoritative.
+- Built a wheel locally without index access or dependency downloads, verified 271 application files byte-for-byte, metadata and notices, installed it into a disposable target, verified both CLI help entry points and actual authenticated loopback startup and shutdown with site packages disabled. All five HTTP checks passed. No wheel publication, no real Python 3.11/3.14 runtime or Pi installation test, no Debian build.
+- Existing release builder tests pass, including new exclusion and reserved path tests. All 1,101 prior managed files retained, including bundled offline map resources, archive and existing feature code. Application source changes are release identifiers only.
+- Optional package groups declare existing integrations but are not pinned/validated together. Native tools, optional hardware and existing licensing/attribution audit remain separate; no new mandatory runtime dependency. 0J continues with lint/type baselines and stronger release validation. 0G/0H deferred work remains open.

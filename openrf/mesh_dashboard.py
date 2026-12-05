@@ -134,6 +134,10 @@ def network_health(records, now, stale_after=3600):
 def dashboard(mesh, core, ret):
     nodes, networks = [], []
     for protocol, manager in [('Meshtastic', mesh), ('MeshCore', core), ('Reticulum', ret)]:
+        if manager is None:
+            networks.append(dict(protocol=protocol, state='Unavailable · service not initialized',
+                                 count=None, device=None, last_heard=None))
+            continue
         # All three concrete managers use reentrant locks. Skip an occupied manager
         # rather than queue behind an operator's send/connect/refresh operation.
         lock = getattr(manager, '_lock', None)

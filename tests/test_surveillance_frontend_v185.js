@@ -20,3 +20,7 @@ assert.match(ui,/surveillance-alert-toggle/);
 assert.match(ui,/Notification\.requestPermission\(\)/);
 assert.match(css,/surveillance-schedule-list\{/);
 console.log('Surveillance v185 USB picker, schedule, local alert and camera sidebar icon checks passed');
+
+assert.match(ui,/const stopping=!data\.armed && !!\(data\.active_camera_ids \|\| \[\]\)\.length/);
+assert.match(ui,/surveillance-schedules-disarm'\)\.disabled=!data\.armed && !stopping/);
+assert.match(ui,/Retry Disarm until scheduled recordings have stopped/);

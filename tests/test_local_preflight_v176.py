@@ -28,10 +28,13 @@ class LocalPreflightTests(unittest.TestCase):
     def test_node_syntax_files_match_github_linux_ci(self):
         workflow = (ROOT / '.github/workflows/openrf-linux.yml').read_text('utf-8')
         local = (ROOT / 'tools/test-openrf-linux.sh').read_text('utf-8')
-        for source in (workflow, local):
-            self.assertIn('for source in openrf/static/*.js; do', source)
-            self.assertIn('for source in openrf/static/*.mjs; do', source)
-            self.assertIn('node --check "$source"', source)
+        self.assertIn('bash tools/test-openrf-linux.sh python3', workflow)
+        self.assertNotIn('unittest discover', workflow)
+        self.assertIn('for source in openrf/static/*.js; do', local)
+        self.assertIn('for source in openrf/static/*.mjs tools/openrf-electron/*.js; do', local)
+        self.assertIn('node --check "$source"', local)
+        self.assertIn('tools/check_project_sources.py', local)
+        self.assertIn('tools/build_frontend_html.py --check', local)
         checked = {p.name for p in (ROOT / 'openrf/static').glob('*.js')} | {p.name for p in (ROOT / 'openrf/static').glob('*.mjs')}
         self.assertGreater(len(checked), 8)
         self.assertTrue({'app.js', 'frontend-core.js', 'hardware-workspace.mjs'} <= checked)

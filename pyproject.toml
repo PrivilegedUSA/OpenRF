@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openrf"
+dynamic = ["version"]
+description = "Offline-first portable RF investigation and field information platform"
+requires-python = ">=3.11"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "COPYRIGHT", "docs/THIRD_PARTY.md", "docs/OPENRF_MAP_STYLE_NOTICES.md", "docs/licenses/*.txt", "openrf/vendor_qrcode/LICENSE"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://openrf.app"
+Repository = "https://github.com/PrivilegedUSA/OpenRF"
+
+# Install only integrations required by the operator, in the same interpreter.
+# These are declarations of existing integrations, not a tested lockfile.
+[project.optional-dependencies]
+meshtastic = ["meshtastic", "PyPubSub"]
+meshcore = ["meshcore"]
+reticulum = ["rns", "lxmf"]
+serial = ["pyserial"]
+radio-bluetooth = ["benlink"]
+encrypted-backup = ["cryptography"]
+coverage-compiler = ["pyshp", "pyproj", "shapely"]
+packaging = ["build>=1.2", "setuptools>=77"]
+
+[project.scripts]
+openrf = "openrf.server:main"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = {attr = "openrf.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["openrf", "openrf.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+openrf = ["static/*", "static/**/*", "resources/*", "resources/**/*"]
+"openrf.vendor_qrcode" = ["LICENSE", "README.md"]

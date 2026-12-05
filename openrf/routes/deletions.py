@@ -90,6 +90,8 @@ def radio_profiles(self, body, route_match):
 
 
 def sdr_capture(self, body, route_match):
+    if self.server.sdr_captures is None:
+        return self._error(503, 'Optional service unavailable: sdr_captures', 'feature_unavailable')
     from urllib.parse import urlparse
     from ..sdr_capture import CaptureError
     path = urlparse(self.path).path

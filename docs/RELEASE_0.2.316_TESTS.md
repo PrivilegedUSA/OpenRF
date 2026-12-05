@@ -1,0 +1,9 @@
+# OpenRF v0.2.316 validation
+
+Baseline: verified cumulative v0.2.315 ZIP, Phase 0I only.
+
+- 217 targeted Python test entries passed (15 optional registry, 4 radio, 101 Ham Radio, 17 SDR, 58 weather, 8 Bluetooth, 10 authentication, 4 frontend HTTP/HTML). No failures or skips in these runs. No ResourceWarning reported in the enabled targeted logs. Full Python discovery not run.
+- Three new optional hardware test cases verify eight disabled factory calls never occur, preserved files, 27 exact route checks and seven pattern route examples, authenticated/origin gates, isolated receiver failure, channel scan dependency, and arbitration with disabled peers and an active synthetic peer. No real radio, Bluetooth transfer or transmission was attempted.
+- 227 of 228 JavaScript suites initially passed; the canonical version assertion failed on an outdated BUNDLE_FORMAT.md marker. Corrected the documentation and that test passed separately. Existing App Settings regression now checks four startup states, dependency details, explicit local-only fetch and no hardware-readiness claim. All 103 static/Electron script syntax checks passed.
+- All 366 Python source files under openrf, tests and tools parse under Python 3.11 grammar using Python 3.13.5; compileall for application and tests passed. Actual Python 3.11 execution, GitHub CI and actual browser rendering were not verified here.
+- Startup-only flags and expected factory failure isolation; imports remain eager for these services, saved SDR capture access is unavailable when the capture service is disabled. No measured memory savings, schema changes, new runtime packages or authentication changes. See PHASE_0I_OPTIONAL_FEATURES.md. Native/hardware testing, prior intermittent SQLite warnings and native Kiwix authentication remain unresolved.

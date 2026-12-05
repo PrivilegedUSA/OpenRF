@@ -106,6 +106,8 @@ class Education:
         with tempfile.TemporaryFile() as output:
             with self.guard:
                 if self.closed: raise OSError('OpenRF is shutting down')
+                if self.process is not None and self.process.poll() is None:
+                    raise OSError('Previous Kolibri command is still stopping')
                 proc=subprocess.Popen([executable,'manage',*args],env=env,stdin=subprocess.DEVNULL,
                     stdout=output if capture else subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True)
                 self.process=proc
@@ -116,7 +118,8 @@ class Education:
             except subprocess.TimeoutExpired as exc:
                 self._terminate(proc);raise OSError('Kolibri command timed out; inspect native inventory') from exc
             finally:
-                with self.guard: self.process=None
+                with self.guard:
+                    if self.process is proc and proc.poll() is not None:self.process=None
 
     @staticmethod
     def _terminate(proc):
@@ -151,7 +154,11 @@ class Education:
                 if self.closed:raise OSError('OpenRF is shutting down')
                 self.job={'state':'running','phase':'channel database','channel':cid}
                 self.worker=threading.Thread(target=self._import,args=(exe,home,root,source,root_stat,source_stat,cid),daemon=True)
-                self.worker.start();return dict(self.job)
+                try:self.worker.start()
+                except RuntimeError:
+                    self.worker=None;self.job.update(state='failed',phase='Could not start import worker; retry explicitly')
+                    raise ValueError('Could not start import worker') from None
+                return dict(self.job)
         except BaseException:
             self.operation.release();raise
 
@@ -175,4 +182,7 @@ class Education:
         if proc is not None:
             try:self._terminate(proc)
             except (OSError,subprocess.SubprocessError):pass
-        if worker is not None:worker.join(timeout=4)
+        if worker is not None and worker is not threading.current_thread():worker.join(timeout=4)
+        with self.guard:
+            if self.process is not None and self.process.poll() is not None:self.process=None
+            return self.process is None and (worker is None or not worker.is_alive()) and not self.operation.locked()

@@ -29,7 +29,7 @@
   async function refreshOutbox(){
     try{
       const [result,readiness]=await Promise.all([api('/api/emergency/outbox'),api('/api/emergency/transport-readiness')]);
-      $('emergency-transport-readiness').textContent=`Meshtastic: ${readiness.meshtastic.ready_for_operator_send?'USB node connected, Normal mode':'not ready for manual send'}; Reticulum: ${readiness.reticulum.ready_for_operator_send?'enabled, route unverified':'not enabled'}. Both require a reachable recipient. Automatic retry: OFF.`;
+      $('emergency-transport-readiness').textContent=`Meshtastic: ${readiness.meshtastic.service_available===false?'unavailable at startup':readiness.meshtastic.ready_for_operator_send?'USB node connected, Normal mode':'not ready for manual send'}; Reticulum: ${readiness.reticulum.service_available===false?'unavailable at startup':readiness.reticulum.ready_for_operator_send?'enabled, route unverified':'not enabled'}. Both require a reachable recipient. Automatic retry: OFF.`;
       const list=$('emergency-outbox-list');list.replaceChildren();
       if(!result.entries.length){list.textContent='No locally queued messages.';return;}
       for(const entry of result.entries){

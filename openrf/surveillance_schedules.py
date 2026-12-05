@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import subprocess
 import threading
 import time
 from contextlib import contextmanager
@@ -70,8 +71,8 @@ class SurveillanceSchedules:
     @contextmanager
     def _db(self):
         db = sqlite3.connect(str(self.db_path), timeout=10)
-        db.row_factory = sqlite3.Row
         try:
+            db.row_factory = sqlite3.Row
             with db:
                 yield db
         finally:
@@ -87,10 +88,11 @@ class SurveillanceSchedules:
             schedules = self._schedules()
             for item in schedules:
                 cam = item['camera_id']
-                item['state'] = ('RECORDING' if cam in self.owned else
+                item['state'] = ('STOPPING' if cam in self.owned and (not self.armed or cam in self.errors) else
+                                 'RECORDING' if cam in self.owned else
                                  'DISARMED' if not self.armed else
                                  'ERROR' if cam in self.errors else 'ARMED_WAITING')
-                item['detail'] = self.errors.get(cam, '') if self.armed else 'Arm schedules to enable recording this session.'
+                item['detail'] = self.errors.get(cam) or ('' if self.armed else 'Arm schedules to enable recording this session.')
             return {'armed': self.armed, 'schedules': schedules,
                     'active_camera_ids': sorted(self.owned),
                     'note': 'Schedule definitions persist. Arming is intentionally reset at every application start; times use each schedule’s IANA time zone.'}
@@ -129,7 +131,8 @@ class SurveillanceSchedules:
             row = db.execute('SELECT camera_id FROM surveillance_schedules WHERE id=?', (ident,)).fetchone()
             if not row:
                 return False
-            self._stop_owned(row['camera_id'])
+            if not self._stop_owned(row['camera_id']):
+                raise SurveillanceError('Scheduled recording is still stopping; retry removal')
             self.suppressed.discard(row['camera_id'])
             self.errors.pop(row['camera_id'], None)
             db.execute('DELETE FROM surveillance_schedules WHERE id=?', (ident,))
@@ -138,7 +141,8 @@ class SurveillanceSchedules:
 
     def remove_camera(self, camera_id):
         with self.lock, self._db() as db:
-            self._stop_owned(camera_id)
+            if not self._stop_owned(camera_id):
+                raise SurveillanceError('Scheduled recording is still stopping; retry removal')
             db.execute('DELETE FROM surveillance_schedules WHERE camera_id=?', (camera_id,))
             self.suppressed.discard(camera_id)
             self.errors.pop(camera_id, None)
@@ -153,9 +157,11 @@ class SurveillanceSchedules:
                 self.armed = False
                 for cam in list(self.owned):
                     self._stop_owned(cam)
-                self.errors.clear()
+                self.errors = {cam: self.errors[cam] for cam in self.owned if cam in self.errors}
                 self.suppressed.clear()
             else:
+                if not self.armed and self.owned:
+                    raise SurveillanceError('Retry disarm until scheduled recordings have stopped before rearming')
                 if not self._schedules():
                     raise SurveillanceError('Create a recording schedule before arming')
                 self.armed = True
@@ -168,23 +174,27 @@ class SurveillanceSchedules:
             if camera_id not in self.owned:
                 return False
             self.suppressed.add(camera_id)
-            self._stop_owned(camera_id)
+            if not self._stop_owned(camera_id):
+                raise SurveillanceError('Scheduled recording is still stopping; retry stop')
             return True
 
     def _stop_owned(self, camera_id):
-        ident = self.owned.pop(camera_id, None)
+        ident = self.owned.get(camera_id)
         if ident is None:
-            return
-        # Hold recording lock across ID check & stop so a manual recording
-        # started concurrently can never be stopped by schedule cleanup.
-        with self.recordings.lock:
-            self.recordings._refresh()
-            current = self.recordings.active.get(camera_id)
-            if current and current[0] == ident:
-                try:
+            return True
+        # Never stop a replacement manual recording. Retain ownership on failure.
+        try:
+            with self.recordings.lock:
+                self.recordings._refresh()
+                current = self.recordings.active.get(camera_id)
+                if current and current[0] == ident:
                     self.recordings.stop(camera_id)
-                except (SurveillanceError, OSError):
-                    pass
+        except (SurveillanceError, OSError, sqlite3.Error, subprocess.SubprocessError):
+            self.errors[camera_id] = 'Scheduled recording is still stopping; retry stop.'
+            return False
+        self.owned.pop(camera_id, None)
+        self.errors.pop(camera_id, None)
+        return True
 
     def tick(self, now=None):
         """Run a single schedule evaluation; separately testable without hardware."""
@@ -194,6 +204,8 @@ class SurveillanceSchedules:
                 return
             schedules = self._schedules()
             for item in schedules:
+                if self.closed:
+                    return
                 cam = item['camera_id']
                 active = in_window(item, now)
                 if not active:
@@ -233,12 +245,18 @@ class SurveillanceSchedules:
                 pass
 
     def close(self):
-        with self.lock:
-            self.armed = False
-            self.closed = True
-            self.wake.set()
-            for cam in list(self.owned):
-                self._stop_owned(cam)
+        self.closed = True
+        self.wake.set()
         if self.thread and self.thread is not threading.current_thread():
             self.thread.join(timeout=5)
-        return self.thread is None or not self.thread.is_alive()
+        if self.thread and self.thread.is_alive():
+            return False
+        if not self.lock.acquire(timeout=5):
+            return False
+        try:
+            self.armed = False
+            for cam in list(self.owned):
+                self._stop_owned(cam)
+            return not self.owned
+        finally:
+            self.lock.release()

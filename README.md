@@ -1,3 +1,31 @@
+## OpenRF v0.2.320 — Phase 0J packaging foundation
+
+- Add standard Python package metadata with Python >=3.11, zero mandatory runtime dependencies, optional extras for existing integrations, and a local `openrf` entry point. Keep the cumulative ZIP and source launchers unchanged.
+- Make GitHub and local testing share one preflight, including tests/tools compilation, best-effort minimum grammar checks, generated HTML and Electron syntax. Add offline temporary wheel build/content/installed-server smoke check; exclude Python build artifacts from ZIP. No wheel publication, new runtime dependency, application behavior or schema change. See [Phase 0J](docs/PHASE_0J_PACKAGING.md).
+
+## OpenRF v0.2.319 — Phase 0I optional service registry validation
+
+- Finalize the startup-only optional service registry with 34 records and 27 configurable disable IDs. Reject conflicting service attribute ownership and invalid allowlist registrations; seal the registry before serving requests. Exercise each disable option independently and preserve the default startup configuration. See [optional feature architecture](docs/PHASE_0I_OPTIONAL_FEATURES.md).
+
+## OpenRF v0.2.316 — Phase 0I optional receiver and Bluetooth modules
+
+- Register eight additional startup-configurable services: SDR capture, RTL-433 weather receiver, radio receiver, channel scanning, APRS, external audio, live audio and Bluetooth file transfer. Channel scanning depends on the radio receiver. Disabled or unavailable services return authenticated 503 responses. Keep receiver arbitration and consent gates, existing files and default startup behavior.
+- Add an on-demand, read-only App Settings module status panel. Initialization is not hardware readiness. No runtime switching, schema, authentication or new dependencies. See [optional feature architecture](docs/PHASE_0I_OPTIONAL_FEATURES.md).
+
+## OpenRF v0.2.315 — Phase 0I optional reference services
+
+- Register the three public mesh directories, cellular reference catalog and coverage transfer manager as optional startup services; preserve default initialization and saved files. Defer their direct imports into factories, return authenticated 503 responses when unavailable, and block coverage transfer initialization if the catalog is disabled or unavailable.
+- Coverage transfer disable leaves installed coverage and read-only inventory available. Document remaining mandatory and unregistered service groups. No runtime toggling, schema, UI or authentication changes. See [optional feature architecture](docs/PHASE_0I_OPTIONAL_FEATURES.md).
+
+## OpenRF v0.2.314 — Phase 0I optional service registry
+
+- Introduce startup-only optional feature registry with seven service records, explicit dependency checks, isolated expected initialization failures, and authenticated `/api/device/features` diagnostics.
+- Add opt-in `OPENRF_DISABLED_FEATURES` allowlist for five components; defaults unchanged, existing files preserved, disabled/dependent endpoints return unavailable. No runtime plugin loading, new dependencies, schema or login changes. See [optional feature architecture](docs/PHASE_0I_OPTIONAL_FEATURES.md).
+
+## OpenRF v0.2.313 — Phase 0H surveillance ownership
+
+- Retain schedule and motion recording ownership until cleanup completes, prevent stale timers stopping replacement recordings, and drain timer workers before releasing the recorder. See docs/PHASE_0H_RESOURCE_AUDIT.md.
+
 ## OpenRF v0.2.312 — Phase 0H messaging and transfer shutdown
 
 - Retain mesh serial sessions and Reticulum workers on incomplete cleanup, reserve their ports, reject replacement sessions until cleanup completes, and make stop/disconnect retryable. Preserve asynchronous MeshCore shutdown ownership. Defer mesh service shutdown while the monitor remains active.

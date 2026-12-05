@@ -61,7 +61,7 @@ def sync_dir(fd):
 class Migration:
     def __init__(self, library):
         self.library=library;self.lock=threading.RLock();self.stop_event=threading.Event();self.worker=None
-        self.progress=0;self.current='';self.phase='';self.job=None
+        self.closed=False;self.progress=0;self.current='';self.phase='';self.job=None
         with library.connect() as db:
             db.execute('CREATE TABLE IF NOT EXISTS migration_job (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL)')
             db.execute('CREATE TABLE IF NOT EXISTS migration_files (position INTEGER PRIMARY KEY, data TEXT NOT NULL)')
@@ -127,6 +127,7 @@ class Migration:
                 'token':hashlib.sha256(json.dumps([source,srcident,str(dest),ident,items],sort_keys=True).encode()).hexdigest()}
     def start(self,path,files,all_files,token):
         with self.lock:
+            if self.closed:raise ValueError('Migration service is shutting down')
             if self.job and self.job['state'] in ('running','paused','failed'):raise ValueError('Resume or abandon the existing transfer first')
             p=self.preview(path,files,all_files)
             source,srcident,items=self._snapshot(files,all_files)
@@ -138,9 +139,15 @@ class Migration:
             self._save(initial=True);return self.resume()
     def resume(self):
         with self.lock:
+            if self.closed:raise ValueError('Migration service is shutting down')
             if not self.job or self.job['state'] not in ('paused','failed') or (self.worker and self.worker.is_alive()):raise ValueError('No paused transfer ready to resume')
             self.stop_event.clear();self.job.update(state='running',error='',updated=utc());self._save()
-            self.worker=threading.Thread(target=self._run,daemon=True,name='survival-migration');self.worker.start();return self.status()
+            try:
+                self.worker=threading.Thread(target=self._run,daemon=True,name='survival-migration');self.worker.start()
+            except RuntimeError:
+                self.worker=None;self.job.update(state='paused',error='Could not start transfer worker; resume explicitly.',updated=utc());self._save()
+                raise ValueError('Could not start transfer worker; resume explicitly') from None
+            return self.status()
     def pause(self):
         with self.lock:
             if self.job and self.job['state']=='running':self.stop_event.set()
@@ -152,8 +159,10 @@ class Migration:
                 self.job.update(state='abandoned',error='Partial files retained; no files were deleted.',updated=utc());self._save()
             return self.status()
     def close(self):
-        self.stop_event.set()
-        if self.worker:self.worker.join(timeout=5)
+        with self.lock:
+            self.closed=True;self.stop_event.set();worker=self.worker
+        if worker and worker is not threading.current_thread():worker.join(timeout=5)
+        return worker is None or not worker.is_alive()
     def _check(self,destfd):
         if self.stop_event.is_set():raise Paused()
         j=self.job;source=Path(j['source']);dest=Path(j['destination'])
@@ -261,7 +270,7 @@ class Migration:
                     if f['format']!='zim' and (f['title'] or f['category']):
                         db.execute('INSERT OR IGNORE INTO document_metadata VALUES (?,?,?,?,?,?)',(self.job['destination'],self.job['destination_identity'],f['file'],f['title'],f['category'],''))
                 with self.lock:
-                    f.update(sha256=digest,dest_mtime=mtime,result=result);self.progress=0;self.current='';self.job['updated']=utc();self._save(position=position)
+                    f.update(sha256=digest,dest_mtime=mtime,result=result);self.closed=False;self.progress=0;self.current='';self.job['updated']=utc();self._save(position=position)
             names=self._manifests(destfd)
             with self.lock:self.job.update(state='complete',manifests=names,error='',updated=utc());self._save()
         except (Paused,OSError,ValueError) as exc:

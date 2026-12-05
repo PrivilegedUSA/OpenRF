@@ -6,7 +6,6 @@ import json
 import logging
 import signal
 import socket
-import sqlite3
 import sys
 import threading
 from http import HTTPStatus
@@ -16,6 +15,7 @@ from urllib.parse import urlparse
 
 from . import __version__
 from .router import Router
+from .optional_features import OptionalFeatures, disabled_features
 from .response_security import response_policy, send_security_headers
 from .local_auth import REALM, authorized, new_token, private_get, credential_path, publish_token, remove_token
 from .routes import surveillance as surveillance_routes, hardware as hardware_routes, deletions as deletion_routes
@@ -454,57 +454,51 @@ def create_server(repository: Repository, port: int = 8765, *, require_auth: boo
 
 def _initialize_server(server, repository):
     server.repository = repository
-    from .mesh_history import MeshHistory
-    try:
-        server.mesh_history = MeshHistory.separate(repository.path)
-    except (OSError, ValueError, sqlite3.Error):
-        logging.warning('Mesh history unavailable; existing data retained. Other workspaces remain available.')
-        server.mesh_history = None
-    server.surveillance_store = SurveillanceStore(repository.path)
-    server.surveillance_recordings = RecordingManager(repository.path)
-    server.surveillance_motion = MotionHistory(server.surveillance_recordings)
-    server.surveillance_live_motion = LiveMotionService(repository.path, server.surveillance_recordings)
-    server.surveillance_schedules = SurveillanceSchedules(repository.path, server.surveillance_store, server.surveillance_recordings)
-    server.surveillance_previews = PreviewSlots()
-    server.surveillance_recordings.preview_stopper = server.surveillance_previews.stop_camera
+    server.optional_features = features = OptionalFeatures(server, disabled_features())
+    def open_mesh_history():
+        from .mesh_history import MeshHistory
+        return MeshHistory.separate(repository.path)
+    features.initialize('mesh_history', open_mesh_history)
+    features.initialize('surveillance_store', lambda: SurveillanceStore(repository.path))
+    features.initialize('surveillance_previews', PreviewSlots, dependencies=('surveillance_store',))
+    def open_recordings():
+        manager = RecordingManager(repository.path)
+        manager.preview_stopper = server.surveillance_previews.stop_camera
+        return manager
+    features.initialize('surveillance_recordings', open_recordings,
+                        dependencies=('surveillance_store', 'surveillance_previews'))
+    features.initialize('surveillance_motion', lambda: MotionHistory(server.surveillance_recordings),
+                        dependencies=('surveillance_recordings',))
+    features.initialize('surveillance_live_motion', lambda: LiveMotionService(repository.path, server.surveillance_recordings),
+                        dependencies=('surveillance_recordings',))
+    features.initialize('surveillance_schedules', lambda: SurveillanceSchedules(repository.path, server.surveillance_store, server.surveillance_recordings),
+                        dependencies=('surveillance_recordings', 'surveillance_motion', 'surveillance_live_motion'))
     server.surveillance_probe_lock = threading.BoundedSemaphore(1)
     server.weather_store = WeatherStore(repository.path)
     server.emergency_store = EmergencyStore(repository.path)
-    try:
-        server.survival_library = SurvivalLibrary(repository.path.parent / 'survival-library.sqlite3')
-        server.survival_reader = KiwixReader(server.survival_library)
-    except (OSError, ValueError, sqlite3.Error):
-        logging.warning('Survival Library index unavailable; other workspaces remain available.')
-        server.survival_library = None
-        server.survival_reader = None
-    server.survival_education = survival_education.Education()
+    def open_library():
+        library = SurvivalLibrary(repository.path.parent / 'survival-library.sqlite3')
+        return library, KiwixReader(library)
+    features.initialize('survival_library', open_library,
+                        attributes=('survival_library', 'survival_reader'))
+    features.initialize('survival_education', survival_education.Education)
+    # Sharing is integral to changing library storage safely. A programming
+    # or unexpected initialization failure must not be silently ignored.
     server.survival_sharing = SurvivalSharing(server.survival_library) if server.survival_library is not None else None
-    server.survival_migration = None
-    if server.survival_library is not None:
-        try:
-            server.survival_migration = SurvivalMigration(server.survival_library)
-        except (OSError, ValueError, sqlite3.Error):
-            logging.warning("Survival migration unavailable; library remains available.")
-    server.survival_catalog = None
-    if server.survival_library is not None:
-        try:
-            server.survival_catalog = SurvivalCatalog(server.survival_library)
-        except (OSError, sqlite3.Error):
-            logging.warning('Survival catalog unavailable; local library remains available.')
-    server.survival_downloads = None
-    if server.survival_catalog is not None:
-        try:
-            server.survival_downloads = SurvivalDownloads(server.survival_library)
-        except (OSError, sqlite3.Error):
-            logging.warning('Survival downloads unavailable; library remains available.')
+    features.initialize('survival_migration', lambda: SurvivalMigration(server.survival_library),
+                        dependencies=('survival_library',))
+    features.initialize('survival_catalog', lambda: SurvivalCatalog(server.survival_library),
+                        dependencies=('survival_library',))
+    features.initialize('survival_downloads', lambda: SurvivalDownloads(server.survival_library),
+                        dependencies=('survival_library', 'survival_catalog'))
     server.breadcrumb_store = BreadcrumbStore(repository.path)
     server.trail_store = TrailStore(repository.path.parent / 'imported-trails.sqlite3')
     server.map_directory = repository.path.parent / 'maps'
     server.map_lock = threading.Lock()
     server.terrain_directory = server.map_directory / 'terrain-hgt'
     server.terrain_lock = threading.Lock()
-    server.topo_jobs = TopographicJobs(server.map_directory, server.map_lock)
-    server.trip_map_jobs = TripMapJobs(server.map_directory, server.map_lock)
+    features.initialize('topo_jobs', lambda: TopographicJobs(server.map_directory, server.map_lock))
+    features.initialize('trip_map_jobs', lambda: TripMapJobs(server.map_directory, server.map_lock))
     server.elevation_lock = threading.Lock()
     server.map_asset_directory = repository.path.parent / 'assets'
     server.wifi_scan_lock = threading.Lock()
@@ -517,38 +511,52 @@ def _initialize_server(server, repository):
     server.serial_lock = threading.Lock()
     server.serial_last_probe = None
     server.receiver_start_lock = threading.Lock()
-    server.sdr_captures = SdrCaptureManager(repository.path.parent / 'sdr-captures')
-    server.weather_receiver = WeatherRtl433Manager()
+    features.initialize('sdr_captures', lambda: SdrCaptureManager(repository.path.parent / 'sdr-captures'))
+    features.initialize('weather_receiver', WeatherRtl433Manager)
     server.weather_serial_receipts = WeatherSerialReceipts()
-    server.radio_receiver = RadioReceiver()
-    server.ham_scan = HamScan(server.radio_receiver)
-    server.ham_aprs = AprsReceiver()
-    server.ham_audio = HamAudioReceiver()
-    server.ham_live = HamLiveReceiver()
+    features.initialize('radio_receiver', RadioReceiver)
+    features.initialize('ham_scan', lambda: HamScan(server.radio_receiver), dependencies=('radio_receiver',))
+    features.initialize('ham_aprs', AprsReceiver)
+    features.initialize('ham_audio', HamAudioReceiver)
+    features.initialize('ham_live', HamLiveReceiver)
     server.messaging_port_lock = threading.RLock()
-    server.mesh_manager = MeshManager(history_path=repository.path.parent / 'mesh-history.sqlite3')
-    server.meshcore_manager = MeshCoreManager()
-    server.reticulum_manager = ReticulumManager(repository.path.parent / 'reticulum')
+    features.initialize('mesh_manager', lambda: MeshManager(history_path=repository.path.parent / 'mesh-history.sqlite3'))
+    features.initialize('meshcore_manager', MeshCoreManager)
+    features.initialize('reticulum_manager', lambda: ReticulumManager(repository.path.parent / 'reticulum'))
     server.weather_recorder = WeatherRecorder(server.weather_store, ports=enumerate_serial_ports,
         serial_snapshot=lambda port: safe_weather_serial_query(server, port, snapshot=True))
-    server.bluetooth_file_manager = BluetoothFileManager()
+    features.initialize('bluetooth_file_manager', BluetoothFileManager)
     server.hotspot_manager = HotspotManager(repository.path.parent / 'field-network')
-    server.camera_import_manager = camera_jobs.ImportManager(repository)
-    server.national_alpr_manager = national_alpr.UpdateManager(repository)
-    server.national_traffic_manager = national_traffic.UpdateManager(repository)
+    features.initialize('camera_import_manager', lambda: camera_jobs.ImportManager(repository))
+    features.initialize('national_alpr_manager', lambda: national_alpr.UpdateManager(repository))
+    features.initialize('national_traffic_manager', lambda: national_traffic.UpdateManager(repository))
     from .mesh_monitor import MeshMonitor, SnapshotCoordinator
     from .mesh_dashboard import dashboard
-    from .public_mesh import PublicMeshDirectory, fetch_meshtastic, normalize_meshtastic, fetch_reticulum, normalize_reticulum
-    server.public_reticulum = PublicMeshDirectory(repository.path.parent / 'public-reticulum.json', fetch_reticulum, normalizer=normalize_reticulum, provider='REPMAP', max_cache_age=7*86400)
-    server.public_meshtastic = PublicMeshDirectory(repository.path.parent / 'public-meshtastic.json', fetch_meshtastic, normalizer=normalize_meshtastic, provider='MeshMap.net', max_cache_age=7*86400)
-    from .cellular_catalog import Catalog
-    server.cellular_catalog = Catalog(repository.path.parent / 'cellular-reference.sqlite3')
-    from .coverage_transfer import Manager as CoverageTransferManager
-    server.coverage_transfers = CoverageTransferManager(repository.path.parent / 'fcc-coverage')
-    server.public_mesh = PublicMeshDirectory(repository.path.parent / 'public-meshcore.json')
+    def open_public_reticulum():
+        from .public_mesh import PublicMeshDirectory, fetch_reticulum, normalize_reticulum
+        return PublicMeshDirectory(repository.path.parent / 'public-reticulum.json', fetch_reticulum, normalizer=normalize_reticulum, provider='REPMAP', max_cache_age=7*86400)
+    def open_public_meshtastic():
+        from .public_mesh import PublicMeshDirectory, fetch_meshtastic, normalize_meshtastic
+        return PublicMeshDirectory(repository.path.parent / 'public-meshtastic.json', fetch_meshtastic, normalizer=normalize_meshtastic, provider='MeshMap.net', max_cache_age=7*86400)
+    def open_public_mesh():
+        from .public_mesh import PublicMeshDirectory
+        return PublicMeshDirectory(repository.path.parent / 'public-meshcore.json')
+    def open_cellular_catalog():
+        from .cellular_catalog import Catalog
+        return Catalog(repository.path.parent / 'cellular-reference.sqlite3')
+    def open_coverage_transfers():
+        from .coverage_transfer import Manager as CoverageTransferManager
+        return CoverageTransferManager(repository.path.parent / 'fcc-coverage')
+    features.initialize('public_reticulum', open_public_reticulum)
+    features.initialize('public_meshtastic', open_public_meshtastic)
+    features.initialize('cellular_catalog', open_cellular_catalog)
+    features.initialize('coverage_transfers', open_coverage_transfers,
+                        dependencies=('cellular_catalog',))
+    features.initialize('public_mesh', open_public_mesh)
     server.mesh_snapshot = SnapshotCoordinator(lambda: dashboard(server.mesh_manager, server.meshcore_manager, server.reticulum_manager))
-    if server.mesh_history is not None:
-        server.mesh_monitor = MeshMonitor(server.mesh_history, server.mesh_snapshot)
+    features.initialize('mesh_monitor', lambda: MeshMonitor(server.mesh_history, server.mesh_snapshot),
+                        dependencies=('mesh_history',))
+    features.seal()
 
 
 def main():

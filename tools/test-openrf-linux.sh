@@ -25,20 +25,21 @@ printf 'OpenRF local tests (%s, %s). Local fixtures; no GitHub push.\n' \
   "$("$python_bin" --version)" "$(node --version)"
 
 printf '\n[1/4] Compile Python sources\n'
-"$python_bin" -m compileall -q openrf
+"$python_bin" tools/check_project_sources.py
+"$python_bin" tools/build_frontend_html.py --check
 
 printf '\n[2/4] Run Python unit tests\n'
 "$python_bin" -m unittest discover -s tests -q
 
 printf '\n[3/4] Check shell and application JavaScript syntax\n'
-bash -n tools/setup-valhalla-wsl.sh
-bash -n tools/build-openrf-deb.sh
-"$python_bin" -m py_compile tools/verify_openrf_deb.py
+for script in run-openrf.sh scripts/*.sh tools/*.sh; do
+  bash -n "$script"
+done
 for source in openrf/static/*.js; do
   node --check "$source"
 done
 
-for source in openrf/static/*.mjs; do
+for source in openrf/static/*.mjs tools/openrf-electron/*.js; do
   node --check "$source"
 done
 

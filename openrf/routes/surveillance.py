@@ -15,6 +15,16 @@ def usb_devices(self, body):
 
 
 def overview(self, body):
+    if self.server.surveillance_live_motion is None:
+        return self._error(503, 'Optional service unavailable: surveillance_live_motion', 'feature_unavailable')
+    if self.server.surveillance_motion is None:
+        return self._error(503, 'Optional service unavailable: surveillance_motion', 'feature_unavailable')
+    if self.server.surveillance_recordings is None:
+        return self._error(503, 'Optional service unavailable: surveillance_recordings', 'feature_unavailable')
+    if self.server.surveillance_schedules is None:
+        return self._error(503, 'Optional service unavailable: surveillance_schedules', 'feature_unavailable')
+    if self.server.surveillance_store is None:
+        return self._error(503, 'Optional service unavailable: surveillance_store', 'feature_unavailable')
     from ..surveillance import capability_report
     return self._json(200, {'schedules': self.server.surveillance_schedules.status(),
                             'cameras': self.server.surveillance_store.list(),
@@ -27,6 +37,8 @@ def overview(self, body):
 
 
 def ptz_read(self, body, route_match):
+    if self.server.surveillance_store is None:
+        return self._error(503, 'Optional service unavailable: surveillance_store', 'feature_unavailable')
     ptz_query = route_match
     from ..surveillance import SurveillanceError
     from urllib.parse import urlparse
@@ -43,6 +55,8 @@ def ptz_read(self, body, route_match):
 
 
 def thumbnail(self, body, route_match):
+    if self.server.surveillance_recordings is None:
+        return self._error(503, 'Optional service unavailable: surveillance_recordings', 'feature_unavailable')
     recording_thumb = route_match
     from ..surveillance import SurveillanceError
     from urllib.parse import urlparse
@@ -65,6 +79,8 @@ def thumbnail(self, body, route_match):
 
 
 def recording_file(self, body, route_match):
+    if self.server.surveillance_recordings is None:
+        return self._error(503, 'Optional service unavailable: surveillance_recordings', 'feature_unavailable')
     recording_file = route_match
     from ..surveillance import SurveillanceError
     import re
@@ -119,6 +135,12 @@ def recording_file(self, body, route_match):
 
 
 def live(self, body, route_match):
+    if self.server.surveillance_previews is None:
+        return self._error(503, 'Optional service unavailable: surveillance_previews', 'feature_unavailable')
+    if self.server.surveillance_recordings is None:
+        return self._error(503, 'Optional service unavailable: surveillance_recordings', 'feature_unavailable')
+    if self.server.surveillance_store is None:
+        return self._error(503, 'Optional service unavailable: surveillance_store', 'feature_unavailable')
     match = route_match
     from ..surveillance import SurveillanceError
     from ..surveillance import capability_report
@@ -167,6 +189,8 @@ def live(self, body, route_match):
 
 
 def motion_scan(self, body, route_match):
+    if self.server.surveillance_motion is None:
+        return self._error(503, 'Optional service unavailable: surveillance_motion', 'feature_unavailable')
     motion_match = route_match
     from ..surveillance import SurveillanceError
     from urllib.parse import urlparse
@@ -182,6 +206,10 @@ def motion_scan(self, body, route_match):
 
 
 def live_motion(self, body, route_match):
+    if self.server.surveillance_live_motion is None:
+        return self._error(503, 'Optional service unavailable: surveillance_live_motion', 'feature_unavailable')
+    if self.server.surveillance_store is None:
+        return self._error(503, 'Optional service unavailable: surveillance_store', 'feature_unavailable')
     live_motion_action = route_match
     from ..surveillance import SurveillanceError
     from urllib.parse import urlparse
@@ -201,6 +229,12 @@ def live_motion(self, body, route_match):
 
 
 def camera_action(self, body, route_match):
+    if self.server.surveillance_recordings is None:
+        return self._error(503, 'Optional service unavailable: surveillance_recordings', 'feature_unavailable')
+    if self.server.surveillance_schedules is None:
+        return self._error(503, 'Optional service unavailable: surveillance_schedules', 'feature_unavailable')
+    if self.server.surveillance_store is None:
+        return self._error(503, 'Optional service unavailable: surveillance_store', 'feature_unavailable')
     action = route_match
     from ..surveillance import SurveillanceError
     from urllib.parse import urlparse
@@ -222,6 +256,8 @@ def camera_action(self, body, route_match):
 
 
 def ptz_write(self, body, route_match):
+    if self.server.surveillance_store is None:
+        return self._error(503, 'Optional service unavailable: surveillance_store', 'feature_unavailable')
     ptz_action = route_match
     from ..surveillance import SurveillanceError
     from ..surveillance import set_usb_ptz
@@ -238,6 +274,8 @@ def ptz_write(self, body, route_match):
 
 
 def probe(self, body, route_match):
+    if self.server.surveillance_store is None:
+        return self._error(503, 'Optional service unavailable: surveillance_store', 'feature_unavailable')
     probe_match = route_match
     from pathlib import Path
     from ..surveillance import SurveillanceError
@@ -269,6 +307,8 @@ def probe(self, body, route_match):
 
 
 def schedule(self, body):
+    if self.server.surveillance_schedules is None:
+        return self._error(503, 'Optional service unavailable: surveillance_schedules', 'feature_unavailable')
     from ..surveillance import SurveillanceError
     from urllib.parse import urlparse
     path = urlparse(self.path).path
@@ -286,6 +326,8 @@ def schedule(self, body):
 
 
 def cleanup(self, body):
+    if self.server.surveillance_recordings is None:
+        return self._error(503, 'Optional service unavailable: surveillance_recordings', 'feature_unavailable')
     from urllib.parse import urlparse
     from ..surveillance import SurveillanceError
     path = urlparse(self.path).path
@@ -305,6 +347,10 @@ def cleanup(self, body):
 
 
 def save_camera(self, body, route_match):
+    if self.server.surveillance_live_motion is None:
+        return self._error(503, 'Optional service unavailable: surveillance_live_motion', 'feature_unavailable')
+    if self.server.surveillance_store is None:
+        return self._error(503, 'Optional service unavailable: surveillance_store', 'feature_unavailable')
     from urllib.parse import urlparse
     from ..surveillance import SurveillanceError
     import re
@@ -321,11 +367,19 @@ def save_camera(self, body, route_match):
 
 
 def delete_schedule(self, body, route_match):
+    if self.server.surveillance_schedules is None:
+        return self._error(503, 'Optional service unavailable: surveillance_schedules', 'feature_unavailable')
     scheduled = route_match
-    return self._json(200, {'deleted': self.server.surveillance_schedules.remove(int(scheduled.group(1)))})
+    from ..surveillance import SurveillanceError
+    try:
+        return self._json(200, {'deleted': self.server.surveillance_schedules.remove(int(scheduled.group(1)))})
+    except SurveillanceError as exc:
+        return self._error(409, str(exc))
 
 
 def delete_motion(self, body, route_match):
+    if self.server.surveillance_motion is None:
+        return self._error(503, 'Optional service unavailable: surveillance_motion', 'feature_unavailable')
     motion = route_match
     from ..surveillance import SurveillanceError
     from urllib.parse import urlparse
@@ -338,6 +392,8 @@ def delete_motion(self, body, route_match):
 
 
 def delete_recording(self, body, route_match):
+    if self.server.surveillance_recordings is None:
+        return self._error(503, 'Optional service unavailable: surveillance_recordings', 'feature_unavailable')
     recorded = route_match
     from ..surveillance import SurveillanceError
     try:
@@ -347,6 +403,14 @@ def delete_recording(self, body, route_match):
 
 
 def delete_camera(self, body, route_match):
+    if self.server.surveillance_live_motion is None:
+        return self._error(503, 'Optional service unavailable: surveillance_live_motion', 'feature_unavailable')
+    if self.server.surveillance_recordings is None:
+        return self._error(503, 'Optional service unavailable: surveillance_recordings', 'feature_unavailable')
+    if self.server.surveillance_schedules is None:
+        return self._error(503, 'Optional service unavailable: surveillance_schedules', 'feature_unavailable')
+    if self.server.surveillance_store is None:
+        return self._error(503, 'Optional service unavailable: surveillance_store', 'feature_unavailable')
     match = route_match
     camera_id = int(match.group(1))
     live = self.server.surveillance_live_motion.status()
@@ -354,8 +418,12 @@ def delete_camera(self, body, route_match):
         return self._error(409, 'Stop live motion monitoring before removing this camera')
     if camera_id in self.server.surveillance_recordings.active:
         return self._error(409, 'Stop the camera recording before deleting its configuration')
-    self.server.surveillance_schedules.remove_camera(camera_id)
-    return self._json(200, {'deleted': self.server.surveillance_store.delete(camera_id)})
+    from ..surveillance import SurveillanceError
+    try:
+        self.server.surveillance_schedules.remove_camera(camera_id)
+        return self._json(200, {'deleted': self.server.surveillance_store.delete(camera_id)})
+    except SurveillanceError as exc:
+        return self._error(409, str(exc))
 
 
 ROUTES = (

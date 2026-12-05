@@ -38,6 +38,11 @@ def build(source_root: Path, output: Path) -> dict:
         if path.name == '.DS_Store' or path.suffix == '.pyc' or any(
                 part in ('__pycache__', '.pytest_cache') for part in parts):
             return True
+        # Python packaging outputs are not managed application source.
+        if len(parts) >= 2 and parts[0] == 'project' and (
+                parts[1] in ('build', 'dist', '.venv', '.ruff_cache', '.mypy_cache')
+                or parts[1].endswith('.egg-info')):
+            return True
         # Installing/building Electron locally must never add thousands of
         # generated files (or bundled Chromium binaries) to the source ZIP.
         return len(parts) >= 4 and parts[:3] == (
@@ -47,7 +52,7 @@ def build(source_root: Path, output: Path) -> dict:
     dirs = [project] + [p for p in sorted(project.rglob('*')) if p.is_dir() and not skipped(p)]
     files = [manifest_file] + [p for p in sorted(project.rglob('*')) if p.is_file() and not skipped(p)]
     reserved = {'.git', '.openrf-state', 'local-data', 'credentials',
-                'Update-OpenRF.ps1', 'Setup-OpenRF.ps1'}
+                'Update-OpenRF.ps1', 'Setup-OpenRF.ps1', '.gitignore'}
     if any(reserved.intersection(path.relative_to(source_root).parts) for path in dirs + files):
         raise ValueError('Reserved local/user-managed content cannot be bundled.')
     if any(p.is_symlink() for p in dirs + files):

@@ -11,13 +11,14 @@ from datetime import datetime, timezone
 from .hardware import enumerate_serial_ports
 from .serial_diagnostics import serial_port_diagnostics
 from .reticulum_lan import ReticulumError
+from .transport_status import transport_status
 
 
 def connection_report(mesh_manager, reticulum_manager, meshcore_manager=None, *, port_inventory=None):
     """Compose bounded local status only; never connect/probe/transmit."""
-    mesh = mesh_manager.status()
-    reticulum = reticulum_manager.status()
-    meshcore = meshcore_manager.status() if meshcore_manager is not None else {}
+    mesh = transport_status(mesh_manager)
+    reticulum = transport_status(reticulum_manager)
+    meshcore = transport_status(meshcore_manager)
     active_core_port = meshcore.get('port') if meshcore.get('state') != 'DISCONNECTED' else None
     connected_mesh_port = mesh.get('port') if mesh.get('connected') or mesh.get('state') == 'STOPPING' else None
     active_rnode_ports = reticulum.get('rnode_ports', []) if reticulum.get('enabled') else []
@@ -56,7 +57,7 @@ def connection_report(mesh_manager, reticulum_manager, meshcore_manager=None, *,
                       'note': 'A Linux USB endpoint is not proof of compatible radio firmware or RF connectivity.'})
 
     diagnostics = {'active': False, 'available': False, 'interfaces': [],
-                   'note': 'Reticulum is stopped; no live interface counters.'}
+                   'note': 'Reticulum is stopped; no live interface counters.' if reticulum['service_available'] else 'Reticulum service unavailable; no live interface counters.'}
     if reticulum.get('enabled'):
         try:
             diagnostics = reticulum_manager.diagnostics()
@@ -78,19 +79,19 @@ def connection_report(mesh_manager, reticulum_manager, meshcore_manager=None, *,
     return {
         'observed_at_utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
         'source': 'LOCAL_USB_AND_RUNTIME_STATUS_NO_RF_PROBE',
-        'meshtastic': {'connected': bool(mesh.get('connected')),
+        'meshtastic': {'service_available': mesh['service_available'], 'connected': bool(mesh.get('connected')),
                       'port': connected_mesh_port,
                       'sdk_available': bool(mesh.get('sdk_available')),
                       'mode': mesh.get('mode') if mesh.get('mode') in ('normal', 'relay_only') else 'unknown',
-                      'usb_session': 'CLEANUP_PENDING' if mesh.get('state') == 'STOPPING' else 'OPEN' if mesh.get('connected') else 'CLOSED',
+                      'usb_session': 'UNAVAILABLE' if not mesh['service_available'] else 'CLEANUP_PENDING' if mesh.get('state') == 'STOPPING' else 'OPEN' if mesh.get('connected') else 'CLOSED',
                       'rf_link_verified': False},
-        'meshcore': {'connected': bool(meshcore.get('connected')),
+        'meshcore': {'service_available': meshcore['service_available'], 'connected': bool(meshcore.get('connected')),
                      'state': meshcore.get('state', 'NOT_CONFIGURED'),
                      'port': active_core_port,
                      'contact_count': meshcore.get('contact_count', 0),
                      'sdk_available': bool(meshcore.get('sdk_available')),
                      'rf_link_verified': False},
-        'reticulum': {'enabled': bool(reticulum.get('enabled')), 'stopping': bool(reticulum.get('stopping')),
+        'reticulum': {'service_available': reticulum['service_available'], 'enabled': bool(reticulum.get('enabled')), 'stopping': bool(reticulum.get('stopping')),
                       'dependencies_available': bool(reticulum.get('dependencies_available')),
                       'rnode_ports': active_rnode_ports,
                       'tcp_requested': bool(reticulum.get('tcp_enabled')),

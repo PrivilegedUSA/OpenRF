@@ -1,6 +1,7 @@
 """Existing radio HTTP handlers, extracted from the private API dispatcher."""
 from functools import partial
 from ..router import Route
+from ..optional_features import service_running
 from ..radio import RadioError
 from .. import chirp_channels
 from .. import ham_aprs_plan
@@ -18,10 +19,14 @@ def get_radio_aprs_plan(self, body, path):
 
 
 def get_radio_aprs_status(self, body, path):
+    if self.server.ham_aprs is None:
+        return self._error(503, 'Optional service unavailable: ham_aprs', 'feature_unavailable')
     return self._json(200, self.server.ham_aprs.status())
 
 
 def get_radio_ham_scan_status(self, body, path):
+    if self.server.ham_scan is None:
+        return self._error(503, 'Optional service unavailable: ham_scan', 'feature_unavailable')
     return self._json(200, self.server.ham_scan.status())
 
 
@@ -35,14 +40,20 @@ def get_radio_profiles(self, body, path):
 
 
 def get_radio_ham_live_status(self, body, path):
+    if self.server.ham_live is None:
+        return self._error(503, 'Optional service unavailable: ham_live', 'feature_unavailable')
     return self._json(200, self.server.ham_live.status())
 
 
 def get_radio_ham_audio_status(self, body, path):
+    if self.server.ham_audio is None:
+        return self._error(503, 'Optional service unavailable: ham_audio', 'feature_unavailable')
     return self._json(200, self.server.ham_audio.status())
 
 
 def get_radio_status(self, body, path):
+    if self.server.radio_receiver is None:
+        return self._error(503, 'Optional service unavailable: radio_receiver', 'feature_unavailable')
     return self._json(200, self.server.radio_receiver.status())
 
 
@@ -81,10 +92,12 @@ def post_radio_profiles_import(self, body, path):
 
 
 def post_radio_ham_live_start(self, body, path):
+    if self.server.ham_live is None:
+        return self._error(503, 'Optional service unavailable: ham_live', 'feature_unavailable')
     try:
         if path.endswith('/start'):
             with self.server.receiver_start_lock:
-                if self.server.ham_audio.status()['running']:
+                if service_running(self.server.ham_audio):
                     raise RadioError('Stop the short receive test first.', 'ham_busy')
                 return self._json(202, self.server.ham_live.start(body))
         if path.endswith('/poll'):
@@ -95,10 +108,12 @@ def post_radio_ham_live_start(self, body, path):
 
 
 def post_radio_ham_audio_start(self, body, path):
+    if self.server.ham_audio is None:
+        return self._error(503, 'Optional service unavailable: ham_audio', 'feature_unavailable')
     try:
         if path.endswith('/start'):
             with self.server.receiver_start_lock:
-                if self.server.ham_live.status()['running']:
+                if service_running(self.server.ham_live):
                     raise RadioError('Stop live reception first.', 'ham_busy')
                 return self._json(202, {'radio': self.server.ham_audio.start(body)})
         if body:
@@ -112,9 +127,11 @@ def post_radio_ham_audio_start(self, body, path):
 
 
 def post_radio_ham_scan_start(self, body, path):
+    if self.server.ham_scan is None:
+        return self._error(503, 'Optional service unavailable: ham_scan', 'feature_unavailable')
     try:
         with self.server.receiver_start_lock:
-            if self.server.sdr_captures.status()['running'] or self.server.weather_receiver.status()['running']:
+            if service_running(self.server.sdr_captures) or service_running(self.server.weather_receiver):
                 raise RadioError('Stop other SDR operations before scanning.', 'receiver_busy')
             result = self.server.ham_scan.start(self.repo, body)
         return self._json(202, result)
@@ -123,21 +140,25 @@ def post_radio_ham_scan_start(self, body, path):
 
 
 def post_radio_ham_scan_stop(self, body, path):
+    if self.server.ham_scan is None:
+        return self._error(503, 'Optional service unavailable: ham_scan', 'feature_unavailable')
     if body:
         raise ValueError('Stop accepts an empty JSON object only')
     return self._json(200, self.server.ham_scan.stop())
 
 
 def post_radio_start(self, body, path):
+    if self.server.radio_receiver is None:
+        return self._error(503, 'Optional service unavailable: radio_receiver', 'feature_unavailable')
     if set(body) != {'frequency_mhz', 'mode', 'duration_seconds'}:
         raise ValueError('Receive requests accept frequency_mhz, mode and duration_seconds only')
     try:
         with self.server.receiver_start_lock:
-            if self.server.sdr_captures.status()['running']:
+            if service_running(self.server.sdr_captures):
                 raise RadioError('Stop the SDR spectrum sweep before starting radio reception.', 'receiver_busy')
-            if self.server.weather_receiver.status()['running']:
+            if service_running(self.server.weather_receiver):
                 raise RadioError('Stop the rtl_433 weather listen before starting radio reception.', 'receiver_busy')
-            if self.server.ham_scan.status()['running']:
+            if service_running(self.server.ham_scan):
                 raise RadioError('Stop Ham Radio scanning first.', 'receiver_busy')
             record = self.server.radio_receiver.start(body)
         return self._json(202, {'radio': record})
@@ -146,11 +167,13 @@ def post_radio_start(self, body, path):
 
 
 def post_radio_stop(self, body, path):
+    if self.server.radio_receiver is None:
+        return self._error(503, 'Optional service unavailable: radio_receiver', 'feature_unavailable')
     if body:
         raise ValueError('Stop accepts an empty JSON object only')
     try:
         with self.server.receiver_start_lock:
-            if self.server.ham_scan.status()['running']:
+            if service_running(self.server.ham_scan):
                 raise RadioError('Stop the scan from Ham Radio.', 'receiver_busy')
             return self._json(200, {'radio': self.server.radio_receiver.stop()})
     except RadioError as exc:
@@ -167,6 +190,8 @@ def get_interfaces(self, body):
 
 
 def get_ham_clip(self, body, route_match):
+    if self.server.ham_audio is None:
+        return self._error(503, 'Optional service unavailable: ham_audio', 'feature_unavailable')
     from ..radio import RadioError
     from urllib.parse import urlparse
     path = urlparse(self.path).path
@@ -178,6 +203,8 @@ def get_ham_clip(self, body, route_match):
 
 
 def get_radio_audio(self, body, route_match):
+    if self.server.radio_receiver is None:
+        return self._error(503, 'Optional service unavailable: radio_receiver', 'feature_unavailable')
     from ..radio import RadioError
     from urllib.parse import urlparse
     path = urlparse(self.path).path
@@ -190,6 +217,8 @@ def get_radio_audio(self, body, route_match):
 
 
 def post_aprs_action(self, body, route_match):
+    if self.server.ham_aprs is None:
+        return self._error(503, 'Optional service unavailable: ham_aprs', 'feature_unavailable')
     from urllib.parse import urlparse
     path = urlparse(self.path).path
     action = path.rsplit('/', 1)[-1]

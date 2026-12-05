@@ -75,6 +75,27 @@ class ReleaseBuilderTests(unittest.TestCase):
                 self.assertFalse(any('/node_modules/' in name or '/dist/' in name
                                      for name in names))
 
+    def test_python_build_outputs_excluded_and_gitignore_reserved(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            root = base / 'source'
+            project = root / 'project'
+            project.mkdir(parents=True)
+            (root / 'openrf-bundle.json').write_text(json.dumps({
+                'project': 'OpenRF', 'formatVersion': 1, 'version': '0.2.177'}))
+            (project / 'pyproject.toml').write_text('[project]\nname="openrf"\n')
+            for folder in ('build', 'dist', '.venv', 'openrf.egg-info', '.ruff_cache', '.mypy_cache'):
+                (project / folder).mkdir()
+                (project / folder / 'generated.bin').write_bytes(b'EXCLUDED')
+            output = base / 'OpenRF-v0.2.177.zip'
+            builder.build(root, output)
+            with ZipFile(output) as archive:
+                self.assertIn('project/pyproject.toml', archive.namelist())
+                self.assertFalse(any('generated.bin' in n for n in archive.namelist()))
+            (project / '.gitignore').write_text('local-only')
+            with self.assertRaisesRegex(ValueError, 'Reserved'):
+                builder.build(root, output)
+
     def test_site_icon_variants_have_real_transparent_rounded_corners(self):
         asset_dir=Path(__file__).resolve().parents[1]/'openrf'/'static'/'assets'
         for size in (32,180,192,512):

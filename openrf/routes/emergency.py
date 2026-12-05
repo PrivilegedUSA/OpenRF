@@ -1,6 +1,7 @@
 """Existing emergency HTTP handlers, extracted from the private API dispatcher."""
 from functools import partial
 from ..router import Route
+from ..transport_status import transport_status
 from ..mesh import MeshError
 from ..reticulum_lan import ReticulumError
 from ..emergency_packs import STARTER_PACK
@@ -36,8 +37,8 @@ def get_emergency_checkins(self, body, path):
 def get_emergency_dashboard(self, body, path):
     store=self.server.emergency_store
     return self._json(200,build_dashboard(store.checkins(),store.inbox_candidates(),
-        store.outbox(),store.team_members(),self.server.mesh_manager.status(),
-        self.server.reticulum_manager.status()))
+        store.outbox(),store.team_members(),transport_status(self.server.mesh_manager),
+        transport_status(self.server.reticulum_manager)))
 
 
 def get_emergency_backup_status(self, body, path):
@@ -77,13 +78,13 @@ def get_emergency_checkins_geojson(self, body, path):
 
 
 def get_emergency_transport_readiness(self, body, path):
-    mesh=self.server.mesh_manager.status()
-    reticulum=self.server.reticulum_manager.status()
+    mesh=transport_status(self.server.mesh_manager)
+    reticulum=transport_status(self.server.reticulum_manager)
     return self._json(200,{
-        'meshtastic':{'ready_for_operator_send':mesh['connected'] and mesh['mode']=='normal',
+        'meshtastic':{'service_available':mesh['service_available'],'ready_for_operator_send':mesh['connected'] and mesh['mode']=='normal',
                       'connected':mesh['connected'],'mode':mesh['mode'],
                       'note':'USB connection is not proof of RF reachability.'},
-        'reticulum':{'ready_for_operator_send':reticulum['enabled'],
+        'reticulum':{'service_available':reticulum['service_available'],'ready_for_operator_send':reticulum['enabled'],
                      'enabled':reticulum['enabled'],
                      'note':'An enabled Reticulum process is not proof of path or recipient delivery.'},
         'outbox_mode':'MANUAL_SEND_ONLY','automatic_retry':False})
@@ -224,11 +225,18 @@ def post_emergency_checkins(self, body, path):
 def post_emergency_inbox_scan(self, body, path):
     if body:
         raise ValueError('Inbox scan requires an empty object')
-    mesh=self.server.mesh_manager.messages()
-    reticulum=self.server.reticulum_manager.messages()
-    count=self.server.emergency_store.import_radio_candidates('meshtastic',mesh.get('messages',[]))
-    count+=self.server.emergency_store.import_radio_candidates('reticulum',reticulum.get('messages',[]))
-    return self._json(200,{'new_candidates':count,'sent':False,'automatic_monitoring':False})
+    snapshots = {}
+    unavailable = []
+    for name, manager in (('meshtastic', self.server.mesh_manager),
+                          ('reticulum', self.server.reticulum_manager)):
+        if manager is None:
+            unavailable.append(name)
+        else:
+            snapshots[name] = manager.messages()
+    count = sum(self.server.emergency_store.import_radio_candidates(name, snapshot.get('messages', []))
+                for name, snapshot in snapshots.items())
+    return self._json(200,{'new_candidates':count,'sent':False,'automatic_monitoring':False,
+                           'unavailable_transports':unavailable})
 
 
 def post_emergency_sos_handoff(self, body, path):
@@ -244,6 +252,8 @@ def post_emergency_sos_handoff(self, body, path):
     if not isinstance(destination,str):
         raise ValueError('Invalid recipient')
     if transport == 'meshtastic':
+        if self.server.mesh_manager is None:
+            return self._error(503, 'Meshtastic transport unavailable; no send attempted', 'feature_unavailable')
         if destination == '^all':
             raise ValueError('Emergency handoff requires a specific Meshtastic node, not broadcast')
         try:
@@ -258,6 +268,8 @@ def post_emergency_sos_handoff(self, body, path):
             return self._error(exc.status,str(exc),exc.code)
         status='SUBMITTED_TO_RADIO_NOT_DELIVERED' if result.get('submitted_to_radio') else 'SEND_FAILED_NOT_DELIVERED'
     elif transport == 'reticulum':
+        if self.server.reticulum_manager is None:
+            return self._error(503, 'Reticulum transport unavailable; no send attempted', 'feature_unavailable')
         if body['channel'] is not None:
             raise ValueError('Reticulum handoff does not use a Meshtastic channel')
         try:
@@ -301,8 +313,9 @@ def get_attempts(self, body, route_match):
     if not ident.isascii() or not ident.isdecimal() or len(ident)>10:
         return self._error(400,'Invalid emergency draft ID')
     try:
-        mesh_history=self.server.mesh_manager.messages()
-        self.server.emergency_store.refresh_mesh_receipts(mesh_history.get('messages',[]))
+        if self.server.mesh_manager is not None:
+            mesh_history=self.server.mesh_manager.messages()
+            self.server.emergency_store.refresh_mesh_receipts(mesh_history.get('messages',[]))
     except (MeshError, OSError, sqlite3.Error):
         logging.warning('Could not reconcile emergency Meshtastic routing receipts')
     return self._json(200,{'attempts':self.server.emergency_store.send_attempts(int(ident)),
@@ -335,9 +348,11 @@ def post_outbox_action(self, body, route_match):
         return self._json(200 if changed else 409,{'ready':changed,'sent':False})
     if action!='send':
         return self._error(404,'Unknown outbox action')
-    entry=self.server.emergency_store.claim_queued(entry_id)
+    allowed = tuple(name for name, manager in (('meshtastic', self.server.mesh_manager),
+                    ('reticulum', self.server.reticulum_manager)) if manager is not None)
+    entry=self.server.emergency_store.claim_queued(entry_id, allowed_transports=allowed)
     if entry is None:
-        return self._error(409,'Outbox item is not ready. No transmission attempted.')
+        return self._error(409,'Outbox item is not ready or its transport is unavailable. No transmission attempted.')
     status='SEND_FAILED_NOT_DELIVERED'
     result={}
     try:

@@ -50,8 +50,8 @@ def build_dashboard(checkins, inbox, outbox, team, mesh, reticulum, *, now=None)
                         for row in outbox[:30]],
         'team_recipients':len(team),'team_groups':len({row['group_name'] for row in team}),
         'transports':{
-            'meshtastic':{'local_ready':mesh.get('connected') is True and mesh.get('mode')=='normal',
+            'meshtastic':{'service_available':mesh.get('service_available', True),'local_ready':mesh.get('connected') is True and mesh.get('mode')=='normal',
                          'connected':mesh.get('connected') is True},
-            'reticulum':{'local_ready':reticulum.get('enabled') is True,
+            'reticulum':{'service_available':reticulum.get('service_available', True),'local_ready':reticulum.get('enabled') is True,
                          'enabled':reticulum.get('enabled') is True}},
         'warning':'Historical local records, receiver state and message queue only. No remote safety, location, human receipt or RF reachability verification.'}

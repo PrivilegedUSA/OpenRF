@@ -8,14 +8,20 @@ from urllib.parse import parse_qs
 from urllib.parse import urlparse
 
 def get_cameras_import_status(self, body, path):
+    if self.server.camera_import_manager is None:
+        return self._error(503, 'Optional service unavailable: camera_import_manager', 'feature_unavailable')
     return self._json(200, self.server.camera_import_manager.status())
 
 
 def get_cameras_traffic_snapshot(self, body, path):
+    if self.server.national_traffic_manager is None:
+        return self._error(503, 'Optional service unavailable: national_traffic_manager', 'feature_unavailable')
     return self._json(200, self.server.national_traffic_manager.status())
 
 
 def get_cameras_snapshot(self, body, path):
+    if self.server.national_alpr_manager is None:
+        return self._error(503, 'Optional service unavailable: national_alpr_manager', 'feature_unavailable')
     return self._json(200, self.server.national_alpr_manager.status())
 
 
@@ -32,6 +38,10 @@ def get_cameras(self, body, path):
 
 
 def post_cameras_nationwide_update(self, body, path):
+    if self.server.national_alpr_manager is None:
+        return self._error(503, 'Optional service unavailable: national_alpr_manager', 'feature_unavailable')
+    if self.server.national_traffic_manager is None:
+        return self._error(503, 'Optional service unavailable: national_traffic_manager', 'feature_unavailable')
     if body: raise ValueError('Nationwide download accepts an empty JSON object only.')
     results={}
     for name,manager in [('alpr',self.server.national_alpr_manager),('traffic',self.server.national_traffic_manager)]:
@@ -44,12 +54,16 @@ def post_cameras_nationwide_update(self, body, path):
 
 
 def post_cameras_traffic_snapshot_update(self, body, path):
+    if self.server.national_traffic_manager is None:
+        return self._error(503, 'Optional service unavailable: national_traffic_manager', 'feature_unavailable')
     if body: raise ValueError('Nationwide download accepts an empty JSON object only.')
     try: return self._json(202,self.server.national_traffic_manager.start())
     except national_alpr.SnapshotError as exc: return self._error(409,str(exc))
 
 
 def post_cameras_snapshot_update(self, body, path):
+    if self.server.national_alpr_manager is None:
+        return self._error(503, 'Optional service unavailable: national_alpr_manager', 'feature_unavailable')
     if body:
         raise ValueError('Nationwide download accepts an empty JSON object only.')
     try:
@@ -63,6 +77,8 @@ def post_cameras(self, body, path):
 
 
 def post_cameras_import_osm(self, body, path):
+    if self.server.camera_import_manager is None:
+        return self._error(503, 'Optional service unavailable: camera_import_manager', 'feature_unavailable')
     if set(body) not in ({'bounds'}, {'bounds', 'types'}):
         raise ValueError('Import requires map bounds and optional camera categories.')
     if 'types' in body and body['types'] is None:
@@ -75,6 +91,8 @@ def post_cameras_import_osm(self, body, path):
 
 
 def post_snapshot_upload(self, body):
+    if self.server.national_alpr_manager is None:
+        return self._error(503, 'Optional service unavailable: national_alpr_manager', 'feature_unavailable')
     from pathlib import Path
     from .. import national_alpr
     import tempfile

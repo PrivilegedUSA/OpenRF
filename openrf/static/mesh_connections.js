@@ -23,11 +23,11 @@
     const overview=el('mesh-connection-overview');overview.replaceChildren();
     const mesh=create('article','mesh-connection-card','');
     mesh.append(create('strong','','Meshtastic · USB'),
-      create('span','',report.meshtastic.usb_session==='CLEANUP_PENDING'?'Cleanup incomplete; retry Disconnect':report.meshtastic.connected?'USB session open (not an RF link)':'Not connected'),
-      create('small','',`Port: ${report.meshtastic.port||'none'} · SDK ${report.meshtastic.sdk_available?'available':'missing'} · RF reachability unverified`));
+      create('span','',report.meshtastic.service_available===false?'Transport unavailable at startup':report.meshtastic.usb_session==='CLEANUP_PENDING'?'Cleanup incomplete; retry Disconnect':report.meshtastic.connected?'USB session open (not an RF link)':'Not connected'),
+      create('small','',`Port: ${report.meshtastic.port||'none'} · SDK ${report.meshtastic.service_available===false?'not checked':report.meshtastic.sdk_available?'available':'missing'} · RF reachability unverified`));
     const ret=create('article','mesh-connection-card','');
     ret.append(create('strong','','Reticulum · LXMF / RNode'),
-      create('span','',report.reticulum.stopping?'Cleanup incomplete; retry Stop':report.reticulum.enabled?'Worker enabled (not a delivery receipt)':'Stopped'),
+      create('span','',report.reticulum.service_available===false?'Transport unavailable at startup':report.reticulum.stopping?'Cleanup incomplete; retry Stop':report.reticulum.enabled?'Worker enabled (not a delivery receipt)':'Stopped'),
       create('small','',`${report.reticulum.rnode_ports.length} USB RNode interface(s) requested · TCP ${report.reticulum.tcp_requested?'requested':'off'} · Forwarding ${report.reticulum.transport_forwarding_requested?'requested':'off'}`));
     overview.append(mesh,ret);
   }
@@ -53,7 +53,7 @@
   function fillInterfaces(report){
     const box=el('mesh-connection-interfaces');box.replaceChildren();
     if(!report.reticulum.enabled){
-      box.append(create('p','small muted','Reticulum is stopped. No live interface report.'));
+      box.append(create('p','small muted',report.reticulum.service_available===false?'Reticulum service unavailable. No live interface report.':'Reticulum is stopped. No live interface report.'));
       return;
     }
     if(!report.reticulum.diagnostics_available){

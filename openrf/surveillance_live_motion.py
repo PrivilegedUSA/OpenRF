@@ -120,7 +120,8 @@ class LiveMotionService:
                    'process': None, 'state': 'STARTING', 'detail': 'FFmpeg starting; no frames verified yet.',
                    'started_utc': utc_now(), 'last_frame_utc': None, 'candidates': 0,
                    'owned_recording_id': None, 'clip_deadline': 0, 'event_id': None,
-                   'thread': None, 'expired': False, 'clip_timer': None}
+                   'thread': None, 'expired': False, 'clip_timer': None,
+                   'timers': [], 'clip_lock': threading.Lock(), 'cleanup_lock': threading.Lock()}
             thread = threading.Thread(target=self._run, args=(ctx,), daemon=True, name='openrf-live-motion')
             ctx['thread'] = thread
             self.current = ctx
@@ -150,6 +151,8 @@ class LiveMotionService:
                 pass
         if thread and thread is not threading.current_thread():
             thread.join(timeout=7)
+        if thread and not thread.is_alive():
+            self._cleanup_context(ctx, 'STOPPED')
         return self.status()
 
     def _event(self, ctx, changed):
@@ -173,36 +176,98 @@ class LiveMotionService:
         with self.lock:
             if recording_id is not None:
                 # Independent wall-clock clip stop: no stream frames are needed to end a clip.
-                timer = threading.Timer(CLIP_SECONDS, self._finish_owned_clip, args=(ctx,))
+                timer = threading.Timer(CLIP_SECONDS, self._finish_owned_clip, args=(ctx, recording_id))
                 timer.daemon = True
                 ctx['clip_timer'] = timer
+                ctx['timers'] = [t for t in ctx['timers'] if t.is_alive()]
                 timer.start()
+                ctx['timers'].append(timer)
             ctx['candidates'] += 1
             ctx['detail'] = 'Frame change detected; short recording requested.' if recording_id else 'Frame change detected; recording could not start.'
 
-    def _finish_owned_clip(self, ctx):
-        with self.lock:
-            ident = ctx['owned_recording_id']
-            if ident is None:
-                return
-            ctx['owned_recording_id'] = None
-            event_id = ctx['event_id']
-            timer = ctx['clip_timer']
-            ctx['clip_timer'] = None
-        if timer:
-            timer.cancel()
-        try:
-            self.recordings.stop(ctx['camera']['id'])
-        except SurveillanceError:
-            pass
-        # Only call it saved once actual media bytes exist in the local library.
-        media = next((item for item in self.recordings.list() if item['id'] == ident), None)
-        action = 'MEDIA_SAVED' if media and media['bytes'] > 0 and media['state'] in ('STOPPED', 'FINISHED') else 'CAPTURE_FAILED'
-        with self._db() as db:
-            db.execute('UPDATE surveillance_live_events SET action=? WHERE id=? AND recording_id=?',
-                       (action, event_id, ident))
-        with self.lock:
-            ctx['detail'] = 'Motion clip saved locally.' if action == 'MEDIA_SAVED' else 'Motion clip did not produce verified playable media.'
+    def _finish_owned_clip(self, ctx, expected_id=None):
+        # Serialize timer and frame-worker completion. A stale timer is never
+        # allowed to stop a replacement clip or an unrelated manual recording.
+        with ctx['clip_lock']:
+            with self.lock:
+                ident = ctx['owned_recording_id']
+                if ident is None or (expected_id is not None and ident != expected_id):
+                    return True
+                event_id = ctx['event_id']
+                timer = ctx['clip_timer']
+            if timer:
+                timer.cancel()
+            try:
+                with self.recordings.lock:
+                    self.recordings._refresh()
+                    current = self.recordings.active.get(ctx['camera']['id'])
+                    if current and current[0] == ident:
+                        self.recordings.stop(ctx['camera']['id'])
+                    media = next((item for item in self.recordings.list() if item['id'] == ident), None)
+                action = 'MEDIA_SAVED' if media and media['bytes'] > 0 and media['state'] in ('STOPPED', 'FINISHED') else 'CAPTURE_FAILED'
+                with self._db() as db:
+                    db.execute('UPDATE surveillance_live_events SET action=? WHERE id=? AND recording_id=?',
+                               (action, event_id, ident))
+            except (SurveillanceError, OSError, sqlite3.Error, subprocess.SubprocessError):
+                with self.lock:
+                    ctx['detail'] = 'Motion clip cleanup incomplete; retry stop.'
+                return False
+            with self.lock:
+                ctx['owned_recording_id'] = None
+                ctx['clip_timer'] = None
+                ctx['detail'] = 'Motion clip saved locally.' if action == 'MEDIA_SAVED' else 'Motion clip did not produce verified playable media.'
+            return True
+
+    def _cleanup_context(self, ctx, reason):
+        with ctx['cleanup_lock']:
+            with self.lock:
+                if self.current is not ctx:
+                    return True
+                timers = tuple(ctx['timers'])
+                proc = ctx['process']
+            for timer in timers:
+                timer.cancel()
+            for timer in timers:
+                if timer is not threading.current_thread():
+                    timer.join(timeout=2)
+            complete = not any(timer.is_alive() for timer in timers)
+            if proc is not None:
+                try:
+                    if proc.poll() is None:
+                        try:
+                            proc.terminate()
+                            proc.wait(timeout=3)
+                        except (OSError, subprocess.TimeoutExpired):
+                            proc.kill()
+                            proc.wait(timeout=2)
+                    if proc.poll() is None:
+                        complete = False
+                    else:
+                        if proc.stdout:
+                            proc.stdout.close()
+                        with self.lock:
+                            ctx['process'] = None
+                except (OSError, subprocess.SubprocessError):
+                    complete = False
+            # Never close the recorder dependency while a timer is still using it.
+            if complete:
+                complete = self._finish_owned_clip(ctx)
+            with self.lock:
+                if not complete:
+                    ctx['state'] = 'STOPPING'
+                    ctx['detail'] = 'Motion cleanup incomplete; retry stop.'
+                    return False
+                if ctx['expired']:
+                    reason = 'EXPIRED'
+                elif ctx['stop'].is_set():
+                    reason = 'STOPPED'
+                ctx['state'] = reason
+                self.last = {'state': reason, 'camera_id': ctx['camera']['id'],
+                             'camera_name': ctx['camera']['name'],
+                             'last_frame_utc': ctx['last_frame_utc'],
+                             'candidates': ctx['candidates'], 'detail': ctx['detail']}
+                self.current = None
+                return True
 
     def _run(self, ctx):
         proc = None
@@ -234,6 +299,8 @@ class LiveMotionService:
             watchdog = threading.Timer(MAX_MONITOR_SECONDS, expire)
             watchdog.daemon = True
             watchdog.start()
+            with self.lock:
+                ctx['timers'].append(watchdog)
             previous = None
             seen = 0
             last_trigger = -COOLDOWN_SECONDS
@@ -263,44 +330,17 @@ class LiveMotionService:
                         last_trigger = now
                         self._event(ctx, fraction)
                 previous = frame
-        except (OSError, SurveillanceError, sqlite3.Error) as exc:
+        except (OSError, SurveillanceError, sqlite3.Error, RuntimeError, subprocess.SubprocessError) as exc:
             reason = 'UNAVAILABLE'
             with self.lock:
                 ctx['detail'] = f'Live motion worker stopped ({type(exc).__name__}). Check FFmpeg, camera and local storage.'
         finally:
-            if watchdog:
-                watchdog.cancel()
-            if proc:
-                if proc.poll() is None:
-                    try:
-                        proc.terminate()
-                        proc.wait(timeout=3)
-                    except (OSError, subprocess.TimeoutExpired):
-                        try:
-                            proc.kill()
-                            proc.wait(timeout=2)
-                        except (OSError, subprocess.TimeoutExpired):
-                            pass
-                if proc.stdout:
-                    proc.stdout.close()
-            self._finish_owned_clip(ctx)
-            with self.lock:
-                if ctx['expired']:
-                    reason = 'EXPIRED'
-                elif ctx['stop'].is_set():
-                    reason = 'STOPPED'
-                ctx['state'] = reason
-                ctx['process'] = None
-                self.last = {'state': reason, 'camera_id': ctx['camera']['id'],
-                             'camera_name': ctx['camera']['name'],
-                             'last_frame_utc': ctx['last_frame_utc'],
-                             'candidates': ctx['candidates'], 'detail': ctx['detail']}
-                if self.current is ctx:
-                    self.current = None
+            self._cleanup_context(ctx, reason)
 
     def close(self):
         with self.lock:
             self.closed = True
             ctx = self.current
         self.stop()
-        return ctx is None or not ctx['thread'].is_alive()
+        with self.lock:
+            return self.current is None and (ctx is None or not ctx['thread'].is_alive())

@@ -17,15 +17,22 @@ from openrf.surveillance_live_motion import (FRAME_BYTES, LiveMotionService, fra
 
 class FakeRecordings:
     def __init__(self):
+        self.lock = threading.RLock()
+        self.active = {}
         self.starts = 0
         self.stops = 0
 
     def start(self, camera):
         self.starts += 1
+        self.active[camera['id']] = (self.starts, object())
         return {'id': self.starts}
 
     def stop(self, camera_id):
         self.stops += 1
+        self.active.pop(camera_id, None)
+
+    def _refresh(self):
+        pass
 
     def list(self):
         return [{'id': ident, 'bytes': 1500, 'state': 'STOPPED'} for ident in range(1, self.starts + 1)]

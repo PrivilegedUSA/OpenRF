@@ -27,7 +27,7 @@
     for(const [name,transport] of Object.entries(data.transports)){
       const row=elt('div','emergency-ops-radio');
       row.append(elt('strong','',name==='meshtastic'?'Meshtastic':'Reticulum/LXMF'),
-        elt('span','',transport.local_ready?'Local interface ready · remote reachability UNKNOWN':'Not ready for operator send'));
+        elt('span','',transport.service_available===false?'Transport unavailable at startup':transport.local_ready?'Local interface ready · remote reachability UNKNOWN':'Not ready for operator send'));
       radios.append(row);
     }
     const people=$('emergency-ops-people');people.replaceChildren();
