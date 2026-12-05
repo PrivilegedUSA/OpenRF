@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -14,7 +15,92 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def smoke(browser, base, password, *, touch=False):
+def check_map_workspace(page, choose, press, tile_responses, *, fallback):
+    """Exercise real DOM controls and require the intended renderer, not just a canvas."""
+    from playwright.sync_api import expect
+
+    def ready():
+        expect(page.locator('#page-map')).to_be_visible()
+        if fallback:
+            expect(page.locator('#map .raster-surface')).to_be_visible()
+            expect(page.locator('#map .raster-notice')).to_contain_text('WebGL')
+            expect(page.locator('#offline-map-attribution')).to_contain_text('no basemap data')
+        else:
+            expect(page.locator('#map canvas.maplibregl-canvas')).to_be_visible()
+            # Read the actual application's existing map handle. A loaded style
+            # or blank canvas alone is not evidence of working offline tiles.
+            page.wait_for_function("""() => {
+                const map = window.OpenRFMapReadOnly?.();
+                const style = map?.getStyle();
+                if (!style?.metadata?.['openrf:offline'] || !map.getSource('survey-data')) return false;
+                const layers = style.layers.filter(layer => layer.source === 'openmaptiles' && layer.type !== 'background').map(layer => layer.id);
+                return layers.length > 0 && map.queryRenderedFeatures(undefined, {layers}).length > 0;
+            }""", timeout=45000)
+            assert tile_responses, 'No successful local vector tile response observed'
+            expect(page.locator('#offline-map-attribution')).to_contain_text('Amador / Calaveras')
+        # At target resolution, essential map controls must fit on screen before
+        # Playwright scrolls them into view. Do not require a specific drawer mode.
+        for selector in ('#map', '#map-search-toggle', '#map-survey-toggle', '#map-add-observation',
+                         '#map-tool-rail [data-map-tool="offline"]', '#map .openrf-recenter-button'):
+            locator = page.locator(selector)
+            expect(locator).to_be_visible()
+            page.wait_for_function("""selector => {
+                const r = document.querySelector(selector)?.getBoundingClientRect();
+                return r && r.width > 0 && r.height > 0 && r.left >= -1 && r.top >= -1 &&
+                    r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+            }""", arg=selector)
+
+    choose('map')
+    ready()
+    search = page.locator('#map-search-toggle')
+    press(search)
+    expect(search).to_have_attribute('aria-expanded', 'true')
+    expect(page.locator('#map-destination-form')).to_be_visible()
+    expect(page.locator('#map-destination-query')).to_be_visible()
+    press(search)
+    expect(page.locator('#map-destination-form')).to_be_hidden()
+
+    layers = page.locator('#map-survey-toggle')
+    wifi = page.locator('#map-survey-panel input[data-map-kind="WIFI"]')
+    press(layers)
+    expect(layers).to_have_attribute('aria-expanded', 'true')
+    expect(wifi).to_be_checked()
+    press(wifi)
+    expect(wifi).not_to_be_checked()
+    press(page.locator('#map-survey-close'))
+    expect(page.locator('#map-survey-panel')).to_be_hidden()
+    offline = page.locator('[data-map-tool="offline"]')
+    press(offline)
+    expect(offline).to_have_attribute('aria-expanded', 'true')
+    expect(page.locator('#map-tool-title')).to_have_text('Offline maps')
+    expect(page.locator('#offline-map-select')).to_be_visible()
+    press(page.locator('#map-tool-close'))
+    expect(page.locator('#map-tool-overlay')).to_be_hidden()
+    press(page.locator('#map-add-observation'))
+    expect(page.locator('#observation-dialog')).to_be_visible()
+    press(page.locator('#observation-dialog header [data-close="observation-dialog"]'))
+    expect(page.locator('#observation-dialog')).to_be_hidden()
+
+    # Reload in the map workspace, preserving the operator's local layer
+    # setting but never writing an observation, starting navigation or scanning.
+    tile_responses.clear()
+    page.reload(wait_until='load')
+    ready()
+    expect(page.locator('#page-crumb')).to_have_text('MAP')
+    press(layers)
+    expect(wifi).not_to_be_checked()
+    press(wifi)
+    expect(wifi).to_be_checked()
+    press(page.locator('#map-survey-close'))
+    choose('overview')
+    expect(page.locator('#page-map')).to_be_hidden()
+    choose('map')
+    ready()
+    choose('overview')
+    print(f'PASS: map workspace ({"no-WebGL fallback" if fallback else "real offline vector features"}); controls, reload and local layer preference', flush=True)
+
+
+def smoke(browser, base, password, *, touch=False, fallback=False):
     from playwright.sync_api import expect
 
     context = browser.new_context(viewport={'width': 1280, 'height': 800},
@@ -23,9 +109,17 @@ def smoke(browser, base, password, *, touch=False):
     # Avoid Playwright 1.57's unsafe navigator.serviceWorker getter in opaque
     # frames. Install our own registration guard before creating any page.
     context.add_init_script(path=ROOT / 'tools/browser_service_worker_guard.js')
+    # Seed only the disposable top-level app's map-source preference. No mock
+    # map, location, tile response or production preference is injected.
+    context.add_init_script(script=f'''(() => {{
+        if (window.top === window && location.origin === {json.dumps(base)}) {{
+            const key = 'openrf.map.vector-preference.v1';
+            if (localStorage.getItem(key) === null) localStorage.setItem(key, 'offline');
+        }}
+    }})();''')
     workers = []
     context.on('serviceworker', lambda worker: workers.append(worker.url))
-    errors, failures, blocked = [], [], []
+    errors, failures, blocked, tile_responses = [], [], [], []
     try:
         # Real same-origin reads only; no external browser traffic or mutations.
         def route_request(route):
@@ -47,10 +141,12 @@ def smoke(browser, base, password, *, touch=False):
 
         def response_received(response):
             target = urlsplit(response.url)
+            if f'{target.scheme}://{target.netloc}' == base and response.status == 200 and target.path.startswith('/api/vector/tiles/'):
+                tile_responses.append(target.path)
             if f'{target.scheme}://{target.netloc}' == base and response.status >= 400:
                 if response.status != 401 or target.path not in ('/', '/index.html'):
                     failures.append(f'{response.status} {target.path}')
-        page.on('response', response_received)
+        context.on('response', response_received)
         page.set_default_timeout(15000)
         response = page.goto(base + '/', wait_until='load')
         assert response and response.status == 200, 'Authenticated shell did not load'
@@ -114,6 +210,9 @@ def smoke(browser, base, password, *, touch=False):
         choose('field-toolkit')
         choose('discoveries')
         choose('overview')
+        check_map_workspace(page, choose, press, tile_responses, fallback=fallback)
+        expect(page.locator('#metric-observations')).to_have_text('0')
+        assert page.evaluate("fetch('/api/observations').then(r => r.json()).then(data => data.observations.length)") == 0
         page.wait_for_timeout(750)
         assert not errors, f'Uncaught browser exceptions: {errors}'
         assert not failures, f'Local HTTP failures: {failures}'
@@ -185,15 +284,41 @@ def main():
                     result = client.get(base + '/api/observations', headers=headers, timeout=10000)
                     assert result.status == 200 and result.json()['observations'] == []
                     print('PASS: HTTP authentication, cross-origin/frame rejection and shell headers', flush=True)
+                    result = client.get(base + '/api/vector/status', headers=headers, timeout=10000)
+                    assert result.status == 200
+                    status = result.json()
+                    assert status['ready'] and status['fonts_ready'] and status['tile_count'] > 0
+                    result = client.get(base + '/api/vector/styles/dark.json?offline=1', headers=headers, timeout=10000)
+                    assert result.status == 200
+                    style = result.json()
+                    assert style['metadata']['openrf:offline'] is True
+                    assert style['sources']['openmaptiles']['tiles'] == ['/api/vector/tiles/{z}/{x}/{y}.pbf']
+                    assert style['glyphs'] == '/api/vector/fonts/{fontstack}/{range}.pbf'
+                    # Known bundled regional tile (z8, x42, XYZ y97) and glyph.
+                    for path, mime in (('/api/vector/tiles/8/42/97.pbf', 'application/vnd.mapbox-vector-tile'),
+                                       ('/api/vector/fonts/Noto%20Sans%20Regular/0-255.pbf', 'application/x-protobuf')):
+                        result = client.get(base + path, headers=headers, timeout=10000)
+                        assert result.status == 200 and result.body(), f'Missing bundled map asset: {path}'
+                        assert result.headers['content-type'] == mime
+                    print('PASS: local vector status, offline style, bundled tile and glyph HTTP contracts', flush=True)
                 finally:
                     client.dispose()
                 if args.http_only:
                     print('HTTP-only mode: rendered browser tests NOT RUN', flush=True)
                 else:
-                    browser = playwright.chromium.launch(executable_path=args.chromium)
+                    # Explicit software WebGL for headless CI; no physical GPU required.
+                    browser = playwright.chromium.launch(executable_path=args.chromium,
+                        args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
                     try:
                         smoke(browser, base, server.admin_token)
-                        smoke(browser, base, server.admin_token, touch=True)
+                    finally:
+                        browser.close()
+                    # Exercise the real application fallback on the touch run,
+                    # rather than silently accepting an absent vector renderer.
+                    browser = playwright.chromium.launch(executable_path=args.chromium,
+                        args=['--disable-webgl'])
+                    try:
+                        smoke(browser, base, server.admin_token, touch=True, fallback=True)
                     finally:
                         browser.close()
         finally:

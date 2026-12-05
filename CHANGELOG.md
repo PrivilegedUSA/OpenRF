@@ -1,3 +1,7 @@
+## OpenRF v0.2.327 — Phase 0K map workspace browser tests
+
+- Extend the authenticated Chromium smoke test to real bundled offline vector features (software WebGL) and explicit no-WebGL touch fallback; test essential map controls at 1280×800, destination search, offline tools, observation dialog cancellation, map layer reload persistence and workspace switching. Extend HTTP preflight to offline map style, tiles and glyphs. Keep prior security, error and mutation gates. Local HTTP and targeted regression checks pass; rendered browser confirmation remains pending. No application or schema change. See [validation](docs/RELEASE_0.2.327_TESTS.md).
+
 ## OpenRF v0.2.326 — Phase 0K browser harness correction
 
 - Replace Playwright 1.57's service-worker blocking init script with a test-only registration guard that never reads the sandboxed navigator getter. Keep opaque-origin iframe sandbox, real browser CSP checks, request restrictions and uncaught exception gate unchanged. Assert no service workers start or remain registered and exercise the guard in Chromium and Node. No application behavior or schema changes. See [validation](docs/RELEASE_0.2.326_TESTS.md).
