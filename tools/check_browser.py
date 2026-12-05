@@ -19,7 +19,12 @@ def smoke(browser, base, password, *, touch=False):
 
     context = browser.new_context(viewport={'width': 1280, 'height': 800},
                                   has_touch=touch, http_credentials={'username': 'openrf', 'password': password},
-                                  service_workers='block')
+                                  service_workers='allow')
+    # Avoid Playwright 1.57's unsafe navigator.serviceWorker getter in opaque
+    # frames. Install our own registration guard before creating any page.
+    context.add_init_script(path=ROOT / 'tools/browser_service_worker_guard.js')
+    workers = []
+    context.on('serviceworker', lambda worker: workers.append(worker.url))
     errors, failures, blocked = [], [], []
     try:
         # Real same-origin reads only; no external browser traffic or mutations.
@@ -52,6 +57,18 @@ def smoke(browser, base, password, *, touch=False):
         assert "script-src 'self'" in response.headers['content-security-policy']
         assert response.headers['x-frame-options'] == 'DENY'
         expect(page.locator('#page-overview')).to_be_visible()
+        expect(page.locator('#browser-preview')).to_have_attribute('sandbox', 'allow-scripts allow-forms')
+        # Verify the replacement guard really rejects registrations on the
+        # authenticated shell. No application code or CSP is modified.
+        guard = page.evaluate('''async () => {
+            try {
+                await navigator.serviceWorker.register('/static/openrf-smoke-guard-probe.js');
+                return 'unexpected success';
+            } catch (error) {
+                return `${error.name}: ${error.message}`;
+            }
+        }''')
+        assert guard == 'SecurityError: OpenRF smoke test blocks service worker registration', guard
         expect(page.locator('#metric-observations')).to_have_text('0')
         assert page.evaluate('innerWidth === 1280 && innerHeight === 800')
         expect(page.locator('#page-crumb')).to_have_text('OVERVIEW')
@@ -101,6 +118,8 @@ def smoke(browser, base, password, *, touch=False):
         assert not errors, f'Uncaught browser exceptions: {errors}'
         assert not failures, f'Local HTTP failures: {failures}'
         assert not blocked, f'Unexpected mutation requests: {blocked}'
+        assert not workers and not context.service_workers, f'Unexpected service workers: {workers}'
+        assert page.evaluate('navigator.serviceWorker.getRegistrations().then(items => items.length)') == 0
         # DevTools evaluation is not a CSP test by itself. Insert a script
         # element and require the actual document policy to block execution.
         page.evaluate('''() => {

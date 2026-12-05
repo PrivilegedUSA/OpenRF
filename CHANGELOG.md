@@ -1,3 +1,7 @@
+## OpenRF v0.2.326 — Phase 0K browser harness correction
+
+- Replace Playwright 1.57's service-worker blocking init script with a test-only registration guard that never reads the sandboxed navigator getter. Keep opaque-origin iframe sandbox, real browser CSP checks, request restrictions and uncaught exception gate unchanged. Assert no service workers start or remain registered and exercise the guard in Chromium and Node. No application behavior or schema changes. See [validation](docs/RELEASE_0.2.326_TESTS.md).
+
 ## OpenRF v0.2.325 — Phase 0K CI runner compatibility
 
 - Pin both Python test matrix legs to Ubuntu 24.04 to avoid the reported Playwright 1.57 Chromium dependency installation failure on Ubuntu 26.04. Keep browser installation, rendered tests, coverage, quality gates and developer tool versions unchanged. Optional Debian runner unchanged. No application logic or schema changes; Phase 0K remains underway pending rendered CI confirmation. See [validation](docs/RELEASE_0.2.325_TESTS.md).

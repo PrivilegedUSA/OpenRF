@@ -36,3 +36,7 @@ The report counts executed first-party Python source statements and branch desti
 ### Pending gates
 
 Local system Chromium refuses loopback page navigation with `ERR_BLOCKED_BY_ADMINISTRATOR` due to the environment's managed URL blocking policy. The HTTP preflight passed, but rendered browser test assertions have not yet executed. Do not modify managed browser policy or treat the HTTP pass as a browser pass. CI must run the full test. The first CI browser run may expose existing layout/runtime failures or test assumptions. Expand safe workspace/map/scroll and persistent settings testing only within 0K. Native Electron, Kiwix, Raspberry Pi and physical hardware validation remain separate. Phase 0K remains open.
+
+### v0.2.326 CI harness correction
+
+The operator's v0.2.325 CI log establishes Chromium loaded and exercised the application through navigation, but its uncaught exception gate failed on Playwright 1.57's own service-worker blocking init script in the opaque sandbox. The test-only replacement guard avoids the getter, prevents registration in supported contexts, and asserts zero workers and registrations; it neither filters exceptions nor relaxes the application sandbox. Both pointer modes and rendered CSP checks still require a passing CI run. See `RELEASE_0.2.326_TESTS.md`.
