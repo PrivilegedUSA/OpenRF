@@ -1,0 +1,13 @@
+# Contributing to OpenRF
+
+OpenRF is an offline-first Linux/Raspberry Pi project. Start with [README](README.md), [roadmap](ROADMAP.md), [architecture](docs/ARCHITECTURE.md) and [developer guide](docs/DEVELOPMENT.md). Expansion is paused during Phase 0; coordinate new features with the roadmap rather than combining unrelated changes.
+
+## Workflow
+
+1. Work in a clean source checkout or development branch, not a live field-data directory. Keep private databases, credentials, signing keys, downloaded libraries and personal records out of Git and bundles. Never post real tokens, coordinates, message content or radio recordings in an issue.
+2. Describe the problem, expected behavior, exact OpenRF version, OS/Python/browser versions, optional components and whether hardware was actually connected. Include a minimal sanitized reproduction and distinguish software fixtures from physical measurements.
+3. Make a scoped change with regression tests. Preserve local authentication, response security, receiver/transmit interlocks, existing data, UI behavior and cumulative update format. Use stdlib-first code and no new mandatory dependency without review.
+4. Run the shared preflight and release checks in the [developer guide](docs/DEVELOPMENT.md). Record exact results and limitations. Never claim a GitHub push or passing test validates hardware.
+5. Submit a reviewable diff with rationale, tests, migration impact, affected licenses and follow-up work. Do not publish datasets or third-party binaries without checking their specific redistribution terms. Contributions to original code follow the project's [GPL-3.0-or-later license](LICENSE); do not submit material you lack permission to contribute.
+
+For suspected security issues avoid public exploit details or private evidence; contact the maintainer through the project's repository contact channels and agree on a safe disclosure method. No private security reporting endpoint or guaranteed response time is asserted here.

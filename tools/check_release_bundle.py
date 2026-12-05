@@ -12,7 +12,7 @@ from sync_release_version import canonical
 
 ROOT = Path(__file__).resolve().parents[1]
 MANAGED = ('.github', 'docs', 'firmware', 'legacy', 'openrf', 'scripts', 'tests', 'tools',
-           'BUNDLE_FORMAT.md', 'CHANGELOG.md', 'COPYRIGHT', 'LICENSE', 'PROJECT_INSTRUCTIONS.md',
+           'BUNDLE_FORMAT.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'COPYRIGHT', 'LICENSE', 'PROJECT_INSTRUCTIONS.md',
            'README.md', 'README_HISTORY.md', 'ROADMAP.md', 'Start-OpenRF.ps1', 'pyproject.toml', 'requirements-dev.txt', 'requirements-browser.txt', 'run-openrf.sh')
 
 

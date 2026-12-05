@@ -35,6 +35,8 @@ The administrative server binds to IPv4 loopback and requires per-launch authent
 
 ## Development and releases
 
+See the [contributor guide](CONTRIBUTING.md), [developer workflow](docs/DEVELOPMENT.md), [private API guide](docs/API.md), [dependency inventory](docs/DEPENDENCIES.md) and [backup and troubleshooting guide](docs/BACKUP_AND_TROUBLESHOOTING.md).
+
 ```bash
 bash tools/test-openrf-linux.sh
 python3 tools/check_release_bundle.py

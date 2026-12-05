@@ -1,3 +1,7 @@
+## OpenRF v0.2.332 — Phase 0L contributor and maintenance documentation
+
+- Add contributor, developer, private API, driver integration, dependency/redistribution and backup/troubleshooting guides. Generate a static route inventory from literal declarations and check drift in shared preflight. Update documentation navigation and staged release inclusion; preserve historical documentation, roadmap and application behavior. Planned 0L implementation delivered; fresh CI and external license/installer validation remain open. See [validation](docs/RELEASE_0.2.332_TESTS.md).
+
 ## OpenRF v0.2.331 — Phase 0L documentation foundation
 
 - Replace the accumulated README and architecture front pages with current guides; preserve both original files byte-for-byte as historical snapshots. Add a root roadmap linked to the original expansion plan, feature inventory, documentation index and Android archive entry point. Record operator-confirmed v0.2.330 CI result and outstanding validation boundaries. Include new root docs in cumulative archive staging; no application behavior, schema, dependency or test-gate change. See [validation](docs/RELEASE_0.2.331_TESTS.md).

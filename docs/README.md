@@ -4,6 +4,8 @@ Start with the [project README](../README.md), [roadmap](../ROADMAP.md), [featur
 
 | Topic | Guides |
 |---|---|
+| Developer and contributor | [Contributor guide](../CONTRIBUTING.md), [development](DEVELOPMENT.md), [private API](API.md), [route inventory](API_ROUTES.md), [drivers](DRIVER_DEVELOPMENT.md) |
+| Data and dependencies | [Backup and troubleshooting](BACKUP_AND_TROUBLESHOOTING.md), [dependency and redistribution inventory](DEPENDENCIES.md) |
 | Architecture | [Current overview](ARCHITECTURE.md), [historical decisions](ARCHITECTURE_HISTORY.md), [route migration](ROUTE_MIGRATION.md), [frontend migration](FRONTEND_MIGRATION.md), [state ownership](PHASE_0F_STATE_OWNERSHIP.md) |
 | Security and lifecycle | [Security](PHASE_0G_SECURITY.md), [resource audit](PHASE_0H_RESOURCE_AUDIT.md), [optional services](PHASE_0I_OPTIONAL_FEATURES.md) |
 | Packaging/testing | [Bundle format](../BUNDLE_FORMAT.md), [packaging](PHASE_0J_PACKAGING.md), [browser and coverage](PHASE_0K_BROWSER_COVERAGE.md), [desktop and Pi](NATIVE_BROWSER_PI.md) |

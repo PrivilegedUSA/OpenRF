@@ -28,6 +28,7 @@ printf '\n[1/4] Compile Python sources\n'
 "$python_bin" tools/check_project_sources.py
 "$python_bin" tools/build_frontend_html.py --check
 "$python_bin" tools/sync_release_version.py --check
+"$python_bin" tools/check_api_inventory.py
 
 printf '\n[2/4] Run Python unit tests\n'
 if [[ "${OPENRF_TEST_COVERAGE:-0}" == 1 ]]; then

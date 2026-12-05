@@ -1,0 +1,26 @@
+# Local HTTP API developer guide
+
+OpenRF's private, same-origin HTTP interface is for the local field console and its own clients. It is not a stable public SDK, remote administration interface or hotspot API. The [generated route inventory](API_ROUTES.md) lists declared paths, method, handler and dispatch mode. For actual request/response fields, follow the handler source, frontend caller and relevant regression fixture; the inventory deliberately does not invent an OpenAPI schema or promise that hardware is available.
+
+## Safe local inspection
+
+Launch the application normally and use the port you selected. These read-only examples use the health probe and metadata/optional-feature summaries, not a live scan or mutation. Curl prompts for the local password when `-u openrf` is supplied.
+
+```sh
+curl --fail http://127.0.0.1:8765/api/health
+curl --fail -u openrf http://127.0.0.1:8765/api/meta
+curl --fail -u openrf http://127.0.0.1:8765/api/device/features
+```
+
+The username is `openrf`; use the current per-launch token from the console's password-file path. Never include tokens in URLs, logs or examples. A Bearer authorization header is also supported. Health returns `status` and `version`. Meta reports release/platform/mode and scan state. Optional feature status describes initialization, not physical readiness. See [security](PHASE_0G_SECURITY.md) for Host/Origin/Fetch Metadata restrictions and the native reader caveat. A 401 means missing/invalid credentials; 403 can mean wrong origin, Host or embedding restrictions. Do not disable authentication or expose the private server to debug a client.
+
+## Routing contract
+
+- [server.py](../openrf/server.py) handles HTTP access, response policy, body decoding and normal POST error translation; [router.py](../openrf/router.py) handles exact/full-match routes and per-path JSON limits. Exact paths win over patterns within a dispatch stage. Query handling belongs to the domain handler. Unsupported paths fail closed; there is no automatic method fallback.
+- Normal POSTs use `application/json`, a nonzero Content-Length and a default 16 KiB limit, with explicit overrides in `JSON_LIMITS`. Some routes require an object. Early POST handlers own body parsing and may accept binary uploads or perform special checks. Do not generalize one handler's body limits to other routes.
+- Successful responses may be JSON, media, CSV, binary downloads or streams. Error responses vary by boundary (including the plain-text 401 challenge). Normal POST decoding/validation failures can return 400, conflicts 409, unexpected faults 500; domain services may return other documented statuses including 503 when unavailable. Read the handler rather than assuming all errors have one schema.
+- A registered route is not evidence of a connected radio, current measurements or safe idempotency. Review side effects even for GETs. Never automatically retry mutation, transmission, import, restore or start/stop requests. Use explicit operator consent and authorized equipment.
+
+## Changes and tests
+
+Add or modify a route in its owning module, preserve authentication and response helpers, matching order, limits, status codes and existing clients. Add positive and negative tests with disposable repositories and mocked native/hardware boundaries; include malformed bodies, unauthorized requests, unavailable services and concurrency as applicable. Use `python3 tools/check_api_inventory.py --write` after registry changes and review the generated diff. The shared preflight checks the inventory for drift. This is a static documentation check only, not a runtime API compatibility test. See [route migration](ROUTE_MIGRATION.md), [architecture](ARCHITECTURE.md) and [contributing](../CONTRIBUTING.md).
