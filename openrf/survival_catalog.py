@@ -127,24 +127,52 @@ class Catalog:
         self.lock = threading.Lock()
         self.running = False
         self.error = None
+        self.thread = None
+        self.closed = False
+        self.stop = threading.Event()
         with library.connect() as db:
             db.execute('CREATE TABLE IF NOT EXISTS catalog_cache (id INTEGER PRIMARY KEY CHECK(id=1), refreshed TEXT NOT NULL, payload TEXT NOT NULL)')
 
     def start(self):
         with self.lock:
-            if not self.running:
+            if self.closed:
+                raise ValueError('Catalog is shutting down')
+            if not self.running and not (self.thread and self.thread.is_alive()):
                 self.running = True
                 self.error = None
-                threading.Thread(target=self._refresh, daemon=True, name='kiwix-catalog').start()
+                try:
+                    self.thread = threading.Thread(target=self._refresh, daemon=True, name='kiwix-catalog')
+                    self.thread.start()
+                except Exception:
+                    self.running = False
+                    self.thread = None
+                    self.error = 'Catalog worker could not start; previous cache retained'
+                    raise OSError(self.error) from None
         return {'state':'refreshing'}
+
+    def close(self, timeout=2):
+        with self.lock:
+            self.closed = True
+            self.stop.set()
+            thread = self.thread
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=timeout)
+        return thread is None or not thread.is_alive()
 
     def _refresh(self):
         try:
-            items = [item for item in parse_feed(self.fetch()) if is_english(item)]
+            raw = self.fetch()
+            if self.stop.is_set():
+                raise ValueError('Catalog refresh stopped; previous cache retained')
+            items = [item for item in parse_feed(raw) if is_english(item)]
             if not items:
-                raise ValueError("No English archives in catalog; previous cache retained")
+                raise ValueError('No English archives in catalog; previous cache retained')
             with self.library.connect() as db:
+                if self.stop.is_set():
+                    raise ValueError('Catalog refresh stopped; previous cache retained')
                 db.execute('INSERT OR REPLACE INTO catalog_cache VALUES (1,?,?)',(utc(),json.dumps(items,ensure_ascii=False)))
+                if self.stop.is_set():
+                    raise ValueError('Catalog refresh stopped; previous cache retained')
         except Exception as exc:
             with self.lock:
                 self.error = f'{type(exc).__name__}: {str(exc)[:400]}'

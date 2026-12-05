@@ -186,7 +186,8 @@ class OpenRFHTTPServer(ThreadingHTTPServer):
                 self._closed = True
                 # Stop producers before dependencies in the established order.
                 for name in ('survival_education', 'survival_migration', 'survival_sharing',
-                             'survival_downloads', 'survival_reader', 'coverage_transfers',
+                             'survival_downloads', 'survival_catalog', 'survival_reader', 'coverage_transfers',
+                             'cellular_catalog',
                              'mesh_monitor', 'surveillance_schedules', 'surveillance_previews',
                              'surveillance_live_motion', 'surveillance_recordings', 'weather_recorder'):
                     manager = getattr(self, name, None)

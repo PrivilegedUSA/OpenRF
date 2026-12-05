@@ -1,3 +1,11 @@
+## OpenRF v0.2.339 — Phase 0N populated-data regression validation
+
+- Add an isolated populated-data compatibility harness that runs trusted prior/current source in separate processes with the same disposable data; compare authenticated API responses, saved settings, records, library metadata, file hashes and SQLite integrity after two restarts. Add two historical-schema/snapshot regressions and a current-source CI restart check. Locally test v0.2.320 and v0.2.338 source upgrades. No runtime behavior, schema, dependency or security-policy changes; actual Windows updater and installed/browser upgrade remain untested. See [validation](docs/RELEASE_0.2.339_TESTS.md).
+
+## OpenRF v0.2.338 — Phase 0H resource ownership follow-up
+
+- Trace and fix both recurring SQLite ResourceWarnings in vector-map test fixtures; assert explicit closure. Protect six database connection setup paths. Track cellular tower and Survival Library catalog workers through shutdown, reject new work after close, recover from thread-launch failures, and roll back cancelled snapshot replacements when cancellation is observed before commit. Preserve recovery-lock ownership on incomplete cleanup. Add six fault-injection regression tests. No schema or dependency change; see [validation](docs/RELEASE_0.2.338_TESTS.md).
+
 ## OpenRF v0.2.337 — Phase 0G native reader process hardening
 
 - Restrict the managed Kiwix subprocess environment to basic execution and locale settings, require Linux no-new-privileges through an exec-in-place launcher, close extra descriptors, use a restrictive umask and neutral working directory. Preserve loopback ownership checks and disable policy across admin, guest and AI use. Warn in the native reader UI that the listener is not password-protected. Add three Python security regressions and one frontend assertion. No native HTTP authentication or filesystem/network isolation is claimed; actual Kiwix compatibility remains unverified. See [validation](docs/RELEASE_0.2.337_TESTS.md).

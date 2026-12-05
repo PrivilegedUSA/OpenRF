@@ -6,6 +6,7 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+from contextlib import closing
 from http.client import HTTPConnection
 from pathlib import Path
 
@@ -54,8 +55,10 @@ class VectorMapResources(unittest.TestCase):
         self.assertTrue(info['fonts_ready'])
         self.assertGreater(info['tile_count'],1000)
         self.assertEqual(info['bounds'],[-121.25,37.95,-119.7,38.95])
-        with vector_maps._read_only(vector_maps._archive()) as con:
+        with closing(vector_maps._read_only(vector_maps._archive())) as con:
             z,x,tmsy=con.execute('SELECT zoom_level,tile_column,tile_row FROM tiles WHERE zoom_level=13 LIMIT 1').fetchone()
+        with self.assertRaises(sqlite3.ProgrammingError):
+            con.execute('SELECT 1')
         raw, compressed=vector_maps.tile(z,x,(1<<z)-1-tmsy)
         if compressed: self.assertGreater(len(gzip.decompress(raw)),0)
         self.assertGreater(len(vector_maps.font('Noto Sans Regular',0,255)),100)
@@ -117,8 +120,10 @@ class VectorHttpTests(unittest.TestCase):
         code,glyph,headers=self.get('/api/vector/fonts/Noto%20Sans%20Regular/0-255.pbf')
         self.assertEqual(code,200);self.assertGreater(len(glyph),1000)
         self.assertEqual(headers['Content-Type'],'application/x-protobuf')
-        with vector_maps._read_only(vector_maps._archive()) as con:
+        with closing(vector_maps._read_only(vector_maps._archive())) as con:
             z,x,tmsy=con.execute('SELECT zoom_level,tile_column,tile_row FROM tiles WHERE zoom_level=14 LIMIT 1').fetchone()
+        with self.assertRaises(sqlite3.ProgrammingError):
+            con.execute('SELECT 1')
         code,tile,headers=self.get(f'/api/vector/tiles/{z}/{x}/{(1<<z)-1-tmsy}.pbf')
         self.assertEqual(code,200);self.assertTrue(tile)
         self.assertEqual(headers['Content-Type'],'application/vnd.mapbox-vector-tile')

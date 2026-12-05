@@ -170,6 +170,7 @@ class Catalog:
         from .coverage_read_cache import PackMetadataCache
         self._pack_metadata = PackMetadataCache()
         self.lock=threading.Lock(); self.job={'phase':'idle'}
+        self.thread=None; self.closed=False; self.stop=threading.Event()
         with self.connect() as db:
             db.executescript('''CREATE TABLE IF NOT EXISTS points (kind TEXT,id TEXT,lon REAL,lat REAL,detail TEXT,PRIMARY KEY(kind,id));
             CREATE INDEX IF NOT EXISTS points_view ON points(kind,lat,lon);
@@ -191,12 +192,14 @@ class Catalog:
         return result
 
     def status(self):
-        return {'datasets':self.metadata(force=True),'job':dict(self.job)}
+        with self.lock:
+            job = dict(self.job)
+        return {'datasets':self.metadata(force=True),'job':job}
 
     def _meta(self,db,key,info):
         db.execute('INSERT OR REPLACE INTO datasets VALUES (?,?)',(key,json.dumps(info)))
 
-    def replace_points(self,kind,records,source):
+    def replace_points(self,kind,records,source, *, cancelled=lambda: False):
         if kind not in ('towers','estimates'): raise ValueError('Unknown dataset')
         # One transaction: failure/empty result never replaces a working snapshot.
         with self.connect() as db:
@@ -205,6 +208,8 @@ class Catalog:
             count=db.execute('SELECT count(*) FROM points WHERE kind=?',(kind,)).fetchone()[0]
             if not count: raise ValueError('No valid geographic records; previous snapshot retained')
             self._meta(db,kind,{'count':count,'source':source,'saved_at':now()})
+            if cancelled():
+                raise ValueError('Tower refresh stopped; previous snapshot retained')
         return count
 
     def replace_coverage(self,carrier,pack,path,vintage,technology,environment):
@@ -220,23 +225,52 @@ class Catalog:
 
     def refresh(self):
         with self.lock:
-            if self.job['phase'] in ('connecting','downloading','saving'): return self.status()
-            self.job={'phase':'connecting'}
-            threading.Thread(target=self._run,daemon=True).start()
+            if self.closed:
+                raise ValueError('Cellular catalog is shutting down')
+            if not (self.thread and self.thread.is_alive()):
+                self.job={'phase':'connecting'}
+                try:
+                    self.thread=threading.Thread(target=self._run,daemon=True,name='cellular-catalog')
+                    self.thread.start()
+                except Exception:
+                    self.thread=None
+                    self.job={'phase':'failed','error':'Tower refresh worker could not start; previous snapshot retained'}
+                    raise OSError(self.job['error']) from None
         return self.status()
 
-    def _progress(self,**fields): self.job={**self.job,**fields}
+    def close(self, timeout=2):
+        with self.lock:
+            self.closed=True
+            self.stop.set()
+            thread=self.thread
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=timeout)
+        return thread is None or not thread.is_alive()
+
+    def _progress(self,**fields):
+        with self.lock:
+            self.job={**self.job,**fields}
 
     def _run(self):
         try:
             def records():
-                yield from tower_records(self._progress)
+                for record in tower_records(self._progress):
+                    if self.stop.is_set():
+                        raise ValueError('Tower refresh stopped; previous snapshot retained')
+                    yield record
                 self._progress(phase='saving')
-            count=self.replace_points('towers',records(),TOWER_SOURCE)
+            if self.stop.is_set():
+                raise ValueError('Tower refresh stopped; previous snapshot retained')
+            count=self.replace_points('towers',records(),TOWER_SOURCE,cancelled=self.stop.is_set)
             self._progress(phase='complete',count=count)
         except Exception as exc:
-            completed=self.job.get('completed',0); total=self.job.get('total',0)
-            saved='previous snapshot retained' if 'towers' in self.metadata() else 'no tower snapshot saved'
+            with self.lock:
+                completed=self.job.get('completed',0); total=self.job.get('total',0)
+            # A failed status read must not leave the worker marked busy forever.
+            try:
+                saved='previous snapshot retained' if 'towers' in self.metadata() else 'no tower snapshot saved'
+            except (OSError, sqlite3.Error, ValueError):
+                saved='snapshot status unavailable'
             self._progress(phase='failed',error=f'FCC/HIFLD tower download: {type(exc).__name__}: {str(exc)[:200]}; {completed:,}/{total:,} records fetched; {saved}')
 
     def view(self,bounds,kinds,carriers,profiles=()):

@@ -143,8 +143,8 @@ class RecordingManager:
     @contextmanager
     def _db(self):
         db = sqlite3.connect(str(self.db_path), timeout=10)
-        db.row_factory = sqlite3.Row
         try:
+            db.row_factory = sqlite3.Row
             with db: yield db
         finally:
             db.close()

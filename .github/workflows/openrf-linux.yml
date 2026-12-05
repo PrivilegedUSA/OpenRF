@@ -36,6 +36,9 @@ jobs:
       - name: Build and verify cumulative release archive
         if: matrix.python == '3.11'
         run: python tools/check_release_bundle.py
+      - name: Verify synthetic populated-data restart compatibility
+        if: matrix.python == '3.11'
+        run: python tools/check_upgrade_compatibility.py
       - name: Verify locally installed Python wheel
         if: matrix.python == '3.11'
         run: python tools/check_python_package.py

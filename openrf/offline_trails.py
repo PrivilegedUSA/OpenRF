@@ -97,8 +97,12 @@ class TrailStore:
 
     def _connect(self):
         db = sqlite3.connect(str(self.path), timeout=5)
-        db.row_factory = sqlite3.Row
-        return db
+        try:
+            db.row_factory = sqlite3.Row
+            return db
+        except BaseException:
+            db.close()
+            raise
 
     @staticmethod
     def _summary(row):

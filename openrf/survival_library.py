@@ -49,8 +49,8 @@ class Library:
     @contextmanager
     def connect(self):
         db = sqlite3.connect(self.db_path)
-        db.row_factory = sqlite3.Row
         try:
+            db.row_factory = sqlite3.Row
             with db:
                 yield db
         finally:

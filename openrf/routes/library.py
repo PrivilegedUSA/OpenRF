@@ -358,6 +358,8 @@ def refresh_catalog(self, body):
         return self._json(202, self.server.survival_catalog.start())
     except (ValueError, TypeError) as exc:
         return self._error(400, str(exc))
+    except OSError:
+        return self._error(503, 'Survival catalog worker unavailable')
 
 
 def reader_control(self, body):

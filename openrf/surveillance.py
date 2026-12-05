@@ -195,8 +195,8 @@ class SurveillanceStore:
     @contextmanager
     def _connect(self):
         db = sqlite3.connect(str(self.path), timeout=10)
-        db.row_factory = sqlite3.Row
         try:
+            db.row_factory = sqlite3.Row
             with db:
                 yield db
         finally:
