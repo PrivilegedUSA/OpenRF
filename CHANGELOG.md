@@ -1,3 +1,7 @@
+## OpenRF v0.2.340 — Phase 0N installation and recovery validation
+
+- Extend the installed-wheel verification with real CLI startup in isolated homes with site-packages disabled, default/reduced service profiles, offline assets, private credential lifecycle, startup collision and permission failure/retry checks, signal shutdown and SQLite integrity. Add three backup/recovery tests for journal sidecars, failed atomic replacement and real optional encrypted WAL snapshots. No application behavior, schema, runtime dependency or security policy changes. Native installers, actual Windows updater/rollback, full optional integration combinations and physical hardware remain unverified. See [validation](docs/RELEASE_0.2.340_TESTS.md).
+
 ## OpenRF v0.2.339 — Phase 0N populated-data regression validation
 
 - Add an isolated populated-data compatibility harness that runs trusted prior/current source in separate processes with the same disposable data; compare authenticated API responses, saved settings, records, library metadata, file hashes and SQLite integrity after two restarts. Add two historical-schema/snapshot regressions and a current-source CI restart check. Locally test v0.2.320 and v0.2.338 source upgrades. No runtime behavior, schema, dependency or security-policy changes; actual Windows updater and installed/browser upgrade remain untested. See [validation](docs/RELEASE_0.2.339_TESTS.md).

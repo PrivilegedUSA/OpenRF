@@ -2,7 +2,7 @@
 
 This is the entry point for the existing roadmap, not a replacement or renumbering. The authoritative detailed plans are [Phase 0](docs/PHASE_0_ROADMAP.md) and the [December 4 expansion roadmap](docs/EXPANSION_ROADMAP.md). The latter already preserves all phases 1–13 and 7A–7J; it is unchanged in this release.
 
-## Current sequence (v0.2.339)
+## Current sequence (v0.2.340)
 
 Phase 1A shipped in v0.2.269. Expansion is paused until Phase 0 exit gates are satisfied. The operator confirmed the v0.2.330 CI run passed; 0K's planned browser/coverage validation is complete for that baseline. Do not infer a passing CI run for newer releases.
 
@@ -10,12 +10,12 @@ Phase 1A shipped in v0.2.269. Expansion is paused until Phase 0 exit gates are s
 |---|---:|---|
 | 0L documentation and repository cleanup | 0 | Implementation complete; fresh CI pending |
 | 0M performance | 0 | Four planned implementation batches delivered; fresh CI, rendered performance and target-device validation pending |
-| 0N full release validation | 2 | First batch delivered; populated-data/migration compatibility tested locally; fresh CI pending |
+| 0N full release validation | 1 | Two batches delivered; populated-data/migration and installed-wheel offline startup/recovery checks tested locally; fresh CI pending |
 | 0G native-reader isolation/security | As needed | Revisited in v0.2.337; subprocess hardening delivered; native authentication/isolation and target validation remain open |
 | 0H resource warnings/shutdown | 0 planned; fixes as needed | Revisited in v0.2.338: two traced test-fixture leaks fixed; six connection setup guards and two catalog shutdown contracts added; full local regression passed; CI/target validation gates remain |
 | 0J installer, ARM64 and redistribution review | As needed | External validation |
 
-Two planned 0N development patches remain after this release, excluding corrections and deferred work. Software security and stability follow-ups were delivered in v0.2.337–338; carry documented residual gates into final release validation. The proposed v0.3.0 milestone is not a committed version or date. Physical tests remain separate.
+One planned 0N development patch remains after this release, excluding corrections and deferred work. Software security and stability follow-ups were delivered in v0.2.337–338; carry documented residual gates into final release validation. The proposed v0.3.0 milestone is not a committed version or date. Physical tests remain separate.
 
 ## Expansion after Phase 0
 

@@ -15,6 +15,8 @@ import sys
 import tempfile
 from zipfile import ZipFile
 
+from check_installed_cli import check as check_installed_cli
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -108,16 +110,15 @@ def main() -> None:
         count = verify_wheel(wheel, source, version)
         run('-m', 'pip', 'install', '--disable-pip-version-check', '--no-cache-dir', '--no-index',
             '--no-deps', '--target', str(root / 'installed'), str(wheel), cwd=root)
-        env = os.environ.copy()
-        for key in list(env):
-            if key.startswith(('OPENRF_', 'PYTHON')) or key.startswith('XDG_'):
-                env.pop(key)
+        env = {k: v for k, v in os.environ.items() if k in ('PATH', 'LANG', 'LC_ALL', 'TZ')}
         (root / 'home').mkdir()
         env.update(HOME=str(root / 'home'), PYTHONPATH=str(root / 'installed'),
-                   OPENRF_TEST_ROOT=str(root), OPENRF_TEST_VERSION=version)
+                   OPENRF_TEST_ROOT=str(root), OPENRF_TEST_VERSION=version,
+                   OPENRF_DISABLE_NATIVE_KIWIX='1', OPENRF_VALHALLA_AUTOSTART='0')
         run('-S', '-m', 'openrf', '--help', cwd=root, env=env)
         run('-S', str(root / 'installed/bin/openrf'), '--help', cwd=root, env=env)
         run('-S', '-c', SMOKE, cwd=root, env=env)
+        check_installed_cli(root, env)
         print(f'PASS: {count} wheel package files verified byte-for-byte; metadata, licenses and installed startup checked')
 
 

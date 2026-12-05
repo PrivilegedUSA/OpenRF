@@ -5,7 +5,7 @@ Use cumulative releases and keep each validation batch distinct. Do not infer fr
 | Batch | Scope | Evidence / remaining gate |
 |---|---|---|
 | 1 — v0.2.339 | Feature regression, older database migrations, populated-data upgrade/restart, settings and record preservation | [v0.2.339 validation](RELEASE_0.2.339_TESTS.md); fresh CI required |
-| 2 — planned | Clean installation, optional dependency availability/compatibility, offline operation, recovery and fault handling | Run on disposable installations and data only; Windows updater and native platform tests require their actual environments |
+| 2 — v0.2.340 | Clean installed-wheel CLI startup, reduced services, offline assets, startup rejection/retry, backup and recovery fault handling | [v0.2.340 validation](RELEASE_0.2.340_TESTS.md); fresh CI, Windows/native tests and optional integration combinations remain |
 | 3 — planned | Final security review, comprehensive release checks, completion report and explicit residual risks | Fresh CI and documented operator/target gates; do not declare complete simply from a successful source build |
 
 ## Repeatable populated-data compatibility check
@@ -27,6 +27,17 @@ python3 tools/check_upgrade_compatibility.py --previous-source /path/to/extracte
 This executes trusted prior Python source, not arbitrary untrusted ZIP contents. The current tool creates its own temporary HOME and database, uses a restricted environment and a Python audit guard against non-fixture network connections and native command launches. This is not an operating-system sandbox. It does not access the real installation, perform radio operations, download map data, start Kiwix, invoke the production launcher, copy managed files, run the Windows updater or start a browser. The snapshots cover selected populated records/settings, not every store or all combinations of optional dependencies. The default CI invocation tests current-source restarts; it does not retrieve an earlier release from the network.
 
 The actual v0.2.320 and v0.2.338 source trees were tested locally against v0.2.339. A separate deterministic historical-shape SQL fixture tests additive migration of older session, observation and capture tables, preserving IDs, links, data and historical/unknown provenance across repeated initialization. This fixture is not a claim to have tested every historical release.
+
+## Repeatable installed-wheel and recovery check
+
+```bash
+python3 tools/check_python_package.py
+python3 -m unittest discover -s tests -p test_install_recovery_v340.py -v
+```
+
+The package check builds and installs a wheel without package downloads (requires a compatible pip/setuptools already installed), checks the managed package payload and then exercises the real Python module entry point in separate disposable homes with `-S` (site-packages disabled). It checks default and reduced-service profiles, authenticated shell/API and bundled offline vector style/tile/glyph retrieval, optional encryption absence, credential permissions and rotation, failed launches due to an occupied port or database lock, refusal of a nonprivate runtime directory, successful retry after repairing the fixture directory, SIGTERM shutdown and SQLite integrity. The new CLI worker guards Python socket use and native command execution; this is not an OS-level sandbox. Native Kiwix and Valhalla autostart are deliberately disabled; these checks do not start a physical receiver. The existing wheel check in CI now invokes the CLI checks as part of the same wheel build.
+
+Recovery tests check all three SQLite sidecar refusal paths and a failed atomic replacement with a consistent owner-only safety copy. When the optional encryption dependency is available, a committed WAL-backed record is encrypted and verified, recovery is refused while the WAL is outstanding, and a later stopped-app restore preserves newer live records in the safety copy. When the dependency is absent, this real encryption case skips; the two deterministic fault-path tests still run. These are primary-database checks, not a full backup/restore of every external dataset.
 
 ## Outstanding checks before milestone assessment
 
