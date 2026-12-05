@@ -4,8 +4,8 @@
 
 1. v0.2.333: measurement foundation (delivered).
 2. v0.2.334: Backend: profile expensive repository queries, large map/coverage datasets, caching and worker overhead. Preserve response contracts, freshness and privacy; demonstrate before/after evidence.
-3. Frontend: measure and reduce redundant loading, polling and map rendering; preserve interaction, offline behavior and security. Use rendered browser measurements, not server timing as a substitute.
-4. Extended reliability: long-running workloads, idle/background activity, optional modules and memory growth. Establish evidence-based regression checks; physical power, thermal and hardware validation are separate.
+3. v0.2.335 (delivered). Frontend: measure and reduce redundant loading, polling and map rendering; preserve interaction, offline behavior and security. Use rendered browser measurements, not server timing as a substitute.
+4. v0.2.336 (planned implementation delivered). Extended reliability: long-running workloads, idle/background activity, optional modules and memory growth. Establish evidence-based regression checks; physical power, thermal and hardware validation are separate.
 
 ## Run on Linux, WSL or Raspberry Pi OS
 
@@ -46,3 +46,15 @@ See [validation](RELEASE_0.2.334_TESTS.md), [matched v0.2.333 rerun](PERFORMANCE
 ## Frontend efficiency (v0.2.335)
 
 See [validation and reproducible operation counts](RELEASE_0.2.335_TESTS.md). The Node regression fixture measures specific eliminated operations, not Chromium layout time or process utilization. Existing browser CI gates remain mandatory. No live map, real transfer or hardware speed claims.
+
+## Bounded endurance and resource monitoring (v0.2.336)
+
+```bash
+python3 tools/benchmark_openrf.py --rows 10000 --samples 20 --idle-seconds 1 --repeats 1 --endurance-cycles 15 --cycle-idle-seconds 2 > /tmp/openrf-endurance.json
+```
+
+The optional endurance stage follows the existing timing suite so its extra work does not change the original measurements. Each cycle commits one synthetic observation, verifies its readback, performs three concurrent authenticated loopback GETs (health, stats, observations), verifies count/order/DEMO provenance, waits for admitted HTTP requests to drain, then samples idle CPU and process resources. The report includes current RSS, peak RSS, thread count and descriptor count before/after the cycles and after server shutdown; the pre-server reference is taken after imports. Linux `/proc/self/fd` enumeration includes its transient descriptor, consistently counted. HTTP request completion can precede actual thread exit; snapshots are diagnostic, not hard resource ceilings. SQLite integrity and persisted row count are verified after shutdown as well as integrity before shutdown. This is not an abrupt-power-loss test.
+
+The stage is disabled by default; schema-1 reports without it keep the original shape. With it enabled the optional `endurance` object and parameters are added. Limits: 0–120 cycles, 0.1–10 seconds idle per cycle, at most 180 seconds cumulative cycle idle per worker; the existing subprocess timeout still applies. Each profile uses independent disposable data. Native processes, RF actions, external network and personal data are excluded as before. CI exercises three cycles in each profile, enforcing correctness/integrity, not noisy timing or RSS limits. Allocator retention can increase RSS without a leak; stable counts during a bounded run do not prove leak freedom.
+
+See the [v0.2.336 validation record](RELEASE_0.2.336_TESTS.md), [repeat timing report](PERFORMANCE_FINAL_0.2.336.json) and [endurance report](PERFORMANCE_ENDURANCE_0.2.336.json). The original baseline and prior comparison remain intact. No new runtime optimization is introduced in this batch. Physical power, thermal, native readers, target-device and representative large geographic data workloads remain open. Revisit deferred 0G and 0H before 0N.

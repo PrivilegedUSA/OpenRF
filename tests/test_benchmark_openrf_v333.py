@@ -68,6 +68,41 @@ class BenchmarkContracts(unittest.TestCase):
                                 text=True, timeout=10)
         self.assertEqual(result.returncode, 2)
 
+    def test_resource_deltas_are_signed_and_exclude_peak(self):
+        before = dict(rss_kib=100, threads=2, open_fds=6, peak_rss_kib=200)
+        after = dict(rss_kib=110, threads=1, open_fds=6, peak_rss_kib=300)
+        self.assertEqual(bench.resource_delta(before, after),
+                         dict(rss_kib=10, threads=-1, open_fds=0))
+
+    def test_invalid_endurance_budget_rejected(self):
+        for options in (['--endurance-cycles', '-1'], ['--endurance-cycles', '121'],
+                        ['--endurance-cycles', '120', '--cycle-idle-seconds', '10'],
+                        ['--cycle-idle-seconds', 'nan']):
+            with self.subTest(options=options):
+                result = subprocess.run([sys.executable, str(SCRIPT), *options],
+                                        capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 2)
+
+    @unittest.skipUnless(sys.platform == 'linux', 'Linux process counters')
+    def test_endurance_subprocess_reports_integrity_and_shutdown(self):
+        import json
+        result = subprocess.run([sys.executable, str(SCRIPT), '--rows', '3', '--samples', '1',
+                                 '--idle-seconds', '.1', '--repeats', '1', '--profile', 'minimal',
+                                 '--endurance-cycles', '2', '--cycle-idle-seconds', '.1'],
+                                capture_output=True, text=True, timeout=60, check=True)
+        report = json.loads(result.stdout)
+        self.assertTrue(report['synthetic'])
+        self.assertEqual(report['parameters']['endurance_cycles'], 2)
+        sample = report['runs'][0]['endurance']
+        self.assertEqual([c['observations'] for c in sample['cycles']], [5, 6])
+        self.assertEqual([c['http_reads'] for c in sample['cycles']], [3, 3])
+        self.assertEqual(sample['persisted_observations'], 6)
+        self.assertEqual(sample['integrity_before_shutdown'], 'ok')
+        self.assertEqual(sample['integrity_after_shutdown'], 'ok')
+        self.assertTrue(sample['listener_closed'])
+        self.assertEqual(sample['delta'], bench.resource_delta(sample['before'], sample['after']))
+        self.assertEqual(sample['shutdown_delta'], bench.resource_delta(sample['pre_server'], sample['after_shutdown']))
+
 
 if __name__ == '__main__':
     unittest.main()

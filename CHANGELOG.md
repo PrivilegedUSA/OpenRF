@@ -1,3 +1,7 @@
+## OpenRF v0.2.336 — Phase 0M endurance and resource checks
+
+- Extend the isolated backend benchmark with bounded mixed read/write/idle cycles, concurrent authenticated GETs, process RSS/thread/descriptor observations, verified request drain, listener closure and SQLite integrity/persisted-count checks. Add three deterministic benchmark contract tests and a short CI endurance smoke without timing or resource floors. Preserve previous performance reports and record final repeat and endurance measurements. No runtime, schema, dependency or security changes. Planned 0M implementation delivered; fresh CI and physical/longer-duration validation remain outstanding. See [validation](docs/RELEASE_0.2.336_TESTS.md).
+
 ## OpenRF v0.2.335 — Phase 0M frontend efficiency
 
 - Suspend idle coverage status requests while its panel is not rendered or the browser document is hidden; keep active-transfer polling and explicit refreshes. Replace periodic trail/breadcrumb map attachment checks with renderer lifecycle notifications, including style restoration and listener cleanup. Sort MeshCore contacts using a single pass over message history, preserving the previous ordering. Add deterministic operation-count and lifecycle regression coverage. No API, schema, dependency or security changes. See [validation](docs/RELEASE_0.2.335_TESTS.md).
