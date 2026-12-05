@@ -88,6 +88,13 @@
     return contact?.name||`${key.slice(0,12)}…`;
   }
   const threadKey=row=>row.public_key||`unknown:${row.sender_prefix||''}`;
+  // Compute the latest row once per thread, not twice per sort comparison.
+  function sortInboxContacts(contacts,rows){
+    const latest=new Map();
+    for(const row of rows){const key=threadKey(row);latest.set(key,Math.max(latest.get(key)??0,row.id));}
+    return [...contacts].sort((a,b)=>(latest.get(b.public_key)??0)-(latest.get(a.public_key)??0) ||
+      (a.name||a.public_key).localeCompare(b.name||b.public_key));
+  }
   function renderContacts(){
     const contacts=new Map(state.contacts.map(c=>[c.public_key,c]));
     for(const item of state.rows){
@@ -116,10 +123,7 @@
       }
     }
     const box=el('meshcore-contact-list');box.replaceChildren();
-    const rows=[...contacts.values()].sort((a,b)=>{
-      const last=key=>Math.max(0,...state.rows.filter(m=>threadKey(m)===key).map(m=>m.id));
-      return last(b.public_key)-last(a.public_key) || (a.name||a.public_key).localeCompare(b.name||b.public_key);
-    });
+    const rows=sortInboxContacts(contacts.values(),state.rows);
     if(!rows.length){
       const p=document.createElement('p');p.className='small muted';
       p.textContent=state.connected?'No contacts stored on this radio. Add contacts using a compatible MeshCore client and refresh.':'Connect a MeshCore radio to load contacts.';

@@ -48,9 +48,10 @@
     ]};
   }
 
-  function draw() {
+  function draw(event) {
+    // style.load permits adding sources even while other source tiles load.
     const map=window.OpenRFMapReadOnly?.();
-    if (!map || !selectedData || !map.isStyleLoaded?.()) return;
+    if (!map || !selectedData || (event?.type!=='style.load' && !map.isStyleLoaded?.())) return;
     try {
       let source=map.getSource('openrf-imported-trail-data');
       if (!source) {
@@ -69,8 +70,10 @@
 
   function attachMap() {
     const map=window.OpenRFMapReadOnly?.();
-    if (!map || attachedMap===map) return;
-    attachedMap=map;
+    if (attachedMap === map) return;
+    attachedMap?.off?.('style.load',draw);
+    attachedMap = map;
+    if (!map) return;
     map.on('style.load',draw);
     draw();
   }
@@ -145,6 +148,7 @@
   $('offline-trail-refresh').addEventListener('click',()=>refresh().catch(err=>status(`Could not load offline trails: ${err.message}`)));
   $('offline-trail-clear-map').addEventListener('click',clearPreview);
   $('offline-trail-list').addEventListener('click',onListClick);
-  setInterval(attachMap,2600);
+  document.addEventListener('openrf:vector-map-changed',attachMap);
+  attachMap(); // The app shell may already have constructed its map.
   refresh().catch(error=>status(`Could not load private trail library: ${error.message}`));
 })();

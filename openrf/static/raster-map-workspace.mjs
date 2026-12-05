@@ -98,6 +98,7 @@ function switchToRasterMap(reason) {
   if (state.map) { try { state.map.remove(); } catch(_) { /* partially initialized */ } }
   state.map = null;
   state.mapReady = false;
+  document.dispatchEvent(new Event('openrf:vector-map-changed'));
   startRasterMap(reason, camera);
 }
 function worldPixel(lon, lat, zoom) {

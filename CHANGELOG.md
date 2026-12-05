@@ -1,3 +1,7 @@
+## OpenRF v0.2.335 — Phase 0M frontend efficiency
+
+- Suspend idle coverage status requests while its panel is not rendered or the browser document is hidden; keep active-transfer polling and explicit refreshes. Replace periodic trail/breadcrumb map attachment checks with renderer lifecycle notifications, including style restoration and listener cleanup. Sort MeshCore contacts using a single pass over message history, preserving the previous ordering. Add deterministic operation-count and lifecycle regression coverage. No API, schema, dependency or security changes. See [validation](docs/RELEASE_0.2.335_TESTS.md).
+
 ## OpenRF v0.2.334 — Phase 0M backend optimization
 
 - Optimize bounded observation list conversion without omitting any columns or changing ordering; consolidate exact statistics into one read snapshot. Read inserted observations and captures by ID in the same write transaction, eliminating redundant connections and capture-history scans. Add idempotent session lookup indexes; preserve existing rows and response contracts. Defer bundled QR table imports until a validated guest QR request. Add six regression tests and matched baseline/optimized benchmark reports; see [validation](docs/RELEASE_0.2.334_TESTS.md). No new dependencies or changes to API paths, response schema or security policy.

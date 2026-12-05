@@ -28,7 +28,7 @@ function el(id){
   });
   return elements.get(id);
 }
-const document={getElementById:el,createElement(){return {click(){},remove(){}};},body:{append(){}}};
+const document={addEventListener(){},getElementById:el,createElement(){return {click(){},remove(){}};},body:{append(){}}};
 const window={OpenRFMapReadOnly(){return null;}};
 let imported=[],uploads=0,external=0;
 async function fetch(url,options={}){

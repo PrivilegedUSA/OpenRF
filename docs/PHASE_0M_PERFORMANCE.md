@@ -42,3 +42,7 @@ See the [v0.2.333 validation record](RELEASE_0.2.333_TESTS.md) and [raw schema-1
 ## Backend optimization comparison (v0.2.334)
 
 See [validation](RELEASE_0.2.334_TESTS.md), [matched v0.2.333 rerun](PERFORMANCE_COMPARISON_0.2.334_BEFORE.json) and [v0.2.334 results](PERFORMANCE_COMPARISON_0.2.334_AFTER.json). Both reports used identical `--rows 10000 --samples 20 --idle-seconds 1 --repeats 3` parameters. Keep the original five-second baseline separate. No speed assertion is added to CI. The observation API still returns up to 10,000 full records; pagination/response pruning would require a separate frontend/API compatibility review. Existing coverage metadata and spatial caches are retained; real nationwide data, broad optional import changes, worker scheduling and physical power/thermal measurements are not validated by this synthetic workload.
+
+## Frontend efficiency (v0.2.335)
+
+See [validation and reproducible operation counts](RELEASE_0.2.335_TESTS.md). The Node regression fixture measures specific eliminated operations, not Chromium layout time or process utilization. Existing browser CI gates remain mandatory. No live map, real transfer or hardware speed claims.

@@ -210,9 +210,10 @@
     return {type:'FeatureCollection',features};
   }
 
-  function syncMap() {
+  function syncMap(event) {
+    // style.load permits adding sources even while other source tiles load.
     const map = window.OpenRFMapReadOnly?.();
-    if (!map || !map.getSource || !selectedGeometry || !map.isStyleLoaded?.()) return;
+    if (!map || !map.getSource || !selectedGeometry || (event?.type!=='style.load' && !map.isStyleLoaded?.())) return;
     try {
       let source = map.getSource('openrf-breadcrumb-data');
       if (!source) {
@@ -233,8 +234,10 @@
 
   function attachMap() {
     const map = window.OpenRFMapReadOnly?.();
-    if (!map || currentMap === map) return;
+    if (currentMap === map) return;
+    currentMap?.off?.('style.load',syncMap);
     currentMap = map;
+    if (!map) return;
     map.on('style.load',syncMap);
     syncMap();
   }
@@ -427,6 +430,7 @@
       recordingId=null;
     }
   });
-  setInterval(attachMap,2500);
+  document.addEventListener('openrf:vector-map-changed',attachMap);
+  attachMap(); // The app shell may already have constructed its map.
   refreshTracks().catch(error=>status(`Could not load private tracks: ${errorMessage(error)}`));
 })();

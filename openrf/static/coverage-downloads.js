@@ -20,7 +20,11 @@
   // Conservative bound: count all installed outputs plus the largest compressed wire file.
   function storageEstimate(rows){return rows.reduce((n,r)=>n+r.offer.bytes,0)+rows.reduce((n,r)=>Math.max(n,r.offer.compression==='gzip'?r.offer.download_bytes:0),0);}
   function size(n){if(n===0)return '0 B';const units=['B','KiB','MiB','GiB','TiB'];let i=0;while(n>=1024&&i<units.length-1){n/=1024;i++;}return `${n.toFixed(i?1:0)} ${units[i]}`;}
-  if(typeof module!=='undefined'&&module.exports)module.exports={plan,size,downloadable,updatable,storageEstimate};
+  // Active transfers always retain their status poll, even while hidden.
+  function shouldPoll(jobRunning,panelOpen,panelVisible,documentHidden){
+    return jobRunning || (panelOpen && panelVisible && !documentHidden);
+  }
+  if(typeof module!=='undefined'&&module.exports)module.exports={plan,size,downloadable,updatable,storageEstimate,shouldPoll};
   if(typeof document==='undefined')return;
   const el=id=>document.getElementById(id),panel=el('coverage-download-manager');
   if(!panel)return;
@@ -106,7 +110,7 @@
   updateAll.onclick=()=>{if(!data)return;const rows=updatable(data.states,'nation',[]);if(rows.length&&window.confirm(`Update all ${rows.length} eligible installed state packs? Download: ${size(rows.reduce((n,r)=>n+r.offer.download_bytes,0))}. Conservative additional space: ${size(storageEstimate(rows))}; free: ${size(data.free_bytes)}. Existing coverage stays until validation.`))action('update',{states:rows.map(r=>r.state)});};
   cancel.onclick=()=>{if(window.confirm('Cancel the remaining queue? Installed coverage and partial files are kept.'))action('cancel',{});};
   pause.onclick=()=>action('pause',{});resume.onclick=()=>action('resume',{});
-  setInterval(()=>{if(panel.open||running())poll();},2000);
+  setInterval(()=>{if(running() || shouldPoll(false,panel.open,panel.open&&!document.hidden&&panel.getClientRects().length>0,document.hidden))poll();},2000);
   mode.onchange=render;el('coverage-download-all').onclick=()=>{if(!data||mode.value==='nation')return;const m=mode.value;selections[m]=new Set(m==='region'?data.regions:data.states.map(r=>r.state));render();};
   el('coverage-download-none').onclick=()=>{if(mode.value==='nation')return;selections[mode.value].clear();render();};
   window.OpenRFCoverageDownloads=Object.freeze({selectStates(states){

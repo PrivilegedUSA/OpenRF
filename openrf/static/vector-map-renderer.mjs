@@ -164,6 +164,8 @@ function startMap() {
           'The installed regional vector style is still loading. A missing regional tile must not force a coordinate-grid fallback. Check the browser Console if roads remain absent.' :
           'The online vector style has not finished loading. Check tile connectivity or choose the installed regional vector source in Map settings.');
     }, 12000);
+    // Notify overlay owners once per renderer creation, after core style hooks.
+    document.dispatchEvent(new Event('openrf:vector-map-changed'));
   } catch (error) {
     console.warn('MapLibre startup failed:', error);
     state.mapStartupError=String(error?.message||error).replace(/\s+/g,' ').slice(0,180);
