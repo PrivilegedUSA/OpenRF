@@ -10,6 +10,7 @@ import shutil
 import socket
 import sqlite3
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -21,6 +22,40 @@ DISABLED_REASON = "Native Kiwix disabled by hardened launch policy (OPENRF_DISAB
 def native_kiwix_enabled():
     """Default preserves legacy reader; any nonempty setting except 0 disables it."""
     return os.environ.get("OPENRF_DISABLE_NATIVE_KIWIX", "") in ("", "0")
+
+
+# Use an exec-in-place launcher rather than preexec_fn: OpenRF is threaded.
+# Linux no_new_privs is inherited across exec and cannot be unset. This is
+# privilege hardening, not a filesystem or network sandbox.
+_NATIVE_LAUNCHER = """import ctypes
+import os
+import sys
+try:
+    libc = ctypes.CDLL(None, use_errno=True)
+    prctl = libc.prctl
+    prctl.argtypes = [ctypes.c_int] + [ctypes.c_ulong] * 4
+    prctl.restype = ctypes.c_int
+    if prctl(38, 1, 0, 0, 0) != 0 or prctl(39, 0, 0, 0, 0) != 1:
+        sys.exit(125)
+    os.execve(sys.argv[1], sys.argv[1:], os.environ)
+except (OSError, AttributeError):
+    sys.exit(125)
+"""
+
+
+def native_child_environment():
+    """Retain basic execution/locale settings, not the parent's credentials.
+
+    In particular no proxy, loader, Python, OpenRF or arbitrary API-token
+    variables are passed to the native reader. HOME is not an isolation boundary.
+    """
+    allowed = {'PATH', 'HOME', 'LANG', 'LANGUAGE', 'TZ', 'LC_ALL',
+               'LC_CTYPE', 'LC_NUMERIC', 'LC_TIME', 'LC_COLLATE', 'LC_MONETARY',
+               'LC_MESSAGES', 'LC_PAPER', 'LC_NAME', 'LC_ADDRESS',
+               'LC_TELEPHONE', 'LC_MEASUREMENT', 'LC_IDENTIFICATION'}
+    env = {key: value for key, value in os.environ.items() if key in allowed}
+    env.setdefault('PATH', os.defpath)
+    return env
 
 
 def owns_loopback_listener(process, port):
@@ -175,12 +210,16 @@ class KiwixReader:
                 with socket.socket() as reservation:
                     reservation.bind(('127.0.0.1', 0))
                     port = reservation.getsockname()[1]
-                self.process = subprocess.Popen([executable, '--address=127.0.0.1', f'--port={port}', str(path)],
+                self.process = subprocess.Popen(
+                    [sys.executable, '-I', '-S', '-c', _NATIVE_LAUNCHER,
+                     os.path.abspath(executable), '--address=127.0.0.1', f'--port={port}', str(path)],
                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                    close_fds=True)
+                    close_fds=True, env=native_child_environment(), cwd='/', umask=0o077)
                 deadline = time.monotonic() + 8
                 while time.monotonic() < deadline:
                     if self.process.poll() is not None:
+                        if self.process.returncode == 125:
+                            raise ValueError('Kiwix exited during hardened startup; check executable and Linux no-new-privileges support')
                         raise ValueError('Kiwix exited during startup; check archive and installed version')
                     if not owns_loopback_listener(self.process, port):
                         time.sleep(0.1)

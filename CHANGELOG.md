@@ -1,3 +1,7 @@
+## OpenRF v0.2.337 — Phase 0G native reader process hardening
+
+- Restrict the managed Kiwix subprocess environment to basic execution and locale settings, require Linux no-new-privileges through an exec-in-place launcher, close extra descriptors, use a restrictive umask and neutral working directory. Preserve loopback ownership checks and disable policy across admin, guest and AI use. Warn in the native reader UI that the listener is not password-protected. Add three Python security regressions and one frontend assertion. No native HTTP authentication or filesystem/network isolation is claimed; actual Kiwix compatibility remains unverified. See [validation](docs/RELEASE_0.2.337_TESTS.md).
+
 ## OpenRF v0.2.336 — Phase 0M endurance and resource checks
 
 - Extend the isolated backend benchmark with bounded mixed read/write/idle cycles, concurrent authenticated GETs, process RSS/thread/descriptor observations, verified request drain, listener closure and SQLite integrity/persisted-count checks. Add three deterministic benchmark contract tests and a short CI endurance smoke without timing or resource floors. Preserve previous performance reports and record final repeat and endurance measurements. No runtime, schema, dependency or security changes. Planned 0M implementation delivered; fresh CI and physical/longer-duration validation remain outstanding. See [validation](docs/RELEASE_0.2.336_TESTS.md).

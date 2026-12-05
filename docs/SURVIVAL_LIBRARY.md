@@ -166,3 +166,14 @@ Official endpoints are tried before exact HTTPS archive URLs supplied by validat
 ## Native reader security policy (v0.2.303)
 
 Native Kiwix uses a separate unauthenticated loopback HTTP service; the OpenRF admin password does not protect that listener. Only open trusted, non-sensitive archives. For a hardened launch, use `OPENRF_DISABLE_NATIVE_KIWIX=1 python3 -m openrf` from the project directory. Native reader, guest ZIM browsing and AI ZIM retrieval are disabled, but library inventory, files, explicit guest downloads and non-ZIM readers remain available. Restart normally to restore native reading. The policy does not stop separately launched Kiwix processes. Both IPv4 and IPv6 procfs listener tables must be accessible to verify the expected child listener. Native Kiwix runtime compatibility remains to be tested.
+
+
+### Managed native reader process hardening (v0.2.337)
+
+The managed reader no longer inherits the full OpenRF environment and must
+successfully set Linux no-new-privileges before starting. See [security
+boundaries and compatibility](PHASE_0G_SECURITY.md#v02337-managed-native-reader-process-hardening).
+This does not password-protect native Kiwix; the existing loopback-only and
+trusted/non-sensitive archive guidance remains in effect. The original native
+reader troubleshooting is not resolved by this change. A custom build relying
+on dynamic-loader environment overrides may need a properly configured install.

@@ -156,6 +156,37 @@ Set `OPENRF_DISABLE_NATIVE_KIWIX=1 python3 -m openrf` when starting OpenRF to pr
 
 The native reader remains enabled by default for compatibility. Only open trusted, non-sensitive archives. Upstream server options were checked at https://kiwix-tools.readthedocs.io/en/latest/kiwix-serve.html and https://github.com/kiwix/kiwix-tools/blob/main/src/server/kiwix-serve.cpp ; no documented native authentication switch was identified. A standalone reverse proxy would not prevent direct access to its upstream listener. Authenticated native viewing requires a separately validated isolation architecture; it is not implemented here. Keep native reader ports off the LAN.
 
+## v0.2.337 managed native reader process hardening
+
+All managed Kiwix launches (admin reader, guest text reader and AI/archive
+search) use the same `KiwixReader.start` boundary. The child receives only
+PATH, HOME, TZ and explicitly enumerated locale variables; OpenRF and other
+application credentials, arbitrary environment variables, proxies, Python
+and dynamic-loader overrides are not inherited. The process starts with a
+private 077 umask, root-directory working directory and closed extra file
+descriptors. A short isolated Python launcher sets Linux `PR_SET_NO_NEW_PRIVS`,
+verifies it using `PR_GET_NO_NEW_PRIVS`, and execs the selected native executable
+in place, preserving the child PID for existing socket ownership checks. There
+is no threaded `preexec_fn`. Failure to establish this protection or exec the
+binary fails startup; no reader URL/session is published. No unprotected fallback
+is attempted. The native reader UI explicitly warns that its HTTP service is
+not password-protected.
+
+These are defense-in-depth controls, not process, network or filesystem
+isolation. The executable retains the invoking user's existing privileges and
+filesystem access; HOME/PATH are not secret stores. Do not run OpenRF as root.
+Other local programs may still connect to the reader port; a local user able to
+inspect processes or files is not isolated by environment filtering. No proxy
+or undocumented Kiwix authentication flags were added. The default enabled
+behavior and hardened disable switch are unchanged. The upstream options
+reference was rechecked at https://kiwix-tools.readthedocs.io/en/latest/kiwix-serve.html .
+Manually installed Kiwix builds that depend on LD_LIBRARY_PATH or other removed
+environment variables may now fail to launch. Use an installed binary with
+properly configured native library resolution; do not weaken the child policy
+as a troubleshooting shortcut. Linux kernel/procfs compatibility and the actual
+native executable require testing on the target systems. See
+[release validation](RELEASE_0.2.337_TESTS.md).
+
 ## Remaining 0G work
 
 Authenticated real browser startup (including images, map workers, streaming,

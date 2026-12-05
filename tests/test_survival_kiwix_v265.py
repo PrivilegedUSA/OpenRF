@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 from http.client import HTTPConnection
 from openrf.survival_library import Library
-from openrf.survival_kiwix import KiwixReader, owns_loopback_listener
+from openrf.survival_kiwix import KiwixReader, native_child_environment, owns_loopback_listener
 
 # Test double: validates native argv and lifecycle, not real ZIM parsing.
 FAKE = '''#!/usr/bin/env python3
@@ -136,3 +136,49 @@ class KiwixTests(unittest.TestCase):
                     self.assertFalse(owns_loopback_listener(self.reader.process,self.reader.port))
             except OSError as exc:
                 self.skipTest(f'IPv6 socket unavailable: {exc}')
+
+    def test_native_environment_is_allowlisted(self):
+        with patch.dict(os.environ, {'PATH':'/usr/bin:/bin', 'HOME':'/home/operator',
+                                    'LANG':'C', 'LC_MESSAGES':'C', 'TZ':'UTC',
+                                    'OPENRF_ADMIN_TOKEN':'fixture-secret',
+                                    'API_TOKEN':'fixture-secret', 'HTTPS_PROXY':'fixture-proxy',
+                                    'LD_PRELOAD':'fixture-loader', 'PYTHONPATH':'fixture-path',
+                                    'LC_SECRET':'fixture-secret'}, clear=True):
+            self.assertEqual(native_child_environment(), {
+                'PATH':'/usr/bin:/bin', 'HOME':'/home/operator', 'LANG':'C',
+                'LC_MESSAGES':'C', 'TZ':'UTC'})
+
+    def test_real_child_inherits_no_privilege_gain_or_secrets(self):
+        # A real Linux subprocess running the test double, not native Kiwix.
+        self.fake.write_text(FAKE.replace('import sys', """import sys, os
+from pathlib import Path
+assert 'OPENRF_ADMIN_TOKEN' not in os.environ
+assert 'API_TOKEN' not in os.environ
+assert 'HTTPS_PROXY' not in os.environ
+assert 'PYTHONPATH' not in os.environ
+assert os.getcwd() == '/'
+assert os.umask(0o077) == 0o077
+assert 'NoNewPrivs:\t1' in Path('/proc/self/status').read_text()
+"""))
+        with patch.dict(os.environ, {'OPENRF_ADMIN_TOKEN':'fixture-secret',
+                                     'API_TOKEN':'fixture-secret',
+                                     'HTTPS_PROXY':'fixture-proxy',
+                                     'PYTHONPATH':'fixture-path'}), \
+             patch('openrf.survival_kiwix.shutil.which', return_value=str(self.fake)):
+            state = self.reader.start(self.archive.name)
+            self.assertEqual(state['state'], 'running')
+            self.assertEqual(state['access'], 'unauthenticated_loopback')
+            status = Path(f'/proc/{self.reader.process.pid}/status').read_text()
+            self.assertIn('NoNewPrivs:\t1', status)
+            self.assertTrue(owns_loopback_listener(self.reader.process, self.reader.port))
+
+    def test_hardened_launcher_failure_does_not_publish_reader(self):
+        with patch('openrf.survival_kiwix.shutil.which', return_value=str(self.fake)), \
+             patch('openrf.survival_kiwix._NATIVE_LAUNCHER', 'raise SystemExit(125)'):
+            with self.assertRaisesRegex(ValueError, 'hardened startup'):
+                self.reader.start(self.archive.name)
+            state = self.reader.status()
+            self.assertEqual(state['state'], 'failed')
+            self.assertIsNone(state['url'])
+            self.assertIsNone(state['session'])
+            self.assertIsNone(self.reader.process)

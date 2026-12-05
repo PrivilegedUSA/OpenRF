@@ -13,6 +13,7 @@ const context={$,URL,window:{location:{port:'8765'}},busy:false,readerTimer:null
 vm.createContext(context);vm.runInContext(source.slice(start,end),context);
 const reader={state:'running',session:'one',archive:'wiki.zim',url:'http://127.0.0.1:1234/'};
 context.renderReader(reader);assert.equal($('frame').attrs.src,reader.url);
+context.renderReader({...reader,access:'unauthenticated_loopback'});assert.match($('reader-state').textContent,/not password-protected/);
 context.navigateReader('/content/wiki/A/Test');assert.equal($('frame').attrs.src,reader.url+'content/wiki/A/Test');
 context.renderReader(reader);assert.equal($('frame').attrs.src,reader.url+'content/wiki/A/Test','status poll must not reset article');
 assert.throws(()=>context.navigateReader('https://evil.example'),/External/);

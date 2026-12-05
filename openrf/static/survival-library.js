@@ -34,7 +34,7 @@
     if(candidate){
       try{const url=new URL(reader.url);running=Boolean(url.port)&&url.port!==window.location.port;}catch(_){}
     }
-    $('reader-state').textContent=running?`Reading: ${reader.archive}`:reader?.error||'Reader stopped. Select Open ZIM beside an indexed archive.';
+    $('reader-state').textContent=running?`Reading: ${reader.archive}${reader.access==='unauthenticated_loopback'?' — Local reader is not password-protected; trusted, non-sensitive archives only.':''}`:reader?.error||'Reader stopped. Select Open ZIM beside an indexed archive.';
     $('stop').disabled=busy||!running;
     const next=running?reader:null;
     const changed=(activeReader?.session||null)!==(next?.session||null)||(activeReader?.url||null)!==(next?.url||null);
