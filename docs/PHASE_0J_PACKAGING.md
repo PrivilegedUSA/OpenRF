@@ -95,3 +95,7 @@ bash tools/build-openrf-deb.sh arm64
 The existing PowerShell wrapper also remains available. A GitHub Actions manual dispatch with `build_deb` selected adds separate amd64 and arm64 build-and-inspect jobs after the normal test matrix. Normal pushes do not run these jobs; no installers are published or uploaded automatically. ARM64 cross-building on a hosted x86-64 runner does not establish Raspberry Pi runtime compatibility. Electron download/build success, package layout compatibility with the actual builder and installed GUI startup/upgrade remain unverified.
 
 Actual Ruff/mypy diagnostics are not yet available. Keep their initial narrow baseline unchanged until those tools can run; do not expand strict scope on guesswork. No 0K implementation starts here. See the release validation record for exact results.
+
+## v0.2.323 — first observed CI lint diagnostic
+
+GitHub Actions run #241 (v0.2.322, Python 3.11) reached the pinned quality launcher but Ruff rejected `match = Mock(); match.group.return_value = '1'` in `tests/test_http_drain_v309.py`. This is valid Python; the diagnostic is consistent with a soft-keyword parser issue. Split the statements and rename the mock, preserving the original regression assertions. No lint suppression, dependency upgrade, or scope reduction. The first lint command failed before the strict module lint and mypy commands could run. Full CI confirmation remains pending.

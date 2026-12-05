@@ -1,3 +1,7 @@
+## OpenRF v0.2.323 — Phase 0J CI parser compatibility
+
+- Resolve the Ruff 0.11.13 syntax diagnostic reported in GitHub Actions run #241 by splitting the preview-slot regression test setup into separate statements and renaming its `match` mock to `camera_match`. Test assertions, application behavior, pinned tools and lint/type gates remain unchanged. Local Ruff/mypy execution remains unavailable; CI confirmation required. See [validation](docs/RELEASE_0.2.323_TESTS.md).
+
 ## OpenRF v0.2.322 — Phase 0J Debian packaging checks
 
 - Inspect Debian payloads without installation; check the actual 64-bit ELF machine, executable permissions, backend version, dependency groups, required notices, safe paths and internal links. Compare managed app files and notices with source when building via the existing launcher.

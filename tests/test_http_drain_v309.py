@@ -183,8 +183,9 @@ class HttpDrainTests(unittest.TestCase):
         handler.server.surveillance_previews = slots
         handler.server.register_live_stream.return_value = True
         handler.end_headers.side_effect = BrokenPipeError()
-        match = Mock(); match.group.return_value = '1'
+        camera_match = Mock()
+        camera_match.group.return_value = '1'
         with patch('openrf.surveillance.capability_report', return_value={'rtsp_mjpeg_preview':True}):
-            live(handler, None, match)
+            live(handler, None, camera_match)
         self.assertTrue(slots.semaphore.acquire(blocking=False))
         slots.semaphore.release()
