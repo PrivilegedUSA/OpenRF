@@ -81,12 +81,25 @@ def check_map_workspace(page, choose, press, tile_responses, *, fallback):
     press(page.locator('#observation-dialog header [data-close="observation-dialog"]'))
     expect(page.locator('#observation-dialog')).to_be_hidden()
 
+    press(page.locator('#map-navigation-options > summary'))
+    press(page.locator('#map-address-advanced > summary'))
+    online = page.locator('#map-online-address')
+    expect(online).to_be_checked()
+    press(online)
+    expect(online).not_to_be_checked()
+    assert page.evaluate("localStorage.getItem('openrf-address-online')") == 'off'
+    press(page.locator('#map-settings-close'))
+
     # Reload in the map workspace, preserving the operator's local layer
     # setting but never writing an observation, starting navigation or scanning.
     tile_responses.clear()
     page.reload(wait_until='load')
     ready()
     expect(page.locator('#page-crumb')).to_have_text('MAP')
+    press(page.locator('#map-navigation-options > summary'))
+    press(page.locator('#map-address-advanced > summary'))
+    expect(online).not_to_be_checked()
+    press(page.locator('#map-settings-close'))
     press(layers)
     expect(wifi).not_to_be_checked()
     press(wifi)
@@ -98,6 +111,96 @@ def check_map_workspace(page, choose, press, tile_responses, *, fallback):
     ready()
     choose('overview')
     print(f'PASS: map workspace ({"no-WebGL fallback" if fallback else "real offline vector features"}); controls, reload and local layer preference', flush=True)
+
+
+def check_local_preferences(page, choose, press):
+    """Blank browser tabs persist locally; their opaque frames cannot read admin DOM."""
+    from playwright.sync_api import expect
+
+    choose('browser')
+    tabs = page.locator('#browser-tabs [role="tab"]')
+    expect(tabs).to_have_count(1)
+    press(page.locator('#browser-tab-add'))
+    expect(tabs).to_have_count(2)
+    expect(tabs.nth(1)).to_have_attribute('aria-selected', 'true')
+    expect(page.locator('#browser-placeholder')).to_be_visible()
+    page.reload(wait_until='load')
+    expect(page.locator('#page-browser')).to_be_visible()
+    expect(tabs).to_have_count(2)
+    expect(tabs.nth(1)).to_have_attribute('aria-selected', 'true')
+    expect(page.locator('#browser-placeholder')).to_be_visible()
+    # The real preview iframe stays blank: no external website is requested.
+    frame = page.locator('#browser-preview')
+    expect(frame).to_have_attribute('src', 'about:blank')
+    expect(frame).to_have_attribute('referrerpolicy', 'no-referrer')
+    # Test browser enforcement, not just the sandbox attribute string.
+    page.wait_for_function("""() => {
+        const frame = document.querySelector('#browser-preview');
+        if (!frame?.contentWindow) return false;
+        try { void frame.contentWindow.document; return false; }
+        catch (error) { return error.name === 'SecurityError'; }
+    }""")
+    press(page.locator('#browser-tabs .browser-tab-close').nth(1))
+    expect(tabs).to_have_count(1)
+    choose('overview')
+    print('PASS: blank browser tab preference survives refresh; opaque preview DOM access denied', flush=True)
+
+
+def check_responsive_navigation(page, choose, press):
+    """Exercise the actual sticky tab bar and responsive drawer with real content."""
+    from playwright.sync_api import expect
+
+    page.set_viewport_size({'width': 800, 'height': 600})
+    menu = page.locator('#menu-toggle')
+    sidebar = page.locator('#main-sidebar')
+    expect(menu).to_be_visible()
+    expect(menu).to_have_attribute('aria-expanded', 'false')
+    page.wait_for_function("document.querySelector('#main-sidebar').inert")
+    press(menu)
+    expect(menu).to_have_attribute('aria-expanded', 'true')
+    expect(page.locator('.nav-btn[data-page="overview"]')).to_be_focused()
+    assert page.locator('.main').evaluate('el => el.inert'), 'Drawer did not isolate main content'
+    page.keyboard.press('Escape')
+    expect(menu).to_have_attribute('aria-expanded', 'false')
+    expect(menu).to_be_focused()
+    assert not page.locator('.main').evaluate('el => el.inert')
+    choose('hardware')
+    expect(menu).to_have_attribute('aria-expanded', 'false')
+    assert sidebar.evaluate('el => el.inert')
+    radios = page.locator('#hardware-tab-radios')
+    system = page.locator('#hardware-tab-system')
+    press(radios)
+    expect(page.locator('#hardware-panel-radios')).to_be_visible()
+    # Require actual scrollable content rather than adding artificial spacers.
+    page.wait_for_function('document.documentElement.scrollHeight - innerHeight >= 240')
+    page.evaluate('window.scrollTo(0, 240)')
+    page.wait_for_function('Math.abs(scrollY - 240) <= 2')
+    page.reload(wait_until='load')
+    expect(radios).to_have_attribute('aria-selected', 'true')
+    expect(page.locator('#hardware-panel-radios')).to_be_visible()
+    page.wait_for_function('Math.abs(scrollY - 240) <= 2')
+    expect(radios).to_have_attribute('tabindex', '0')
+    expect(system).to_have_attribute('tabindex', '-1')
+    # Real keyboard navigation from the active sticky tab; focus must not undo reset.
+    radios.press('End')
+    expect(system).to_be_focused()
+    expect(system).to_have_attribute('aria-selected', 'true')
+    expect(page.locator('#hardware-panel-radios')).to_be_hidden()
+    page.wait_for_function('scrollY <= 2')
+    system.press('Home')
+    expect(page.locator('#hardware-tab-dashboard')).to_be_focused()
+    expect(page.locator('#hardware-panel-dashboard')).to_be_visible()
+    page.wait_for_function('scrollY <= 2')
+    choose('overview')
+    # A wide monitor should restore the permanent sidebar, not leave an inert drawer.
+    page.set_viewport_size({'width': 1600, 'height': 900})
+    expect(menu).to_be_hidden()
+    page.wait_for_function("!document.querySelector('#main-sidebar').inert && !document.querySelector('.main').inert")
+    choose('settings')
+    expect(page.locator('#app-features-refresh')).to_be_visible()
+    choose('overview')
+    page.set_viewport_size({'width': 1280, 'height': 800})
+    print('PASS: 800x600 drawer and keyboard navigation, real tab scroll restoration/reset, 1600x900 permanent sidebar', flush=True)
 
 
 def smoke(browser, base, password, *, touch=False, fallback=False):
@@ -211,6 +314,9 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         choose('discoveries')
         choose('overview')
         check_map_workspace(page, choose, press, tile_responses, fallback=fallback)
+        check_local_preferences(page, choose, press)
+        if not touch:
+            check_responsive_navigation(page, choose, press)
         expect(page.locator('#metric-observations')).to_have_text('0')
         assert page.evaluate("fetch('/api/observations').then(r => r.json()).then(data => data.observations.length)") == 0
         page.wait_for_timeout(750)
@@ -272,6 +378,8 @@ def main():
                     for path, status in (('/api/health', 200), ('/', 401), ('/api/observations', 401)):
                         result = client.get(base + path, timeout=10000)
                         assert result.status == status, f'Anonymous {path}: {result.status}'
+                    result = client.get(base + '/api/observations', headers={'Authorization': 'Bearer invalid-test-token'}, timeout=10000)
+                    assert result.status == 401, f'Invalid credentials: {result.status}'
                     headers = {'Authorization': 'Bearer ' + server.admin_token}
                     for path, extra in (('/api/observations', {'Origin': 'https://invalid.example'}),
                                         ('/', {'Sec-Fetch-Dest': 'iframe'})):

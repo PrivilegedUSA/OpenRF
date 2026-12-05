@@ -1,3 +1,7 @@
+## OpenRF v0.2.328 — Phase 0K settings and responsive browser checks
+
+- Extend Chromium tests to local online-address and blank browser-tab preferences, actual opaque preview isolation, real Hardware tab scroll restore/reset, keyboard navigation and drawer focus/inert behavior at 800×600 and permanent sidebar at 1600×900. Reject invalid credentials in HTTP preflight. Preserve all previous 1280×800 map/security gates. No runtime or schema changes. Rendered CI validation pending; see [validation](docs/RELEASE_0.2.328_TESTS.md).
+
 ## OpenRF v0.2.327 — Phase 0K map workspace browser tests
 
 - Extend the authenticated Chromium smoke test to real bundled offline vector features (software WebGL) and explicit no-WebGL touch fallback; test essential map controls at 1280×800, destination search, offline tools, observation dialog cancellation, map layer reload persistence and workspace switching. Extend HTTP preflight to offline map style, tiles and glyphs. Keep prior security, error and mutation gates. Local HTTP and targeted regression checks pass; rendered browser confirmation remains pending. No application or schema change. See [validation](docs/RELEASE_0.2.327_TESTS.md).
