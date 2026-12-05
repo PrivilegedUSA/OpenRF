@@ -1,3 +1,7 @@
+## OpenRF v0.2.330 — Phase 0K offline vector worker compatibility
+
+- Resolve root-relative local vector resource requests to absolute same-origin URLs before MapLibre dispatches them to blob-based workers. Preserve external URLs, ordinary HTTP authentication, CSP, offline tiles, and the actual rendered-feature gate. Add regression coverage for URL resolution and bounded CI map failure diagnostics; no simulated tiles or skipped browser tests. The v0.2.329 CI log shows a rendered-feature timeout; the relative worker URL issue is verified independently, but the full browser result still requires CI confirmation. See [validation](docs/RELEASE_0.2.330_TESTS.md).
+
 ## OpenRF v0.2.329 — Phase 0K coverage regression protection
 
 - Add 19 deterministic coverage-gate, credential, response-policy, database transaction/recovery and receive-worker failure tests; use disposable SQLite fixtures and mock the encryption boundary where appropriate. Enforce conservative aggregate and critical-module combined branch/statement coverage floors in the existing coverage runner without repeating the suite in CI. No runtime or schema changes; retain all browser and quality gates. Planned 0K implementation delivered, CI validation pending. See [validation](docs/RELEASE_0.2.329_TESTS.md).

@@ -16,6 +16,13 @@ function installMapFeatureHoverCursors(map){
   canvas.addEventListener('mouseleave',()=>{hovered.clear();refresh();});
   map.__openrfRefreshClickableCursor=refresh;
 }
+// MapLibre 4.x transfers tile requests to blob-based Web Workers. Root-relative
+// URLs resolve in the document but not against a blob worker's non-hierarchical
+// base URL. Resolve only our vector endpoints; never rewrite external URLs or
+// attach credentials/headers to them. The server's normal auth and CSP remain.
+function vectorMapRequest(url) {
+  return {url: url.startsWith('/api/vector/') ? new URL(url, window.location.origin).href : url};
+}
 function startMap() {
   if (state.map || state.rasterMap) return;
   state.mapStartupError=null;
@@ -31,7 +38,7 @@ function startMap() {
     // Keep the overview visible while permission is requested; apply a later GPS fix via flyTo.
     const initial = state.preferredView || {center:[-98.5,39.8], zoom:2};
     state.preferredView = null;
-    state.map = new maplibregl.Map({container:'map', style:openrfMapStyleUrl(), center:initial.center, zoom:initial.zoom, attributionControl:false, maplibreLogo:false});
+    state.map = new maplibregl.Map({container:'map', style:openrfMapStyleUrl(), transformRequest:vectorMapRequest, center:initial.center, zoom:initial.zoom, attributionControl:false, maplibreLogo:false});
     syncDestinationPickMode();
     state.map.addControl(new maplibregl.NavigationControl(), 'top-right');
     // Separate location control follows zoom/compass in the native MapLibre stack.

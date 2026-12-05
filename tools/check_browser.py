@@ -223,6 +223,7 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
     workers = []
     context.on('serviceworker', lambda worker: workers.append(worker.url))
     errors, failures, blocked, tile_responses = [], [], [], []
+    map_requests, console_diagnostics = [], []
     try:
         # Real same-origin reads only; no external browser traffic or mutations.
         def route_request(route):
@@ -238,12 +239,20 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         context.route('**/*', route_request)
         page = context.new_page()
         page.on('pageerror', lambda error: errors.append(str(error)))
+        page.on('console', lambda message: console_diagnostics.append(
+            f'{message.type}: {message.text[:400]}')
+            if message.type in ('warning', 'error') and len(console_diagnostics) < 30 else None)
+        page.on('requestfailed', lambda request: map_requests.append(
+            f'FAILED {urlsplit(request.url).path} ({request.failure})')
+            if request.url.startswith(base + '/api/vector/') and len(map_requests) < 40 else None)
         # Detect failed same-origin assets separately from intentional network blocks.
         page.on('requestfailed', lambda request: failures.append('Failed asset: ' + urlsplit(request.url).path)
                 if request.url.startswith(base + '/static/') and request.failure != 'net::ERR_ABORTED' else None)
 
         def response_received(response):
             target = urlsplit(response.url)
+            if f'{target.scheme}://{target.netloc}' == base and target.path.startswith('/api/vector/') and len(map_requests) < 40:
+                map_requests.append(f'{response.status} {target.path}' + ('?offline=1' if target.query == 'offline=1' else ''))
             if f'{target.scheme}://{target.netloc}' == base and response.status == 200 and target.path.startswith('/api/vector/tiles/'):
                 tile_responses.append(target.path)
             if f'{target.scheme}://{target.netloc}' == base and response.status >= 400:
@@ -313,7 +322,33 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         choose('field-toolkit')
         choose('discoveries')
         choose('overview')
-        check_map_workspace(page, choose, press, tile_responses, fallback=fallback)
+        try:
+            check_map_workspace(page, choose, press, tile_responses, fallback=fallback)
+        except Exception:
+            # All inputs here are disposable; no credentials, headers, or real
+            # operator records are printed. Preserve the original failing gate.
+            try:
+                snapshot = page.evaluate("""() => {
+                    const map = window.OpenRFMapReadOnly?.();
+                    const style = map?.getStyle();
+                    const center = map?.getCenter();
+                    return {renderer: window.maplibregl?.getVersion?.(),
+                        canvas: !!document.querySelector('#map canvas.maplibregl-canvas'),
+                        fallback: !!document.querySelector('#map .raster-surface'),
+                        offline: style?.metadata?.['openrf:offline'],
+                        surveySource: !!map?.getSource('survey-data'),
+                        vectorSource: !!map?.getSource('openmaptiles'),
+                        camera: center ? [center.lng, center.lat, map.getZoom()] : null,
+                        status: document.querySelector('#map-vector-status')?.textContent,
+                        notice: document.querySelector('#map-error')?.textContent};
+                }""")
+                print('Map failure state:', json.dumps(snapshot), flush=True)
+            except Exception as diagnostic_error:
+                print('Map state unavailable:', type(diagnostic_error).__name__, flush=True)
+            print('Vector HTTP activity:', map_requests, flush=True)
+            print('Browser console diagnostics:', console_diagnostics, flush=True)
+            print('Uncaught browser exceptions:', errors, flush=True)
+            raise
         check_local_preferences(page, choose, press)
         if not touch:
             check_responsive_navigation(page, choose, press)
