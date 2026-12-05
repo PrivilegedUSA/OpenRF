@@ -99,3 +99,7 @@ Actual Ruff/mypy diagnostics are not yet available. Keep their initial narrow ba
 ## v0.2.323 — first observed CI lint diagnostic
 
 GitHub Actions run #241 (v0.2.322, Python 3.11) reached the pinned quality launcher but Ruff rejected `match = Mock(); match.group.return_value = '1'` in `tests/test_http_drain_v309.py`. This is valid Python; the diagnostic is consistent with a soft-keyword parser issue. Split the statements and rename the mock, preserving the original regression assertions. No lint suppression, dependency upgrade, or scope reduction. The first lint command failed before the strict module lint and mypy commands could run. Full CI confirmation remains pending.
+
+## Closure of planned implementation
+
+On December 5, 2026 the user confirmed v0.2.323 GitHub checks passed after the Ruff correction. 0J planned tooling is complete on that evidence (not independently inspected logs); actual native Debian build/installation, ARM64, optional dependency combinations and redistribution compliance remain outstanding. Phase 0K starts in v0.2.324.

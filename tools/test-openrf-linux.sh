@@ -30,7 +30,11 @@ printf '\n[1/4] Compile Python sources\n'
 "$python_bin" tools/sync_release_version.py --check
 
 printf '\n[2/4] Run Python unit tests\n'
-"$python_bin" -m unittest discover -s tests -q
+if [[ "${OPENRF_TEST_COVERAGE:-0}" == 1 ]]; then
+  "$python_bin" tools/check_backend_coverage.py
+else
+  "$python_bin" -m unittest discover -s tests -q
+fi
 
 printf '\n[3/4] Check shell and application JavaScript syntax\n'
 for script in run-openrf.sh scripts/*.sh tools/*.sh; do

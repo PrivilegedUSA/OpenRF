@@ -25,20 +25,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Prepare pinned development and browser tools
+        if: matrix.python == '3.11'
+        run: python -m pip install -r requirements-dev.txt -r requirements-browser.txt
       - name: Run shared Linux preflight
+        env:
+          OPENRF_TEST_COVERAGE: ${{ matrix.python == '3.11' && '1' || '0' }}
         run: bash tools/test-openrf-linux.sh python3
       - name: Build and verify cumulative release archive
         if: matrix.python == '3.11'
         run: python tools/check_release_bundle.py
-      - name: Prepare pinned development tools
-        if: matrix.python == '3.11'
-        run: python -m pip install -r requirements-dev.txt
       - name: Verify locally installed Python wheel
         if: matrix.python == '3.11'
         run: python tools/check_python_package.py
       - name: Run incremental lint and type checks
         if: matrix.python == '3.11'
         run: python tools/check_dev_quality.py
+      - name: Install pinned Playwright Chromium
+        if: matrix.python == '3.11'
+        run: python -m playwright install --with-deps chromium
+      - name: Run authenticated browser smoke tests
+        if: matrix.python == '3.11'
+        run: python tools/check_browser.py
   deb:
     if: github.event_name == 'workflow_dispatch' && inputs.build_deb
     runs-on: ubuntu-latest

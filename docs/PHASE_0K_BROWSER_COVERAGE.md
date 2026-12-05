@@ -1,0 +1,34 @@
+# Phase 0K — automated browser tests and coverage
+
+## v0.2.324 first batch
+
+The Python 3.11 CI leg installs pinned developer/browser tools and runs the existing unittest discovery once under coverage.py with branch measurement. Python 3.14 retains the normal regression run. JavaScript suites, syntax checks, wheel and archive checks, and Ruff/mypy gates remain. A single Chromium smoke run (two fresh contexts) follows the quality gates on Python 3.11 only. Debian builds are still manual opt-in. No application or runtime dependency is changed.
+
+### Local reproduction (Linux/WSL)
+
+Install developer tools into a dedicated virtual environment rather than the operator runtime. From project root:
+
+```sh
+python3 -m venv ~/.local/opt/openrf-test-venv
+source ~/.local/opt/openrf-test-venv/bin/activate
+python -m pip install -r requirements-dev.txt -r requirements-browser.txt
+python -m playwright install --with-deps chromium
+python tools/check_browser.py
+python tools/check_backend_coverage.py
+```
+
+`python tools/check_browser.py --chromium /usr/bin/chromium` selects an existing compatible Chromium. `--http-only` runs the independent HTTP preflight without launching a page; it explicitly does **not** establish browser success. CI never uses that option. Installing Playwright Chromium and dependencies requires network access and may need system package permissions. Browser testing with the application running in another terminal is unnecessary: the runner creates a separate authenticated server on an ephemeral loopback port with a disposable database and application home. No credentials are published to disk or included in the URL. Native Kiwix is explicitly disabled for this test. Browser network requests outside that server and non-read HTTP methods are blocked; no intentional live hardware operations are part of the test. Browser interception is not an OS-level sandbox for backend subprocesses or network traffic; run on an isolated development machine/CI runner with no connected field equipment. No real operator data or profile is required. Use the default normal local preflight without the optional tools if desired; `OPENRF_TEST_COVERAGE=1 bash tools/test-openrf-linux.sh python3` substitutes coverage for the existing unit-test stage (requires coverage already installed in that interpreter).
+
+### Browser test contract
+
+- HTTP preflight: anonymous health is public, private shell and observations require authentication, authorized cross-origin and embedded shell requests are rejected, authorized shell and empty database load, expected CSP/frame headers present.
+- Chromium 1280×800: fresh fine-pointer and touch-emulated contexts; normal Basic authentication; Overview counters, navigation, one active workspace, document horizontal overflow, Hardware/System reload persistence, Emergency/Plans, Ham Radio/Channel Lists, Weather/History, Surveillance/Recordings, Settings module status, Field Toolkit and Saved/Overview transitions. Touch context uses actual Playwright tap events. Existing responsive drawer behavior is not changed; fine pointer and coarse-pointer presentation can differ.
+- Uncaught page exceptions, local HTTP errors and failed local static assets, unexpected non-read browser requests, actual inline script CSP blocking. Expected external blocks are not treated as online-map success. No screenshots, traces, browser profiles or coverage databases are retained in the source tree. No real Electron/native bridge, Kiwix reader, live map tiles, WebGL map interaction, physical touchscreen or RF hardware is certified.
+
+### Coverage semantics
+
+The report counts executed first-party Python source statements and branch destinations (combined total), excludes vendored QR source, and includes discovered unexecuted modules. It is a baseline, not a minimum threshold or evidence of tested behavior in every branch. JavaScript and browser coverage, subprocess coverage and optional native modules are not measured by this run. Existing tests may mock dependencies. Temporary coverage database is removed at completion; report is printed in local terminal or CI log. No additional complete test pass is required just to measure coverage. Further work should identify high-risk low-coverage code before selecting realistic thresholds.
+
+### Pending gates
+
+Local system Chromium refuses loopback page navigation with `ERR_BLOCKED_BY_ADMINISTRATOR` due to the environment's managed URL blocking policy. The HTTP preflight passed, but rendered browser test assertions have not yet executed. Do not modify managed browser policy or treat the HTTP pass as a browser pass. CI must run the full test. The first CI browser run may expose existing layout/runtime failures or test assumptions. Expand safe workspace/map/scroll and persistent settings testing only within 0K. Native Electron, Kiwix, Raspberry Pi and physical hardware validation remain separate. Phase 0K remains open.

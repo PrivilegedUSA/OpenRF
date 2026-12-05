@@ -1,3 +1,8 @@
+## OpenRF v0.2.324 — Phase 0K browser and coverage foundation
+
+- Add pinned optional Playwright/coverage development tools, disposable authenticated loopback Chromium smoke tests at 1280×800 with fine pointer and touch emulation, and independent HTTP preflight. Test workspace navigation, tab reload persistence, module status, local assets and browser CSP. Local HTTP checks pass; actual rendering blocked by managed Chromium policy, CI confirmation required.
+- Measure first-party Python statement/branch coverage in the existing Python 3.11 CI unit-test stage, retaining the 3.14 suite and all existing gates; run browser gate on 3.11 only. No runtime dependencies, features or schema changes. Phase 0K remains underway. See [browser and coverage contract](docs/PHASE_0K_BROWSER_COVERAGE.md).
+
 ## OpenRF v0.2.323 — Phase 0J CI parser compatibility
 
 - Resolve the Ruff 0.11.13 syntax diagnostic reported in GitHub Actions run #241 by splitting the preview-slot regression test setup into separate statements and renaming its `match` mock to `camera_match`. Test assertions, application behavior, pinned tools and lint/type gates remain unchanged. Local Ruff/mypy execution remains unavailable; CI confirmation required. See [validation](docs/RELEASE_0.2.323_TESTS.md).
