@@ -1,26 +1,26 @@
-import * as workspace0 from './offline-area-workspace.mjs?v=0.2.328';
-import * as workspace1 from './destination-search-workspace.mjs?v=0.2.328';
-import * as workspace2 from './navigation-alerts-workspace.mjs?v=0.2.328';
-import * as workspace3 from './directions-review-workspace.mjs?v=0.2.328';
-import * as workspace4 from './road-planning-workspace.mjs?v=0.2.328';
-import * as workspace5 from './destination-preview-workspace.mjs?v=0.2.328';
-import * as workspace6 from './destination-map-workspace.mjs?v=0.2.328';
-import * as workspace7 from './navigation-follow-workspace.mjs?v=0.2.328';
-import * as workspace8 from './navigation-demo-workspace.mjs?v=0.2.328';
-import * as workspace9 from './hardware-workspace.mjs?v=0.2.328';
-import * as workspace10 from './investigations-workspace.mjs?v=0.2.328';
-import * as workspace11 from './survey-workspace.mjs?v=0.2.328';
-import * as workspace12 from './wireless-results.mjs?v=0.2.328';
-import * as workspace13 from './history-workspace.mjs?v=0.2.328';
-import * as workspace14 from './vector-map-workspace.mjs?v=0.2.328';
-import * as workspace15 from './vector-map-renderer.mjs?v=0.2.328';
-import * as workspace16 from './map-location-workspace.mjs?v=0.2.328';
-import * as workspace17 from './waypoint-workspace.mjs?v=0.2.328';
-import * as workspace18 from './raster-map-workspace.mjs?v=0.2.328';
-import * as workspace19 from './event-bindings.mjs?v=0.2.328';
+import * as workspace0 from './offline-area-workspace.mjs?v=0.2.329';
+import * as workspace1 from './destination-search-workspace.mjs?v=0.2.329';
+import * as workspace2 from './navigation-alerts-workspace.mjs?v=0.2.329';
+import * as workspace3 from './directions-review-workspace.mjs?v=0.2.329';
+import * as workspace4 from './road-planning-workspace.mjs?v=0.2.329';
+import * as workspace5 from './destination-preview-workspace.mjs?v=0.2.329';
+import * as workspace6 from './destination-map-workspace.mjs?v=0.2.329';
+import * as workspace7 from './navigation-follow-workspace.mjs?v=0.2.329';
+import * as workspace8 from './navigation-demo-workspace.mjs?v=0.2.329';
+import * as workspace9 from './hardware-workspace.mjs?v=0.2.329';
+import * as workspace10 from './investigations-workspace.mjs?v=0.2.329';
+import * as workspace11 from './survey-workspace.mjs?v=0.2.329';
+import * as workspace12 from './wireless-results.mjs?v=0.2.329';
+import * as workspace13 from './history-workspace.mjs?v=0.2.329';
+import * as workspace14 from './vector-map-workspace.mjs?v=0.2.329';
+import * as workspace15 from './vector-map-renderer.mjs?v=0.2.329';
+import * as workspace16 from './map-location-workspace.mjs?v=0.2.329';
+import * as workspace17 from './waypoint-workspace.mjs?v=0.2.329';
+import * as workspace18 from './raster-map-workspace.mjs?v=0.2.329';
+import * as workspace19 from './event-bindings.mjs?v=0.2.329';
 
-import * as workspace20 from './application-shell-workspace.mjs?v=0.2.328';
-import * as workspace21 from './scan-capture-workspace.mjs?v=0.2.328';
+import * as workspace20 from './application-shell-workspace.mjs?v=0.2.329';
+import * as workspace21 from './scan-capture-workspace.mjs?v=0.2.329';
 
 // Explicit compatibility boundary for classic callers. The names below are the
 // reviewed legacy contract, not an invitation to publish every future export.
