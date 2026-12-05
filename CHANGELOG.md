@@ -1,3 +1,7 @@
+## OpenRF v0.2.325 — Phase 0K CI runner compatibility
+
+- Pin both Python test matrix legs to Ubuntu 24.04 to avoid the reported Playwright 1.57 Chromium dependency installation failure on Ubuntu 26.04. Keep browser installation, rendered tests, coverage, quality gates and developer tool versions unchanged. Optional Debian runner unchanged. No application logic or schema changes; Phase 0K remains underway pending rendered CI confirmation. See [validation](docs/RELEASE_0.2.325_TESTS.md).
+
 ## OpenRF v0.2.324 — Phase 0K browser and coverage foundation
 
 - Add pinned optional Playwright/coverage development tools, disposable authenticated loopback Chromium smoke tests at 1280×800 with fine pointer and touch emulation, and independent HTTP preflight. Test workspace navigation, tab reload persistence, module status, local assets and browser CSP. Local HTTP checks pass; actual rendering blocked by managed Chromium policy, CI confirmation required.
