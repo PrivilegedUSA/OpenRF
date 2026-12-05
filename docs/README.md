@@ -1,0 +1,17 @@
+# OpenRF documentation index
+
+Start with the [project README](../README.md), [roadmap](../ROADMAP.md), [feature inventory](FEATURE_INVENTORY.md), and [changelog](../CHANGELOG.md). Version-specific `RELEASE_*_TESTS.md` files are historical validation records; their limitations apply to their release. Use current source and the latest record rather than treating old instructions as current.
+
+| Topic | Guides |
+|---|---|
+| Architecture | [Current overview](ARCHITECTURE.md), [historical decisions](ARCHITECTURE_HISTORY.md), [route migration](ROUTE_MIGRATION.md), [frontend migration](FRONTEND_MIGRATION.md), [state ownership](PHASE_0F_STATE_OWNERSHIP.md) |
+| Security and lifecycle | [Security](PHASE_0G_SECURITY.md), [resource audit](PHASE_0H_RESOURCE_AUDIT.md), [optional services](PHASE_0I_OPTIONAL_FEATURES.md) |
+| Packaging/testing | [Bundle format](../BUNDLE_FORMAT.md), [packaging](PHASE_0J_PACKAGING.md), [browser and coverage](PHASE_0K_BROWSER_COVERAGE.md), [desktop and Pi](NATIVE_BROWSER_PI.md) |
+| Maps and navigation | [Offline maps](OFFLINE_MAPS.md), [tile imports](TILE_ZIP_IMPORT.md), [Valhalla](LOCAL_VALHALLA_WSL.md), [routing regions](VALHALLA_ROUTING_REGIONS.md) |
+| Cellular data | [Reference](CELLULAR_REFERENCE.md), [FCC nationwide](FCC_NATIONWIDE.md), [compiler](FCC_COVERAGE_COMPILER.md), [downloads](COVERAGE_DOWNLOADS.md), [distribution](COVERAGE_DISTRIBUTION.md) |
+| Messaging and network | [Meshtastic](MESHTASTIC_SETUP.md), [MeshCore](MESHCORE_INTEGRATION_PLAN.md), [Reticulum](RETICULUM_LAN_AND_REPOSITORIES.md), [Wi-Fi driver](NATIVE_WIFI_DRIVER.md), [Bluetooth sharing](BLUETOOTH_FILE_SHARING.md) |
+| Radio and hardware | [Sensor connections](SENSOR_CONNECTIONS.md), [USB protocol](USB_SERIAL_PROTOCOL.md), [Ham radio](AMATEUR_RADIO_ROADMAP.md), [CAT](HAM_CAT.md), [APRS](HAM_APRS.md), [operating](HAM_OPERATING.md), [hardware validation](HAM_HARDWARE_VALIDATION.md), [radar roadmap](RADAR_RECEIVER_ROADMAP.md) |
+| Emergency and field tools | [Survival Library](SURVIVAL_LIBRARY.md), [library validation](SURVIVAL_LIBRARY_VALIDATION.md), [emergency roadmap](EMERGENCY_AND_BROADCAST_ROADMAP.md), [Field Toolkit](FIELD_TOOLKIT.md) |
+| Plans and legal | [Phase 0](PHASE_0_ROADMAP.md), [expansion](EXPANSION_ROADMAP.md), [third-party notices](THIRD_PARTY.md), [map attribution](OPENRF_MAP_STYLE_NOTICES.md), [legacy Android](../legacy/README.md) |
+
+The historical [README snapshot](../README_HISTORY.md) includes detailed release-era feature descriptions. Preserve it and release records; they are not a substitute for the current feature inventory.

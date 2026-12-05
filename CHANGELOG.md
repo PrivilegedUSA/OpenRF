@@ -1,3 +1,7 @@
+## OpenRF v0.2.331 — Phase 0L documentation foundation
+
+- Replace the accumulated README and architecture front pages with current guides; preserve both original files byte-for-byte as historical snapshots. Add a root roadmap linked to the original expansion plan, feature inventory, documentation index and Android archive entry point. Record operator-confirmed v0.2.330 CI result and outstanding validation boundaries. Include new root docs in cumulative archive staging; no application behavior, schema, dependency or test-gate change. See [validation](docs/RELEASE_0.2.331_TESTS.md).
+
 ## OpenRF v0.2.330 — Phase 0K offline vector worker compatibility
 
 - Resolve root-relative local vector resource requests to absolute same-origin URLs before MapLibre dispatches them to blob-based workers. Preserve external URLs, ordinary HTTP authentication, CSP, offline tiles, and the actual rendered-feature gate. Add regression coverage for URL resolution and bounded CI map failure diagnostics; no simulated tiles or skipped browser tests. The v0.2.329 CI log shows a rendered-feature timeout; the relative worker URL issue is verified independently, but the full browser result still requires CI confirmation. See [validation](docs/RELEASE_0.2.330_TESTS.md).

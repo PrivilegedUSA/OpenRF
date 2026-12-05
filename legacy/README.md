@@ -1,0 +1,3 @@
+# Archived Android work
+
+The [Android v0.1.6 source](android-v0.1.6/README.md) and [historical project instructions](ANDROID_PROJECT_INSTRUCTIONS.md) are retained for reference, not active development. The Linux application is the supported development target, and its [root README](../README.md) describes how to launch it. Current CI does not build an Android APK. Do not apply the old Android instructions to Linux or overwrite the active application with archived code. Original archived files are unchanged in v0.2.331. Android-specific [third-party notices](android-v0.1.6/docs/THIRD_PARTY.md) remain with the archive.
