@@ -42,6 +42,9 @@ jobs:
       - name: Run incremental lint and type checks
         if: matrix.python == '3.11'
         run: python tools/check_dev_quality.py
+      - name: Check isolated performance benchmark contracts (no timing floors)
+        if: matrix.python == '3.11'
+        run: python tools/benchmark_openrf.py --rows 100 --samples 2 --idle-seconds 0.1 --repeats 1
       - name: Install pinned Playwright Chromium
         if: matrix.python == '3.11'
         run: python -m playwright install --with-deps chromium

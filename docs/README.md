@@ -8,7 +8,7 @@ Start with the [project README](../README.md), [roadmap](../ROADMAP.md), [featur
 | Data and dependencies | [Backup and troubleshooting](BACKUP_AND_TROUBLESHOOTING.md), [dependency and redistribution inventory](DEPENDENCIES.md) |
 | Architecture | [Current overview](ARCHITECTURE.md), [historical decisions](ARCHITECTURE_HISTORY.md), [route migration](ROUTE_MIGRATION.md), [frontend migration](FRONTEND_MIGRATION.md), [state ownership](PHASE_0F_STATE_OWNERSHIP.md) |
 | Security and lifecycle | [Security](PHASE_0G_SECURITY.md), [resource audit](PHASE_0H_RESOURCE_AUDIT.md), [optional services](PHASE_0I_OPTIONAL_FEATURES.md) |
-| Packaging/testing | [Bundle format](../BUNDLE_FORMAT.md), [packaging](PHASE_0J_PACKAGING.md), [browser and coverage](PHASE_0K_BROWSER_COVERAGE.md), [desktop and Pi](NATIVE_BROWSER_PI.md) |
+| Packaging/testing | [Bundle format](../BUNDLE_FORMAT.md), [packaging](PHASE_0J_PACKAGING.md), [browser and coverage](PHASE_0K_BROWSER_COVERAGE.md), [performance benchmarks](PHASE_0M_PERFORMANCE.md), [desktop and Pi](NATIVE_BROWSER_PI.md) |
 | Maps and navigation | [Offline maps](OFFLINE_MAPS.md), [tile imports](TILE_ZIP_IMPORT.md), [Valhalla](LOCAL_VALHALLA_WSL.md), [routing regions](VALHALLA_ROUTING_REGIONS.md) |
 | Cellular data | [Reference](CELLULAR_REFERENCE.md), [FCC nationwide](FCC_NATIONWIDE.md), [compiler](FCC_COVERAGE_COMPILER.md), [downloads](COVERAGE_DOWNLOADS.md), [distribution](COVERAGE_DISTRIBUTION.md) |
 | Messaging and network | [Meshtastic](MESHTASTIC_SETUP.md), [MeshCore](MESHCORE_INTEGRATION_PLAN.md), [Reticulum](RETICULUM_LAN_AND_REPOSITORIES.md), [Wi-Fi driver](NATIVE_WIFI_DRIVER.md), [Bluetooth sharing](BLUETOOTH_FILE_SHARING.md) |

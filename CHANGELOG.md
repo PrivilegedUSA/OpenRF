@@ -1,3 +1,7 @@
+## OpenRF v0.2.333 — Phase 0M performance baseline
+
+- Add a dependency-free, isolated Linux backend benchmark for fresh startup, idle CPU/RSS, SQLite reads and writes, authenticated HTTP response latency and shutdown. Compare default and reduced-service profiles with deterministic synthetic data, fresh subprocesses and JSON results. Add benchmark contract regression tests and a small CI correctness smoke run without timing thresholds. No runtime optimization, feature, schema or dependency changes; see [methodology](docs/PHASE_0M_PERFORMANCE.md) and [validation](docs/RELEASE_0.2.333_TESTS.md).
+
 ## OpenRF v0.2.332 — Phase 0L contributor and maintenance documentation
 
 - Add contributor, developer, private API, driver integration, dependency/redistribution and backup/troubleshooting guides. Generate a static route inventory from literal declarations and check drift in shared preflight. Update documentation navigation and staged release inclusion; preserve historical documentation, roadmap and application behavior. Planned 0L implementation delivered; fresh CI and external license/installer validation remain open. See [validation](docs/RELEASE_0.2.332_TESTS.md).

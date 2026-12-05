@@ -36,6 +36,10 @@ python tools/check_python_package.py
 
 The coverage runner executes the Python suite itself; don't run it twice just to obtain the same coverage. See [0K coverage](PHASE_0K_BROWSER_COVERAGE.md) for thresholds and browser constraints. Do not replace real browser tests with HTTP-only success when declaring completion. Review both Python matrix legs and actual CI logs after pushing. The optional Debian build jobs are manually dispatched; see [0J packaging](PHASE_0J_PACKAGING.md).
 
+## Performance measurements
+
+Use `python3 tools/benchmark_openrf.py` from a source checkout to measure disposable Linux backend workloads. See [performance methodology](PHASE_0M_PERFORMANCE.md) for profiles, units, isolation and comparable workloads. Shared CI checks correctness only, not timing floors.
+
 ## Source ownership and release process
 
 Edit HTML fragments in `tools/frontend_html/`, then regenerate with `python3 tools/build_frontend_html.py`. Keep shared frontend state and transport in their established modules; see [architecture](ARCHITECTURE.md). Regenerate the route inventory with `python3 tools/check_api_inventory.py --write` when routes change. Never manually edit generated output alone. Add focused tests alongside existing suites and keep historical records unchanged.
