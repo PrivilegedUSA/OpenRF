@@ -17,6 +17,8 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 assert sys.argv[1] == '--address=127.0.0.1'
 assert sys.argv[2].startswith('--port=')
 assert sys.argv[3].endswith('.zim')
+with open(sys.argv[3], 'rb') as archive:
+    assert archive.read(4) == b'ZIM\\x04'
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200);self.end_headers();self.wfile.write(b'fixture')
@@ -25,6 +27,10 @@ HTTPServer(('127.0.0.1', int(sys.argv[2].split('=')[1])), Handler).serve_forever
 
 class KiwixTests(unittest.TestCase):
     def setUp(self):
+        # Test-only trusted Python executable; kernel enforcement tested separately.
+        from unittest.mock import patch as test_patch
+        policy = test_patch('openrf.survival_kiwix.isolation_mode', return_value='trusted-local')
+        policy.start(); self.addCleanup(policy.stop)
         tmp = tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
         self.base = Path(tmp.name)
         self.media = self.base/'media';self.media.mkdir()
@@ -42,7 +48,7 @@ class KiwixTests(unittest.TestCase):
             for path in ['../outside.zim','/etc/passwd','unknown.zim','wrong.zim']:
                 with self.subTest(path=path),self.assertRaises(ValueError):self.reader.start(path)
             self.archive.write_bytes(b'ZIM\x04changed')
-            with self.assertRaisesRegex(ValueError,'changed'):self.reader.start(self.archive.name)
+            with self.assertRaisesRegex(ValueError,'[Cc]hanged'):self.reader.start(self.archive.name)
     def test_start_http_stop(self):
         with patch('openrf.survival_kiwix.shutil.which',return_value=str(self.fake)):
             status=self.reader.start(self.archive.name);self.assertEqual(status['state'],'running')
@@ -145,7 +151,7 @@ class KiwixTests(unittest.TestCase):
                                     'LD_PRELOAD':'fixture-loader', 'PYTHONPATH':'fixture-path',
                                     'LC_SECRET':'fixture-secret'}, clear=True):
             self.assertEqual(native_child_environment(), {
-                'PATH':'/usr/bin:/bin', 'HOME':'/home/operator', 'LANG':'C',
+                'PATH':'/usr/bin:/bin', 'LANG':'C',
                 'LC_MESSAGES':'C', 'TZ':'UTC'})
 
     def test_real_child_inherits_no_privilege_gain_or_secrets(self):
@@ -156,7 +162,8 @@ assert 'OPENRF_ADMIN_TOKEN' not in os.environ
 assert 'API_TOKEN' not in os.environ
 assert 'HTTPS_PROXY' not in os.environ
 assert 'PYTHONPATH' not in os.environ
-assert os.getcwd() == '/'
+assert os.getcwd() == os.environ['HOME']
+assert Path(os.environ['HOME']).name.startswith('openrf-kiwix-')
 assert os.umask(0o077) == 0o077
 assert 'NoNewPrivs:\t1' in Path('/proc/self/status').read_text()
 """))
@@ -173,8 +180,8 @@ assert 'NoNewPrivs:\t1' in Path('/proc/self/status').read_text()
             self.assertTrue(owns_loopback_listener(self.reader.process, self.reader.port))
 
     def test_hardened_launcher_failure_does_not_publish_reader(self):
-        with patch('openrf.survival_kiwix.shutil.which', return_value=str(self.fake)), \
-             patch('openrf.survival_kiwix._NATIVE_LAUNCHER', 'raise SystemExit(125)'):
+        self.fake.write_text('#!/bin/sh\nexit 125\n')
+        with patch('openrf.survival_kiwix.shutil.which', return_value=str(self.fake)):
             with self.assertRaisesRegex(ValueError, 'hardened startup'):
                 self.reader.start(self.archive.name)
             state = self.reader.status()

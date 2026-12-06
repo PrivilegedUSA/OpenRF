@@ -14,6 +14,11 @@ import sys
 import threading
 import time
 import uuid
+import errno
+import select
+import tempfile
+from . import kiwix_isolation
+from .survival_documents import indexed
 
 
 DISABLED_REASON = "Native Kiwix disabled by hardened launch policy (OPENRF_DISABLE_NATIVE_KIWIX)."
@@ -24,38 +29,88 @@ def native_kiwix_enabled():
     return os.environ.get("OPENRF_DISABLE_NATIVE_KIWIX", "") in ("", "0")
 
 
-# Use an exec-in-place launcher rather than preexec_fn: OpenRF is threaded.
-# Linux no_new_privs is inherited across exec and cannot be unset. This is
-# privilege hardening, not a filesystem or network sandbox.
-_NATIVE_LAUNCHER = """import ctypes
-import os
-import sys
-try:
-    libc = ctypes.CDLL(None, use_errno=True)
-    prctl = libc.prctl
-    prctl.argtypes = [ctypes.c_int] + [ctypes.c_ulong] * 4
-    prctl.restype = ctypes.c_int
-    if prctl(38, 1, 0, 0, 0) != 0 or prctl(39, 0, 0, 0, 0) != 1:
-        sys.exit(125)
-    os.execve(sys.argv[1], sys.argv[1:], os.environ)
-except (OSError, AttributeError):
-    sys.exit(125)
-"""
+def isolation_mode():
+    if kiwix_isolation.landlock_abi() >= 4:
+        return 'landlock'
+    if os.environ.get('OPENRF_ALLOW_UNISOLATED_KIWIX') == '1':
+        return 'trusted-local'
+    return None
+
+
+def guest_kiwix_enabled():
+    return (native_kiwix_enabled() and os.environ.get('OPENRF_ENABLE_GUEST_KIWIX') == '1'
+            and isolation_mode() == 'landlock')
+
+
+class SupervisedReader:
+    """Track the actual listener PID and own the supervisor's liveness pipe."""
+    def __init__(self, executable, archive, fd, port, mode, home):
+        env = native_child_environment()
+        env.update(HOME=home, TMPDIR=home, XDG_CONFIG_HOME=home, XDG_CACHE_HOME=home,
+                   XDG_DATA_HOME=home)
+        self.supervisor = subprocess.Popen(
+            [sys.executable, '-I', '-S', kiwix_isolation.__file__, 'supervise', mode,
+             str(fd), str(port), executable, archive], stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, pass_fds=(fd,),
+            env=env, cwd=home, umask=0o077, start_new_session=True)
+        try:
+            if not select.select([self.supervisor.stdout], [], [], 5)[0]:
+                raise ValueError('Kiwix supervisor startup timed out')
+            line = self.supervisor.stdout.readline(32)
+            if not line.strip().isdigit():
+                raise ValueError('Kiwix supervisor exited during startup')
+            self.pid = int(line)
+        except (OSError, ValueError):
+            self.terminate()
+            self.supervisor.wait(timeout=5)
+            raise
+        finally:
+            self.supervisor.stdout.close()
+
+    @property
+    def returncode(self):
+        return self.supervisor.returncode
+
+    def poll(self):
+        return self.supervisor.poll()
+
+    def terminate(self):
+        self.supervisor.stdin.close()
+
+    def kill(self):
+        # Keep the guardian alive to reap the reader; it escalates on its own.
+        self.terminate()
+
+    def wait(self, timeout=None):
+        try:
+            return self.supervisor.wait(timeout=timeout)
+        finally:
+            if self.supervisor.poll() is not None:
+                self.supervisor.stdin.close()
 
 
 def native_child_environment():
     """Retain basic execution/locale settings, not the parent's credentials.
 
     In particular no proxy, loader, Python, OpenRF or arbitrary API-token
-    variables are passed to the native reader. HOME is not an isolation boundary.
+    variables are passed to the native reader. HOME is replaced at launch.
     """
-    allowed = {'PATH', 'HOME', 'LANG', 'LANGUAGE', 'TZ', 'LC_ALL',
+    allowed = {'PATH', 'LANG', 'LANGUAGE', 'TZ', 'LC_ALL',
                'LC_CTYPE', 'LC_NUMERIC', 'LC_TIME', 'LC_COLLATE', 'LC_MONETARY',
                'LC_MESSAGES', 'LC_PAPER', 'LC_NAME', 'LC_ADDRESS',
                'LC_TELEPHONE', 'LC_MEASUREMENT', 'LC_IDENTIFICATION'}
     env = {key: value for key, value in os.environ.items() if key in allowed}
     env.setdefault('PATH', os.defpath)
     return env
+
+
+def ipv6_available():
+    """Only kernel rejection of IPv6 is evidence that tcp6 may be absent."""
+    try:
+        with socket.socket(socket.AF_INET6, socket.SOCK_STREAM):
+            return True
+    except OSError as exc:
+        return exc.errno not in (errno.EAFNOSUPPORT, errno.EPROTONOSUPPORT)
 
 
 def owns_loopback_listener(process, port):
@@ -83,7 +138,13 @@ def owns_loopback_listener(process, port):
         # Reject any other IPv4 address and any IPv6 listener on this port,
         # even if the child also owns a legitimate IPv4 loopback socket.
         for table_name in ('tcp', 'tcp6'):
-            with (proc / 'net' / table_name).open(encoding='ascii') as table:
+            try:
+                table_file = (proc / 'net' / table_name).open(encoding='ascii')
+            except FileNotFoundError:
+                if table_name != 'tcp6' or ipv6_available():
+                    return False
+                continue
+            with table_file as table:
                 next(table, None)
                 for line in table:
                     fields = line.split()
@@ -103,7 +164,10 @@ def owns_loopback_listener(process, port):
 
 
 class KiwixReader:
-    def __init__(self, library):
+    def __init__(self, library, *, guest=False):
+        self.guest = guest
+        self.home = None
+        self.mode = None
         self.library = library
         self.reading = ReadingList(library)
         self.lock = threading.RLock()
@@ -116,26 +180,31 @@ class KiwixReader:
         self.closed = threading.Event()
         self.worker = None
 
+    def _identity(self, stream):
+        st = os.fstat(stream.fileno())
+        if stream.read(4) != b'\x5a\x49\x4d\x04':
+            raise ValueError('File does not have a ZIM header')
+        stream.seek(0)
+        return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+
     def _validate(self, relative):
-        if not isinstance(relative, str) or not relative or len(relative) > 4096:
-            raise ValueError('Select an indexed ZIM archive')
-        root = self.library.root()
-        if root is None or self.library.status()['storage'] != 'available':
-            raise ValueError('Library storage unavailable')
-        candidate = root / relative
-        if Path(relative).is_absolute() or '..' in Path(relative).parts or candidate.resolve() != candidate:
-            raise ValueError('Invalid archive path')
-        with self.library.connect() as db:
-            row = db.execute('SELECT * FROM resources WHERE root=? AND relative_path=?', (str(root), relative)).fetchone()
-        if not row or row['format'] != 'zim' or row['availability'] != 'present':
-            raise ValueError('Select a present indexed ZIM; rescan if necessary')
-        st = candidate.stat()
-        if not candidate.is_file() or st.st_size != row['size_bytes'] or st.st_mtime_ns != row['mtime_ns']:
-            raise ValueError('Archive changed or unavailable; rescan')
-        with candidate.open('rb') as file:
-            if file.read(4) != b'\x5a\x49\x4d\x04':
-                raise ValueError('File does not have a ZIM header')
-        return candidate, (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
+        with indexed(self.library, relative, allow_zim=True) as (stream, row, _):
+            if row['format'] != 'zim':
+                raise ValueError('Select a present indexed ZIM; rescan if necessary')
+            return Path(row['root']) / relative, self._identity(stream)
+
+    def _policy(self):
+        if not native_kiwix_enabled():
+            return DISABLED_REASON
+        if self.guest and not guest_kiwix_enabled():
+            return 'Guest native ZIM browsing disabled by isolation policy'
+        if isolation_mode() == 'landlock':
+            private = Path(self.library.db_path).resolve()
+            if any(private.is_relative_to(Path(p).resolve()) for p in ('/usr', '/bin', '/lib', '/lib64', '/lib32')):
+                return 'Native Kiwix isolation requires private application data outside system runtime directories'
+        if isolation_mode() is None:
+            return 'Native Kiwix isolation unavailable (Linux Landlock ABI 4 required); trusted local-only opt-in is documented'
+        return None
 
     def _stop(self):
         proc = self.process
@@ -154,14 +223,19 @@ class KiwixReader:
             else:
                 proc.wait()
         self.process = None
+        if self.home is not None:
+            self.home.cleanup()
+            self.home = None
+        self.mode = None
         self.state = 'stopped'
 
     def _check(self):
         if self.process is None or self.state != 'running':
             return
         try:
-            if not native_kiwix_enabled():
-                raise ValueError(DISABLED_REASON)
+            policy = self._policy()
+            if policy or isolation_mode() != self.mode:
+                raise ValueError(policy or 'Native reader isolation policy changed')
             if self.process.poll() is not None:
                 raise ValueError('Kiwix exited; reopen the archive')
             if not owns_loopback_listener(self.process, self.port):
@@ -181,11 +255,13 @@ class KiwixReader:
     def status(self):
         with self.lock:
             self._check()
-            enabled = native_kiwix_enabled()
-            return {'state': self.state, 'error': self.error if enabled else DISABLED_REASON,
+            policy = self._policy()
+            enabled = policy is None
+            return {'state': self.state, 'error': self.error if enabled else policy,
                     'enabled': enabled,
                     'access': 'unauthenticated_loopback' if enabled else 'disabled',
                     'installed': bool(shutil.which('kiwix-serve')),
+                    'isolation': self.mode or isolation_mode(), 'guest_enabled': guest_kiwix_enabled(),
                     'archive': self.selected[0] if self.selected else None,
                     'session': self.session,
                     'url': f'http://127.0.0.1:{self.port}/' if self.state == 'running' else None}
@@ -194,14 +270,17 @@ class KiwixReader:
         with self.lock:
             if self.closed.is_set():
                 raise ValueError('Reader is shutting down')
-            if not native_kiwix_enabled():
+            policy = self._policy()
+            if policy:
                 self._stop()
-                self.state, self.error = 'failed', DISABLED_REASON
+                self.state, self.error = 'failed', policy
                 raise ValueError(self.error)
             executable = shutil.which('kiwix-serve')
             if not executable:
                 raise ValueError('Kiwix is not installed; the optional kiwix-tools system package is required')
             path, identity = self._validate(relative)
+            if not Path('/proc/net/tcp').is_file() or (not Path('/proc/net/tcp6').is_file() and ipv6_available()):
+                raise ValueError('Cannot verify Kiwix listener: required IPv4/IPv6 procfs table unavailable')
             self._stop()
             self.state, self.error = 'starting', None
             try:
@@ -210,14 +289,23 @@ class KiwixReader:
                 with socket.socket() as reservation:
                     reservation.bind(('127.0.0.1', 0))
                     port = reservation.getsockname()[1]
-                self.process = subprocess.Popen(
-                    [sys.executable, '-I', '-S', '-c', _NATIVE_LAUNCHER,
-                     os.path.abspath(executable), '--address=127.0.0.1', f'--port={port}', str(path)],
-                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                    close_fds=True, env=native_child_environment(), cwd='/', umask=0o077)
+                self.mode = isolation_mode()
+                if self.mode is None or (self.guest and self.mode != 'landlock'):
+                    raise ValueError('Native Kiwix isolation policy changed')
+                self.home = tempfile.TemporaryDirectory(prefix='openrf-kiwix-')
+                # Preserve the basename for Kiwix search; pin the selected inode.
+                with indexed(self.library, relative, allow_zim=True) as (stream, row, _):
+                    if row['format'] != 'zim' or self._identity(stream) != identity:
+                        raise ValueError('Archive changed during startup')
+                    alias = Path(self.home.name) / path.name
+                    alias.symlink_to(f'/proc/self/fd/{stream.fileno()}')
+                    self.process = SupervisedReader(os.path.abspath(executable), str(alias),
+                                                    stream.fileno(), port, self.mode, self.home.name)
                 deadline = time.monotonic() + 8
                 while time.monotonic() < deadline:
                     if self.process.poll() is not None:
+                        if self.process.returncode == 126:
+                            raise ValueError('Kiwix isolation could not be enforced; no automatic fallback')
                         if self.process.returncode == 125:
                             raise ValueError('Kiwix exited during hardened startup; check executable and Linux no-new-privileges support')
                         raise ValueError('Kiwix exited during startup; check archive and installed version')
@@ -242,7 +330,7 @@ class KiwixReader:
                     finally:
                         conn.close()
                     time.sleep(0.1)
-                raise ValueError('Kiwix did not become ready with a verified loopback listener; check archive, installed version and procfs access')
+                raise ValueError('Kiwix did not become ready with a verified loopback listener; check archive, installed version and IPv4/IPv6 procfs access')
             except (ValueError, OSError) as exc:
                 self._stop()
                 self.state, self.error = 'failed', str(exc)

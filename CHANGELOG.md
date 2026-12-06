@@ -1,3 +1,7 @@
+## OpenRF v0.2.344 — Phase 0P-C native reader isolation
+
+- Add a capability-gated Landlock ABI 4+ filesystem/TCP defense layer, supervised native reader lifetime, private HOME, descriptor-pinned archive alias, ctime-sensitive identity, conservative missing-IPv6-procfs handling and a script/form-disabled native frame. Guest native browsing defaults off; explicit trusted-local compatibility mode cannot enable guest rendering. Original downloads and non-ZIM operations remain available. Native Kiwix and actual kernel enforcement still require validation. Legacy saved-location fingerprints require reopening and resaving. No mandatory runtime dependencies or schema changes. See [validation](docs/RELEASE_0.2.344_TESTS.md).
+
 ## OpenRF v0.2.343 — Phase 0P-B TLS and transport security
 
 - Default guest sharing to HTTPS at the UI, API and service boundaries. Require an explicit `confirm_cleartext: true` boolean for HTTP; never fall back when TLS setup fails. Generate a temporary self-signed certificate with 24-hour backdating and 48-hour future validity, modern ECDHE/AEAD TLS 1.2 suites, and unchanged two-hour maximum session duration. Use Linux suspend-aware BOOTTIME with a conservative nondecreasing portable fallback. Add transport-policy, handshake, certificate-date and expiration regression checks; clarify fingerprint verification and update the remediation roadmap. No schema, route or mandatory dependency changes; HTTP API clients must opt in explicitly. See [validation](docs/RELEASE_0.2.343_TESTS.md).

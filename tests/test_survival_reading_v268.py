@@ -29,6 +29,10 @@ HTTPServer(('127.0.0.1', int(sys.argv[2].split('=')[1])),Handler).serve_forever(
 
 class ReadingTests(unittest.TestCase):
     def setUp(self):
+        # Test-only trusted Python executable; kernel enforcement tested separately.
+        from unittest.mock import patch as test_patch
+        policy = test_patch('openrf.survival_kiwix.isolation_mode', return_value='trusted-local')
+        policy.start(); self.addCleanup(policy.stop)
         temp=TemporaryDirectory();self.addCleanup(temp.cleanup);self.base=Path(temp.name)
         self.media=self.base/'media';self.media.mkdir();self.archive=self.media/'Sample Archive.zim';self.archive.write_bytes(b'ZIM\x04fixture')
         self.library=Library(self.base/'library.sqlite3');self.library.set_root(self.media);self.library.scan()

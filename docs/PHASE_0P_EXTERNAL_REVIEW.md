@@ -6,7 +6,7 @@ The operator approved this extension following the independent review of v0.2.34
 |---|---|---|---|
 | 0P-A | 0.2.342 | Guest sharing availability, admission, authorization ordering, storage recovery and shutdown | Implemented; local evidence in [release record](RELEASE_0.2.342_TESTS.md); CI pending |
 | 0P-B | 0.2.343 | TLS default, explicit HTTP opt-in, certificate time/trust, cipher policy and suspend-aware expiration | Implemented; local evidence in [release record](RELEASE_0.2.343_TESTS.md); CI and real guest-device validation pending |
-| 0P-C | 0.2.344 | Native Kiwix isolation, parent lifetime, IPv6 procfs portability, archive identity and browser restrictions | Planned; native and kernel validation required |
+| 0P-C | 0.2.344 | Native Kiwix isolation, parent lifetime, IPv6 procfs portability, archive identity and browser restrictions | Implemented with conservative feature gates; [release record](RELEASE_0.2.344_TESTS.md); native and kernel validation required |
 | 0P-D | 0.2.345 | Backend validation exceptions, privacy-safe diagnostics, broad catches and early dispatch/route handling | Planned |
 | 0P-E | 0.2.346 | Feature-specific frontend event bindings | Planned |
 | 0P-F | 0.2.347 | Safe rendering, HTML sink audit and validated static resource manifest | Planned |
@@ -20,12 +20,12 @@ The operator approved this extension following the independent review of v0.2.34
 | C1 slow request slot exhaustion | A: bounded total header time and bytes, per-IP and global limits; not a general DoS guarantee |
 | C2 transient DB/I/O failure permanently revokes share | A: fail closed with temporary pause, recover only after fresh validation; definite configuration/identity mismatch irrevocably revokes |
 | C3 pre-auth database work | A: authentication precedes session/storage validation for guest GET/POST; monitor independently checks storage |
-| C4 orphaned Kiwix, C5 missing tcp6 | C: lifecycle and safe ownership portability; do not assume missing procfs data proves isolation |
-| P1/P2 native isolation and unauthenticated loopback | C: enforced boundary/capability detection, or restrict unsafe paths; currently unresolved |
+| C4 orphaned Kiwix, C5 missing tcp6 | C: pipe-supervised direct reader termination verified after parent SIGKILL; missing tcp6 accepted only when IPv6 socket family unsupported |
+| P1/P2 native isolation and unauthenticated loopback | C: Landlock ABI 4+ launch policy, no automatic downgrade, guest browsing disabled by default; actual enforcement/native compatibility and unauthenticated loopback remain open |
 | P3/P4/P5 TLS trust/default/time/ciphers, P8 suspend time | B: HTTPS default and literal cleartext consent, modern TLS 1.2 policy, skew-tolerant session certificate dates, suspend-aware Linux expiration; self-signed trust requires independent verification, real devices pending |
 | P6 preview CPU | A: one shared guest preview slot; no CPU isolation or resource-quota guarantee |
 | P7 per-guest identity | Deferred to Phase 7, separate threat model |
-| P9/P11 native archive identity and active content | C |
+| P9/P11 native archive identity and active content | C: indexed read-only descriptor alias, ctime-sensitive identity, script/form-disabled native frame; real archive compatibility and external passive resources pending |
 | P10 guest exception logging | A: generic rate-limited unexpected-worker log, no raw path/peer/error text |
 | A1 guest DB coupling | A: one read-only short-timeout settings check after auth, nonblocking inventory lock admission, retain descriptor/revision checks; authenticated file and native-reader DB coupling not eliminated |
 | A2 maintainability | D/G: incremental audit and typing; avoid unrelated churn in A |

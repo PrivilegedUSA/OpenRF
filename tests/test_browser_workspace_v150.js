@@ -23,7 +23,7 @@ const publicFrame=html.match(/<iframe id="browser-preview"[^>]*>/)[0];
 assert(!publicFrame.includes('allow-same-origin'));
 assert(publicFrame.includes('sandbox="allow-scripts allow-forms"'));
 const readerFrame=html.match(/<iframe id="survival-library-frame"[^>]*>/)[0];
-assert(readerFrame.includes('sandbox="allow-scripts allow-same-origin allow-forms"'));
+assert(readerFrame.includes('sandbox="allow-same-origin"'));
 assert(!readerFrame.includes('allow-top-navigation'));
 assert(!readerFrame.includes('allow-popups'));
 assert(!readerFrame.includes(' src='));

@@ -121,7 +121,7 @@ class GuestZim:
         try:
             self.validate(f)
             if self.reader is None:
-                self.reader = KiwixReader(self.session.library)
+                self.reader = KiwixReader(self.session.library, guest=True)
             state = self.reader.status()
             if state['state'] != 'running' or state['archive'] != archive:
                 state = self.reader.start(archive)

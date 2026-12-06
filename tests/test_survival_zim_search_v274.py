@@ -29,6 +29,10 @@ HTTPServer(('127.0.0.1',int(sys.argv[2].split('=')[1])),Handler).serve_forever()
 '''
 class ZimSearchTests(TestCase):
     def setUp(self):
+        # Test-only trusted Python executable; kernel enforcement tested separately.
+        from unittest.mock import patch as test_patch
+        policy = test_patch('openrf.survival_kiwix.isolation_mode', return_value='trusted-local')
+        policy.start(); self.addCleanup(policy.stop)
         temp=TemporaryDirectory();self.addCleanup(temp.cleanup);self.base=Path(temp.name)
         self.root=self.base/'media';self.root.mkdir()
         for name in ('alpha','beta','private'):(self.root/(name+'.zim')).write_bytes(b'ZIM\x04fixture')

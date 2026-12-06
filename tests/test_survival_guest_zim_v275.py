@@ -9,7 +9,17 @@ class GuestZimTests(TestCase):
     start=base.SharingTests.start
     request=base.SharingTests.request
     def setUp(self):
+        # Test-only trusted Python executable; kernel enforcement tested separately.
+        from unittest.mock import patch as test_patch
+        policy = test_patch('openrf.survival_kiwix.isolation_mode', return_value='trusted-local')
+        policy.start(); self.addCleanup(policy.stop)
         base.SharingTests.setUp(self)
+        from openrf.survival_kiwix import native_kiwix_enabled
+        gate = mock.patch('openrf.survival_sharing.guest_kiwix_enabled', side_effect=native_kiwix_enabled)
+        gate.start(); self.addCleanup(gate.stop)
+        factory = mock.patch('openrf.survival_guest_zim.KiwixReader',
+                             side_effect=lambda library, **kwargs: KiwixReader(library))
+        factory.start(); self.addCleanup(factory.stop)
         for name in ('alpha','beta','private'):
             (self.root/(name+'.zim')).write_bytes(b'ZIM\x04fixture')
         self.library.scan()
@@ -52,4 +62,17 @@ class GuestZimTests(TestCase):
             self.assertEqual(status,200);self.assertNotIn(b'Browse archive',body)
             self.assertIn(b'disabled by the host security policy',body)
             self.assertEqual(self.request('/file/0')[0],200)
+            launch.assert_not_called()
+
+    def test_guest_browsing_default_policy_keeps_downloads(self):
+        from openrf.survival_kiwix import guest_kiwix_enabled
+        self.start('alpha.zim')
+        with mock.patch('openrf.survival_sharing.guest_kiwix_enabled', side_effect=guest_kiwix_enabled), \
+             mock.patch.dict('os.environ', {'OPENRF_ENABLE_GUEST_KIWIX':'0'}), \
+             mock.patch('openrf.survival_guest_zim.KiwixReader') as launch:
+            status, body, _ = self.request()
+            self.assertEqual(status, 200)
+            self.assertNotIn(b'Browse archive', body)
+            self.assertEqual(self.browse(q='water')[0], 409)
+            self.assertEqual(self.request('/file/0')[0], 200)
             launch.assert_not_called()

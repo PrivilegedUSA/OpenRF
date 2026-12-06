@@ -56,7 +56,7 @@
       if(document.activeElement!==$('root'))$('root').value=state.root||'';
       $('state').textContent=`Storage: ${storageLabels[state.storage]||state.storage}`;
       $('space').textContent=`Free: ${bytes(state.free_bytes)} · Total: ${bytes(state.total_bytes)}`;
-      $('kiwix').textContent=result.reader?.enabled===false?'Kiwix: disabled by launch security policy.':state.kiwix_serve?'Kiwix: installed.':'Kiwix: not installed. Optional Linux package: kiwix-tools.';
+      $('kiwix').textContent=result.reader?.enabled===false?`Kiwix: ${result.reader.error||'disabled by launch security policy.'}`:state.kiwix_serve?`Kiwix: installed${result.reader?.isolation==='landlock'?' — Landlock policy':result.reader?.isolation==='trusted-local'?' — unisolated trusted-local mode':''}.`:'Kiwix: not installed. Optional Linux package: kiwix-tools.';
       renderReader(result.reader);
       $('results').replaceChildren();
       for(const file of result.resources){
