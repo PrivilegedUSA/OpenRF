@@ -1,4 +1,5 @@
 """Weather HTTP endpoints, extracted without changing manager behavior."""
+from ..request_errors import RequestValidationError
 from functools import partial
 from urllib.parse import parse_qs, urlparse
 from ..router import Route
@@ -125,7 +126,7 @@ def post_recording_start(self, body, path):
 
 def post_recording_stop(self, body, path):
     if body:
-        raise ValueError('Recording stop request accepts an empty object only.')
+        raise RequestValidationError('Recording stop request accepts an empty object only.')
     return self._json(200, self.server.weather_recorder.stop())
 
 
@@ -146,7 +147,7 @@ def post_rtl433_stop(self, body, path):
     if self.server.weather_receiver is None:
         return self._error(503, 'Optional service unavailable: weather_receiver', 'feature_unavailable')
     if body:
-        raise ValueError('Weather stop request accepts an empty object only.')
+        raise RequestValidationError('Weather stop request accepts an empty object only.')
     try:
         return self._json(200, {'run': self.server.weather_receiver.stop()})
     except WeatherReceiverError as exc:

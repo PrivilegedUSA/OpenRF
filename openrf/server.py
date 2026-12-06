@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 
 from . import __version__
 from .router import Router
+from .request_errors import RequestValidationError
 from .optional_features import OptionalFeatures, disabled_features
 from .response_security import response_policy, send_security_headers
 from .local_auth import REALM, authorized, new_token, private_get, credential_path, publish_token, remove_token
@@ -325,24 +326,64 @@ class Handler(BaseHTTPRequestHandler):
                    {'WWW-Authenticate': f'Basic realm="{REALM}", charset="UTF-8"'})
         return False
 
+    def send_response(self, code, message=None):
+        # Streaming routes also call this directly. Once a response has begun,
+        # a second status line would corrupt the transport.
+        self._response_started = True
+        return super().send_response(code, message)
+
+    def _request_boundary(self, action):
+        self._response_started = False
+        try:
+            action()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.close_connection = True
+        except (RequestValidationError, AreaError, WeatherError) as exc:
+            self._boundary_error(400, str(exc))
+        except (MapBusy, MapExists) as exc:
+            self._boundary_error(409, str(exc))
+        except Exception as exc:
+            # Never print exception text, a traceback, request data or peer details.
+            logging.warning('OpenRF request failed (%s)', type(exc).__name__)
+            self._boundary_error(500, 'Internal server error')
+
+    def _boundary_error(self, status, message):
+        self.close_connection = True
+        if not self._response_started:
+            self._error(status, message)
+
+    def _request_path(self):
+        try:
+            return urlparse(self.path).path
+        except ValueError as exc:
+            raise RequestValidationError('Invalid request target') from exc
+
     def _decode_body(self):
         if self.headers.get('Content-Type', '').split(';',1)[0].strip().lower() != 'application/json':
-            raise ValueError('Content-Type must be application/json')
-        length = int(self.headers.get('Content-Length', '0'))
-        request_path = urlparse(self.path).path
+            raise RequestValidationError('Content-Type must be application/json')
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+        except ValueError as exc:
+            raise RequestValidationError('Invalid Content-Length') from exc
+        request_path = self._request_path()
         max_size = ROUTER.json_limit(request_path)
         if length < 1 or length > max_size:
-            raise ValueError(f'JSON request must be 1–{max_size} bytes')
+            raise RequestValidationError(f'JSON request must be 1–{max_size} bytes')
         raw = self.rfile.read(length)
+        if len(raw) != length:
+            raise RequestValidationError('Incomplete JSON request')
         try:
             return json.loads(raw)
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise ValueError('Malformed JSON') from exc
+        except (UnicodeDecodeError, ValueError, RecursionError) as exc:
+            raise RequestValidationError('Malformed JSON') from exc
 
     def do_GET(self):
+        return self._request_boundary(self._handle_get)
+
+    def _handle_get(self):
         if not self._allowed_host():
             return self._error(HTTPStatus.FORBIDDEN, 'Loopback-only service')
-        path = urlparse(self.path).path
+        path = self._request_path()
         if (path.startswith('/api/') or path in ('/', '/index.html')) and not self._same_origin_request():
             return self._error(403, 'Cross-origin API requests are not allowed')
         # A privileged document must never be loaded as an embedded reader.
@@ -426,32 +467,30 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, raw, mime)
 
     def do_POST(self):
+        return self._request_boundary(self._handle_post)
+
+    def _handle_post(self):
         if not self._allowed_host() or not self._same_origin_request():
             return self._error(HTTPStatus.FORBIDDEN, 'Cross-origin requests are not allowed')
-        path = urlparse(self.path).path
+        path = self._request_path()
         if not self._require_local_auth():
             return
         if ROUTER.dispatch('POST', path, self, stage='early'):
             return
-        try:
-            body = self._decode_body()
-            if ROUTER.dispatch('POST', path, self, body):
-                return
-            if not isinstance(body, dict):
-                raise ValueError('Expected a JSON object')
-            self._error(404, 'Not found')
-        except (AreaError, WeatherError, ValueError, TypeError) as exc:
-            self._error(400, str(exc))
-        except (MapBusy, MapExists) as exc:
-            self._error(409, str(exc))
-        except Exception as exc:
-            logging.warning('OpenRF request failed (%s)', type(exc).__name__)
-            self._error(500, 'Internal server error')
+        body = self._decode_body()
+        if ROUTER.dispatch('POST', path, self, body):
+            return
+        if not isinstance(body, dict):
+            raise RequestValidationError('Expected a JSON object')
+        self._error(404, 'Not found')
 
     def do_DELETE(self):
+        return self._request_boundary(self._handle_delete)
+
+    def _handle_delete(self):
         if not self._allowed_host() or not self._same_origin_request():
             return self._error(HTTPStatus.FORBIDDEN, 'Cross-origin requests are not allowed')
-        path = urlparse(self.path).path
+        path = self._request_path()
         if not self._require_local_auth():
             return
         if not ROUTER.dispatch('DELETE', path, self):

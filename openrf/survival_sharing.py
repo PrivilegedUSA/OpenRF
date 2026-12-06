@@ -1,5 +1,6 @@
 """Explicit, temporary, read-only LAN sharing. No access to OpenRF API or state."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 import base64
 import hmac
 import html
@@ -35,10 +36,10 @@ LOGGER = logging.getLogger(__name__)
 NETWORKS = tuple(ipaddress.ip_network(n) for n in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','127.0.0.0/8'))
 
 def private_address(value):
-    if not isinstance(value,str):raise ValueError('Enter a specific local IPv4 address')
+    if not isinstance(value,str):raise RequestValidationError('Enter a specific local IPv4 address')
     try: address = ipaddress.IPv4Address(value)
-    except (ValueError, TypeError): raise ValueError('Enter a specific local IPv4 address') from None
-    if not any(address in n for n in NETWORKS): raise ValueError('Use a private LAN IPv4 or loopback address, not a wildcard or public address')
+    except (ValueError, TypeError): raise RequestValidationError('Enter a specific local IPv4 address') from None
+    if not any(address in n for n in NETWORKS): raise RequestValidationError('Use a private LAN IPv4 or loopback address, not a wildcard or public address')
     return str(address)
 
 def local_addresses():
@@ -59,13 +60,13 @@ def file_identity(stream):
     s=os.fstat(stream.fileno()); return (s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
 
 def selections(library, files):
-    if not isinstance(files,list) or not 1 <= len(files) <= MAX_FILES: raise ValueError('Select 1–40 indexed files')
+    if not isinstance(files,list) or not 1 <= len(files) <= MAX_FILES: raise RequestValidationError('Select 1–40 indexed files')
     result=[];seen=set()
     with library.lock:
         for item in files:
-            if not isinstance(item,dict) or set(item)!={'file','revision'} or not isinstance(item['revision'],str): raise ValueError('Invalid file selection')
+            if not isinstance(item,dict) or set(item)!={'file','revision'} or not isinstance(item['revision'],str): raise RequestValidationError('Invalid file selection')
             relative=item['file'];documents.parts(relative)
-            if relative in seen: raise ValueError('Duplicate file selection')
+            if relative in seen: raise RequestValidationError('Duplicate file selection')
             seen.add(relative)
             with documents.indexed(library,relative,item['revision'],allow_zim=True) as (stream,row,identity):
                 result.append({'file':relative,'revision':item['revision'],'fingerprint':file_identity(stream),'root':row['root'],'identity':identity,'size':row['size_bytes'],'mtime':str(row['mtime_ns']),'format':row['format']})
@@ -276,7 +277,7 @@ class GuestHandler(BaseHTTPRequestHandler):
                 try:
                     ranges = self.headers.get_all('Range', [])
                     if len(ranges) > 1:
-                        raise ValueError('Ambiguous range')
+                        raise RequestValidationError('Ambiguous range')
                     start,end=documents.byte_range(ranges[0] if ranges else None,size)
                 except ValueError:return self.reply(416,b'Invalid range',[('Content-Range',f'bytes */{size}')])
                 partial=bool(self.headers.get('Range'))
@@ -474,16 +475,16 @@ class Sharing:
     def status(self):
         with self.lock:return {**(self.session.status() if self.session else {'state':'stopped'}),'addresses':local_addresses(),'https_available':survival_tls.available()}
     def start(self,address,files,minutes,transport="https",*,confirm_cleartext=False):
-        if transport not in ("http","https"):raise ValueError("Choose HTTP or HTTPS")
-        if type(confirm_cleartext) is not bool:raise ValueError('Cleartext confirmation must be a boolean')
+        if transport not in ("http","https"):raise RequestValidationError("Choose HTTP or HTTPS")
+        if type(confirm_cleartext) is not bool:raise RequestValidationError('Cleartext confirmation must be a boolean')
         if transport == 'http' and confirm_cleartext is not True:
-            raise ValueError('Unencrypted HTTP requires explicit cleartext confirmation')
+            raise RequestValidationError('Unencrypted HTTP requires explicit cleartext confirmation')
         address=private_address(address)
-        if type(minutes) is not int or minutes not in (15,30,60,120):raise ValueError('Choose a 15, 30, 60 or 120 minute session')
+        if type(minutes) is not int or minutes not in (15,30,60,120):raise RequestValidationError('Choose a 15, 30, 60 or 120 minute session')
         with self.lock:
-            if self.closed:raise ValueError('Sharing service is shutting down')
-            if self.session and self.session.alive():raise ValueError('Stop the current sharing session before starting another')
-            if self.stop()['state'] != 'stopped':raise ValueError('Previous sharing session is still stopping; retry shortly')
+            if self.closed:raise RequestValidationError('Sharing service is shutting down')
+            if self.session and self.session.alive():raise RequestValidationError('Stop the current sharing session before starting another')
+            if self.stop()['state'] != 'stopped':raise RequestValidationError('Previous sharing session is still stopping; retry shortly')
             with self.library.lock:
                 selected=selections(self.library,files)
                 self.session=Session(self.library,address,selected,minutes,transport)

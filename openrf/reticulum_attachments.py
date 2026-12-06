@@ -4,6 +4,7 @@ No incoming file is written to disk automatically. The transfer is a normal
 LXMF message, *not* a generic unlimited-size RNS Resource file transfer.
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import base64
 import binascii
@@ -22,11 +23,11 @@ def filename_valid(value):
     if (not isinstance(value, str) or not 1 <= len(value) <= 100 or
             value in ('.', '..') or '/' in value or '\\' in value or
             any(ord(c) < 32 or ord(c) == 127 for c in value)):
-        raise ValueError('File name must be 1–100 characters with no paths or control characters.')
+        raise RequestValidationError('File name must be 1–100 characters with no paths or control characters.')
     try:
         value.encode('utf-8')
     except UnicodeError as exc:
-        raise ValueError('File name is not valid Unicode.') from exc
+        raise RequestValidationError('File name is not valid Unicode.') from exc
     return value
 
 
@@ -59,17 +60,17 @@ def audio_mime(data):
 
 def validate_browser_attachment(payload):
     if not isinstance(payload, dict) or set(payload) != {'filename', 'data_base64'}:
-        raise ValueError('Provide a selected file name and its Base64 content only.')
+        raise RequestValidationError('Provide a selected file name and its Base64 content only.')
     name = filename_valid(payload['filename'])
     encoded = payload['data_base64']
     if not isinstance(encoded, str) or len(encoded) > ((MAX_ATTACHMENT_BYTES + 2)//3)*4:
-        raise ValueError('This first release supports one attachment up to 128 KiB.')
+        raise RequestValidationError('This first release supports one attachment up to 128 KiB.')
     try:
         data = base64.b64decode(encoded, validate=True)
     except (ValueError, binascii.Error) as exc:
-        raise ValueError('Invalid file data.') from exc
+        raise RequestValidationError('Invalid file data.') from exc
     if not 1 <= len(data) <= MAX_ATTACHMENT_BYTES:
-        raise ValueError('This first release supports one attachment of 1–128 KiB.')
+        raise RequestValidationError('This first release supports one attachment of 1–128 KiB.')
     return {'filename': name, 'data': data}
 
 
@@ -119,7 +120,7 @@ class SessionAttachmentBuffer:
     def add(self, filename, data):
         filename_valid(filename)
         if not isinstance(data, bytes) or not 1 <= len(data) <= MAX_ATTACHMENT_BYTES:
-            raise ValueError('Attachment exceeds the safe per-message bound.')
+            raise RequestValidationError('Attachment exceeds the safe per-message bound.')
         while self._files and (len(self._files) >= MAX_BUFFER_ENTRIES or
                                self._total + len(data) > MAX_BUFFER_BYTES):
             _, removed = self._files.popitem(last=False)

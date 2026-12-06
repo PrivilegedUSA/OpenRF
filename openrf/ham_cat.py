@@ -3,6 +3,7 @@
 No arbitrary host, port, command, serial open, pairing, or transmit operation.
 The local rigctld must be separately configured with a physical TX inhibit.
 """
+from .request_errors import RequestValidationError
 from datetime import datetime, timezone
 from importlib.metadata import version, PackageNotFoundError
 from pathlib import Path
@@ -76,7 +77,7 @@ def _query(sock, command, deadline):
 
 def snapshot(body, connector=socket.create_connection):
     if body != {'confirm_receive_only': True} or body.get('confirm_receive_only') is not True:
-        raise ValueError('Confirm the separately configured local radio and physical TX inhibit')
+        raise RequestValidationError('Confirm the separately configured local radio and physical TX inhibit')
     if not _LOCK.acquire(blocking=False):
         return {'state':'busy', 'transmit_enabled':False, 'note':'Another CAT snapshot is running.'}
     result = {'state':'unavailable', 'frequency_hz':None, 'mode':None, 'passband_hz':None,

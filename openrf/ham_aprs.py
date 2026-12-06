@@ -1,5 +1,6 @@
 """Receive-only APRS subset. No KISS writes, radio commands, uploads or disk log."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 import collections
 import re
 import socket
@@ -16,14 +17,14 @@ POS = re.compile(r'(\d{2})(\d{2}\.\d{2})([NS])([/\\A-Z0-9])(\d{3})(\d{2}\.\d{2})
 
 def parse_tnc2(line):
     if not isinstance(line, str) or not 1 <= len(line) <= MAX_FRAME or any(not 32 <= ord(c) <= 126 for c in line):
-        raise ValueError('Expected a printable ASCII TNC2 packet (maximum 512 characters)')
+        raise RequestValidationError('Expected a printable ASCII TNC2 packet (maximum 512 characters)')
     head, sep, payload = line.partition(':')
     source, arrow, routing = head.partition('>')
     route = routing.split(',')
     if not sep or not arrow or not CALL.fullmatch(source) or not CALL.fullmatch(route[0]) or len(route) > 9 or not payload:
-        raise ValueError('Invalid TNC2 source, destination or payload')
+        raise RequestValidationError('Invalid TNC2 source, destination or payload')
     if any(not CALL.fullmatch(p.removesuffix('*')) for p in route[1:]):
-        raise ValueError('Unsupported TNC2 path (RF addresses only)')
+        raise RequestValidationError('Unsupported TNC2 path (RF addresses only)')
     result = dict(source=source, destination=route[0], kind='unsupported', text='Unsupported APRS packet type', position=None, addressee=None, message_id=None)
     if payload[0] == ':' and len(payload) >= 11 and payload[10] == ':':
         recipient = payload[1:10].strip()
@@ -50,19 +51,19 @@ def parse_tnc2(line):
 
 def ax25_tnc2(frame):
     """KISS payload without FCS; accept only AX.25 UI / no layer 3 PID."""
-    if not 16 <= len(frame) <= MAX_FRAME: raise ValueError('Invalid AX.25 length')
+    if not 16 <= len(frame) <= MAX_FRAME: raise RequestValidationError('Invalid AX.25 length')
     addresses=[]; pos=0
     while True:
-        if len(addresses)>=10 or pos+7>len(frame): raise ValueError('Invalid AX.25 address chain')
+        if len(addresses)>=10 or pos+7>len(frame): raise RequestValidationError('Invalid AX.25 address chain')
         raw=frame[pos:pos+7]; pos+=7
-        if any(b&1 for b in raw[:6]): raise ValueError('Invalid AX.25 address')
+        if any(b&1 for b in raw[:6]): raise RequestValidationError('Invalid AX.25 address')
         name=''.join(chr(b>>1) for b in raw[:6]).rstrip(' ')
         ssid=(raw[6]>>1)&15
         call=name+(f'-{ssid}' if ssid else '')
-        if not CALL.fullmatch(call): raise ValueError('Invalid AX.25 callsign')
+        if not CALL.fullmatch(call): raise RequestValidationError('Invalid AX.25 callsign')
         addresses.append(call+('*' if len(addresses)>=2 and raw[6]&128 else ''))
         if raw[6]&1: break
-    if len(addresses)<2 or frame[pos:pos+2] not in (b'\x03\xf0',b'\x13\xf0'): raise ValueError('Not an AX.25 UI text frame')
+    if len(addresses)<2 or frame[pos:pos+2] not in (b'\x03\xf0',b'\x13\xf0'): raise RequestValidationError('Not an AX.25 UI text frame')
     return addresses[1]+'>'+','.join([addresses[0],*addresses[2:]])+':'+frame[pos+2:].decode('ascii')
 
 
@@ -99,9 +100,9 @@ class AprsReceiver:
                 self.packets.clear(); self.packets.extend(kept)
             self.packets.append(dict(packet, origin=origin, observed_utc=datetime.now(timezone.utc).isoformat(), rf_verified=False))
     def import_text(self, body):
-        if set(body)!={'text'} or not isinstance(body['text'],str) or len(body['text'])>32768: raise ValueError('Supply up to 32 KiB of TNC2 text')
+        if set(body)!={'text'} or not isinstance(body['text'],str) or len(body['text'])>32768: raise RequestValidationError('Supply up to 32 KiB of TNC2 text')
         lines=[x for x in body['text'].splitlines() if x.strip()]
-        if not 1<=len(lines)<=100: raise ValueError('Supply 1–100 TNC2 lines')
+        if not 1<=len(lines)<=100: raise RequestValidationError('Supply 1–100 TNC2 lines')
         valid=[]; errors=[]
         for i,line in enumerate(lines,1):
             try: valid.append(parse_tnc2(line))
@@ -109,16 +110,16 @@ class AprsReceiver:
         for p in valid: self._append(p,'HISTORICAL_IMPORT')
         return {'accepted':len(valid),'errors':errors,**self.status()}
     def start(self, body):
-        if body!={'confirm_receive_only':True} or body.get('confirm_receive_only') is not True: raise ValueError('Confirm receive-only hardware and local TNC')
+        if body!={'confirm_receive_only':True} or body.get('confirm_receive_only') is not True: raise RequestValidationError('Confirm receive-only hardware and local TNC')
         with self.lock:
-            if self.closed or (self.thread and self.thread.is_alive()): raise ValueError('Receiver unavailable or already running')
+            if self.closed or (self.thread and self.thread.is_alive()): raise RequestValidationError('Receiver unavailable or already running')
             self.stop_event.clear(); self.state='CONNECTING'; self.error=''; self.rejected=0
             try:
                 self.thread=threading.Thread(target=self._run,daemon=True)
                 self.thread.start()
             except Exception as exc:
                 self.thread=None; self.state='ERROR'; self.error='APRS worker could not start.'
-                raise ValueError(self.error) from exc
+                raise RequestValidationError('Unable to start APRS receiver; check local hardware') from exc
             return self.status()
     def _run(self):
         deadline=time.monotonic()+SESSION_SECONDS; decoder=KissDecoder(); state='STOPPED'; error=''

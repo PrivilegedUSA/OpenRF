@@ -1,8 +1,10 @@
 """Existing cameras HTTP handlers, extracted from the private API dispatcher."""
+from ..request_errors import RequestValidationError
 from functools import partial
 from ..router import Route
 from .. import camera_catalog
 import json
+import logging
 from .. import national_alpr
 from urllib.parse import parse_qs
 from urllib.parse import urlparse
@@ -42,21 +44,22 @@ def post_cameras_nationwide_update(self, body, path):
         return self._error(503, 'Optional service unavailable: national_alpr_manager', 'feature_unavailable')
     if self.server.national_traffic_manager is None:
         return self._error(503, 'Optional service unavailable: national_traffic_manager', 'feature_unavailable')
-    if body: raise ValueError('Nationwide download accepts an empty JSON object only.')
+    if body: raise RequestValidationError('Nationwide download accepts an empty JSON object only.')
     results={}
     for name,manager in [('alpr',self.server.national_alpr_manager),('traffic',self.server.national_traffic_manager)]:
         try: results[name]=manager.start()
         except national_alpr.SnapshotError:
             results[name]=manager.status()  # Existing job continues.
         except Exception as exc:
-            results[name]={'error':str(exc),'phase':'failed','running':False}
+            logging.warning('OpenRF nationwide camera job failed (%s)', type(exc).__name__)
+            results[name]={'error':'Camera update could not start','phase':'failed','running':False}
     return self._json(202,results)
 
 
 def post_cameras_traffic_snapshot_update(self, body, path):
     if self.server.national_traffic_manager is None:
         return self._error(503, 'Optional service unavailable: national_traffic_manager', 'feature_unavailable')
-    if body: raise ValueError('Nationwide download accepts an empty JSON object only.')
+    if body: raise RequestValidationError('Nationwide download accepts an empty JSON object only.')
     try: return self._json(202,self.server.national_traffic_manager.start())
     except national_alpr.SnapshotError as exc: return self._error(409,str(exc))
 
@@ -65,7 +68,7 @@ def post_cameras_snapshot_update(self, body, path):
     if self.server.national_alpr_manager is None:
         return self._error(503, 'Optional service unavailable: national_alpr_manager', 'feature_unavailable')
     if body:
-        raise ValueError('Nationwide download accepts an empty JSON object only.')
+        raise RequestValidationError('Nationwide download accepts an empty JSON object only.')
     try:
         return self._json(202,self.server.national_alpr_manager.start())
     except national_alpr.SnapshotError as exc:
@@ -80,9 +83,9 @@ def post_cameras_import_osm(self, body, path):
     if self.server.camera_import_manager is None:
         return self._error(503, 'Optional service unavailable: camera_import_manager', 'feature_unavailable')
     if set(body) not in ({'bounds'}, {'bounds', 'types'}):
-        raise ValueError('Import requires map bounds and optional camera categories.')
+        raise RequestValidationError('Import requires map bounds and optional camera categories.')
     if 'types' in body and body['types'] is None:
-        raise ValueError('Invalid camera import categories')
+        raise RequestValidationError('Invalid camera import categories')
     try:
         return self._json(202, self.server.camera_import_manager.start(body['bounds'], body.get('types')))
     except RuntimeError as exc:
@@ -116,14 +119,17 @@ def post_snapshot_upload(self, body):
             remaining=declared
             while remaining:
                 chunk=self.rfile.read(min(65536,remaining))
-                if not chunk:raise ValueError('Incomplete file upload')
+                if not chunk:raise RequestValidationError('Incomplete file upload')
                 dest.write(chunk);remaining-=len(chunk)
         result=self.server.national_alpr_manager.start_uploaded(temp_path)
         temp_path=None
         return self._json(202,result)
-    except (ValueError,OSError,national_alpr.SnapshotError) as exc:
+    except (RequestValidationError,national_alpr.SnapshotError) as exc:
         self.close_connection=True
         return self._error(400,str(exc))
+    except OSError:
+        self.close_connection=True
+        return self._error(503,'Local snapshot upload or storage unavailable')
     finally:
         if temp_path is not None:
             temp_path.unlink(missing_ok=True)

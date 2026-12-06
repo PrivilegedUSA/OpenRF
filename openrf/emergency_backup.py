@@ -1,5 +1,6 @@
 """Opt-in encrypted SQLite snapshot for private offline emergency recovery."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import base64
 import hashlib
@@ -25,7 +26,7 @@ def available():
 
 def _password(value):
     if not isinstance(value,str) or not 12<=len(value)<=256 or not value.strip():
-        raise ValueError('Use a nonempty backup passphrase of 12–256 characters')
+        raise RequestValidationError('Use a nonempty backup passphrase of 12–256 characters')
     return value
 
 
@@ -34,7 +35,7 @@ def _cipher():
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
         return AESGCM
     except ImportError as exc:
-        raise ValueError('Encrypted backup unavailable: install optional cryptography package') from exc
+        raise RequestValidationError('Encrypted backup unavailable: install optional cryptography package') from exc
 
 
 def _snapshot(path):
@@ -44,21 +45,21 @@ def _snapshot(path):
         memory=sqlite3.connect(':memory:')
         size=source.execute('PRAGMA page_count').fetchone()[0]*source.execute('PRAGMA page_size').fetchone()[0]
         if size>MAX_DB_BYTES:
-            raise ValueError('Database too large for emergency in-memory backup (16 MiB max)')
+            raise RequestValidationError('Database too large for emergency in-memory backup (16 MiB max)')
         source.backup(memory)
         # SQLite deserialize(':memory:') cannot open an image with WAL journal mode.
         memory.execute('PRAGMA journal_mode=DELETE')
         if memory.execute('PRAGMA quick_check(1)').fetchone()[0]!='ok':
-            raise ValueError('Database quick-check failed; no backup created')
+            raise RequestValidationError('Database quick-check failed; no backup created')
         plaintext=bytearray(memory.serialize())
         if plaintext[:16]!=b'SQLite format 3\x00':
-            raise ValueError('Unexpected SQLite snapshot format')
+            raise RequestValidationError('Unexpected SQLite snapshot format')
         # A backup of a WAL-mode database may retain WAL flags in the serialized
         # header. In-memory deserialize has no -wal sidecar, so normalize the
         # consistent snapshot image to rollback-journal header values.
         plaintext[18:20]=b'\x01\x01'
         if len(plaintext)>MAX_DB_BYTES:
-            raise ValueError('Database too large for emergency in-memory backup (16 MiB max)')
+            raise RequestValidationError('Database too large for emergency in-memory backup (16 MiB max)')
         return bytes(plaintext)
     finally:
         try:
@@ -88,29 +89,29 @@ def decrypt_preview(envelope,passphrase):
     _password(passphrase)
     AESGCM=_cipher()
     if not isinstance(envelope,(bytes,bytearray)) or not 100<=len(envelope)<=MAX_BACKUP_BYTES:
-        raise ValueError('Encrypted backup file size is invalid')
+        raise RequestValidationError('Encrypted backup file size is invalid')
     try:
         data=json.loads(envelope)
         if not isinstance(data,dict) or set(data)!={'format','kdf','iterations','cipher','salt','nonce','ciphertext'}:
-            raise ValueError('Invalid backup envelope')
+            raise RequestValidationError('Invalid backup envelope')
         if (data['format'],data['kdf'],data['iterations'],data['cipher'])!=(FORMAT,'PBKDF2-HMAC-SHA256',ITERATIONS,'AES-256-GCM'):
-            raise ValueError('Unsupported encrypted backup format')
+            raise RequestValidationError('Unsupported encrypted backup format')
         salt=base64.b64decode(data['salt'],validate=True)
         nonce=base64.b64decode(data['nonce'],validate=True)
         ciphertext=base64.b64decode(data['ciphertext'],validate=True)
         if len(salt)!=16 or len(nonce)!=12 or len(ciphertext)>MAX_DB_BYTES+16:
-            raise ValueError('Invalid encrypted payload parameters')
+            raise RequestValidationError('Invalid encrypted payload parameters')
         key=hashlib.pbkdf2_hmac('sha256',passphrase.encode('utf-8'),salt,ITERATIONS,dklen=32)
         plain=AESGCM(key).decrypt(nonce,ciphertext,FORMAT.encode('ascii'))
         memory=sqlite3.connect(':memory:')
         try:
             memory.deserialize(plain)
             if memory.execute('PRAGMA quick_check(1)').fetchone()[0]!='ok':
-                raise ValueError('Encrypted database integrity check failed')
+                raise RequestValidationError('Encrypted database integrity check failed')
             tables={row[0] for row in memory.execute('SELECT name FROM sqlite_master WHERE type=?',('table',))}
             expected=('emergency_records','emergency_checkins','emergency_outbox','emergency_team_members')
             if not all(table in tables for table in expected):
-                raise ValueError('Not a compatible OpenRF emergency database')
+                raise RequestValidationError('Not a compatible OpenRF emergency database')
             counts={table:memory.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0] for table in expected}
         finally:
             memory.close()
@@ -120,10 +121,10 @@ def decrypt_preview(envelope,passphrase):
     except (UnicodeError, TypeError, KeyError, sqlite3.Error, ValueError) as exc:
         if isinstance(exc,ValueError) and str(exc).startswith(('Unsupported','Not a compatible')):
             raise
-        raise ValueError('Backup could not be verified: wrong passphrase, damaged file or invalid format') from None
+        raise RequestValidationError('Backup could not be verified: wrong passphrase, damaged file or invalid format') from None
     except Exception as exc:
         # AES-GCM InvalidTag must not leak password / payload details.
-        raise ValueError('Backup could not be verified: wrong passphrase, damaged file or invalid format') from None
+        raise RequestValidationError('Backup could not be verified: wrong passphrase, damaged file or invalid format') from None
 
 
 def inspect(envelope,passphrase):

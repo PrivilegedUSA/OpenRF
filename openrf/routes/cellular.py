@@ -1,4 +1,5 @@
 """Existing cellular HTTP handlers, extracted from the private API dispatcher."""
+from ..request_errors import RequestValidationError
 from functools import partial
 from ..router import Route
 from urllib.parse import parse_qs
@@ -32,7 +33,7 @@ def get_cellular_reference_view(self, body, path):
     try:
         q = parse_qs(urlparse(self.path).query)
         bounds = q.get('bbox',[''])[0].split(',')
-        if len(bounds)!=4: raise ValueError('Four viewport bounds required')
+        if len(bounds)!=4: raise RequestValidationError('Four viewport bounds required')
         return self._json(200,self.server.cellular_catalog.view(bounds,q.get('kind',[]),q.get('carrier',[]),q.get('profile',[])))
     except (ValueError, TypeError) as exc: return self._error(400,str(exc))
     except (OSError, sqlite3.Error): return self._error(503,'Cellular reference cache unavailable')
@@ -48,7 +49,7 @@ def post_trip_plan(self, body):
     try:
         body = self._decode_body()
         if not isinstance(body, dict) or set(body) != {'points'}:
-            raise ValueError('Planned route points required')
+            raise RequestValidationError('Planned route points required')
         return self._json(200, trip_plan(body['points'], inventory(self.server.cellular_catalog.path.parent/'fcc-coverage')))
     except (ValueError, TypeError, OverflowError) as exc: return self._error(400, str(exc))
     except (OSError, sqlite3.Error): return self._error(503, 'Local coverage inventory unavailable')
@@ -67,7 +68,7 @@ def post_coverage_transfer(self, body):
         action=path.rsplit('/',1)[-1]
         start=action in ('start','update')
         if not isinstance(body,dict) or set(body)!=({'confirm','states'} if start else {'confirm','state'} if action=='remove' else {'confirm'}) or body['confirm'] is not True:
-            raise ValueError('Explicit confirmation required')
+            raise RequestValidationError('Explicit confirmation required')
         manager=self.server.coverage_transfers
         if action=='remove': return self._json(200,manager.remove(body['state']))
         return self._json(202,manager.start(body['states'],update=action=='update') if start else manager.pause() if action=='pause' else manager.cancel() if action=='cancel' else manager.resume())
@@ -95,19 +96,19 @@ def post_coverage_import(self, body):
         q = parse_qs(urlparse(self.path).query, keep_blank_values=True)
         limits = {'carrier':16,'pack':80,'date':10,'technology':60,'environment':80,'confirm':4}
         if set(q) != set(limits) or any(len(q[k]) != 1 or not q[k][0].strip() or len(q[k][0]) > v for k,v in limits.items()):
-            raise ValueError('Carrier, pack name, date, technology, environment and explicit confirmation required')
+            raise RequestValidationError('Carrier, pack name, date, technology, environment and explicit confirmation required')
         meta = {k:v[0].strip() for k,v in q.items()}
         if meta['carrier'] not in CARRIERS or meta['confirm'] != 'true':
-            raise ValueError('Valid carrier and explicit confirmation required')
+            raise RequestValidationError('Valid carrier and explicit confirmation required')
         if date.fromisoformat(meta['date']).isoformat() != meta['date']:
-            raise ValueError('Use an ISO coverage date YYYY-MM-DD')
+            raise RequestValidationError('Use an ISO coverage date YYYY-MM-DD')
         with tempfile.TemporaryDirectory(prefix='openrf-coverage-') as folder:
             f = Path(folder)/'coverage.geojson'
             with f.open('wb') as out:
                 remaining = length
                 while remaining:
                     chunk = self.rfile.read(min(remaining, 1024*1024))
-                    if not chunk: raise ValueError('Incomplete local file transfer')
+                    if not chunk: raise RequestValidationError('Incomplete local file transfer')
                     out.write(chunk); remaining -= len(chunk)
             count = self.server.cellular_catalog.replace_coverage(meta['carrier'],meta['pack'],f,meta['date'],meta['technology'],meta['environment'])
         return self._json(201,{'count':count,'carrier':meta['carrier'],'pack':meta['pack']})
@@ -123,7 +124,7 @@ def post_reference_refresh(self, body):
     import sqlite3
     try:
         body = self._decode_body()
-        if not isinstance(body,dict) or set(body)!={'confirm'} or body['confirm'] is not True: raise ValueError('Explicit confirmation required')
+        if not isinstance(body,dict) or set(body)!={'confirm'} or body['confirm'] is not True: raise RequestValidationError('Explicit confirmation required')
         return self._json(202,self.server.cellular_catalog.refresh())
     except ValueError as exc: return self._error(400,str(exc))
     except (OSError, sqlite3.Error): return self._error(503,'Cellular reference cache unavailable')

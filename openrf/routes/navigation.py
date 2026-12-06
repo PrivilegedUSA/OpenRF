@@ -1,9 +1,10 @@
 """Existing navigation HTTP handlers, extracted from the private API dispatcher."""
+from ..request_errors import RequestValidationError
 from functools import partial
 from ..router import Route
 from ..route_elevation import ElevationError
 from ..geocoding import configuration_status as geocoder_status
-from ..geocoding import save_maptiler_key
+from ..geocoding import GeocoderError, save_maptiler_key
 from ..route_elevation import profile as terrain_profile
 
 def get_navigation_trails(self, body, path):
@@ -33,20 +34,23 @@ def post_navigation_trails_import(self, body, path):
 
 def post_navigation_breadcrumbs(self, body, path):
     if set(body) not in ({'label'},{'label','travel_mode'}):
-        raise ValueError('Track start requires label and optional travel_mode only')
+        raise RequestValidationError('Track start requires label and optional travel_mode only')
     return self._json(201,{'session':self.server.breadcrumb_store.start(body['label'],body.get('travel_mode','pedestrian')),
         'recording':'BROWSER_GEOLOCATION_ONLY','automatic_start':False})
 
 
 def post_navigation_geocoding_config(self, body, path):
     if set(body) != {'maptiler_key'}:
-        raise ValueError('Only maptiler_key may be configured.')
-    return self._json(200, save_maptiler_key(body['maptiler_key']))
+        raise RequestValidationError('Only maptiler_key may be configured.')
+    try:
+        return self._json(200, save_maptiler_key(body['maptiler_key']))
+    except GeocoderError as exc:
+        return self._error(400, str(exc))
 
 
 def post_navigation_elevation_profile(self, body, path):
     if set(body) != {'points', 'allow_online'}:
-        raise ValueError('Terrain profile requires only sampled route points and explicit online permission')
+        raise RequestValidationError('Terrain profile requires only sampled route points and explicit online permission')
     try:
         data = terrain_profile(self.server.map_directory, body['points'],
                                body['allow_online'], self.server.elevation_lock,
@@ -158,13 +162,13 @@ def post_breadcrumb_action(self, body, route_match):
     path = urlparse(self.path).path
     parts=path.split('/')
     if len(parts)!=6 or not parts[4].isascii() or not parts[4].isdecimal() or len(parts[4])>10:
-        raise ValueError('Invalid track action')
+        raise RequestValidationError('Invalid track action')
     ident=int(parts[4])
     if parts[5]=='points':
         return self._json(201,self.server.breadcrumb_store.append(ident,body))
     if parts[5]=='stop':
         if body:
-            raise ValueError('Stop requires an empty object')
+            raise RequestValidationError('Stop requires an empty object')
         return self._json(200,{'stopped':self.server.breadcrumb_store.stop(ident)})
     return self._error(404,'Unknown track action')
 
@@ -177,9 +181,9 @@ def post_route_coverage(self, body):
     from urllib.parse import urlparse
     from .. import vector_maps
     if urlparse(self.path).query:
-        raise ValueError('Offline route coverage accepts no query parameters')
+        raise RequestValidationError('Offline route coverage accepts no query parameters')
     if set(body) != {'points'}:
-        raise ValueError('Only sampled route coordinates are accepted for offline coverage')
+        raise RequestValidationError('Only sampled route coordinates are accepted for offline coverage')
     return self._json(200, route_coverage_report(
         points=body['points'], route_status=local_status(),
         vector_status=vector_maps.status(),
@@ -195,7 +199,7 @@ def post_route(self, body):
     from .. import camera_routes
     from ..routing import local_route
     if set(body) not in ({'locations'}, {'locations', 'options'}):
-        raise ValueError('Only route locations and optional routing preferences are allowed.')
+        raise RequestValidationError('Only route locations and optional routing preferences are allowed.')
     try:
         result = local_route(body['locations'], **({'options':body['options']} if 'options' in body else {}))
         return self._json(200, {'route': result, 'camera_report': camera_routes.route_cameras(self.repo, result)
@@ -211,7 +215,7 @@ def post_camera_comparison(self, body):
     from ..routing import RouteUnavailable
     from .. import camera_routes
     if not {'locations','types'} <= set(body) or set(body)-{'locations','types','options','mode'}:
-        raise ValueError('Only route locations, camera categories, priority mode and optional preferences are accepted.')
+        raise RequestValidationError('Only route locations, camera categories, priority mode and optional preferences are accepted.')
     try:
         extra={key:body[key] for key in ('options','mode') if key in body}
         data = camera_routes.compare(self.repo, body['locations'], body['types'], **extra)

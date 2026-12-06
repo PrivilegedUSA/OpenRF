@@ -1,5 +1,6 @@
 """Local SQLite storage; coordinates are observer/survey positions, never inferred transmitters."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import csv
 import io
@@ -24,9 +25,9 @@ SESSION_RECEIVERS = {
 def normalize_session_plan(data: dict, *, partial: bool = False) -> dict:
     """Validate user-owned survey *planning* fields. Never treat them as sensor evidence."""
     if not isinstance(data, dict) or set(data) - {'receiver_plan', 'site_label', 'objective', 'field_notes'}:
-        raise ValueError('Unsupported field-survey planning options')
+        raise RequestValidationError('Unsupported field-survey planning options')
     if partial and not data:
-        raise ValueError('No survey planning changes supplied')
+        raise RequestValidationError('No survey planning changes supplied')
     defaults = {'receiver_plan': 'UNASSIGNED', 'site_label': '', 'objective': '', 'field_notes': ''}
     selected = data if partial else {**defaults, **data}
     out = {}
@@ -34,7 +35,7 @@ def normalize_session_plan(data: dict, *, partial: bool = False) -> dict:
         if key == 'receiver_plan':
             receiver = _string(value, 'receiver_plan', 32, True).upper()
             if receiver not in SESSION_RECEIVERS:
-                raise ValueError('Unknown planned receiver')
+                raise RequestValidationError('Unknown planned receiver')
             out[key] = receiver
         else:
             out[key] = _string(value, key, {'site_label': 120, 'objective': 500, 'field_notes': 1000}[key])
@@ -49,13 +50,13 @@ def _optional_float(value, label: str, minimum: float, maximum: float):
     if value is None or value == "":
         return None
     if isinstance(value, bool):
-        raise ValueError(f"{label} must be numeric")
+        raise RequestValidationError(f"{label} must be numeric")
     try:
         number = float(value)
     except (ValueError, TypeError) as exc:
-        raise ValueError(f"{label} must be numeric") from exc
+        raise RequestValidationError(f"{label} must be numeric") from exc
     if not math.isfinite(number) or not minimum <= number <= maximum:
-        raise ValueError(f"{label} outside allowed range")
+        raise RequestValidationError(f"{label} outside allowed range")
     return number
 
 
@@ -63,44 +64,44 @@ def _string(value, label: str, maximum: int, required=False):
     if value is None:
         value = ""
     if not isinstance(value, str):
-        raise ValueError(f"{label} must be text")
+        raise RequestValidationError(f"{label} must be text")
     value = value.strip()
     if len(value) > maximum or (required and not value):
-        raise ValueError(f"{label} must be 1–{maximum} characters" if required else f"{label} too long")
+        raise RequestValidationError(f"{label} must be 1–{maximum} characters" if required else f"{label} too long")
     return value
 
 
 def normalize_observation(data: dict) -> dict:
     if not isinstance(data, dict):
-        raise ValueError("Observation must be an object")
+        raise RequestValidationError("Observation must be an object")
     kind = _string(data.get("kind", "MANUAL"), "kind", 24, True).upper()
     if kind not in KINDS:
-        raise ValueError("Unsupported observation category")
+        raise RequestValidationError("Unsupported observation category")
     source = _string(data.get("source", "MANUAL"), "source", 24, True).upper()
     if source not in SOURCES:
-        raise ValueError("Unsupported observation source")
+        raise RequestValidationError("Unsupported observation source")
     lat = _optional_float(data.get("latitude"), "latitude", -90, 90)
     lon = _optional_float(data.get("longitude"), "longitude", -180, 180)
     if (lat is None) != (lon is None):
-        raise ValueError("Latitude and longitude must be provided together")
+        raise RequestValidationError("Latitude and longitude must be provided together")
     acc = _optional_float(data.get("accuracy_m"), "accuracy_m", 0, 1_000_000)
     if acc is not None and lat is None:
-        raise ValueError("Coordinate accuracy requires coordinates")
+        raise RequestValidationError("Coordinate accuracy requires coordinates")
     location_source = _string(data.get('location_source', 'UNSPECIFIED'), 'location_source', 32, True).upper()
     if location_source not in {'UNSPECIFIED', 'MANUAL_ENTRY', 'BROWSER_REPORTED'}:
-        raise ValueError('Unsupported manual coordinate source')
+        raise RequestValidationError('Unsupported manual coordinate source')
     fix_age = _optional_float(data.get('fix_age_seconds'), 'fix_age_seconds', 0, 60)
     if location_source == 'BROWSER_REPORTED':
         if lat is None or acc is None or fix_age is None:
-            raise ValueError('Browser-reported coordinates require position, accuracy and fix age')
+            raise RequestValidationError('Browser-reported coordinates require position, accuracy and fix age')
     elif fix_age is not None:
-        raise ValueError('Fix age requires browser-reported coordinates')
+        raise RequestValidationError('Fix age requires browser-reported coordinates')
     if location_source == 'MANUAL_ENTRY' and lat is None:
-        raise ValueError('Manual coordinate source requires coordinates')
+        raise RequestValidationError('Manual coordinate source requires coordinates')
     session_id = data.get("session_id")
     if session_id is not None:
         if isinstance(session_id, bool) or not isinstance(session_id, int) or session_id < 1:
-            raise ValueError("Invalid session ID")
+            raise RequestValidationError("Invalid session ID")
     return {
         "kind": kind,
         "source": source,
@@ -260,7 +261,7 @@ class Repository:
         with self._lock, self._connect() as db:
             count = db.execute('SELECT COUNT(*) FROM navigation_destinations').fetchone()[0]
             if count >= 250:
-                raise ValueError('Saved destination limit reached (250)')
+                raise RequestValidationError('Saved destination limit reached (250)')
             ident = db.execute(
                 'INSERT INTO navigation_destinations (name, latitude, longitude, created_at_utc) VALUES (?, ?, ?, ?)',
                 (dest['name'], dest['latitude'], dest['longitude'], now_iso())
@@ -274,7 +275,7 @@ class Repository:
 
     def delete_destination(self, ident: int) -> bool:
         if type(ident) is not int or ident < 1:
-            raise ValueError('Invalid destination ID')
+            raise RequestValidationError('Invalid destination ID')
         with self._lock, self._connect() as db:
             return db.execute('DELETE FROM navigation_destinations WHERE id=?', (ident,)).rowcount > 0
 
@@ -285,7 +286,7 @@ class Repository:
             active = db.execute("SELECT 1 FROM sessions WHERE id=? AND status='ACTIVE'",
                                 (waypoint['session_id'],)).fetchone()
             if active is None:
-                raise ValueError('Investigation is missing or not active')
+                raise RequestValidationError('Investigation is missing or not active')
             fields = list(waypoint) + ['recorded_at_utc']
             values = list(waypoint.values()) + [now_iso()]
             ident = db.execute(
@@ -296,7 +297,7 @@ class Repository:
 
     def list_waypoints(self, session_id: int | None = None, limit: int = 2000) -> dict:
         if session_id is not None and (type(session_id) is not int or session_id < 1):
-            raise ValueError('Invalid investigation ID')
+            raise RequestValidationError('Invalid investigation ID')
         with self._lock, self._connect() as db:
             where, args = ('WHERE session_id=?', (session_id,)) if session_id else ('', ())
             total = db.execute('SELECT COUNT(*) FROM survey_waypoints ' + where, args).fetchone()[0]
@@ -307,7 +308,7 @@ class Repository:
 
     def delete_waypoint(self, waypoint_id: int) -> bool:
         if type(waypoint_id) is not int or waypoint_id < 1:
-            raise ValueError('Invalid waypoint ID')
+            raise RequestValidationError('Invalid waypoint ID')
         with self._lock, self._connect() as db:
             return db.execute('DELETE FROM survey_waypoints WHERE id=?', (waypoint_id,)).rowcount > 0
 
@@ -334,12 +335,12 @@ class Repository:
         if observed_at_utc is not None:
             parsed = datetime.fromisoformat(observed_at_utc.replace('Z', '+00:00'))
             if parsed.tzinfo is None:
-                raise ValueError('Sensor retrieval timestamp needs UTC timezone')
+                raise RequestValidationError('Sensor retrieval timestamp needs UTC timezone')
         with self._lock, self._connect() as db:
             if item["session_id"] is not None:
                 row = db.execute("SELECT status FROM sessions WHERE id=?", (item["session_id"],)).fetchone()
                 if not row or row["status"] != "ACTIVE":
-                    raise ValueError("Session is missing or no longer active")
+                    raise RequestValidationError("Session is missing or no longer active")
             columns = list(item) + ["observed_at"]
             values = [*item.values(), observed_at_utc if observed_at_utc is not None else now_iso()]
             cols = ", ".join(columns)
@@ -367,9 +368,9 @@ class Repository:
         still a real retrieval event, not a fabricated signal observation.
         """
         if scan.get('source') != 'NETWORKMANAGER_WIFI' or not isinstance(scan.get('records'), list):
-            raise ValueError('Expected a verified NetworkManager Wi-Fi scan')
+            raise RequestValidationError('Expected a verified NetworkManager Wi-Fi scan')
         if len(scan['records']) > 256 or len(validated_records) > 256:
-            raise ValueError('Too many Wi-Fi records in capture')
+            raise RequestValidationError('Too many Wi-Fi records in capture')
         timestamp = scan.get('retrieved_at_utc')
         try:
             dt = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
@@ -377,38 +378,38 @@ class Repository:
                 raise ValueError()
             timestamp = dt.astimezone(timezone.utc).isoformat(timespec='seconds')
         except (TypeError, ValueError, AttributeError) as exc:
-            raise ValueError('Capture needs a UTC scan retrieval time') from exc
+            raise RequestValidationError('Capture needs a UTC scan retrieval time') from exc
         if session_id is not None and (type(session_id) is not int or session_id < 1):
-            raise ValueError('Invalid session ID')
+            raise RequestValidationError('Invalid session ID')
         if not isinstance(survey_details, dict):
-            raise ValueError('Survey details missing')
+            raise RequestValidationError('Survey details missing')
         normalized = []
         for record, read_time in validated_records:
             entry = normalize_observation(record)
             if entry['kind'] != 'WIFI' or entry['source'] != 'SENSOR' or entry['rssi_dbm'] is not None:
-                raise ValueError('Unexpected sensor measurements in Wi-Fi snapshot')
+                raise RequestValidationError('Unexpected sensor measurements in Wi-Fi snapshot')
             if read_time != timestamp:
-                raise ValueError('Inconsistent scan timestamp')
+                raise RequestValidationError('Inconsistent scan timestamp')
             quality = record.get('signal_quality_percent')
             if type(quality) is not int or not 0 <= quality <= 100:
-                raise ValueError('NetworkManager quality must be a percentage')
+                raise RequestValidationError('NetworkManager quality must be a percentage')
             normalized.append((entry, quality))
         lat, lon, accuracy = (survey_details.get('latitude'), survey_details.get('longitude'), survey_details.get('accuracy_m'))
         origin = survey_details.get('location_source', 'NONE')
         age = survey_details.get('fix_age_seconds')
         if origin not in {'NONE', 'BROWSER_REPORTED'} or (origin == 'NONE') != (lat is None):
-            raise ValueError('Invalid survey coordinate provenance')
+            raise RequestValidationError('Invalid survey coordinate provenance')
         if origin == 'BROWSER_REPORTED':
             _optional_float(lat, 'latitude', -90, 90)
             _optional_float(lon, 'longitude', -180, 180)
             _optional_float(accuracy, 'accuracy_m', 0, 1000000)
             if type(age) not in (int, float) or not math.isfinite(age) or not 0 <= age <= 60:
-                raise ValueError('Browser location is too old for a survey')
+                raise RequestValidationError('Browser location is too old for a survey')
         with self._lock, self._connect() as db:
             if session_id is not None:
                 session = db.execute('SELECT status FROM sessions WHERE id=?', (session_id,)).fetchone()
                 if not session or session['status'] != 'ACTIVE':
-                    raise ValueError('Session is missing or no longer active')
+                    raise RequestValidationError('Session is missing or no longer active')
             capture_id = db.execute("""
                 INSERT INTO survey_captures(sensor_id,interface,retrieved_at_utc,saved_at_utc,freshness,
                 result_count,saved_count,session_id,location_source,latitude,longitude,accuracy_m,fix_age_seconds)
@@ -436,13 +437,13 @@ class Repository:
         Device-reported identity/timestamps are unverified and labeled as such.
         """
         if capture.get('source') != 'OPENRF_SERIAL_V1' or not isinstance(capture.get('records'), list):
-            raise ValueError('Expected a retrieved OpenRF Serial v1 snapshot')
+            raise RequestValidationError('Expected a retrieved OpenRF Serial v1 snapshot')
         if len(capture['records']) > 128:
-            raise ValueError('Too many sensor readings')
+            raise RequestValidationError('Too many sensor readings')
         if session_id is not None and (type(session_id) is not int or session_id < 1):
-            raise ValueError('Invalid investigation ID')
+            raise RequestValidationError('Invalid investigation ID')
         if not isinstance(survey_details, dict):
-            raise ValueError('Survey location details missing')
+            raise RequestValidationError('Survey location details missing')
         origin = survey_details.get('location_source')
         lat = survey_details.get('latitude')
         lon = survey_details.get('longitude')
@@ -450,38 +451,38 @@ class Repository:
         age = survey_details.get('fix_age_seconds')
         if origin == 'NONE':
             if any(x is not None for x in (lat, lon, accuracy, age)):
-                raise ValueError('Unexpected coordinates for no survey location')
+                raise RequestValidationError('Unexpected coordinates for no survey location')
         elif origin == 'BROWSER_REPORTED':
             if any(_optional_float(v, n, lo, hi) is None for v, n, lo, hi in
                    ((lat,'latitude',-90,90),(lon,'longitude',-180,180),(accuracy,'accuracy_m',0,1_000_000),
                     (age,'fix_age_seconds',0,60))):
-                raise ValueError('Incomplete browser survey location')
+                raise RequestValidationError('Incomplete browser survey location')
         else:
-            raise ValueError('Unsupported survey coordinate source')
+            raise RequestValidationError('Unsupported survey coordinate source')
         retrieved = capture.get('retrieved_at_utc')
         observed = capture.get('observed_at_utc')
         for value in (retrieved, observed):
             if not isinstance(value, str):
-                raise ValueError('Snapshot missing UTC timestamp')
+                raise RequestValidationError('Snapshot missing UTC timestamp')
             try:
                 dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
             except ValueError as exc:
-                raise ValueError('Invalid snapshot UTC timestamp') from exc
+                raise RequestValidationError('Invalid snapshot UTC timestamp') from exc
             if dt.tzinfo is None:
-                raise ValueError('Snapshot time has no UTC offset')
+                raise RequestValidationError('Snapshot time has no UTC offset')
         basis = capture.get('timestamp_basis')
         if basis not in ('HOST_RETRIEVAL_ONLY', 'DEVICE_REPORTED_UNVERIFIED'):
-            raise ValueError('Unknown snapshot timestamp basis')
+            raise RequestValidationError('Unknown snapshot timestamp basis')
         device_time = capture.get('captured_at_utc')
         if device_time is not None and not isinstance(device_time, str):
-            raise ValueError('Invalid device timestamp')
+            raise RequestValidationError('Invalid device timestamp')
         hardware_id = _string(capture.get('hardware_id'), 'hardware_id', 64, required=True)
         interface = _string(capture.get('interface'), 'USB interface', 64, required=True)
         freshness = _string(capture.get('freshness'), 'freshness', 160, required=True)
         normalized = []
         for row in capture['records']:
             if not isinstance(row, dict):
-                raise ValueError('Sensor measurement must be an object')
+                raise RequestValidationError('Sensor measurement must be an object')
             signal = normalize_observation({
                 'kind': row.get('kind'), 'source': 'SENSOR', 'label': row.get('label'),
                 'identifier': row.get('identifier'), 'frequency_mhz': row.get('frequency_mhz'),
@@ -494,7 +495,7 @@ class Repository:
                              if origin == 'BROWSER_REPORTED' else 'No GPS/survey coordinates recorded.')),
             })
             if signal['kind'] not in {'BLE', 'WIFI', 'RF'} or (signal['frequency_mhz'] is None and signal['rssi_dbm'] is None):
-                raise ValueError('Unsupported or empty RF measurement')
+                raise RequestValidationError('Unsupported or empty RF measurement')
             signal.update({'survey_capture_id': None, 'location_source': origin,
                            'fix_age_seconds': age, 'timestamp_basis': basis,
                            'device_reported_at_utc': device_time, 'hardware_id': hardware_id})
@@ -503,7 +504,7 @@ class Repository:
             if session_id is not None:
                 session = db.execute('SELECT status FROM sessions WHERE id=?', (session_id,)).fetchone()
                 if not session or session['status'] != 'ACTIVE':
-                    raise ValueError('Session is missing or no longer active')
+                    raise RequestValidationError('Session is missing or no longer active')
             capture_id = db.execute("""
                 INSERT INTO survey_captures(sensor_id, interface, retrieved_at_utc, saved_at_utc,
                   freshness, result_count, saved_count, session_id, location_source, latitude,
@@ -543,7 +544,7 @@ class Repository:
         complete. Longitude/latitude are omitted from both rows by default.
         """
         if type(session_id) is not int or session_id < 1 or type(include_demo) is not bool or type(include_coordinates) is not bool:
-            raise ValueError('Invalid investigation report options')
+            raise RequestValidationError('Invalid investigation report options')
         limit_observations, limit_captures = 5000, 1000
         with self._lock, self._connect() as db:
             db.execute("BEGIN")  # one consistent read snapshot, including concurrent writers
@@ -583,7 +584,7 @@ class Repository:
         with self._lock, self._connect() as db:
             running = db.execute("SELECT id FROM sessions WHERE status='ACTIVE'").fetchone()
             if running:
-                raise ValueError("Stop the active session before starting another")
+                raise RequestValidationError("Stop the active session before starting another")
             session_id = db.execute("""INSERT INTO sessions(name, started_at, receiver_plan,
                 site_label, objective, field_notes) VALUES(?,?,?,?,?,?)""",
                 (name, now_iso(), fields['receiver_plan'], fields['site_label'],
@@ -592,12 +593,12 @@ class Repository:
 
     def update_session_plan(self, session_id: int, data: dict) -> dict:
         if type(session_id) is not int or not 1 <= session_id <= 2_147_483_647:
-            raise ValueError('Invalid investigation ID')
+            raise RequestValidationError('Invalid investigation ID')
         fields = normalize_session_plan(data, partial=True)
         with self._lock, self._connect() as db:
             row = db.execute("SELECT status FROM sessions WHERE id=?", (session_id,)).fetchone()
             if not row or row['status'] != 'ACTIVE':
-                raise ValueError('Only an active field survey can change its plan')
+                raise RequestValidationError('Only an active field survey can change its plan')
             sql = ', '.join(f'{key}=?' for key in fields)
             db.execute(f'UPDATE sessions SET {sql} WHERE id=?', (*fields.values(), session_id))
         return next(s for s in self.sessions() if s['id'] == session_id)

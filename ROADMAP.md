@@ -15,7 +15,7 @@ Phase 1A shipped in v0.2.269. The original Phase 0A–0N planned batches have be
 | 0H resource warnings/shutdown | 0 planned; fixes as needed | Revisited in v0.2.338: two traced test-fixture leaks fixed; six connection setup guards and two catalog shutdown contracts added; full local regression passed; CI/target validation gates remain |
 | 0J installer, ARM64 and redistribution review | As needed | External validation |
 
-Phase 0P-A through 0P-C have implementation delivered in v0.2.342–344; five planned remediation batches remain (0P-D–H). Kernel enforcement and actual Kiwix compatibility remain explicit validation gates. Corrections and deferred validation may require additional patches. Software security and stability follow-ups were delivered in v0.2.337–338; the final assessment records residual gates. The proposed v0.3.0 milestone is not a committed version or date. Physical tests remain separate.
+Phase 0P-A through 0P-C have implementation delivered in v0.2.342–344; the central 0P-D HTTP exception implementation was delivered in v0.2.345, with legacy catch migration and validation pending. Four further planned batches remain (0P-E–H), subject to 0P-D acceptance. Kernel enforcement and actual Kiwix compatibility remain explicit validation gates. Corrections and deferred validation may require additional patches. Software security and stability follow-ups were delivered in v0.2.337–338; the final assessment records residual gates. The proposed v0.3.0 milestone is not a committed version or date. Physical tests remain separate.
 
 ## Expansion after Phase 0
 

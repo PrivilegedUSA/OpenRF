@@ -3,6 +3,7 @@
 All route requests remain on loopback; GPS follow and rerouting decisions occur in the browser.
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import json
 import math
@@ -115,12 +116,12 @@ def normalize_result(data: dict, requested: list):
         trip = data['trip']
         legs = trip['legs']
         if not isinstance(legs, list) or not legs or len(legs) > 11:
-            raise ValueError('Invalid leg count')
+            raise RequestValidationError('Invalid leg count')
         summary = trip['summary']
         distance = float(summary['length'])
         duration = float(summary['time'])
         if not all(math.isfinite(x) and x >= 0 for x in (distance, duration)):
-            raise ValueError('Invalid summary')
+            raise RequestValidationError('Invalid summary')
         route = []
         directions = []
         for index, leg in enumerate(legs):
@@ -135,7 +136,7 @@ def normalize_result(data: dict, requested: list):
                 if isinstance(instruction, str):
                     shape_index = maneuver.get('begin_shape_index', 0)
                     if isinstance(shape_index, bool) or not isinstance(shape_index, int) or shape_index < 0 or shape_index >= len(part):
-                        raise ValueError('Invalid maneuver index')
+                        raise RequestValidationError('Invalid maneuver index')
                     entry = {'leg': index + 1, 'instruction': instruction[:400],
                              'length_miles': round(float(maneuver.get('length', 0)), 2),
                              'shape_index': offset + shape_index}
@@ -150,7 +151,7 @@ def normalize_result(data: dict, requested: list):
                         entry['lanes'] = lanes
                     directions.append(entry)
             if len(route) > 100_000:
-                raise ValueError('Route too long')
+                raise RequestValidationError('Route too long')
     except (KeyError, ValueError, TypeError, OverflowError) as exc:
         if isinstance(exc, RouteError):
             raise

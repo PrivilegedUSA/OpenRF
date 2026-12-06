@@ -4,6 +4,7 @@ The ordinary Wi-Fi hotspot and long-range HaLow gateway are planned modes,
 not enabled by detecting radios, interface modes or user-space utilities.
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import re
 import shutil
@@ -72,7 +73,7 @@ def readiness_report(*, net_root: Path = Path('/sys/class/net'),
     """Inventory *possibilities* only. No SSID, BSSID, IP, packet or scan."""
     moment = now or datetime.now(timezone.utc)
     if moment.tzinfo is None:
-        raise ValueError('now must be timezone-aware')
+        raise RequestValidationError('now must be timezone-aware')
     halow = halow_status_report() if halow is None else halow
     known = {item['name']: item for item in halow.get('candidate_interfaces', [])
              if isinstance(item, dict) and isinstance(item.get('name'), str)}

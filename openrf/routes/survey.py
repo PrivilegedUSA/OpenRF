@@ -1,4 +1,5 @@
 """Existing survey HTTP handlers, extracted from the private API dispatcher."""
+from ..request_errors import RequestValidationError
 from functools import partial
 from ..router import Route
 import json
@@ -57,7 +58,7 @@ def post_observations(self, body, path):
 
 def post_sessions(self, body, path):
     if set(body) - {'name', 'receiver_plan', 'site_label', 'objective', 'field_notes'}:
-        raise ValueError('Unknown investigation creation field')
+        raise RequestValidationError('Unknown investigation creation field')
     plan = {k: v for k, v in body.items() if k != 'name'}
     return self._json(201, self.repo.begin_session(body.get('name'), **plan))
 
@@ -129,14 +130,17 @@ def post_session_plan(self, body, route_match):
     path = urlparse(self.path).path
     ident = path[len('/api/sessions/'):-len('/plan')]
     if not ident.isascii() or not ident.isdecimal() or not 1 <= len(ident) <= 10:
-        raise ValueError('Invalid investigation ID')
+        raise RequestValidationError('Invalid investigation ID')
     return self._json(200, {'session': self.repo.update_session_plan(int(ident), body)})
 
 
 def post_session_stop(self, body, route_match):
     from urllib.parse import urlparse
     path = urlparse(self.path).path
-    session_id = int(path.split('/')[3])
+    ident = path.split('/')[3]
+    if not ident.isascii() or not ident.isdecimal() or len(ident) > 10:
+        raise RequestValidationError('Invalid investigation ID')
+    session_id = int(ident)
     return self._json(200, {'stopped': self.repo.stop_session(session_id)})
 
 ROUTES = (

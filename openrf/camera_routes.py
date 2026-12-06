@@ -4,6 +4,7 @@ A reported camera point is not a confirmed enforcement direction, operational
 status, or road encounter. No browser/GNSS positions are persisted here.
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import math
 from . import camera_catalog
@@ -25,10 +26,10 @@ MAX_CAMERA_ROUTE_ATTEMPTS = 4
 
 def camera_types(values):
     if not isinstance(values, list) or not values or len(values) > 3 or any(type(x) is not str for x in values):
-        raise ValueError('Choose one or more camera categories.')
+        raise RequestValidationError('Choose one or more camera categories.')
     chosen = set(values)
     if not chosen <= camera_catalog.TYPES:
-        raise ValueError('Unknown camera category.')
+        raise RequestValidationError('Unknown camera category.')
     return chosen
 
 
@@ -140,13 +141,13 @@ def _direction_matches_road(lat, lon, coords, sector, radius_m):
 
 def route_cameras(repo, route, types=None, *, radius_m=RADIUS_M):
     if route.get('type') != 'ROAD_ROUTE' or route.get('is_driving_route') is not True:
-        raise ValueError('Only actual Valhalla road routes can be compared.')
+        raise RequestValidationError('Only actual Valhalla road routes can be compared.')
     coords = route.get('coordinates')
     if not isinstance(coords, list) or not 2 <= len(coords) <= 100000:
-        raise ValueError('A drivable route geometry is required.')
+        raise RequestValidationError('A drivable route geometry is required.')
     chosen = set(camera_catalog.TYPES) if types is None else camera_types(types)
     if not 30 <= radius_m <= 300:
-        raise ValueError('Unsupported proximity radius.')
+        raise RequestValidationError('Unsupported proximity radius.')
     pad = 0.01
     bbox = (max(-180,min(p[0] for p in coords)-pad), max(-90,min(p[1] for p in coords)-pad),
             min(180,max(p[0] for p in coords)+pad), min(90,max(p[1] for p in coords)+pad))
@@ -261,7 +262,7 @@ def compare(repo, locations, types, *, router=local_route, options=None, mode='b
     or distance. Neither mode asserts actual camera coverage or safety.
     """
     if type(mode) is not str or mode not in {'balanced', 'maximum'}:
-        raise ValueError('Camera avoidance mode must be balanced or maximum.')
+        raise RequestValidationError('Camera avoidance mode must be balanced or maximum.')
     chosen = camera_types(types)
     prefs = route_preferences(options)
     standard = router(locations, **({'options':options} if options is not None else {}))

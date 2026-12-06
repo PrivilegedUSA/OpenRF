@@ -1,5 +1,6 @@
 """Constrained, data-only offline reference packs; never execute imported content."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import hashlib
 import json
@@ -25,31 +26,31 @@ STARTER_PACK = {
 
 def validate_pack(pack):
     if not isinstance(pack, dict) or set(pack) != {'format','name','version','publisher','license','entries'}:
-        raise ValueError('Invalid offline pack fields')
+        raise RequestValidationError('Invalid offline pack fields')
     if pack['format'] != PACK_FORMAT:
-        raise ValueError('Unsupported offline pack format')
+        raise RequestValidationError('Unsupported offline pack format')
     result = {'format':PACK_FORMAT}
     for field, limit in {'name':120,'version':40,'publisher':160,'license':80}.items():
         value = pack[field]
         if not isinstance(value, str) or not value.strip() or len(value) > limit:
-            raise ValueError(f'Invalid pack {field}')
+            raise RequestValidationError(f'Invalid pack {field}')
         result[field] = value.strip()
     entries = pack['entries']
     if not isinstance(entries, list) or not 1 <= len(entries) <= 20:
-        raise ValueError('Pack must contain 1–20 entries')
+        raise RequestValidationError('Pack must contain 1–20 entries')
     result['entries'] = []
     for item in entries:
         if not isinstance(item, dict) or set(item) != {'title','category','content'}:
-            raise ValueError('Invalid pack entry')
+            raise RequestValidationError('Invalid pack entry')
         checked = {}
         for field, limit in {'title':120,'category':60,'content':12000}.items():
             value = item[field]
             if not isinstance(value, str) or not value.strip() or len(value) > limit:
-                raise ValueError(f'Invalid entry {field}')
+                raise RequestValidationError(f'Invalid entry {field}')
             checked[field] = value.strip()
         result['entries'].append(checked)
     if len(json.dumps(result).encode('utf-8')) > 180000:
-        raise ValueError('Pack is too large')
+        raise RequestValidationError('Pack is too large')
     return result
 
 

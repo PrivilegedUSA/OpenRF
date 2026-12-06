@@ -1,4 +1,5 @@
 """Opt-in local inventory snapshots, not packet captures or live measurements."""
+from .request_errors import RequestValidationError
 import json
 import sqlite3
 import time
@@ -92,12 +93,12 @@ class MeshHistory:
 
     def configure(self, data):
         if not isinstance(data,dict) or not {'enabled','days'} <= set(data) <= {'enabled','days','interval_seconds','background_enabled'} or type(data['enabled']) is not bool or type(data['days']) is not int or not 1 <= data['days'] <= 365:
-            raise ValueError('Provide enabled and retention days (1–365).')
+            raise RequestValidationError('Provide enabled and retention days (1–365).')
         interval = data.get('interval_seconds', self.settings()['interval_seconds'])
         if type(interval) is not int or not 15 <= interval <= 600:
-            raise ValueError('Collection interval must be 15–600 seconds.')
+            raise RequestValidationError('Collection interval must be 15–600 seconds.')
         background = data.get('background_enabled', self.settings()['background_enabled'])
-        if type(background) is not bool: raise ValueError('Background recording must be true or false.')
+        if type(background) is not bool: raise RequestValidationError('Background recording must be true or false.')
         with closing(_connect(self.path)) as db, db:
             db.execute('UPDATE mesh_history_settings SET enabled=?,days=?,interval_seconds=?,background_enabled=? WHERE id=1',(data['enabled'],data['days'],interval,background and data['enabled']))
             db.execute('DELETE FROM mesh_history_samples WHERE captured < ?', (time.time()-data['days']*86400,))

@@ -1,5 +1,6 @@
 """Private, local GPX trail references. Imported geometry is never a live location fix."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import json
 import math
@@ -30,17 +31,17 @@ def _meters(a, b):
 def parse_gpx(xml):
     """Extract GPX track/route segments only; never connect segment gaps."""
     if not isinstance(xml, str) or not xml.strip():
-        raise ValueError('Select a nonempty GPX file')
+        raise RequestValidationError('Select a nonempty GPX file')
     if len(xml.encode('utf-8')) > MAX_GPX_BYTES:
-        raise ValueError('GPX exceeds 500 kB local import limit')
+        raise RequestValidationError('GPX exceeds 500 kB local import limit')
     if '<!doctype' in xml.lower() or '<!entity' in xml.lower():
-        raise ValueError('GPX entity declarations and DTDs are not supported')
+        raise RequestValidationError('GPX entity declarations and DTDs are not supported')
     try:
         root = ElementTree.fromstring(xml)
     except ElementTree.ParseError as exc:
-        raise ValueError('GPX is malformed XML') from exc
+        raise RequestValidationError('GPX is malformed XML') from exc
     if _tag(root) != 'gpx':
-        raise ValueError('Expected a GPX file, not another XML format')
+        raise RequestValidationError('Expected a GPX file, not another XML format')
     groups = []
     count = 0
     for item in root:
@@ -60,20 +61,20 @@ def parse_gpx(xml):
                 try:
                     latitude, longitude = float(element.attrib['lat']), float(element.attrib['lon'])
                 except (TypeError, ValueError, KeyError) as exc:
-                    raise ValueError('GPX contains missing or invalid coordinates') from exc
+                    raise RequestValidationError('GPX contains missing or invalid coordinates') from exc
                 if (not math.isfinite(latitude) or not math.isfinite(longitude) or
                         not -90 <= latitude <= 90 or not -180 <= longitude <= 180):
-                    raise ValueError('GPX coordinate is outside the Earth')
+                    raise RequestValidationError('GPX coordinate is outside the Earth')
                 count += 1
                 if count > MAX_POINTS:
-                    raise ValueError('GPX exceeds 5,000 points per imported trail')
+                    raise RequestValidationError('GPX exceeds 5,000 points per imported trail')
                 points.append([round(longitude, 7), round(latitude, 7)])
             if len(points) >= 2:
                 groups.append(points)
                 if len(groups) > MAX_SEGMENTS:
-                    raise ValueError('GPX exceeds 100 separate trail segments')
+                    raise RequestValidationError('GPX exceeds 100 separate trail segments')
     if not groups:
-        raise ValueError('GPX must contain a route or a track segment with at least two positions')
+        raise RequestValidationError('GPX must contain a route or a track segment with at least two positions')
     distance = sum(_meters(a, b) for segment in groups for a, b in zip(segment, segment[1:]))
     all_points = [point for segment in groups for point in segment]
     bounds = [min(p[0] for p in all_points), min(p[1] for p in all_points),
@@ -119,17 +120,17 @@ class TrailStore:
 
     def import_gpx(self, payload):
         if not isinstance(payload, dict) or set(payload) != {'name','attribution','gpx'}:
-            raise ValueError('Import requires trail name, source attribution and GPX file contents')
+            raise RequestValidationError('Import requires trail name, source attribution and GPX file contents')
         name, attribution = payload['name'], payload['attribution']
         if not isinstance(name, str) or not 1 <= len(name.strip()) <= 100:
-            raise ValueError('Trail name must be 1–100 characters')
+            raise RequestValidationError('Trail name must be 1–100 characters')
         if not isinstance(attribution, str) or not 1 <= len(attribution.strip()) <= 240:
-            raise ValueError('Enter the original trail source or creator (1–240 characters)')
+            raise RequestValidationError('Enter the original trail source or creator (1–240 characters)')
         parsed = parse_gpx(payload['gpx'])
         stamp = datetime.now(timezone.utc).isoformat(timespec='seconds')
         with self.lock, closing(self._connect()) as db, db:
             if db.execute('SELECT COUNT(*) FROM imported_trails').fetchone()[0] >= MAX_TRAILS:
-                raise ValueError('Offline trail limit reached. Export or remove an old trail first')
+                raise RequestValidationError('Offline trail limit reached. Export or remove an old trail first')
             cursor = db.execute('''INSERT INTO imported_trails
                 (name,attribution,added_utc,segments_json,bounds_json,point_count,distance_m)
                 VALUES (?,?,?,?,?,?,?)''', (name.strip(),attribution.strip(),stamp,
@@ -142,11 +143,11 @@ class TrailStore:
 
     def get(self, ident):
         if type(ident) is not int or ident < 1:
-            raise ValueError('Invalid offline trail ID')
+            raise RequestValidationError('Invalid offline trail ID')
         with self.lock, closing(self._connect()) as db:
             row = db.execute('SELECT * FROM imported_trails WHERE id=?', (ident,)).fetchone()
         if not row:
-            raise ValueError('Offline trail not found')
+            raise RequestValidationError('Offline trail not found')
         return {**self._summary(row),'segments':json.loads(row['segments_json']),
                 'warning':'User-imported GPX path. Not verified as an accessible or safe hiking trail.'}
 
@@ -161,6 +162,6 @@ class TrailStore:
 
     def delete(self, ident):
         if type(ident) is not int or ident < 1:
-            raise ValueError('Invalid offline trail ID')
+            raise RequestValidationError('Invalid offline trail ID')
         with self.lock, closing(self._connect()) as db, db:
             return bool(db.execute('DELETE FROM imported_trails WHERE id=?', (ident,)).rowcount)

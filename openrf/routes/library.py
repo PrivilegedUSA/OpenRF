@@ -1,4 +1,5 @@
 """Survival Library HTTP routes reconciled from the v0.2.289 library branch."""
+from ..request_errors import RequestValidationError
 import sqlite3
 import re
 from pathlib import Path
@@ -19,14 +20,14 @@ def library_get_document(self, body):
         params = parse_qs(urlparse(self.path).query)
         relative = params.get('file',[''])[0]
         revision = params.get('revision',[''])[0]
-        if not re.fullmatch(r'[0-9a-f]{64}',revision):raise ValueError('Refresh document selection')
+        if not re.fullmatch(r'[0-9a-f]{64}',revision):raise RequestValidationError('Refresh document selection')
         if path.endswith('/media'):
             with documents.indexed(library, relative, revision) as (stream,row,_):
                 mime = documents.MEDIA.get(Path(relative).suffix.lower())
                 if not mime or row['format'] not in ('pdf','audio','video'):
-                    raise ValueError('This format is not streamable')
+                    raise RequestValidationError('This format is not streamable')
                 if row['format']=='pdf':
-                    if stream.read(5)!=b'%PDF-': raise ValueError('Invalid PDF header')
+                    if stream.read(5)!=b'%PDF-': raise RequestValidationError('Invalid PDF header')
                     stream.seek(0)
                 size = row['size_bytes']
                 header = self.headers.get('Range')
@@ -146,7 +147,7 @@ def library(self, body):
         q = query.get('q', [''])[0]
         offset = int(query.get('offset', ['0'])[0])
         if len(q) > 120 or not 0 <= offset <= 10000:
-            raise ValueError('Invalid search or page')
+            raise RequestValidationError('Invalid search or page')
         library = self.server.survival_library
         if library is None:
             return self._error(503, 'Survival Library index unavailable')
@@ -155,7 +156,7 @@ def library(self, body):
             category = query.get('category',[''])[0]
             fmt = query.get('format',[''])[0]
             if category not in ('',*documents.CATEGORIES) or fmt not in ('',*set(documents.FORMATS.values())):
-                raise ValueError('Invalid document filter')
+                raise RequestValidationError('Invalid document filter')
             items = library.resources(q, limit=101, offset=offset, category=category, format_filter=fmt)
             return self._json(200, {'status': library.status(), 'reader': reader, 'resources': items[:100], 'offset': offset, 'has_more': len(items) > 100})
     except (ValueError, TypeError) as exc:
@@ -177,7 +178,7 @@ def library_post_education_inventory(self, body):
             return self._json(200,self.server.survival_education.inventory())
         if action=='scan' and isinstance(body,dict) and set(body)=={'path'}:
             return self._json(200,survival_education.scan(body['path']))
-        raise ValueError('Invalid education request')
+        raise RequestValidationError('Invalid education request')
     except (ValueError,TypeError) as exc:return self._error(400,str(exc))
     except (OSError,RuntimeError):return self._error(503,'Kolibri operation unavailable; check installation, media and native logs')
 
@@ -235,7 +236,7 @@ def library_post_migration_preview(self, body):
         body=self._decode_body();action=path.rsplit('/',1)[-1]
         keys={'confirm','path','files','all_files'} if action in ('preview','start') else {'confirm'}
         if action=='start':keys.add('token')
-        if not isinstance(body,dict) or set(body)!=keys or body['confirm'] is not True:raise ValueError('Explicit migration confirmation required')
+        if not isinstance(body,dict) or set(body)!=keys or body['confirm'] is not True:raise RequestValidationError('Explicit migration confirmation required')
         if action=='preview':return self._json(200,manager.preview(body['path'],body['files'],body['all_files']))
         if action=='start':return self._json(202,manager.start(body['path'],body['files'],body['all_files'],body['token']))
         return self._json(200,getattr(manager,action)())
@@ -243,23 +244,57 @@ def library_post_migration_preview(self, body):
     except (OSError,sqlite3.Error):return self._error(503,'Migration storage unavailable')
 
 
+def _sharing_body(self, required, optional=()):
+    body = self._decode_body()
+    if (not isinstance(body, dict) or not required <= set(body) <= required | set(optional)
+            or body['confirm'] is not True):
+        raise RequestValidationError('Explicit confirmation required')
+    return body
+
+
 def library_post_sharing_start(self, body):
-    path = urlparse(self.path).path
-    library = self.server.survival_library
     manager = self.server.survival_sharing
-    if library is None or manager is None:return self._error(503,'Survival Library unavailable')
+    if self.server.survival_library is None or manager is None:
+        return self._error(503, 'Survival Library unavailable')
+    body = _sharing_body(self, {'confirm', 'address', 'files', 'minutes'}, {'transport', 'confirm_cleartext'})
     try:
-        body = self._decode_body()
-        action = path.rsplit('/',1)[-1]
-        keys = {'start':{'confirm','address','files','minutes'},'stop':{'confirm'},'export':{'confirm','files'},'restore':{'confirm','manifest'}}[action]
-        allowed = keys | {'transport', 'confirm_cleartext'} if action == 'start' else keys
-        if not isinstance(body,dict) or not keys <= set(body) <= allowed or body['confirm'] is not True:raise ValueError('Explicit confirmation required')
-        if action=='start':return self._json(200,manager.start(body['address'],body['files'],body['minutes'],body.get('transport','https'),confirm_cleartext=body.get('confirm_cleartext',False)))
-        if action=='stop':return self._json(200,manager.stop())
-        if action=='export':return self._json(200,survival_portable.export(library,body['files']))
-        return self._json(200,survival_portable.restore(library,body['manifest']))
-    except (ValueError,TypeError) as exc:return self._error(400,str(exc))
-    except (OSError,sqlite3.Error):return self._error(503,'Local address, file or storage unavailable')
+        return self._json(200, manager.start(body['address'], body['files'], body['minutes'],
+            body.get('transport', 'https'), confirm_cleartext=body.get('confirm_cleartext', False)))
+    except (OSError, sqlite3.Error):
+        return self._error(503, 'Local address, file or storage unavailable')
+
+
+def library_post_sharing_stop(self, body):
+    manager = self.server.survival_sharing
+    if self.server.survival_library is None or manager is None:
+        return self._error(503, 'Survival Library unavailable')
+    _sharing_body(self, {'confirm'})
+    try:
+        return self._json(200, manager.stop())
+    except (OSError, sqlite3.Error):
+        return self._error(503, 'Local address, file or storage unavailable')
+
+
+def library_post_portable_export(self, body):
+    library = self.server.survival_library
+    if library is None or self.server.survival_sharing is None:
+        return self._error(503, 'Survival Library unavailable')
+    body = _sharing_body(self, {'confirm', 'files'})
+    try:
+        return self._json(200, survival_portable.export(library, body['files']))
+    except (OSError, sqlite3.Error):
+        return self._error(503, 'Local address, file or storage unavailable')
+
+
+def library_post_portable_restore(self, body):
+    library = self.server.survival_library
+    if library is None or self.server.survival_sharing is None:
+        return self._error(503, 'Survival Library unavailable')
+    body = _sharing_body(self, {'confirm', 'manifest'})
+    try:
+        return self._json(200, survival_portable.restore(library, body['manifest']))
+    except (OSError, sqlite3.Error):
+        return self._error(503, 'Local address, file or storage unavailable')
 
 
 def library_post_document_import(self, body):
@@ -277,7 +312,7 @@ def library_post_document_import(self, body):
             finally:self.close_connection=True
         body=self._decode_body()
         if not isinstance(body,dict) or set(body)!={'confirm','file','title','category','notes','revision'} or body['confirm'] is not True:
-            raise ValueError('Explicit document metadata required')
+            raise RequestValidationError('Explicit document metadata required')
         return self._json(200,documents.set_metadata(library,body['file'],body['title'],body['category'],body['notes'],body['revision'] if isinstance(body['revision'],str) else ''))
     except (ValueError,TypeError) as exc:return self._error(400,str(exc))
     except (OSError,sqlite3.Error):return self._error(503,'Personal document operation failed; verify storage and rescan')
@@ -292,7 +327,7 @@ def reader_action(self, body):
         action = path.rsplit('/',1)[-1]
         expected = {'search':{'query','offset'},'favorite':{'archive'},'history':{'enabled','clear'}}.get(action,{'entry'})
         if not isinstance(body,dict) or set(body) != expected | {'confirm'} or body['confirm'] is not True:
-            raise ValueError('Explicit confirmation and valid reader parameters required')
+            raise RequestValidationError('Explicit confirmation and valid reader parameters required')
         reader = self.server.survival_reader
         if reader is None:
             return self._error(503, 'Survival reader unavailable')
@@ -300,7 +335,7 @@ def reader_action(self, body):
             return self._json(200, reader.search(body['query'],body['offset']))
         if action == 'history':
             if body['enabled'] is not None and type(body['enabled']) is not bool or type(body['clear']) is not bool:
-                raise ValueError('Invalid history settings')
+                raise RequestValidationError('Invalid history settings')
             return self._json(200, reader.reading.settings(enabled=body['enabled'],clear=body['clear']))
         if action == 'favorite':
             return self._json(200, reader.location_action('bookmark',reader.archive_entry(body['archive'])))
@@ -320,7 +355,7 @@ def library_post_packs_preview(self, body):
         stage = path.endswith('/stage')
         required = {'packs','profile','confirm','token'} if stage else {'packs','profile'}
         if not isinstance(body,dict) or set(body)!=required or (stage and body['confirm'] is not True):
-            raise ValueError('Invalid pack request or missing explicit confirmation')
+            raise RequestValidationError('Invalid pack request or missing explicit confirmation')
         manager = self.server.survival_downloads
         if manager is None: return self._error(503,'Survival downloads unavailable')
         return self._json(202 if stage else 200, manager.stage_pack(body['packs'],body['profile'],body['token']) if stage else manager.pack_plan(body['packs'],body['profile']))
@@ -337,7 +372,7 @@ def download_action(self, body):
             return self._error(415,'JSON required')
         body = self._decode_body()
         if not isinstance(body,dict) or set(body) != {'confirm','id'} or body['confirm'] is not True:
-            raise ValueError('Explicit confirmation and ID required')
+            raise RequestValidationError('Explicit confirmation and ID required')
         manager = self.server.survival_downloads
         if manager is None: return self._error(503,'Survival downloads unavailable')
         action = path.rsplit('/',1)[-1]
@@ -353,7 +388,7 @@ def refresh_catalog(self, body):
     try:
         body = self._decode_body()
         if not isinstance(body, dict) or set(body) != {'confirm'} or body['confirm'] is not True:
-            raise ValueError('Explicit confirmation required')
+            raise RequestValidationError('Explicit confirmation required')
         if self.server.survival_catalog is None:
             return self._error(503, 'Survival catalog unavailable')
         return self._json(202, self.server.survival_catalog.start())
@@ -369,7 +404,7 @@ def reader_control(self, body):
         body = self._decode_body()
         start = path.endswith('/start')
         if not isinstance(body, dict) or set(body) != ({'confirm', 'archive'} if start else {'confirm'}) or body['confirm'] is not True:
-            raise ValueError('Explicit confirmation required')
+            raise RequestValidationError('Explicit confirmation required')
         library = self.server.survival_library
         reader = self.server.survival_reader
         if library is None or reader is None:
@@ -378,14 +413,14 @@ def reader_control(self, body):
             from contextlib import nullcontext
             manager = self.server.survival_downloads
             with manager.lock if manager else nullcontext():
-                if manager and manager.active: raise ValueError('Pause the download before changing storage')
+                if manager and manager.active: raise RequestValidationError('Pause the download before changing storage')
                 if self.server.survival_sharing.stop()['state'] != 'stopped':
-                    raise ValueError('Sharing is still stopping; retry before changing storage')
+                    raise RequestValidationError('Sharing is still stopping; retry before changing storage')
                 reader.stop()
                 default = library.db_path.parent / 'survival-library'
                 default.mkdir(mode=0o700, exist_ok=True)
                 if default.is_symlink() or not default.is_dir():
-                    raise ValueError('Default library folder is not a regular directory')
+                    raise RequestValidationError('Default library folder is not a regular directory')
                 return self._json(200, library.set_root(default.resolve()))
         if start:
             with reader.lock:
@@ -406,7 +441,7 @@ def storage_control(self, body):
         body = self._decode_body()
         storage = path.endswith('/storage')
         if not isinstance(body, dict) or set(body) != ({'confirm', 'path'} if storage else {'confirm'}) or body['confirm'] is not True:
-            raise ValueError('Explicit confirmation required')
+            raise RequestValidationError('Explicit confirmation required')
         library = self.server.survival_library
         if library is None:
             return self._error(503, 'Survival Library index unavailable')
@@ -414,9 +449,9 @@ def storage_control(self, body):
             from contextlib import nullcontext
             manager = self.server.survival_downloads
             with manager.lock if manager else nullcontext():
-                if manager and manager.active: raise ValueError('Pause the download before changing storage')
+                if manager and manager.active: raise RequestValidationError('Pause the download before changing storage')
                 if self.server.survival_sharing.stop()['state'] != 'stopped':
-                    raise ValueError('Sharing is still stopping; retry before changing storage')
+                    raise RequestValidationError('Sharing is still stopping; retry before changing storage')
                 self.server.survival_reader.stop()
                 return self._json(200, library.set_root(body['path']))
         return self._json(200, library.scan())
@@ -457,9 +492,9 @@ ROUTES = (
     Route('POST', '/api/emergency/survival-library/migration/resume', library_post_migration_preview, stage='early'),
     Route('POST', '/api/emergency/survival-library/migration/abandon', library_post_migration_preview, stage='early'),
     Route('POST', '/api/emergency/survival-library/sharing/start', library_post_sharing_start, stage='early'),
-    Route('POST', '/api/emergency/survival-library/sharing/stop', library_post_sharing_start, stage='early'),
-    Route('POST', '/api/emergency/survival-library/portable/export', library_post_sharing_start, stage='early'),
-    Route('POST', '/api/emergency/survival-library/portable/restore', library_post_sharing_start, stage='early'),
+    Route('POST', '/api/emergency/survival-library/sharing/stop', library_post_sharing_stop, stage='early'),
+    Route('POST', '/api/emergency/survival-library/portable/export', library_post_portable_export, stage='early'),
+    Route('POST', '/api/emergency/survival-library/portable/restore', library_post_portable_restore, stage='early'),
     Route('POST', '/api/emergency/survival-library/document/import', library_post_document_import, stage='early'),
     Route('POST', '/api/emergency/survival-library/document/metadata', library_post_document_import, stage='early'),
     Route('POST', '/api/emergency/survival-library/reader/search', reader_action, stage='early'),

@@ -4,6 +4,7 @@ Only pressing Enable starts this module's child process. No RNS import,
 LAN socket, peer discovery or message storage is initialized at server start.
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 from collections import deque
 from datetime import datetime, timezone
@@ -114,7 +115,7 @@ def rnode_config_section(settings, index=1):
     """RNS-documented RNodeInterface fields from validated, non-arbitrary values."""
     fields = validate_rnode(settings)
     if type(index) is not int or index not in (1, 2):
-        raise ValueError('Only two managed RNode interfaces are supported.')
+        raise RequestValidationError('Only two managed RNode interfaces are supported.')
     name = 'OpenRF Optional USB RNode' if index == 1 else 'OpenRF Optional USB RNode 2'
     return f'\n  [[{name}]]\n    type = RNodeInterface\n    enabled = yes\n' + ''.join(
         f'    {key} = {value}\n' for key, value in fields.items())
@@ -238,21 +239,21 @@ def runtime_config(root, tcp_enabled=False, rnode=None, transport_enabled=False,
                    rnodes=None, halow_device=None, tcp_listen_port=TCP_PORT, tcp_peer=None):
     """Preserve operator RNS config; derive opt-in temporary transport config."""
     if rnode is not None and rnodes is not None:
-        raise ValueError('Provide either rnode or rnodes, not both.')
+        raise RequestValidationError('Provide either rnode or rnodes, not both.')
     profiles = validate_rnodes(rnodes) if rnodes is not None else ([validate_rnode(rnode)] if rnode is not None else [])
     if halow_device is not None and (not isinstance(halow_device,str) or
                                      halow_device == 'lo' or not HALOW_INTERFACE.fullmatch(halow_device)):
-        raise ValueError('Invalid HaLow network interface name.')
+        raise RequestValidationError('Invalid HaLow network interface name.')
     if transport_enabled and not profiles:
-        raise ValueError('Transport forwarding requires an RNode.')
+        raise RequestValidationError('Transport forwarding requires an RNode.')
     if type(tcp_listen_port) is not int or not 1024 <= tcp_listen_port <= 65535:
-        raise ValueError('TCP listener port must be 1024–65535.')
+        raise RequestValidationError('TCP listener port must be 1024–65535.')
     if tcp_peer is not None and (not isinstance(tcp_peer, dict) or set(tcp_peer) != {'host', 'port'}):
-        raise ValueError('Invalid runtime TCP peer settings.')
+        raise RequestValidationError('Invalid runtime TCP peer settings.')
     peer = validate_tcp_peer({**tcp_peer, 'confirm':True}) if tcp_peer is not None else None
     if (tcp_enabled and peer and ipaddress.IPv4Address(peer['host']).is_loopback and
             peer['port'] == tcp_listen_port):
-        raise ValueError('A TCP listener cannot connect to itself on the same port.')
+        raise RequestValidationError('A TCP listener cannot connect to itself on the same port.')
     root = Path(root)
     original = private_config(root)
     if not (tcp_enabled or peer or profiles or transport_enabled or halow_device):
@@ -531,7 +532,7 @@ def reticulum_worker(pipe, data_root, options=None):
                 try:
                     payload = command.get('message')
                     if not isinstance(payload, dict) or set(payload) != {'enabled'}:
-                        raise ValueError('Choose the explicit receive switch.')
+                        raise RequestValidationError('Choose the explicit receive switch.')
                     reply({'ok': True, **file_session.arm(payload['enabled'])})
                 except ValueError as exc:
                     reply({'ok':False, 'error':str(exc)})

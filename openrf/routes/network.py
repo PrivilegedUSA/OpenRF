@@ -1,4 +1,5 @@
 """Existing network HTTP handlers, extracted from the private API dispatcher."""
+from ..request_errors import RequestValidationError
 from functools import partial
 from ..router import Route
 from ..field_hotspot import HotspotError
@@ -15,7 +16,7 @@ def get_network_hotspot_status(self, body, path):
 
 def post_network_hotspot_start(self, body, path):
     if urlparse(self.path).query:
-        raise ValueError('Hotspot actions accept no query parameters')
+        raise RequestValidationError('Hotspot actions accept no query parameters')
     try:
         action = self.server.hotspot_manager.start if path.endswith('/start') else self.server.hotspot_manager.stop
         return self._json(200, action(body))

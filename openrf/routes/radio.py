@@ -1,4 +1,5 @@
 """Existing radio HTTP handlers, extracted from the private API dispatcher."""
+from ..request_errors import RequestValidationError
 from functools import partial
 from ..router import Route
 from ..optional_features import service_running
@@ -59,13 +60,13 @@ def get_radio_status(self, body, path):
 
 def post_radio_bluetooth_snapshot(self, body, path):
     if urlparse(self.path).query:
-        raise ValueError('Bluetooth snapshot accepts no query parameters')
+        raise RequestValidationError('Bluetooth snapshot accepts no query parameters')
     return self._json(200, ham_bluetooth.snapshot(body))
 
 
 def post_radio_cat_snapshot(self, body, path):
     if urlparse(self.path).query:
-        raise ValueError('CAT snapshot accepts no query parameters')
+        raise RequestValidationError('CAT snapshot accepts no query parameters')
     return self._json(200, ham_cat.snapshot(body))
 
 
@@ -87,7 +88,7 @@ def post_radio_operating_memories(self, body, path):
 
 def post_radio_profiles_import(self, body, path):
     if set(body) != {'name','model','csv'}:
-        raise ValueError('Import only a named CHIRP CSV radio profile.')
+        raise RequestValidationError('Import only a named CHIRP CSV radio profile.')
     return self._json(201,{'profile':chirp_channels.import_csv(self.repo,body['name'],body['model'],body['csv'])})
 
 
@@ -117,7 +118,7 @@ def post_radio_ham_audio_start(self, body, path):
                     raise RadioError('Stop live reception first.', 'ham_busy')
                 return self._json(202, {'radio': self.server.ham_audio.start(body)})
         if body:
-            raise ValueError('Use an empty JSON object.')
+            raise RequestValidationError('Use an empty JSON object.')
         if path.endswith('/stop'):
             return self._json(200, {'radio': self.server.ham_audio.stop()})
         self.server.ham_audio.discard()
@@ -143,7 +144,7 @@ def post_radio_ham_scan_stop(self, body, path):
     if self.server.ham_scan is None:
         return self._error(503, 'Optional service unavailable: ham_scan', 'feature_unavailable')
     if body:
-        raise ValueError('Stop accepts an empty JSON object only')
+        raise RequestValidationError('Stop accepts an empty JSON object only')
     return self._json(200, self.server.ham_scan.stop())
 
 
@@ -151,7 +152,7 @@ def post_radio_start(self, body, path):
     if self.server.radio_receiver is None:
         return self._error(503, 'Optional service unavailable: radio_receiver', 'feature_unavailable')
     if set(body) != {'frequency_mhz', 'mode', 'duration_seconds'}:
-        raise ValueError('Receive requests accept frequency_mhz, mode and duration_seconds only')
+        raise RequestValidationError('Receive requests accept frequency_mhz, mode and duration_seconds only')
     try:
         with self.server.receiver_start_lock:
             if service_running(self.server.sdr_captures):
@@ -170,7 +171,7 @@ def post_radio_stop(self, body, path):
     if self.server.radio_receiver is None:
         return self._error(503, 'Optional service unavailable: radio_receiver', 'feature_unavailable')
     if body:
-        raise ValueError('Stop accepts an empty JSON object only')
+        raise RequestValidationError('Stop accepts an empty JSON object only')
     try:
         with self.server.receiver_start_lock:
             if service_running(self.server.ham_scan):

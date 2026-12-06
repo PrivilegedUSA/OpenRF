@@ -5,6 +5,7 @@ provenance via a manual POST. Future BLE, SDR and GNSS drivers can provide the
 same fields; a visible USB descriptor alone is not a connected sensor.
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -79,7 +80,7 @@ class BleScanReceiptStore:
 
     def remember(self, result: dict) -> dict:
         if result.get('source') != 'BLUEZ_BLE' or not isinstance(result.get('records'), list):
-            raise ValueError('Not a verified BlueZ LE scan retrieval')
+            raise RequestValidationError('Not a verified BlueZ LE scan retrieval')
         with self._lock:
             self._current = (secrets.token_urlsafe(20), time.monotonic(), result)
             self._saved = set()
@@ -98,16 +99,16 @@ class BleScanReceiptStore:
     def take(self, ident: str, address: str, save):
         with self._lock:
             if not self._current or not isinstance(ident, str) or not secrets.compare_digest(ident, self._current[0]):
-                raise ValueError('BLE scan receipt not recognized. Run a new scan.')
+                raise RequestValidationError('BLE scan receipt not recognized. Run a new scan.')
             scan_id, started, result = self._current
             if time.monotonic() - started > self.ttl_seconds:
                 self._current = None
-                raise ValueError('BLE scan receipt expired. Run a fresh scan.')
+                raise RequestValidationError('BLE scan receipt expired. Run a fresh scan.')
             if not isinstance(address, str) or address in self._saved:
-                raise ValueError('BLE device already saved or invalid.')
+                raise RequestValidationError('BLE device already saved or invalid.')
             record = next((r for r in result['records'] if r['address'] == address), None)
             if not record:
-                raise ValueError('BLE address not observed in this scan.')
+                raise RequestValidationError('BLE address not observed in this scan.')
             response = save(result, record)
             self._saved.add(address)
             return response
@@ -116,13 +117,13 @@ class BleScanReceiptStore:
 def verified_ble_observation(scan: dict, device: dict, survey_location, session_id):
     lat, lon, accuracy = browser_survey_location(survey_location)
     if session_id is not None and (type(session_id) is not int or session_id < 1):
-        raise ValueError('Invalid investigation ID')
+        raise RequestValidationError('Invalid investigation ID')
     dt = datetime.fromisoformat(scan['retrieved_at_utc'].replace('Z', '+00:00'))
     if dt.tzinfo is None:
-        raise ValueError('BlueZ scan lacks UTC retrieval time')
+        raise RequestValidationError('BlueZ scan lacks UTC retrieval time')
     rssi = device.get('rssi_dbm')
     if rssi is not None and (type(rssi) is not int or not -127 <= rssi <= 20):
-        raise ValueError('Invalid reported BLE RSSI')
+        raise RequestValidationError('Invalid reported BLE RSSI')
     label = str(device.get('name') or '(unnamed LE device)')[:100]
     notes = ('On-demand Linux BlueZ LE discovery. Retrieved ' + scan['retrieved_at_utc'] +
              '; per-device advertisement time unverified, BlueZ may return cached properties. '
@@ -149,7 +150,7 @@ class ScanReceiptStore:
 
     def remember(self, result: dict) -> dict:
         if result.get('source') != 'NETWORKMANAGER_WIFI' or not isinstance(result.get('records'), list):
-            raise ValueError('Not an actual NetworkManager scan result')
+            raise RequestValidationError('Not an actual NetworkManager scan result')
         scan = ScanReceipt(secrets.token_urlsafe(20), time.monotonic(), result)
         with self._lock:
             self._current = scan
@@ -158,10 +159,10 @@ class ScanReceiptStore:
     def _check(self, scan_id):
         scan = self._current
         if not isinstance(scan_id, str) or not scan or not secrets.compare_digest(scan.scan_id, scan_id):
-            raise ValueError('Scan receipt unknown. Run a fresh Wi-Fi scan.')
+            raise RequestValidationError('Scan receipt unknown. Run a fresh Wi-Fi scan.')
         if time.monotonic() - scan.created_monotonic > self.ttl_seconds:
             self._current = None
-            raise ValueError('Scan receipt expired. Run a fresh Wi-Fi scan.')
+            raise RequestValidationError('Scan receipt expired. Run a fresh Wi-Fi scan.')
         return scan
 
     def summary(self) -> dict:
@@ -180,7 +181,7 @@ class ScanReceiptStore:
         with self._lock:
             scan = self._check(scan_id)
             if scan.saved_all:
-                raise ValueError('This Wi-Fi scan was already saved as a snapshot.')
+                raise RequestValidationError('This Wi-Fi scan was already saved as a snapshot.')
             pending = [row for row in scan.result['records'] if row['bssid'] not in scan.saved_bssids]
             response = save(scan.result, pending)
             scan.saved_bssids.update(row['bssid'] for row in pending)
@@ -196,14 +197,14 @@ class ScanReceiptStore:
         with self._lock:
             scan = self._check(scan_id)
             if scan.saved_all:
-                raise ValueError('This Wi-Fi scan was already saved as a snapshot.')
+                raise RequestValidationError('This Wi-Fi scan was already saved as a snapshot.')
             if not isinstance(bssid, str):
-                raise ValueError('Invalid BSSID')
+                raise RequestValidationError('Invalid BSSID')
             if bssid in scan.saved_bssids:
-                raise ValueError('This access point was already saved from the scan.')
+                raise RequestValidationError('This access point was already saved from the scan.')
             record = next((r for r in scan.result['records'] if r['bssid'] == bssid), None)
             if record is None:
-                raise ValueError('BSSID was not observed in the verified scan.')
+                raise RequestValidationError('BSSID was not observed in the verified scan.')
             response = save(scan.result, record)
             scan.saved_bssids.add(bssid)
             return response
@@ -214,11 +215,11 @@ def browser_survey_location(data) -> tuple[float | None, float | None, float | N
     if data is None:
         return None, None, None
     if not isinstance(data, dict) or set(data) - {'latitude', 'longitude', 'accuracy_m', 'fix_age_seconds'}:
-        raise ValueError('Unexpected browser survey location format')
+        raise RequestValidationError('Unexpected browser survey location format')
     def f(name, min_value, max_value):
         value = data.get(name)
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not min_value <= value <= max_value:
-            raise ValueError('Invalid browser survey ' + name)
+            raise RequestValidationError('Invalid browser survey position')
         return float(value)
     age = data.get('fix_age_seconds')
     if age is not None:
@@ -232,7 +233,7 @@ def browser_location_details(data) -> dict:
         return {'location_source': 'NONE', 'latitude': None, 'longitude': None,
                 'accuracy_m': None, 'fix_age_seconds': None}
     if data.get('fix_age_seconds') is None:
-        raise ValueError('Survey location requires a browser fix age')
+        raise RequestValidationError('Survey location requires a browser fix age')
     return {'location_source': 'BROWSER_REPORTED', 'latitude': lat, 'longitude': lon,
             'accuracy_m': accuracy, 'fix_age_seconds': float(data['fix_age_seconds'])}
 
@@ -240,7 +241,7 @@ def browser_location_details(data) -> dict:
 def verified_wifi_observation(scan: dict, network: dict, survey_location, session_id):
     lat, lon, accuracy = browser_survey_location(survey_location)
     if session_id is not None and (type(session_id) is not int or session_id < 1):
-        raise ValueError('Invalid investigation ID')
+        raise RequestValidationError('Invalid investigation ID')
     time_text = scan.get('retrieved_at_utc')
     try:
         timestamp = datetime.fromisoformat(time_text.replace('Z', '+00:00'))
@@ -248,13 +249,13 @@ def verified_wifi_observation(scan: dict, network: dict, survey_location, sessio
             raise ValueError()
         timestamp = timestamp.astimezone(timezone.utc).isoformat(timespec='seconds')
     except (AttributeError, TypeError, ValueError) as exc:
-        raise ValueError('Scan has no valid UTC retrieval time') from exc
+        raise RequestValidationError('Scan has no valid UTC retrieval time') from exc
     quality = network.get('signal_quality_percent')
     if type(quality) is not int or not 0 <= quality <= 100:
-        raise ValueError('Scan quality must be a percent, not dBm')
+        raise RequestValidationError('Scan quality must be a percent, not dBm')
     frequency = network.get('frequency_mhz')
     if frequency is not None and (type(frequency) is not int or not 1 <= frequency <= 100000):
-        raise ValueError('Invalid reported Wi-Fi frequency')
+        raise RequestValidationError('Invalid reported Wi-Fi frequency')
     interface = str(scan.get('interface', 'unknown'))[:32]
     ssid = str(network.get('ssid') or '(unnamed)')[:100]
     notes = (f"NetworkManager Wi-Fi scan retrieval; SIGNAL {quality}% quality (NOT RSSI dBm). "

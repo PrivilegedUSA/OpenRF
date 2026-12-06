@@ -5,6 +5,7 @@ matched route is handled even if its response writer returns None. No path
 normalization, automatic method fallback, or implicit public access.
 """
 import re
+from .request_errors import RequestValidationError
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Callable, Iterable, Mapping
@@ -83,7 +84,7 @@ class Router:
         if route is None:
             return False
         if route.requires_object and not isinstance(body, dict):
-            raise ValueError('Expected a JSON object')
+            raise RequestValidationError('Expected a JSON object')
         if route.pattern:
             route.handler(handler, body, match)
         else:

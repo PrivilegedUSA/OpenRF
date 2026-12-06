@@ -1,6 +1,7 @@
 """Private APRS drafts and manual-only own-station reporting preferences.
 No packet encoding, send queue, coordinates, location requests or TNC access.
 """
+from .request_errors import RequestValidationError
 from .ham_aprs import CALL
 from .storage import now_iso
 
@@ -27,17 +28,17 @@ def status(repo):
 
 def normalize(body):
     if not isinstance(body,dict) or set(body)!=set(DEFAULT):
-        raise ValueError('Supply only the four APRS draft fields')
+        raise RequestValidationError('Supply only the four APRS draft fields')
     result={}
     for key,value in body.items():
         if not isinstance(value,str) or any(not 32<=ord(c)<=126 for c in value):
-            raise ValueError('Draft fields must be printable ASCII')
+            raise RequestValidationError('Draft fields must be printable ASCII')
         if key in ('callsign','recipient'):
             value=value.strip().upper()
             if value and not CALL.fullmatch(value):
-                raise ValueError('Enter a callsign with optional SSID 0–15')
+                raise RequestValidationError('Enter a callsign with optional SSID 0–15')
         elif len(value)>67 or any(c in value for c in '{|~'):
-            raise ValueError('Draft text must be at most 67 ASCII characters, without reserved {, | or ~')
+            raise RequestValidationError('Draft text must be at most 67 ASCII characters, without reserved {, | or ~')
         result[key]=value
     return result
 
@@ -53,7 +54,7 @@ def save(repo,body):
 
 
 def clear(repo,body):
-    if body != {}: raise ValueError('Clear accepts an empty object only')
+    if body != {}: raise RequestValidationError('Clear accepts an empty object only')
     with repo._lock,repo._connect() as db:
         db.execute('DELETE FROM ham_aprs_plan WHERE id=1')
     return describe(dict(DEFAULT))

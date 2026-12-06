@@ -4,6 +4,7 @@ Camera map imports are explicitly requested by the operator. Network requests
 never include the user's GPS position, and imported OSM data isn't "verified".
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import gzip
 import http.client
@@ -58,26 +59,26 @@ def init(connection):
 
 def bbox_value(value, *, narrow=False):
     if not isinstance(value, (list, tuple)) or len(value) != 4:
-        raise ValueError('Provide visible area as [west, south, east, north].')
+        raise RequestValidationError('Provide visible area as [west, south, east, north].')
     try:
         west, south, east, north = (float(v) for v in value)
     except (TypeError, ValueError) as exc:
-        raise ValueError('Invalid map bounds') from exc
+        raise RequestValidationError('Invalid map bounds') from exc
     if not all(map(math.isfinite, (west, south, east, north))) or not (
         -180 <= west < east <= 180 and -90 <= south < north <= 90
     ):
-        raise ValueError('Map bounds must be valid and may not cross the date line.')
+        raise RequestValidationError('Map bounds must be valid and may not cross the date line.')
     if narrow and (east-west > 8 or north-south > 8):
-        raise ValueError('Zoom into an area no larger than 8° × 8° before importing camera map data.')
+        raise RequestValidationError('Zoom into an area no larger than 8° × 8° before importing camera map data.')
     return west, south, east, north
 
 
 def _text(value, label, size, required=False):
     if value is None: value = ''
-    if not isinstance(value, str): raise ValueError(f'{label} must be text')
+    if not isinstance(value, str): raise RequestValidationError(f'{label} must be text')
     value = value.strip()
     if len(value) > size or (required and not value):
-        raise ValueError(f'{label} must contain {"1–" if required else "0–"}{size} characters')
+        raise RequestValidationError(f'{label} must contain {"1–" if required else "0–"}{size} characters')
     return value
 
 
@@ -85,24 +86,24 @@ def add_manual(repo, record):
     if not isinstance(record, dict) or set(record) - {
         'type','state','label','latitude','longitude','direction','notes','source','source_url'
     }:
-        raise ValueError('Unsupported camera fields')
+        raise RequestValidationError('Unsupported camera fields')
     kind = _text(record.get('type'), 'type', 16, True).upper()
     state = _text(record.get('state', 'REPORTED'), 'state', 24, True).upper()
     if kind not in TYPES or state not in {'REPORTED','VERIFIED','REMOVED'}:
-        raise ValueError('Unsupported camera type or verification state')
+        raise RequestValidationError('Unsupported camera type or verification state')
     if any(isinstance(record.get(k),bool) for k in ('latitude','longitude')):
-        raise ValueError('Camera coordinates must be numbers')
+        raise RequestValidationError('Camera coordinates must be numbers')
     try: lat,lon=(float(record[k]) for k in ('latitude','longitude'))
     except (KeyError,ValueError,TypeError) as exc:
-        raise ValueError('Camera coordinates are required') from exc
+        raise RequestValidationError('Camera coordinates are required') from exc
     if not (math.isfinite(lat) and math.isfinite(lon) and -90<=lat<=90 and -180<=lon<=180):
-        raise ValueError('Camera coordinates outside valid latitude/longitude bounds')
+        raise RequestValidationError('Camera coordinates outside valid latitude/longitude bounds')
     source = _text(record.get('source'), 'source', 140, True)
     url = _text(record.get('source_url'), 'source_url', 500)
     if url and not url.startswith(('https://','http://')):
-        raise ValueError('Source URL must use https:// or http://')
+        raise RequestValidationError('Source URL must use https:// or http://')
     if state == 'VERIFIED' and not url:
-        raise ValueError('Verified requires a linked documentary source; otherwise use Reported.')
+        raise RequestValidationError('Verified requires a linked documentary source; otherwise use Reported.')
     with repo._lock, repo._connect() as db:
         cur = db.execute('''INSERT INTO camera_sites
         (type,state,label,latitude,longitude,direction,notes,source,source_url,updated_utc)
@@ -114,10 +115,10 @@ def add_manual(repo, record):
 
 def list_sites(repo, bounds, limit=1000, types=None):
     west,south,east,north=bbox_value(bounds)
-    if type(limit) is not int or limit<1 or limit>1500: raise ValueError('Invalid result limit')
+    if type(limit) is not int or limit<1 or limit>1500: raise RequestValidationError('Invalid result limit')
     if types is None: types = sorted(TYPES)
     if not isinstance(types, (list, tuple)) or not types or any(t not in TYPES for t in types):
-        raise ValueError('Invalid camera categories')
+        raise RequestValidationError('Invalid camera categories')
     types = sorted(set(types))
     placeholders = ','.join('?' for _ in types)
     with repo._lock, repo._connect() as db:
@@ -152,7 +153,7 @@ def list_sites(repo, bounds, limit=1000, types=None):
 
 
 def remove(repo, ident):
-    if type(ident) is not int or ident < 1: raise ValueError('Invalid camera ID')
+    if type(ident) is not int or ident < 1: raise RequestValidationError('Invalid camera ID')
     with repo._lock, repo._connect() as db:
         cur=db.execute('DELETE FROM camera_sites WHERE id=?', (ident,))
         return bool(cur.rowcount)
@@ -163,7 +164,7 @@ def import_types(types=None):
     if types is None:
         return sorted(TYPES)
     if not isinstance(types, (list, tuple)) or not types or any(not isinstance(t,str) or t not in TYPES for t in types):
-        raise ValueError('Invalid camera import categories')
+        raise RequestValidationError('Invalid camera import categories')
     return sorted(set(types))
 
 

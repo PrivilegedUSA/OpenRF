@@ -4,6 +4,7 @@ No network requests or prefetching. An operator supplies lawful MBTiles files un
 <data directory>/maps. This is intentionally separate from investigation SQLite.
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import os
 import re
@@ -138,9 +139,9 @@ def import_map(folder: Path, map_id: str, source, length: int, lock: threading.L
     the catalog. os.link refuses to replace any existing file even across races.
     """
     if not isinstance(map_id, str) or not MAP_ID.fullmatch(map_id) or map_id.endswith('.'):
-        raise ValueError('Use a map filename beginning with a letter or digit, followed by ASCII letters, digits, dots, underscores or dashes')
+        raise RequestValidationError('Use a map filename beginning with a letter or digit, followed by ASCII letters, digits, dots, underscores or dashes')
     if not isinstance(length, int) or length < 100 or length > MAX_IMPORT_BYTES:
-        raise ValueError('MBTiles file must be between 100 bytes and 1 GiB')
+        raise RequestValidationError('MBTiles file must be between 100 bytes and 1 GiB')
     if not lock.acquire(blocking=False):
         raise MapBusy('Another map operation is in progress')
     try:
@@ -156,7 +157,7 @@ def import_map(folder: Path, map_id: str, source, length: int, lock: threading.L
                 while remaining:
                     chunk = source.read(min(COPY_CHUNK_BYTES, remaining))
                     if not chunk:
-                        raise ValueError('Incomplete upload; original file was not installed')
+                        raise RequestValidationError('Incomplete upload; original file was not installed')
                     out.write(chunk)
                     remaining -= len(chunk)
                 out.flush()

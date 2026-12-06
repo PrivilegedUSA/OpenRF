@@ -4,6 +4,7 @@ This is NOT GNSS-verified receiver position, emitter location, RF direction or
 range. Each fix is requested once at sweep start; no tracking is performed.
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 from datetime import datetime, timezone
 import math
@@ -16,7 +17,7 @@ def normalize_capture_fix(data: dict | None) -> dict | None:
     if data is None:
         return None
     if not isinstance(data, dict) or set(data) != FIX_KEYS:
-        raise ValueError('Only a fresh browser fix with time, coordinates and accuracy is accepted')
+        raise RequestValidationError('Only a fresh browser fix with time, coordinates and accuracy is accepted')
     fields = {}
     for key, minimum, maximum in (
         ('latitude', -90, 90), ('longitude', -180, 180),
@@ -24,25 +25,25 @@ def normalize_capture_fix(data: dict | None) -> dict | None:
     ):
         value = data[key]
         if type(value) not in (int, float) or not math.isfinite(value) or not minimum <= value <= maximum:
-            raise ValueError(f'Invalid browser {key}; location was not attached')
+            raise RequestValidationError(f'Invalid browser {key}; location was not attached')
         fields[key] = float(value)
     text = data['fix_reported_at_utc']
     if not isinstance(text, str) or not 10 <= len(text) <= 50:
-        raise ValueError('A timezone-aware browser fix timestamp is required')
+        raise RequestValidationError('A timezone-aware browser fix timestamp is required')
     try:
         reported = datetime.fromisoformat(text.replace('Z', '+00:00'))
     except ValueError as exc:
-        raise ValueError('Browser fix timestamp is invalid') from exc
+        raise RequestValidationError('Browser fix timestamp is invalid') from exc
     if reported.tzinfo is None:
-        raise ValueError('Browser fix timestamp needs a timezone')
+        raise RequestValidationError('Browser fix timestamp needs a timezone')
     now = datetime.now(timezone.utc)
     age = (now - reported.astimezone(timezone.utc)).total_seconds()
     if not -5 <= age <= 90:
-        raise ValueError('Browser fix too old or device clock inconsistent; retry location')
+        raise RequestValidationError('Browser fix too old or device clock inconsistent; retry location')
     # A spoofed browser cannot be cryptographically verified; this guards
     # ordinary stale/cached fixes and obvious inconsistent clock metadata.
     if abs(age - fields['fix_age_seconds']) > 20:
-        raise ValueError('Browser fix time and reported age disagree; retry location')
+        raise RequestValidationError('Browser fix time and reported age disagree; retry location')
     return {**fields,
         'fix_reported_at_utc': reported.astimezone(timezone.utc).isoformat(timespec='milliseconds'),
         'attached_at_utc': now.isoformat(timespec='seconds'),

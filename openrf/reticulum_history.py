@@ -5,6 +5,7 @@ action; message bodies are saved only after enabling local history. They are
 never stored in Git or uploaded by this module.
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 from contextlib import closing
 from datetime import datetime, timezone
@@ -34,20 +35,20 @@ def _utc():
 
 def valid_address(address):
     if not isinstance(address, str) or not ADDRESS.fullmatch(address):
-        raise ValueError('LXMF address must contain exactly 32 hexadecimal characters.')
+        raise RequestValidationError('LXMF address must contain exactly 32 hexadecimal characters.')
     return address.lower()
 
 
 def valid_alias(alias):
     if not isinstance(alias, str):
-        raise ValueError('Contact nickname must be text.')
+        raise RequestValidationError('Contact nickname must be text.')
     value = alias.strip()
     if not value or len(value) > 40 or any(ord(c) < 32 or ord(c) == 127 for c in value):
-        raise ValueError('Contact nickname must be 1–40 printable characters.')
+        raise RequestValidationError('Contact nickname must be 1–40 printable characters.')
     try:
         value.encode('utf-8')
     except UnicodeError as exc:
-        raise ValueError('Contact nickname contains invalid Unicode.') from exc
+        raise RequestValidationError('Contact nickname contains invalid Unicode.') from exc
     return value
 
 
@@ -120,7 +121,7 @@ class ReticulumLocalStore:
 
     def set_history(self, enabled):
         if type(enabled) is not bool:
-            raise ValueError('History setting must be true or false.')
+            raise RequestValidationError('History setting must be true or false.')
         connection = self._connection(create=enabled)
         if connection is None:
             return self.history_status()
@@ -142,7 +143,7 @@ class ReticulumLocalStore:
     def save_contact(self, address, alias, *, update=False):
         address, alias = valid_address(address), valid_alias(alias)
         if type(update) is not bool:
-            raise ValueError('Contact update mode must be true or false.')
+            raise RequestValidationError('Contact update mode must be true or false.')
         connection = self._connection(create=True)
         with closing(connection) as db, db:
             existing = db.execute('SELECT 1 FROM contacts WHERE address=?', (address,)).fetchone()
@@ -153,7 +154,7 @@ class ReticulumLocalStore:
                 if existing:
                     raise ContactExistsError('This LXMF address is already saved. Use Edit to change its nickname.')
                 if db.execute('SELECT COUNT(*) FROM contacts').fetchone()[0] >= MAX_CONTACTS:
-                    raise ValueError(f'Contact limit reached ({MAX_CONTACTS}).')
+                    raise RequestValidationError(f'Contact limit reached ({MAX_CONTACTS}).')
             timestamp = _utc()
             if update:
                 db.execute('UPDATE contacts SET alias=?,updated_at_utc=? WHERE address=?',

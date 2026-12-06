@@ -2,6 +2,7 @@
 No radio setting writes, audio, packet transmission, location query or auto-pairing.
 Optional dependency; no import at server startup.
 """
+from .request_errors import RequestValidationError
 import asyncio
 from datetime import datetime, timezone
 import math
@@ -73,7 +74,7 @@ def snapshot(body, paired=_paired, factory=_factory):
     if (not isinstance(body, dict) or set(body) != {'address', 'confirm_receive_only'}
             or body['confirm_receive_only'] is not True or not isinstance(body['address'], str)
             or not _ADDRESS.fullmatch(body['address'])):
-        raise ValueError('Enter a paired Linux Bluetooth address and confirm authorization and physical TX inhibit')
+        raise RequestValidationError('Enter a paired Linux Bluetooth address and confirm authorization and physical TX inhibit')
     base = {'state': 'unavailable', 'transmit_enabled': False,
             'source': 'Benlink BLE reported channel snapshot (not independently verified)'}
     if not _LOCK.acquire(blocking=False):

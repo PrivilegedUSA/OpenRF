@@ -1,5 +1,7 @@
 """Existing maps HTTP handlers, extracted from the private API dispatcher."""
+from ..request_errors import RequestValidationError
 from functools import partial
+import sqlite3
 from ..router import Route
 from ..map_areas import AreaError
 from ..offline_maps import MapBusy
@@ -35,7 +37,7 @@ def get_maps_trips_status(self, body, path):
 
 def post_maps_areas(self, body, path):
     if set(body) - {'name', 'bounds', 'minzoom', 'maxzoom'}:
-        raise ValueError('Unexpected map area fields')
+        raise RequestValidationError('Unexpected map area fields')
     created = save_area(self.server.map_directory, body.get('name'), body.get('bounds'),
                         body.get('minzoom'), body.get('maxzoom'), self.server.map_lock)
     return self._json(201, {'area': created})
@@ -45,7 +47,7 @@ def post_maps_topographic_start(self, body, path):
     if self.server.topo_jobs is None:
         return self._error(503, 'Optional service unavailable: topo_jobs', 'feature_unavailable')
     if set(body) != {'area_id', 'map_id', 'confirm_network'}:
-        raise ValueError('Topographic download needs a saved area, safe output filename and explicit network confirmation')
+        raise RequestValidationError('Topographic download needs a saved area, safe output filename and explicit network confirmation')
     try:
         return self._json(202, {'download': self.server.topo_jobs.start(
             body['area_id'], body['map_id'], body['confirm_network'])})
@@ -57,13 +59,13 @@ def post_maps_topographic_cancel(self, body, path):
     if self.server.topo_jobs is None:
         return self._error(503, 'Optional service unavailable: topo_jobs', 'feature_unavailable')
     if body:
-        raise ValueError('Cancellation accepts no fields')
+        raise RequestValidationError('Cancellation accepts no fields')
     return self._json(200, {'download': self.server.topo_jobs.cancel()})
 
 
 def post_maps_trips_estimate(self, body, path):
     if urlparse(self.path).query or set(body) != {'points','corridor_miles','minzoom','maxzoom','source'}:
-        raise ValueError('Trip map estimate accepts only route points, corridor, zoom range and source')
+        raise RequestValidationError('Trip map estimate accepts only route points, corridor, zoom range and source')
     return self._json(200, {'estimate': estimate_trip(**body)})
 
 
@@ -71,7 +73,7 @@ def post_maps_trips_start(self, body, path):
     if self.server.trip_map_jobs is None:
         return self._error(503, 'Optional service unavailable: trip_map_jobs', 'feature_unavailable')
     if urlparse(self.path).query or set(body) != {'points','corridor_miles','minzoom','maxzoom','source','preview_id','map_id','confirm_network'}:
-        raise ValueError('Trip download requires an unchanged preview, new filename and explicit USGS consent')
+        raise RequestValidationError('Trip download requires an unchanged preview, new filename and explicit USGS consent')
     try:
         return self._json(202, {'download': self.server.trip_map_jobs.start(body)})
     except (TripMapError, MapExists, MapBusy) as exc:
@@ -82,7 +84,7 @@ def post_maps_trips_cancel(self, body, path):
     if self.server.trip_map_jobs is None:
         return self._error(503, 'Optional service unavailable: trip_map_jobs', 'feature_unavailable')
     if body or urlparse(self.path).query:
-        raise ValueError('Trip download cancellation accepts an empty JSON object only')
+        raise RequestValidationError('Trip download cancellation accepts an empty JSON object only')
     return self._json(200, {'download': self.server.trip_map_jobs.cancel()})
 
 
@@ -242,8 +244,8 @@ def get_raster_tile(self, body, route_match):
         return self._send(200, raw, mime, cache_control='no-store')
     except (MapNotFound, TileMissing, ValueError, OSError):
         return self._error(404, 'Tile unavailable in local offline package')
-    except Exception:
-        logging.exception('Invalid local map file')
+    except sqlite3.Error:
+        logging.warning('Local map database unavailable')
         return self._error(404, 'Tile unavailable in local offline package')
 
 
@@ -265,9 +267,12 @@ def post_terrain_import(self, body):
             unquote(self.headers.get('X-OpenRF-Terrain-Source','')),
             self.rfile,declared,self.server.terrain_lock)
         return self._json(201,installed)
-    except (TerrainError,OSError) as exc:
+    except TerrainError as exc:
         self.close_connection=True
         return self._error(400,str(exc))
+    except OSError:
+        self.close_connection=True
+        return self._error(503, 'Local terrain upload or storage unavailable')
 
 
 def post_xyz_import(self, body, route_match):
@@ -304,9 +309,12 @@ def post_xyz_import(self, body, route_match):
     except (MapBusy, MapExists) as exc:
         self.close_connection = True
         return self._error(409, str(exc))
-    except (AreaError, TileArchiveError, ValueError, OSError) as exc:
+    except (AreaError, TileArchiveError, RequestValidationError) as exc:
         self.close_connection = True
         return self._error(400, str(exc))
+    except OSError:
+        self.close_connection = True
+        return self._error(503, 'Local ZIP upload or storage unavailable')
 
 
 def post_map_import(self, body):
@@ -337,9 +345,12 @@ def post_map_import(self, body):
     except MapBusy as exc:
         self.close_connection = True
         return self._error(409, str(exc))
-    except (MapNotFound, ValueError, OSError) as exc:
+    except (MapNotFound, RequestValidationError) as exc:
         self.close_connection = True
         return self._error(400, str(exc))
+    except OSError:
+        self.close_connection = True
+        return self._error(503, 'Local map upload or storage unavailable')
 
 
 def post_area_build(self, body, route_match):
@@ -347,7 +358,7 @@ def post_area_build(self, body, route_match):
     from urllib.parse import urlparse
     path = urlparse(self.path).path
     if set(body) - {'source_map_id', 'output_map_id', 'rights_confirmed'}:
-        raise ValueError('Unexpected map build fields; remote URLs are not supported')
+        raise RequestValidationError('Unexpected map build fields; remote URLs are not supported')
     area_id = path[len('/api/maps/areas/'):-len('/build')]
     built = build_subset(self.server.map_directory, area_id,
         body.get('source_map_id'), body.get('output_map_id'),

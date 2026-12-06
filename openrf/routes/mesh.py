@@ -1,4 +1,5 @@
 """Existing mesh HTTP handlers, extracted from the private API dispatcher."""
+from ..request_errors import RequestValidationError
 from functools import partial
 from ..router import Route
 from ..mesh import MeshError
@@ -198,7 +199,7 @@ def post_mesh_disconnect(self, body, path):
     if self.server.mesh_manager is None:
         return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     if body:
-        raise ValueError('Disconnect accepts an empty JSON object only')
+        raise RequestValidationError('Disconnect accepts an empty JSON object only')
     try:
         with self.server.messaging_port_lock:
             return self._json(200, self.server.mesh_manager.disconnect())
@@ -237,7 +238,7 @@ def post_mesh_history_clear(self, body, path):
     if self.server.mesh_manager is None:
         return self._error(503, 'Messaging transport unavailable', 'feature_unavailable')
     if body:
-        raise ValueError('Clear history accepts an empty object only.')
+        raise RequestValidationError('Clear history accepts an empty object only.')
     return self._json(200, self.server.mesh_manager.clear_history())
 
 
@@ -296,7 +297,7 @@ def post_public_directory(self, body):
     try:
         body = self._decode_body()
         if not isinstance(body, dict) or set(body) != {'confirm'} or body['confirm'] is not True:
-            raise ValueError('Explicit confirmation required')
+            raise RequestValidationError('Explicit confirmation required')
         result = directory.refresh() if path.endswith('/refresh') else directory.clear()
         return self._json(200, result)
     except ValueError as exc:
@@ -316,7 +317,7 @@ def post_dashboard_history(self, body):
         data = self._decode_body()
         if path.endswith('/clear'):
             if not isinstance(data, dict) or set(data) != {'confirm'} or data['confirm'] is not True:
-                raise ValueError('Explicit confirmation required')
+                raise RequestValidationError('Explicit confirmation required')
             return self._json(200, self.server.mesh_history.clear())
         return self._json(200, self.server.mesh_history.configure(data))
     except (ValueError, TypeError) as exc:

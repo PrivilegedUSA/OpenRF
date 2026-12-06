@@ -1,5 +1,6 @@
 """Opt-in private walking/driving browser-position tracks; never inferred safe routes."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import math
 import sqlite3
@@ -67,15 +68,15 @@ class BreadcrumbStore:
 
     def start(self,label,travel_mode='pedestrian'):
         if not isinstance(label,str) or not 1<=len(label.strip())<=80:
-            raise ValueError('Track name must be 1–80 characters')
+            raise RequestValidationError('Track name must be 1–80 characters')
         if travel_mode not in ('pedestrian','auto') or type(travel_mode) is not str:
-            raise ValueError('Track mode must be pedestrian or auto')
+            raise RequestValidationError('Track mode must be pedestrian or auto')
         stamp=_utc()
         with self.lock,self._connect() as db:
             if db.execute("SELECT 1 FROM breadcrumb_sessions WHERE state='RECORDING' LIMIT 1").fetchone():
-                raise ValueError('A breadcrumb recording session is already active')
+                raise RequestValidationError('A breadcrumb recording session is already active')
             if db.execute('SELECT COUNT(*) FROM breadcrumb_sessions').fetchone()[0]>=MAX_SESSIONS:
-                raise ValueError('Track limit reached; export and delete an old track before recording')
+                raise RequestValidationError('Track limit reached; export and delete an old track before recording')
             cursor=db.execute('INSERT INTO breadcrumb_sessions(label,state,started_utc,travel_mode) VALUES (?,?,?,?)',
                               (label.strip(),'RECORDING',stamp,travel_mode))
             return {'id':cursor.lastrowid,'label':label.strip(),'state':'RECORDING','started_utc':stamp,
@@ -84,15 +85,15 @@ class BreadcrumbStore:
     def append(self,ident,payload):
         if type(ident) is not int or ident<=0 or not isinstance(payload,dict) or set(payload)!={
                 'latitude','longitude','accuracy_m','fix_age_seconds','observed_utc','source_device'}:
-            raise ValueError('Invalid browser position payload')
+            raise RequestValidationError('Invalid browser position payload')
         if payload['source_device']!='BROWSER_GEOLOCATION':
-            raise ValueError('Only explicitly requested browser positions are accepted')
+            raise RequestValidationError('Only explicitly requested browser positions are accepted')
         fields={}
         for name,minimum,maximum in (('latitude',-90,90),('longitude',-180,180),
                                       ('accuracy_m',0,100),('fix_age_seconds',0,30)):
             value=payload[name]
             if type(value) not in (int,float) or not math.isfinite(value) or not minimum<=value<=maximum:
-                raise ValueError(f'Invalid or inaccurate browser position: {name}')
+                raise RequestValidationError('Invalid or inaccurate browser position')
             fields[name]=float(value)
         observed=payload['observed_utc']
         try:
@@ -102,15 +103,15 @@ class BreadcrumbStore:
             if date.tzinfo is None or abs((datetime.now(timezone.utc)-date).total_seconds())>65:
                 raise ValueError()
         except (ValueError,TypeError):
-            raise ValueError('Browser fix UTC is missing or stale') from None
+            raise RequestValidationError('Browser fix UTC is missing or stale') from None
         now=_utc()
         with self.lock,self._connect() as db:
             session=db.execute('SELECT state FROM breadcrumb_sessions WHERE id=?',(ident,)).fetchone()
             if not session or session['state']!='RECORDING':
-                raise ValueError('Track is stopped or does not exist')
+                raise RequestValidationError('Track is stopped or does not exist')
             row=db.execute('SELECT COUNT(*) AS total FROM breadcrumb_points WHERE session_id=?',(ident,)).fetchone()
             if row['total']>=MAX_POINTS:
-                raise ValueError('Maximum track points reached; stop and export this track')
+                raise RequestValidationError('Maximum track points reached; stop and export this track')
             previous=db.execute('SELECT latitude,longitude,received_utc FROM breadcrumb_points WHERE session_id=? ORDER BY id DESC LIMIT 1',(ident,)).fetchone()
             if previous:
                 seconds=(datetime.fromisoformat(now)-datetime.fromisoformat(previous['received_utc'])).total_seconds()
@@ -118,7 +119,7 @@ class BreadcrumbStore:
                 if seconds<3 or meters<3:
                     return {'saved':False,'reason':'TOO_FREQUENT_OR_CLOSE','point_count':row['total']}
                 if meters/max(seconds,1)>45:
-                    raise ValueError('Impossible jump detected; point rejected')
+                    raise RequestValidationError('Impossible jump detected; point rejected')
             db.execute('''INSERT INTO breadcrumb_points(session_id,received_utc,observed_utc,
                 latitude,longitude,accuracy_m,fix_age_seconds) VALUES (?,?,?,?,?,?,?)''',
                 (ident,now,observed,fields['latitude'],fields['longitude'],fields['accuracy_m'],fields['fix_age_seconds']))
@@ -142,7 +143,7 @@ class BreadcrumbStore:
         with self.lock,self._connect() as db:
             session=db.execute('SELECT * FROM breadcrumb_sessions WHERE id=?',(ident,)).fetchone()
             if not session:
-                raise ValueError('Unknown track ID')
+                raise RequestValidationError('Unknown track ID')
             points=[dict(row) for row in db.execute('''SELECT observed_utc,received_utc,latitude,longitude,
                 accuracy_m,fix_age_seconds FROM breadcrumb_points WHERE session_id=? ORDER BY id LIMIT ?''',(ident,MAX_POINTS))]
         length=sum(_distance((a['latitude'],a['longitude']),(b['latitude'],b['longitude']))

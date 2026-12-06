@@ -1,5 +1,6 @@
 """Local-only emergency planning records. No network transmission occurs here."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import sqlite3
 from contextlib import contextmanager
@@ -16,18 +17,18 @@ LIMITS = {'title': 120, 'details': 1200}
 
 def validate_record(data):
     if not isinstance(data, dict) or set(data) != {'kind', 'title', 'details'}:
-        raise ValueError('Provide kind, title, and details only')
+        raise RequestValidationError('Provide kind, title, and details only')
     kind = data['kind']
     if not isinstance(kind, str) or kind not in KINDS:
-        raise ValueError('Unsupported emergency record kind')
+        raise RequestValidationError('Unsupported emergency record kind')
     result = {'kind': kind}
     for field, maximum in LIMITS.items():
         value = data[field]
         if not isinstance(value, str) or len(value.strip()) > maximum:
-            raise ValueError(f'{field} must be text of at most {maximum} characters')
+            raise RequestValidationError(f'{field} must be text of at most {maximum} characters')
         result[field] = value.strip()
     if not result['title']:
-        raise ValueError('Title is required')
+        raise RequestValidationError('Title is required')
     return result
 
 
@@ -144,7 +145,7 @@ class EmergencyStore:
 
     def complete(self, record_id, completed):
         if not isinstance(completed, bool):
-            raise ValueError('completed must be true or false')
+            raise RequestValidationError('completed must be true or false')
         with self.lock, self._connect() as db:
             row = db.execute('SELECT kind FROM emergency_records WHERE id=?', (record_id,)).fetchone()
             if not row or row['kind'] != 'checklist':
@@ -172,11 +173,11 @@ class EmergencyStore:
         if transport not in ('meshtastic','reticulum') or status not in (
             'SUBMITTED_TO_RADIO_NOT_DELIVERED', 'QUEUED_WITH_LXMF_NOT_DELIVERED',
             'PATH_REQUESTED_NOT_SENT','NO_RECALLED_IDENTITY_NOT_SENT','SEND_FAILED_NOT_DELIVERED'):
-            raise ValueError('Unknown emergency handoff state')
+            raise RequestValidationError('Unknown emergency handoff state')
         if text is not None and (not isinstance(text,str) or len(text.encode('utf-8'))>1024):
-            raise ValueError('Invalid stored handoff text')
+            raise RequestValidationError('Invalid stored handoff text')
         if channel is not None and (type(channel) is not int or not 0<=channel<=7):
-            raise ValueError('Invalid stored channel')
+            raise RequestValidationError('Invalid stored channel')
         if packet_id is not None and (type(packet_id) is not int or not 0<=packet_id<=2**32-1):
             packet_id=None
         stamp=datetime.now(timezone.utc).isoformat(timespec='seconds')
@@ -218,12 +219,12 @@ class EmergencyStore:
 
     def queue_message(self, draft_id, transport, destination, channel, text):
         if not isinstance(text,str) or not text.strip() or len(text.encode('utf-8'))>1024:
-            raise ValueError('Invalid queued emergency text')
+            raise RequestValidationError('Invalid queued emergency text')
         if transport not in ('meshtastic','reticulum') or not isinstance(destination,str):
-            raise ValueError('Invalid queued transport')
+            raise RequestValidationError('Invalid queued transport')
         with self.lock, self._connect() as db:
             if not db.execute('SELECT 1 FROM emergency_records WHERE id=? AND kind=?',(draft_id,'sos_draft')).fetchone():
-                raise ValueError('Unknown SOS draft')
+                raise RequestValidationError('Unknown SOS draft')
             stamp=datetime.now(timezone.utc).isoformat(timespec='seconds')
             cursor=db.execute('''INSERT INTO emergency_outbox
                 (draft_id,transport,destination,channel,outbound_text,state,created_utc)
@@ -241,7 +242,7 @@ class EmergencyStore:
         if not allowed:
             return None
         if any(name not in ('meshtastic', 'reticulum') for name in allowed):
-            raise ValueError('Invalid allowed transport')
+            raise RequestValidationError('Invalid allowed transport')
         placeholders = ','.join('?' for _ in allowed)
         with self.lock, self._connect() as db:
             cursor=db.execute("UPDATE emergency_outbox SET state='SENDING' WHERE id=? AND state='READY_LOCAL_ONLY' AND transport IN (" + placeholders + ")", (entry_id, *allowed))
@@ -252,7 +253,7 @@ class EmergencyStore:
     def finish_queued(self, entry_id, status):
         if status not in ('SUBMITTED_TO_RADIO_NOT_DELIVERED','QUEUED_WITH_LXMF_NOT_DELIVERED',
                           'PATH_REQUESTED_NOT_SENT','NO_RECALLED_IDENTITY_NOT_SENT','SEND_FAILED_NOT_DELIVERED'):
-            raise ValueError('Invalid outbox result')
+            raise RequestValidationError('Invalid outbox result')
         stamp=datetime.now(timezone.utc).isoformat(timespec='seconds')
         with self.lock, self._connect() as db:
             db.execute("UPDATE emergency_outbox SET state=?,last_attempt_utc=? WHERE id=? AND state='SENDING'",
@@ -279,24 +280,24 @@ class EmergencyStore:
     def add_team_member(self, group_name, alias, transport, destination, channel):
         for label,value,maximum in (('group_name',group_name,60),('alias',alias,80),('destination',destination,40)):
             if not isinstance(value,str) or not value.strip() or len(value)>maximum:
-                raise ValueError(f'Invalid {label}')
+                raise RequestValidationError(f'Invalid {label}')
         if transport not in ('meshtastic','reticulum'):
-            raise ValueError('Unsupported team member transport')
+            raise RequestValidationError('Unsupported team member transport')
         group_name,alias,destination=group_name.strip(),alias.strip(),destination.strip().lower()
         with self.lock, self._connect() as db:
             count=db.execute('SELECT COUNT(*) FROM emergency_team_members WHERE group_name=?',(group_name,)).fetchone()[0]
             if count>=10:
-                raise ValueError('Each team is limited to 10 configured recipients')
+                raise RequestValidationError('Each team is limited to 10 configured recipients')
             if db.execute('''SELECT 1 FROM emergency_team_members WHERE group_name=? AND
                 transport=? AND destination=? AND (channel=? OR (channel IS NULL AND ? IS NULL))''',
                 (group_name,transport,destination,channel,channel)).fetchone():
-                raise ValueError('This recipient is already in the group')
+                raise RequestValidationError('This recipient is already in the group')
             try:
                 cursor=db.execute('INSERT INTO emergency_team_members (group_name,alias,transport,destination,channel) VALUES (?,?,?,?,?)',
                     (group_name,alias,transport,destination,channel))
                 db.commit()
             except sqlite3.IntegrityError as exc:
-                raise ValueError('This recipient is already in the group') from exc
+                raise RequestValidationError('This recipient is already in the group') from exc
             return {'id':cursor.lastrowid,'group_name':group_name,'alias':alias,
                     'transport':transport,'destination':destination,'channel':channel}
 
@@ -309,21 +310,21 @@ class EmergencyStore:
     def queue_team(self, draft_id, group_name, deliveries):
         """All-or-nothing local copy to each explicitly configured team recipient."""
         if not isinstance(group_name,str) or not group_name.strip() or len(group_name)>60:
-            raise ValueError('Invalid team name')
+            raise RequestValidationError('Invalid team name')
         if not isinstance(deliveries,list) or not 1<=len(deliveries)<=10:
-            raise ValueError('Team queue must include 1–10 recipients')
+            raise RequestValidationError('Team queue must include 1–10 recipients')
         with self.lock, self._connect() as db:
             if not db.execute('SELECT 1 FROM emergency_records WHERE id=? AND kind=?',(draft_id,'sos_draft')).fetchone():
-                raise ValueError('Unknown SOS draft')
+                raise RequestValidationError('Unknown SOS draft')
             rows=db.execute('SELECT * FROM emergency_team_members WHERE group_name=? ORDER BY id',(group_name,)).fetchall()
             if len(rows)!=len(deliveries):
-                raise ValueError('Team changed while preparing messages; refresh before queueing')
+                raise RequestValidationError('Team changed while preparing messages; refresh before queueing')
             for row,item in zip(rows,deliveries):
                 if not isinstance(item,dict) or set(item)!={'member_id','text'} or item['member_id']!=row['id'] or not isinstance(item['text'],str):
-                    raise ValueError('Prepared recipients do not match the saved team')
+                    raise RequestValidationError('Prepared recipients do not match the saved team')
                 size=len(item['text'].encode('utf-8'))
                 if not item['text'].strip() or size>(180 if row['transport']=='meshtastic' else 1024):
-                    raise ValueError('Team message exceeds recipient transport limits')
+                    raise RequestValidationError('Team message exceeds recipient transport limits')
             stamp=datetime.now(timezone.utc).isoformat(timespec='seconds')
             ids=[]
             for row,item in zip(rows,deliveries):
@@ -338,27 +339,27 @@ class EmergencyStore:
     def add_checkin(self, payload):
         import math
         if not isinstance(payload,dict) or set(payload)!={'person','status','note','source','location'}:
-            raise ValueError('Invalid check-in fields')
+            raise RequestValidationError('Invalid check-in fields')
         person,note=payload['person'],payload['note']
         if not isinstance(person,str) or not person.strip() or len(person.strip())>80:
-            raise ValueError('Person label must be 1–80 characters')
+            raise RequestValidationError('Person label must be 1–80 characters')
         if not isinstance(note,str) or len(note.strip())>500:
-            raise ValueError('Check-in note is too long')
+            raise RequestValidationError('Check-in note is too long')
         if payload['status'] not in ('SAFE','NEED_HELP','EVACUATING','CHECK_IN') or payload['source'] not in ('SELF_REPORTED','MANUAL_SECONDHAND'):
-            raise ValueError('Invalid check-in status or source')
+            raise RequestValidationError('Invalid check-in status or source')
         location=payload['location']
         lat=lon=accuracy=None
         if location is not None:
             if not isinstance(location,dict) or set(location)!={'latitude','longitude','accuracy_m','age_seconds'}:
-                raise ValueError('Invalid check-in location')
+                raise RequestValidationError('Invalid check-in location')
             numbers={}
             for name,minimum,maximum in (('latitude',-90,90),('longitude',-180,180),('accuracy_m',0,1_000_000),('age_seconds',0,60)):
                 value=location[name]
                 if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value) or not minimum<=value<=maximum:
-                    raise ValueError('Location must be a fresh browser-reported fix')
+                    raise RequestValidationError('Location must be a fresh browser-reported fix')
                 numbers[name]=float(value)
             if payload['source']!='SELF_REPORTED':
-                raise ValueError('Secondhand reports cannot claim browser GPS evidence')
+                raise RequestValidationError('Secondhand reports cannot claim browser GPS evidence')
             lat,lon,accuracy=numbers['latitude'],numbers['longitude'],numbers['accuracy_m']
         stamp=datetime.now(timezone.utc).isoformat(timespec='seconds')
         with self.lock, self._connect() as db:
@@ -387,7 +388,7 @@ class EmergencyStore:
 
     def set_preflight(self, key, checked):
         if not isinstance(key,str) or key not in PREFLIGHT or type(checked) is not bool:
-            raise ValueError('Unknown pre-departure check or checkbox state')
+            raise RequestValidationError('Unknown pre-departure check or checkbox state')
         stamp=datetime.now(timezone.utc).isoformat(timespec='seconds')
         with self.lock, self._connect() as db:
             if checked:
@@ -401,7 +402,7 @@ class EmergencyStore:
     def import_radio_candidates(self, transport, messages):
         """Explicit user-initiated inbox snapshot; does not authenticate or publish reports."""
         if transport not in ('meshtastic','reticulum') or not isinstance(messages,list):
-            raise ValueError('Invalid radio inbox')
+            raise RequestValidationError('Invalid radio inbox')
         imported=0
         stamp=datetime.now(timezone.utc).isoformat(timespec='seconds')
         with self.lock, self._connect() as db:
@@ -434,22 +435,22 @@ class EmergencyStore:
 
     def review_radio_candidate(self, ident, decision, payload):
         if decision not in ('accept','discard') or type(ident) is not int or ident<=0:
-            raise ValueError('Invalid inbox action')
+            raise RequestValidationError('Invalid inbox action')
         if decision=='discard' and payload:
-            raise ValueError('Discard requires no fields')
+            raise RequestValidationError('Discard requires no fields')
         if decision=='accept':
             if not isinstance(payload,dict) or set(payload)!={'person','status','note'}:
-                raise ValueError('Review requires person, status and note')
+                raise RequestValidationError('Review requires person, status and note')
             # Reuse check-in validation, without permitting remote location assertions.
             person,note=payload['person'],payload['note']
             if not isinstance(person,str) or not 0<len(person.strip())<=80 or not isinstance(note,str) or len(note.strip())>500:
-                raise ValueError('Invalid reviewed check-in fields')
+                raise RequestValidationError('Invalid reviewed check-in fields')
             if payload['status'] not in ('SAFE','NEED_HELP','EVACUATING','CHECK_IN'):
-                raise ValueError('Invalid reviewed status')
+                raise RequestValidationError('Invalid reviewed status')
         with self.lock, self._connect() as db:
             candidate=db.execute('SELECT * FROM emergency_inbox_review WHERE id=?',(ident,)).fetchone()
             if candidate is None or candidate['state']!='PENDING':
-                raise ValueError('Inbox entry missing or already reviewed')
+                raise RequestValidationError('Inbox entry missing or already reviewed')
             checkin_id=None
             if decision=='accept':
                 stamp=datetime.now(timezone.utc).isoformat(timespec='seconds')
@@ -466,12 +467,12 @@ class EmergencyStore:
 
     def add_reference(self, payload):
         if not isinstance(payload, dict) or set(payload) != {'title','category','source','content'}:
-            raise ValueError('Provide title, category, source and content')
+            raise RequestValidationError('Provide title, category, source and content')
         data = {}
         for key, maximum in {'title':120,'category':60,'source':240,'content':12000}.items():
             value = payload[key]
             if not isinstance(value, str) or not value.strip() or len(value.strip()) > maximum:
-                raise ValueError(f'{key} must be 1–{maximum} characters')
+                raise RequestValidationError(f'{key} must be 1–{maximum} characters')
             data[key] = value.strip()
         stamp = datetime.now(timezone.utc).isoformat(timespec='seconds')
         with self.lock, self._connect() as db:
@@ -482,7 +483,7 @@ class EmergencyStore:
 
     def search_references(self, query=''):
         if not isinstance(query, str) or len(query) > 120:
-            raise ValueError('Search must be 120 characters or fewer')
+            raise RequestValidationError('Search must be 120 characters or fewer')
         with self.lock, self._connect() as db:
             if not query.strip():
                 rows = db.execute('SELECT * FROM emergency_library ORDER BY id DESC LIMIT 100').fetchall()

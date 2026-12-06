@@ -1,5 +1,6 @@
 """Compact, opt-in text framing for emergency coordination; not authentication."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import base64
 import re
@@ -18,42 +19,42 @@ def _encode(value):
 
 def _decode(value):
     if not TOKEN.fullmatch(value):
-        raise ValueError('Invalid check-in encoding')
+        raise RequestValidationError('Invalid check-in encoding')
     try:
         result=base64.b64decode(value+'='*((-len(value))%4),altchars=b'-_',validate=True).decode('utf-8')
     except (ValueError, UnicodeError) as exc:
-        raise ValueError('Invalid check-in encoding') from exc
+        raise RequestValidationError('Invalid check-in encoding') from exc
     if _encode(result)!=value:
-        raise ValueError('Noncanonical check-in encoding')
+        raise RequestValidationError('Noncanonical check-in encoding')
     return result
 
 
 def compose(payload, *, now=None, message_id=None):
     if not isinstance(payload,dict) or set(payload)!={'person','status','note'}:
-        raise ValueError('Provide person, status and note')
+        raise RequestValidationError('Provide person, status and note')
     person,note,status=payload['person'],payload['note'],payload['status']
     if not isinstance(person,str) or not 0<len(person.strip())<=60 or any(ord(c)<32 for c in person):
-        raise ValueError('Person label must be 1–60 printable characters')
+        raise RequestValidationError('Person label must be 1–60 printable characters')
     if not isinstance(note,str) or len(note)>160 or any(ord(c)<32 for c in note):
-        raise ValueError('Note must be at most 160 printable characters')
+        raise RequestValidationError('Note must be at most 160 printable characters')
     if not isinstance(status,str) or status not in STATUS_CODES:
-        raise ValueError('Invalid check-in status')
+        raise RequestValidationError('Invalid check-in status')
     timestamp=int(time.time() if now is None else now)
     if type(timestamp) is not int or not 0<=timestamp<=4_102_444_800:
-        raise ValueError('Invalid check-in time')
+        raise RequestValidationError('Invalid check-in time')
     ident=secrets.token_hex(6) if message_id is None else message_id
     if not isinstance(ident,str) or not MESSAGE_ID.fullmatch(ident):
-        raise ValueError('Invalid check-in identifier')
+        raise RequestValidationError('Invalid check-in identifier')
     text=f'ORF1|C|{ident}|{timestamp}|{STATUS_CODES[status]}|{_encode(person.strip())}|{_encode(note.strip())}'
     if len(text.encode('utf-8'))>180:
-        raise ValueError('Check-in exceeds 180-byte Meshtastic-safe text limit; shorten name or note')
+        raise RequestValidationError('Check-in exceeds 180-byte Meshtastic-safe text limit; shorten name or note')
     return {'text':text,'message_id':ident,'created_unix':timestamp,'status':status,'bytes':len(text.encode('utf-8')),
             'sent':False,'authenticated':False}
 
 
 def compose_ack(message_id):
     if not isinstance(message_id,str) or not MESSAGE_ID.fullmatch(message_id):
-        raise ValueError('Invalid check-in identifier')
+        raise RequestValidationError('Invalid check-in identifier')
     return f'ORF1|A|{message_id}'
 
 

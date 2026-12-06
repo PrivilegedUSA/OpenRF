@@ -4,6 +4,7 @@ This evaluates *inventory and prior user-initiated activity*, not live RF health
 It never opens device nodes, scans radios, or infers RF capabilities from USB IDs.
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 from datetime import datetime, timezone
 
@@ -31,7 +32,7 @@ def readiness_report(hardware: dict, *, last_probe: dict | None = None,
     """
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
-        raise ValueError('now must be timezone-aware')
+        raise RequestValidationError('now must be timezone-aware')
     now = now.astimezone(timezone.utc)
     wsl = str(hardware.get('environment', '')).startswith('WSL')
     ports = hardware.get('serial_ports') or []

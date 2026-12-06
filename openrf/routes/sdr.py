@@ -1,4 +1,5 @@
 """Existing sdr HTTP handlers, extracted from the private API dispatcher."""
+from ..request_errors import RequestValidationError
 from functools import partial
 from ..router import Route
 from ..optional_features import service_running
@@ -58,14 +59,14 @@ def post_sdr_capture_start(self, body, path):
     if self.server.sdr_captures is None:
         return self._error(503, 'Optional service unavailable: sdr_captures', 'feature_unavailable')
     if set(body) - {'start_mhz', 'stop_mhz', 'step_khz', 'duration_seconds', 'survey_location', 'session_id'}:
-        raise ValueError('Unexpected SDR capture fields; no browser-supplied RF readings accepted')
+        raise RequestValidationError('Unexpected SDR capture fields; no browser-supplied RF readings accepted')
     settings = {key: value for key, value in body.items() if key not in ('survey_location', 'session_id')}
     session_id = body.get('session_id')
     if session_id is not None:
         if type(session_id) is not int or session_id < 1:
-            raise ValueError('Invalid investigation ID')
+            raise RequestValidationError('Invalid investigation ID')
         if not any(row['id'] == session_id and row['status'] == 'ACTIVE' for row in self.repo.sessions()):
-            raise ValueError('Investigation must exist and be active at sweep start')
+            raise RequestValidationError('Investigation must exist and be active at sweep start')
     try:
         with self.server.receiver_start_lock:
             if service_running(self.server.ham_scan) or service_running(self.server.radio_receiver):
@@ -82,7 +83,7 @@ def post_sdr_capture_stop(self, body, path):
     if self.server.sdr_captures is None:
         return self._error(503, 'Optional service unavailable: sdr_captures', 'feature_unavailable')
     if body:
-        raise ValueError('Stop request takes no measurement data')
+        raise RequestValidationError('Stop request takes no measurement data')
     try:
         return self._json(200, {'capture': self.server.sdr_captures.stop()})
     except CaptureError as exc:

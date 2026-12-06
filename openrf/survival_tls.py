@@ -1,4 +1,5 @@
 """Offline, per-session TLS identity. No CA or trust-store changes."""
+from .request_errors import RequestValidationError
 from datetime import datetime, timedelta, timezone
 import hashlib
 import ipaddress
@@ -23,7 +24,7 @@ def session_context(address):
     address = str(ipaddress.IPv4Address(address))
     executable = shutil.which('openssl')
     if not executable:
-        raise ValueError('HTTPS requires the optional openssl executable. No HTTP fallback was started.')
+        raise RequestValidationError('HTTPS requires the optional openssl executable. No HTTP fallback was started.')
     executable = str(Path(executable).absolute())
     # Private temporary directory; no key, cert, CSR or signing database is persisted.
     with tempfile.TemporaryDirectory(prefix='openrf-guest-tls-') as directory:
@@ -73,6 +74,6 @@ keyUsage = critical,digitalSignature,keyEncipherment
             context.load_cert_chain(str(cert), str(key))
             der = ssl.PEM_cert_to_DER_cert(cert.read_text(encoding='ascii'))
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
-            raise ValueError('Unable to create a local TLS identity. Check OpenSSL; no HTTP fallback was started.') from exc
+            raise RequestValidationError('Unable to create a local TLS identity. Check OpenSSL; no HTTP fallback was started.') from exc
         fingerprint = ':'.join(f'{byte:02X}' for byte in hashlib.sha256(der).digest())
         return context, fingerprint

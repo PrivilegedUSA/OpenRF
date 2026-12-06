@@ -6,6 +6,7 @@ Reticulum itself may use temporary spool files; OpenRF never saves a received
 file permanently until the operator explicitly downloads it.
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import base64
 import binascii
@@ -31,37 +32,37 @@ FINAL = frozenset({'RECEIVED_READY', 'SENT_COMPLETE', 'FAILED_TRANSFER',
 
 def validate_resource_offer(body):
     if not isinstance(body, dict) or set(body) != {'destination', 'filename', 'data_base64', 'confirm'} or body['confirm'] is not True:
-        raise ValueError('Select one file and explicitly confirm the recipient file address.')
+        raise RequestValidationError('Select one file and explicitly confirm the recipient file address.')
     target = body['destination']
     if not isinstance(target, str) or not ADDRESS.fullmatch(target):
-        raise ValueError('Recipient file address must be exactly 32 hexadecimal characters (not an LXMF address).')
+        raise RequestValidationError('Recipient file address must be exactly 32 hexadecimal characters (not an LXMF address).')
     name = filename_valid(body['filename'])
     encoded = body['data_base64']
     if not isinstance(encoded, str) or len(encoded) > ((MAX_RESOURCE_BYTES + 2) // 3) * 4:
-        raise ValueError('A peer file transfer is limited to 2 MiB in this release.')
+        raise RequestValidationError('A peer file transfer is limited to 2 MiB in this release.')
     try:
         data = base64.b64decode(encoded, validate=True)
     except (ValueError, binascii.Error) as exc:
-        raise ValueError('Malformed file content.') from exc
+        raise RequestValidationError('Malformed file content.') from exc
     if not 1 <= len(data) <= MAX_RESOURCE_BYTES:
-        raise ValueError('Choose one nonempty file no larger than 2 MiB.')
+        raise RequestValidationError('Choose one nonempty file no larger than 2 MiB.')
     return {'destination': target.lower(), 'filename': name, 'data': data}
 
 
 def validate_received_resource(metadata, data):
     """Reject files with missing/ambiguous metadata or a mismatched SHA-256."""
     if not isinstance(metadata, dict) or set(metadata) != {'openrf_file_v1', 'filename', 'size', 'sha256'}:
-        raise ValueError('Not an OpenRF file transfer.')
+        raise RequestValidationError('Not an OpenRF file transfer.')
     if metadata['openrf_file_v1'] != 1 or type(metadata['size']) is not int:
-        raise ValueError('Unsupported file transfer metadata.')
+        raise RequestValidationError('Unsupported file transfer metadata.')
     name = filename_valid(metadata['filename'])
     digest = metadata['sha256']
     if not isinstance(digest, str) or not SHA256.fullmatch(digest):
-        raise ValueError('Missing SHA-256 digest.')
+        raise RequestValidationError('Missing SHA-256 digest.')
     if not isinstance(data, bytes) or not 1 <= len(data) <= MAX_RESOURCE_BYTES or len(data) != metadata['size']:
-        raise ValueError('Received file size does not match the offer.')
+        raise RequestValidationError('Received file size does not match the offer.')
     if hashlib.sha256(data).hexdigest() != digest:
-        raise ValueError('Received file checksum mismatch.')
+        raise RequestValidationError('Received file checksum mismatch.')
     return name
 
 
@@ -92,10 +93,10 @@ class ResourceSession:
 
     def arm(self, enabled):
         if type(enabled) is not bool:
-            raise ValueError('Receiving must be explicitly enabled or disabled.')
+            raise RequestValidationError('Receiving must be explicitly enabled or disabled.')
         with self.lock:
             if enabled and self.incoming is not None:
-                raise ValueError('A file is already being received. Wait or cancel it first.')
+                raise RequestValidationError('A file is already being received. Wait or cancel it first.')
             self.armed_until = self.clock() + RECEIVE_WINDOW_SECONDS if enabled else 0
             return self.snapshot()
 
@@ -180,11 +181,11 @@ class ResourceSession:
             return {'status': 'IDENTITY_UNKNOWN_NOT_SENT'}
         with self.lock:
             if self.outgoing and self.records[self.outgoing[0]]['status'] not in FINAL:
-                raise ValueError('Another file is still being sent. Cancel or wait before trying again.')
+                raise RequestValidationError('Another file is still being sent. Cancel or wait before trying again.')
             dest = self.rns.Destination(peer, self.rns.Destination.OUT, self.rns.Destination.SINGLE,
                                         'openrf', 'files')
             if dest.hash != target:
-                raise ValueError('File address does not match the recalled identity.')
+                raise RequestValidationError('File address does not match the recalled identity.')
             ident = self._record(offer['filename'], 'OUT', 'CONNECTING', len(offer['data']))
             link = self.rns.Link(dest)
             self.outgoing = (ident, link, None)
@@ -225,7 +226,7 @@ class ResourceSession:
 
     def cancel(self, ident):
         if not isinstance(ident, str) or not TOKEN.fullmatch(ident):
-            raise ValueError('Choose a valid active transfer.')
+            raise RequestValidationError('Choose a valid active transfer.')
         with self.lock:
             if self.outgoing and self.outgoing[0] == ident and self.records[ident]['status'] not in FINAL:
                 _, link, resource = self.outgoing
@@ -238,7 +239,7 @@ class ResourceSession:
                 resource.cancel()
                 self.incoming = None
             else:
-                raise ValueError('This transfer is no longer active.')
+                raise RequestValidationError('This transfer is no longer active.')
             return self.snapshot()
 
     def download(self, ident):

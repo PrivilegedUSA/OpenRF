@@ -1,6 +1,7 @@
 """Private API domain routes. Dependencies are imported from their owning modules.
 Only the HTTP entrypoints dispatch these handlers after request security gates.
 """
+from ..request_errors import RequestValidationError
 from ..router import Route
 
 def inventory(self, body):
@@ -170,7 +171,7 @@ def serial_sensor(self, body):
     # immediately upon receiving a response (probe -> snapshot).
     allowed = {'port'} if path.endswith('/probe') else {'port', 'survey_location', 'session_id'}
     if set(body) - allowed:
-        raise ValueError('Unexpected fields: measured data cannot be submitted by the browser.')
+        raise RequestValidationError('Unexpected fields: measured data cannot be submitted by the browser.')
     if not self.server.serial_lock.acquire(blocking=False):
         return self._error(409, 'Another USB serial request is in progress.')
     try:
@@ -208,7 +209,7 @@ def ble_scan(self, body):
     from ..drivers.ble_bluez import scan_once as ble_scan_once
     import time
     if body:
-        raise ValueError('BLE scan request takes no client-provided RF data')
+        raise RequestValidationError('BLE scan request takes no client-provided RF data')
     if not self.server.ble_scan_lock.acquire(blocking=False):
         return self._error(409, 'Another BLE scan is already in progress.', 'scan_busy')
     try:
@@ -230,7 +231,7 @@ def ble_scan(self, body):
 def ble_save(self, body):
     from ..sensor_connections import verified_ble_observation
     if set(body) - {'scan_id', 'address', 'survey_location', 'session_id'}:
-        raise ValueError('Unexpected BLE fields. The browser cannot submit measured RF data.')
+        raise RequestValidationError('Unexpected BLE fields. The browser cannot submit measured RF data.')
     def save_ble(scan, device):
         data, timestamp = verified_ble_observation(scan, device,
             body.get('survey_location'), body.get('session_id'))

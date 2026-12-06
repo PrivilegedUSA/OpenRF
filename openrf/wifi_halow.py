@@ -5,6 +5,7 @@ A recognized vendor driver or USB descriptor is only a *candidate*, not proof
 of an operational HaLow radio, RF peer, network, or Reticulum transport.
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import re
 import shutil
@@ -80,7 +81,7 @@ def status_report(*, net_root: Path = Path('/sys/class/net'),
     wsl = is_wsl() if wsl is None else bool(wsl)
     moment = now or datetime.now(timezone.utc)
     if moment.tzinfo is None:
-        raise ValueError('now must be timezone-aware')
+        raise RequestValidationError('now must be timezone-aware')
     moment = moment.astimezone(timezone.utc)
     lookup = command_lookup or shutil.which
     tools = {name: bool(lookup(name)) for name in

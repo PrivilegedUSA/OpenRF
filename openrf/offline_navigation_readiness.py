@@ -1,5 +1,6 @@
 """One-shot local trip preflight; keep visual tiles separate from road routing."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 from datetime import datetime, timezone
 import math
@@ -10,7 +11,7 @@ def readiness_report(*, route_status: dict, vector_status: dict,
                      raster_maps: list[dict], now: datetime | None = None) -> dict:
     moment = now or datetime.now(timezone.utc)
     if moment.tzinfo is None:
-        raise ValueError('now must be timezone-aware')
+        raise RequestValidationError('now must be timezone-aware')
     road_service = route_status.get('reachable') is True
     visual_vector = vector_status.get('ready') is True and vector_status.get('fonts_ready') is True
     raster_count = len(raster_maps)
@@ -36,15 +37,15 @@ def readiness_report(*, route_status: dict, vector_status: dict,
 def _route_samples(points: object) -> list[tuple[float, float]]:
     """Require a small, deliberately sampled route; do not persist GPS tracks."""
     if not isinstance(points, list) or not 2 <= len(points) <= 25:
-        raise ValueError('Route coverage requires 2–25 sampled longitude/latitude points')
+        raise RequestValidationError('Route coverage requires 2–25 sampled longitude/latitude points')
     checked = []
     for point in points:
         if (not isinstance(point, list) or len(point) != 2 or
                 any(type(v) not in (int, float) or not math.isfinite(v) for v in point)):
-            raise ValueError('Route samples must be finite [longitude, latitude] pairs')
+            raise RequestValidationError('Route samples must be finite [longitude, latitude] pairs')
         lon, lat = point
         if not -180 <= lon <= 180 or not -85 <= lat <= 85:
-            raise ValueError('Route sample outside supported map coordinates')
+            raise RequestValidationError('Route sample outside supported map coordinates')
         checked.append((float(lon), float(lat)))
     return checked
 

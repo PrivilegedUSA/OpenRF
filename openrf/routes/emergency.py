@@ -1,4 +1,5 @@
 """Existing emergency HTTP handlers, extracted from the private API dispatcher."""
+from ..request_errors import RequestValidationError
 from functools import partial
 from ..router import Route
 from ..transport_status import transport_status
@@ -131,20 +132,20 @@ def post_emergency_protocol_prepare(self, body, path):
 
 def post_emergency_protocol_ack(self, body, path):
     if set(body)!={'message_id'}:
-        raise ValueError('Provide message_id only')
+        raise RequestValidationError('Provide message_id only')
     return self._json(200,{'text':compose_ack(body['message_id']),'sent':False,
         'note':'Text acknowledgment draft only; no reply transmitted.'})
 
 
 def post_emergency_preflight(self, body, path):
     if set(body)!={'key','checked'}:
-        raise ValueError('Preflight requires key and checked only')
+        raise RequestValidationError('Preflight requires key and checked only')
     return self._json(200,self.server.emergency_store.set_preflight(body['key'],body['checked']))
 
 
 def post_emergency_backup_create(self, body, path):
     if set(body)!={'passphrase'}:
-        raise ValueError('Backup requires passphrase only')
+        raise RequestValidationError('Backup requires passphrase only')
     encrypted=make_emergency_backup(self.server.repository.path,body['passphrase'])
     return self._send(200,encrypted,'application/octet-stream',
         {'Content-Disposition':'attachment; filename="openrf-private-backup.orfbak"'})
@@ -152,33 +153,33 @@ def post_emergency_backup_create(self, body, path):
 
 def post_emergency_backup_inspect(self, body, path):
     if set(body)!={'passphrase','bundle'} or not isinstance(body['bundle'],str):
-        raise ValueError('Preview requires passphrase and encrypted bundle')
+        raise RequestValidationError('Preview requires passphrase and encrypted bundle')
     return self._json(200,inspect_emergency_backup(body['bundle'].encode('utf-8'),body['passphrase']))
 
 
 def post_emergency_outbox(self, body, path):
     if set(body)!={'draft_id','transport','destination','channel','text'}:
-        raise ValueError('Invalid offline queue fields')
+        raise RequestValidationError('Invalid offline queue fields')
     draft_id=body['draft_id']
     if type(draft_id) is not int or not 1<=draft_id<=2_147_483_647:
-        raise ValueError('Invalid SOS draft ID')
+        raise RequestValidationError('Invalid SOS draft ID')
     if body['transport']=='meshtastic':
         if body['destination']=='^all':
-            raise ValueError('Emergency queue requires a direct recipient')
+            raise RequestValidationError('Emergency queue requires a direct recipient')
         try:
             selected=validate_mesh_send({'text':body['text'],'destination':body['destination'],'channel':body['channel']})
         except MeshError as exc:
             return self._error(exc.status,str(exc),exc.code)
     elif body['transport']=='reticulum':
         if body['channel'] is not None:
-            raise ValueError('Reticulum queue does not use a channel')
+            raise RequestValidationError('Reticulum queue does not use a channel')
         try:
             selected=validate_lxmf_message({'text':body['text'],'destination':body['destination']})
         except ReticulumError as exc:
             return self._error(exc.status,str(exc),exc.code)
         selected['channel']=None
     else:
-        raise ValueError('Unknown emergency transport')
+        raise RequestValidationError('Unknown emergency transport')
     return self._json(201,{'entry':self.server.emergency_store.queue_message(draft_id,body['transport'],
         selected['destination'],selected['channel'],selected['text']),
         'sent':False,'note':'Stored locally only. Requires an explicit later send.'})
@@ -186,10 +187,10 @@ def post_emergency_outbox(self, body, path):
 
 def post_emergency_teams(self, body, path):
     if set(body)!={'group_name','alias','transport','destination','channel'}:
-        raise ValueError('Invalid team member fields')
+        raise RequestValidationError('Invalid team member fields')
     if body['transport']=='meshtastic':
         if body['destination']=='^all':
-            raise ValueError('Team members must have direct radio addresses')
+            raise RequestValidationError('Team members must have direct radio addresses')
         try:
             selected=validate_mesh_send({'text':'Team address check',
                 'destination':body['destination'],'channel':body['channel']})
@@ -197,21 +198,21 @@ def post_emergency_teams(self, body, path):
             return self._error(exc.status,str(exc),exc.code)
     elif body['transport']=='reticulum':
         if body['channel'] is not None:
-            raise ValueError('Reticulum does not use channel indices')
+            raise RequestValidationError('Reticulum does not use channel indices')
         try:
             selected=validate_lxmf_message({'text':'Team address check','destination':body['destination']})
         except ReticulumError as exc:
             return self._error(exc.status,str(exc),exc.code)
         selected['channel']=None
     else:
-        raise ValueError('Unsupported group transport')
+        raise RequestValidationError('Unsupported group transport')
     return self._json(201,{'member':self.server.emergency_store.add_team_member(
         body['group_name'],body['alias'],body['transport'],selected['destination'],selected['channel'])})
 
 
 def post_emergency_teams_queue(self, body, path):
     if set(body)!={'group_name','draft_id','text'} or type(body['draft_id']) is not int or not isinstance(body['text'],str):
-        raise ValueError('Invalid team queue fields')
+        raise RequestValidationError('Invalid team queue fields')
     members=sorted((m for m in self.server.emergency_store.team_members() if m['group_name']==body['group_name']),key=lambda item:item['id'])
     deliveries=[{'member_id':member['id'],'text':body['text']} for member in members]
     return self._json(201,self.server.emergency_store.queue_team(body['draft_id'],body['group_name'],deliveries))
@@ -224,7 +225,7 @@ def post_emergency_checkins(self, body, path):
 
 def post_emergency_inbox_scan(self, body, path):
     if body:
-        raise ValueError('Inbox scan requires an empty object')
+        raise RequestValidationError('Inbox scan requires an empty object')
     snapshots = {}
     unavailable = []
     for name, manager in (('meshtastic', self.server.mesh_manager),
@@ -241,21 +242,21 @@ def post_emergency_inbox_scan(self, body, path):
 
 def post_emergency_sos_handoff(self, body, path):
     if set(body) != {'draft_id','transport','destination','channel','text'}:
-        raise ValueError('Invalid emergency handoff fields')
+        raise RequestValidationError('Invalid emergency handoff fields')
     draft_id=body['draft_id']
     if type(draft_id) is not int or draft_id<1 or draft_id>2_147_483_647:
-        raise ValueError('Invalid SOS draft ID')
+        raise RequestValidationError('Invalid SOS draft ID')
     if not self.server.emergency_store.get_sos_draft(draft_id):
         return self._error(404,'Unsent SOS draft not found')
     transport=body['transport']
     destination=body['destination']
     if not isinstance(destination,str):
-        raise ValueError('Invalid recipient')
+        raise RequestValidationError('Invalid recipient')
     if transport == 'meshtastic':
         if self.server.mesh_manager is None:
             return self._error(503, 'Meshtastic transport unavailable; no send attempted', 'feature_unavailable')
         if destination == '^all':
-            raise ValueError('Emergency handoff requires a specific Meshtastic node, not broadcast')
+            raise RequestValidationError('Emergency handoff requires a specific Meshtastic node, not broadcast')
         try:
             validated=validate_mesh_send({'text':body['text'],'destination':destination,'channel':body['channel']})
         except MeshError as exc:
@@ -271,7 +272,7 @@ def post_emergency_sos_handoff(self, body, path):
         if self.server.reticulum_manager is None:
             return self._error(503, 'Reticulum transport unavailable; no send attempted', 'feature_unavailable')
         if body['channel'] is not None:
-            raise ValueError('Reticulum handoff does not use a Meshtastic channel')
+            raise RequestValidationError('Reticulum handoff does not use a Meshtastic channel')
         try:
             validated=validate_lxmf_message({'text':body['text'],'destination':destination})
         except ReticulumError as exc:
@@ -286,7 +287,7 @@ def post_emergency_sos_handoff(self, body, path):
         if status not in ('QUEUED_WITH_LXMF_NOT_DELIVERED','PATH_REQUESTED_NOT_SENT','NO_RECALLED_IDENTITY_NOT_SENT'):
             status='SEND_FAILED_NOT_DELIVERED'
     else:
-        raise ValueError('Choose Meshtastic or Reticulum')
+        raise RequestValidationError('Choose Meshtastic or Reticulum')
     attempt=self.server.emergency_store.record_send_attempt(draft_id,transport,destination,status,
         text=validated['text'],channel=validated['channel'] if transport=='meshtastic' else None,
         packet_id=result.get('packet_id') if transport=='meshtastic' else None)
@@ -327,7 +328,7 @@ def post_inbox_review(self, body, route_match):
     path = urlparse(self.path).path
     parts=path.split('/')
     if len(parts)!=6 or not parts[4].isascii() or not parts[4].isdecimal() or len(parts[4])>10:
-        raise ValueError('Invalid inbox entry')
+        raise RequestValidationError('Invalid inbox entry')
     return self._json(200,self.server.emergency_store.review_radio_candidate(int(parts[4]),parts[5],body))
 
 
@@ -339,10 +340,10 @@ def post_outbox_action(self, body, route_match):
     path = urlparse(self.path).path
     segments=path.split('/')
     if len(segments)!=6 or not segments[4].isascii() or not segments[4].isdecimal() or len(segments[4])>10:
-        raise ValueError('Invalid outbox request')
+        raise RequestValidationError('Invalid outbox request')
     entry_id=int(segments[4]);action=segments[5]
     if body:
-        raise ValueError('Outbox action requires an empty object')
+        raise RequestValidationError('Outbox action requires an empty object')
     if action=='prepare-retry':
         changed=self.server.emergency_store.prepare_queued_retry(entry_id)
         return self._json(200 if changed else 409,{'ready':changed,'sent':False})
@@ -368,8 +369,8 @@ def post_outbox_action(self, body, route_match):
                 status=value
     except (MeshError,ReticulumError) as exc:
         logging.info('Explicit emergency queued send failed: %s',exc.code)
-    except Exception:
-        logging.exception('Unexpected emergency queued send failure')
+    except Exception as exc:
+        logging.warning('Unexpected emergency queued send failure (%s)', type(exc).__name__)
     self.server.emergency_store.finish_queued(entry_id,status)
     attempt=self.server.emergency_store.record_send_attempt(entry['draft_id'],entry['transport'],
         entry['destination'],status,text=entry['outbound_text'],channel=entry['channel'],
@@ -383,7 +384,7 @@ def post_checklist(self, body, route_match):
     path = urlparse(self.path).path
     ident = path.rsplit('/', 1)[-1]
     if not ident.isascii() or not ident.isdecimal() or len(ident) > 10 or set(body) != {'completed'}:
-        raise ValueError('Invalid checklist update')
+        raise RequestValidationError('Invalid checklist update')
     updated = self.server.emergency_store.complete(int(ident), body['completed'])
     return self._json(200 if updated else 404, {'updated': updated})
 

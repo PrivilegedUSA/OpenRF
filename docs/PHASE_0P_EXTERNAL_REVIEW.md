@@ -7,7 +7,7 @@ The operator approved this extension following the independent review of v0.2.34
 | 0P-A | 0.2.342 | Guest sharing availability, admission, authorization ordering, storage recovery and shutdown | Implemented; local evidence in [release record](RELEASE_0.2.342_TESTS.md); CI pending |
 | 0P-B | 0.2.343 | TLS default, explicit HTTP opt-in, certificate time/trust, cipher policy and suspend-aware expiration | Implemented; local evidence in [release record](RELEASE_0.2.343_TESTS.md); CI and real guest-device validation pending |
 | 0P-C | 0.2.344 | Native Kiwix isolation, parent lifetime, IPv6 procfs portability, archive identity and browser restrictions | Implemented with conservative feature gates; [release record](RELEASE_0.2.344_TESTS.md); native and kernel validation required |
-| 0P-D | 0.2.345 | Backend validation exceptions, privacy-safe diagnostics, broad catches and early dispatch/route handling | Planned |
+| 0P-D | 0.2.345 | Backend validation exceptions, privacy-safe diagnostics, broad catches and early dispatch/route handling | Central implementation delivered; [validation and residual audit](RELEASE_0.2.345_TESTS.md); remaining legacy catch migration and CI pending |
 | 0P-E | 0.2.346 | Feature-specific frontend event bindings | Planned |
 | 0P-F | 0.2.347 | Safe rendering, HTML sink audit and validated static resource manifest | Planned |
 | 0P-G | 0.2.348 | Incremental lint/type coverage and critical-module checks | Planned |

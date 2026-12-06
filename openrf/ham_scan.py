@@ -1,5 +1,6 @@
 """Bounded RTL-SDR memory scan. Audio activity is not RF power or carrier detection."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 import array
 import copy
 import io
@@ -16,31 +17,31 @@ MAX_CHANNELS = 20
 
 def plan(repo, body):
     if not isinstance(body, dict) or set(body) != {'source','dwell_seconds','activity_threshold','priority_id'}:
-        raise ValueError('Provide source, dwell_seconds, activity_threshold and priority_id only')
+        raise RequestValidationError('Provide source, dwell_seconds, activity_threshold and priority_id only')
     source, dwell, threshold, priority = (body[k] for k in ('source','dwell_seconds','activity_threshold','priority_id'))
     if source not in ('vfo','memories') or type(dwell) is not int or not 5 <= dwell <= 15:
-        raise ValueError('Choose saved VFO or included memories and 5–15 seconds dwell')
+        raise RequestValidationError('Choose saved VFO or included memories and 5–15 seconds dwell')
     if threshold is not None and (type(threshold) is not int or not 1 <= threshold <= 100):
-        raise ValueError('Audio activity threshold must be null or 1–100 percent')
+        raise RequestValidationError('Audio activity threshold must be null or 1–100 percent')
     if priority is not None and (type(priority) is not int or priority <= 0 or source != 'memories'):
-        raise ValueError('Choose an included memory for priority')
+        raise RequestValidationError('Choose an included memory for priority')
     data = ham_operating.status(repo)
     channels = [dict(id=None,name='Saved VFO',**data['vfo'])] if source == 'vfo' else [m for m in data['memories'] if m['scan']]
     if not 1 <= len(channels) <= MAX_CHANNELS:
-        raise ValueError('Include 1–20 memories per bounded scan; exclude others in the console')
+        raise RequestValidationError('Include 1–20 memories per bounded scan; exclude others in the console')
     if priority is not None:
-        if not any(m['id']==priority for m in channels): raise ValueError('Priority memory is not included')
+        if not any(m['id']==priority for m in channels): raise RequestValidationError('Priority memory is not included')
         channels.sort(key=lambda m:m['id'] != priority)
     return [{'id':m['id'],'name':m['name'],'frequency_hz':m['config']['frequency_hz']} for m in channels],dwell,threshold
 
 
 def audio_activity(wav):
     with wave.open(io.BytesIO(wav),'rb') as reader:
-        if reader.getsampwidth()!=2 or reader.getnchannels()!=1: raise ValueError('Unexpected PCM format')
+        if reader.getsampwidth()!=2 or reader.getnchannels()!=1: raise RequestValidationError('Unexpected PCM format')
         pcm = array.array('h',reader.readframes(reader.getnframes()))
     if sys.byteorder != 'little': pcm.byteswap()
     # Relative demodulated audio RMS; not RSSI, SNR, carrier or speech detection.
-    if not pcm: raise ValueError('No audio frames')
+    if not pcm: raise RequestValidationError('No audio frames')
     return round(100 * math.sqrt(sum(x*x for x in pcm)/len(pcm))/32768, 2)
 
 

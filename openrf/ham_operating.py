@@ -1,5 +1,6 @@
 """Offline radio operating plans, not hardware state or authorization to transmit."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 import json
 from .storage import now_iso
 
@@ -18,37 +19,37 @@ def init(db):
 
 def integer(value, low, high, label):
     if type(value) is not int or not low <= value <= high:
-        raise ValueError(f'Invalid {label}')
+        raise RequestValidationError(f'Invalid {label}')
     return value
 
 
 def normalize(data):
     if not isinstance(data, dict) or set(data) != set(DEFAULT):
-        raise ValueError('Supply the complete VFO configuration only')
+        raise RequestValidationError('Supply the complete VFO configuration only')
     c = dict(data)
     integer(c['frequency_hz'], 24000000, 1766000000, 'receive frequency')
     integer(c['step_hz'], 2500, 50000, 'step')
     if c['step_hz'] not in STEPS or c['bandwidth'] not in ('12.5', '25'):
-        raise ValueError('Unsupported step or bandwidth')
+        raise RequestValidationError('Unsupported step or bandwidth')
     integer(c['squelch'], 0, 8, 'squelch')
     integer(c['offset_hz'], 0, 20000000, 'offset')
     if c['duplex'] not in ('simplex', '+', '-', 'rx_only'):
-        raise ValueError('Invalid duplex mode')
+        raise RequestValidationError('Invalid duplex mode')
     if c['duplex'] in ('+', '-') and not c['offset_hz']:
-        raise ValueError('Repeater offset must be positive')
+        raise RequestValidationError('Repeater offset must be positive')
     if c['duplex'] in ('simplex', 'rx_only'):
         c['offset_hz'] = 0
     for prefix in ('tx', 'rx'):
         if c[prefix+'_tone'] not in ('off', 'ctcss', 'dcs'):
-            raise ValueError('Invalid tone type')
+            raise RequestValidationError('Invalid tone type')
         integer(c[prefix+'_ctcss_tenths'], 670, 2541, 'CTCSS frequency')
         code = c[prefix+'_dcs']
         if not isinstance(code, str) or len(code) != 3 or any(x not in '01234567' for x in code):
-            raise ValueError('DCS must contain three octal digits')
+            raise RequestValidationError('DCS must contain three octal digits')
         if c[prefix+'_polarity'] not in ('N', 'R'):
-            raise ValueError('Invalid DCS polarity')
+            raise RequestValidationError('Invalid DCS polarity')
     if c['duplex'] != 'rx_only' and not 24000000 <= planned_tx(c) <= 1766000000:
-        raise ValueError('Calculated transmit frequency outside planning range')
+        raise RequestValidationError('Calculated transmit frequency outside planning range')
     return c
 
 
@@ -82,10 +83,10 @@ def save_vfo(repo, data):
 
 def save_memory(repo, data):
     if not isinstance(data, dict) or set(data) != {'id','name','config','scan'}:
-        raise ValueError('Invalid memory fields')
+        raise RequestValidationError('Invalid memory fields')
     ident, name, scan = data['id'], data['name'], data['scan']
     if not isinstance(name,str) or not 1 <= len(name.strip()) <= 80 or type(scan) is not bool:
-        raise ValueError('Supply a memory name (1–80 characters) and scan preference')
+        raise RequestValidationError('Supply a memory name (1–80 characters) and scan preference')
     if ident is not None:
         integer(ident,1,2147483647,'memory ID')
     c = normalize(data['config'])
@@ -93,10 +94,10 @@ def save_memory(repo, data):
         args = (name.strip(), json.dumps(c), int(scan), now_iso())
         if ident is None:
             if db.execute('SELECT count(*) FROM ham_memories').fetchone()[0] >= MAX_MEMORIES:
-                raise ValueError('Memory bank is full (500 channels)')
+                raise RequestValidationError('Memory bank is full (500 channels)')
             ident = db.execute('INSERT INTO ham_memories(name,config,scan,saved_utc) VALUES(?,?,?,?)',args).lastrowid
         elif not db.execute('UPDATE ham_memories SET name=?,config=?,scan=?,saved_utc=? WHERE id=?',(*args,ident)).rowcount:
-            raise ValueError('Memory no longer exists')
+            raise RequestValidationError('Memory no longer exists')
     return {'id':ident, 'name':name.strip(), 'scan':scan, **describe(c)}
 
 

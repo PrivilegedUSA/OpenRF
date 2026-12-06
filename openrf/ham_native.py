@@ -2,6 +2,7 @@
 Physical receive inhibit is mandatory; software cannot prove its state.
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 
 import argparse
 from contextlib import contextmanager
@@ -29,12 +30,12 @@ class ReceiveConfig:
 
     def command(self) -> bytes:
         if self.profile not in PROFILES:
-            raise ValueError('Select the exact single-band module variant')
+            raise RequestValidationError('Select the exact single-band module variant')
         low, high = PROFILES[self.profile]
         if type(self.frequency_hz) is not int or not low <= self.frequency_hz < high or self.frequency_hz % 12500:
-            raise ValueError('Frequency must be on the 12.5 kHz grid within the selected US amateur-band bench range')
+            raise RequestValidationError('Frequency must be on the 12.5 kHz grid within the selected US amateur-band bench range')
         if self.bandwidth_khz not in ('12.5', '25') or type(self.squelch) is not int or not 0 <= self.squelch <= 8:
-            raise ValueError('Invalid bandwidth or squelch')
+            raise RequestValidationError('Invalid bandwidth or squelch')
         # The protocol requires both frequencies even with PTT physically inhibited.
         f = f'{self.frequency_hz // 1000000}.{(self.frequency_hz % 1000000)//100:04d}'
         return f'AT+DMOSETGROUP={int(self.bandwidth_khz == "25")},{f},{f},0000,{self.squelch},0000\r\n'.encode('ascii')
@@ -82,7 +83,7 @@ def candidates(report: dict) -> list[dict]:
 @contextmanager
 def open_adapter(port: str):
     if not PORT.fullmatch(port) or not stat.S_ISCHR(Path(port).stat().st_mode):
-        raise ValueError('Select a Linux USB UART character device')
+        raise RequestValidationError('Select a Linux USB UART character device')
     try:
         import serial
     except ImportError as exc:
@@ -120,17 +121,17 @@ def main(argv=None):
                       'note': 'Generic UART candidates; no module identified.'}
         else:
             if not PORT.fullmatch(args.port):
-                raise ValueError('Select /dev/ttyUSBn or /dev/ttyACMn explicitly')
+                raise RequestValidationError('Select /dev/ttyUSBn or /dev/ttyACMn explicitly')
             config = ReceiveConfig(args.profile, args.frequency_hz, args.bandwidth, args.squelch) if args.action == 'tune' else None
             command = config.command() if config else None
             if not args.execute:
                 result = {'status': 'dry_run', 'commands': [x.decode().strip() for x in (HANDSHAKE, command) if x], 'transmit_enabled': False}
             else:
                 if not args.confirm_physical_rx_inhibit:
-                    raise ValueError('Physical RX-only inhibit confirmation required; no modem-control wires connected')
+                    raise RequestValidationError('Physical RX-only inhibit confirmation required; no modem-control wires connected')
                 before = [x for x in candidates(inspect_interfaces()) if x['port'] == args.port]
                 if len(before) != 1:
-                    raise ValueError('Selected UART not enumerated or is an AIOC interface')
+                    raise RequestValidationError('Selected UART not enumerated or is an AIOC interface')
                 with open_adapter(args.port) as adapter:
                     if before != [x for x in candidates(inspect_interfaces()) if x['port'] == args.port]:
                         raise OSError('USB connection changed before command')
