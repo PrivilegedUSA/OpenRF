@@ -1,5 +1,7 @@
 # Phase 0 completion assessment — v0.2.341
 
+**Current decision (v0.3.0):** planned foundation development batches closed; the operator confirmed v0.2.350 installation and CI and deferred an additional independent review. See the [current milestone decision](PHASE_0P_ACCEPTANCE.md). The following is the historical scope and evidence; outstanding native and physical validation remains open.
+
 **Historical status at v0.2.341: final originally planned software batch delivered; milestone acceptance pending.**
 
 Subsequent decision: the operator approved [Phase 0P external review remediation](PHASE_0P_EXTERNAL_REVIEW.md) before milestone acceptance or resuming expansion.

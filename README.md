@@ -2,7 +2,7 @@
 
 OpenRF is a free, open-source Linux application for local RF investigation, navigation, field information and emergency preparedness. The primary target is a portable Raspberry Pi touchscreen device; Windows 11 with Ubuntu WSL is a development and software-test environment. This is not an Android application.
 
-**Development status:** Phase 0 (architecture, security and stability); original foundation batches delivered; [Phase 0P external review remediation](docs/PHASE_0P_EXTERNAL_REVIEW.md) implementation delivered, milestone acceptance pending; feature expansion paused after Field Toolkit 1A. See the [completion assessment](docs/PHASE_0_COMPLETION.md). See the [roadmap](ROADMAP.md), [changelog](CHANGELOG.md) and [current documentation index](docs/README.md). Physical hardware, native installer and Kiwix validation remain incomplete. Software checks are not hardware certification.
+**Development status:** v0.3.0 foundation development milestone. The operator confirmed v0.2.350 installed cleanly and passed GitHub CI, and accepted closing the planned Phase 0 and Phase 0P development batches without another independent review. [Phase 1B](ROADMAP.md) is next; no new features in this milestone. See the [milestone decision](docs/PHASE_0P_ACCEPTANCE.md), [changelog](CHANGELOG.md) and [documentation index](docs/README.md). Native Kiwix isolation, native installers, physical hardware and other environment-specific validation remain incomplete. Software checks are not hardware or security certification.
 
 ## Quick start
 

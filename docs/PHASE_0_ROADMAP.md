@@ -1,5 +1,7 @@
 # Phase 0 — Architecture, Security & Stability
 
+**Current decision (v0.3.0):** planned foundation development batches closed; the operator confirmed v0.2.350 installation and CI and deferred an additional independent review. See the [current milestone decision](PHASE_0P_ACCEPTANCE.md). The following is the historical scope and evidence; outstanding native and physical validation remains open.
+
 Approved December 4, 2026. Incrementally strengthen the existing Linux application, not rewrite it. Pause the expansion roadmap after Field Toolkit 1A while foundational work proceeds. Preserve the existing APIs, appearance, installed settings, private data, databases, and cumulative updater format. Existing Kiwix troubleshooting is still open; no native Kiwix success is claimed. No feature deletion, large framework, or LAN exposure of the private API.
 
 | Subphase | Work | Status |

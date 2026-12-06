@@ -1,6 +1,6 @@
 # Contributing to OpenRF
 
-OpenRF is an offline-first Linux/Raspberry Pi project. Start with [README](README.md), [roadmap](ROADMAP.md), [architecture](docs/ARCHITECTURE.md) and [developer guide](docs/DEVELOPMENT.md). Expansion is paused during Phase 0; coordinate new features with the roadmap rather than combining unrelated changes.
+OpenRF is an offline-first Linux/Raspberry Pi project. Start with [README](README.md), [roadmap](ROADMAP.md), [architecture](docs/ARCHITECTURE.md) and [developer guide](docs/DEVELOPMENT.md). The scoped v0.3.0 foundation milestone closes the planned Phase 0 and Phase 0P development batches. Resume expansion with Phase 1B, one subphase at a time; coordinate features with the roadmap and retain security, regression and release gates as normal development practice.
 
 ## Workflow
 

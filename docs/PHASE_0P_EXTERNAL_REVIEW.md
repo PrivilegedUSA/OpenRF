@@ -1,5 +1,7 @@
 # Phase 0P — external review remediation
 
+**Current decision (v0.3.0):** planned foundation development batches closed; the operator confirmed v0.2.350 installation and CI and deferred an additional independent review. See the [current milestone decision](PHASE_0P_ACCEPTANCE.md). The following is the historical scope and evidence; outstanding native and physical validation remains open.
+
 The operator approved this extension following the independent review of v0.2.341. The original Phase 0A–0N planned implementation remains delivered; milestone acceptance and feature expansion are paused. The [expansion roadmap](EXPANSION_ROADMAP.md) is unchanged. These versions are working estimates, not a promise to skip corrections or testing.
 
 | Batch | Target | Scope | Status |

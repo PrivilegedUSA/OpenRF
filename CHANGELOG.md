@@ -11,6 +11,10 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.0 — Foundation development milestone
+
+- Close planned Phase 0 and Phase 0P development batches following operator-confirmed v0.2.350 installation and CI. Defer further independent review by operator decision; retain residual security, native, hardware and public-release validation requirements. Synchronize all release identifiers, update current roadmap and contributor status, and retain complete history. No new features, schema, API, security-policy or dependency changes. Phase 1B is next. See [validation](docs/RELEASE_0.3.0_TESTS.md) and [acceptance](docs/PHASE_0P_ACCEPTANCE.md).
+
 ## OpenRF v0.2.350 — Phase 0P-H repository hygiene and acceptance review
 
 - Organize older release validation records by patch range, preserve the original changelog sequence in six linked archive sections, and verify the generated validation index and local links during preflight. Strengthen generated-file exclusions and archive rejection checks. Record consolidated [milestone acceptance criteria](docs/PHASE_0P_ACCEPTANCE.md) and [validation](docs/RELEASE_0.2.350_TESTS.md). Original expansion roadmap and application behavior retained. Milestone acceptance remains pending.
