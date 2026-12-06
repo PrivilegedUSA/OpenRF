@@ -65,3 +65,7 @@ Centralized the 96 initial shared fields in `OpenRFCore.createApplicationState()
 Regression tests: `node tests/test_frontend_core.js`; `python -m unittest discover -s tests -p test_frontend_assets.py -v`; `bash tools/test-openrf-linux.sh`. Existing VM tests load the core before the migrated feature script; source assertions follow relocated hardware functions. Browser rendering and physical device testing are separate validation gates. Kiwix troubleshooting remains open.
 
 Next: migrate more JSON adapters with their exact contracts, then isolate more feature-specific code and HTML. Keep dependency order explicit; only switch to native modules once shared globals and existing startup dependencies have been accounted for.
+
+## v0.3.2 startup compatibility
+
+The canonical `.mjs` modules and native bridge remain available for testing. The actual shell uses a generated strict classic bridge, `navigation-runtime.js`, to remove mixed classic/module loading from the startup dependency chain. Regenerate with `python tools/build_frontend_runtime.py` after editing module sources. All explicit export and markup-sink checks still apply. Startup now reports incomplete initialization and protects an explicit page selection from delayed initial restoration.

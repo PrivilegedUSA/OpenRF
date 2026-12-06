@@ -11,6 +11,14 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.2 — Sidebar startup correction
+
+- Preserve explicit workspace selections during delayed startup, provide visible startup failure reporting and generate a parser-ordered classic runtime from the same modular sources. Correct stale route-count test; no Phase 2 expansion. See [validation](docs/RELEASE_0.3.2_TESTS.md).
+
+## OpenRF v0.3.1 — Phase 1B Field Toolkit integration
+
+- Add an explicit local gpsd snapshot with freshness and accuracy guards, coordinate transfer to calculators, device-local/UTC date controls, and offline HGT point elevation lookup. Distinguish GNSS altitude and course from terrain and compass; calibrated compass unsupported until a compatible driver is implemented and tested. No automatic GPS collection, online terrain fallback, schema changes or new dependencies. See [validation](docs/RELEASE_0.3.1_TESTS.md).
+
 ## OpenRF v0.3.0 — Foundation development milestone
 
 - Close planned Phase 0 and Phase 0P development batches following operator-confirmed v0.2.350 installation and CI. Defer further independent review by operator decision; retain residual security, native, hardware and public-release validation requirements. Synchronize all release identifiers, update current roadmap and contributor status, and retain complete history. No new features, schema, API, security-policy or dependency changes. Phase 1B is next. See [validation](docs/RELEASE_0.3.0_TESTS.md) and [acceptance](docs/PHASE_0P_ACCEPTANCE.md).

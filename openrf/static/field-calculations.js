@@ -22,7 +22,18 @@ const C = (() => {
   const sun=(date,lat,lon,offset)=>{latlon(lat,lon);range(offset,-12,14,'UTC offset');const d=dateValue(date);const year=d.getUTCFullYear(),day=1+(d-Date.UTC(year,0,1))/86400000;const days=(Date.UTC(year+1,0,1)-Date.UTC(year,0,1))/86400000;const g=2*Math.PI/days*(day-1);const e=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g));const dec=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);const a=Math.sin(rad(lat))*Math.sin(dec),b=Math.cos(rad(lat))*Math.cos(dec),threshold=Math.cos(rad(90.833));const noon=720-4*lon-e+60*offset; if(a-b>=threshold)return {state:'Sun above horizon all day',rise:null,set:null,daylight:1440,noon};if(a+b<=threshold)return {state:'Sun below horizon all day',rise:null,set:null,daylight:0,noon};const h=deg(Math.acos(Math.max(-1,Math.min(1,(threshold-a)/b))));return {state:'Normal',rise:noon-4*h,set:noon+4*h,daylight:8*h,noon};};
   const moon=(date)=>{const d=dateValue(date);const period=29.530588853;const age=(( (d-Date.UTC(2000,0,6,18,14))/86400000%period)+period)%period;const fraction=age/period;const names=['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'];return {age,phase:names[Math.round(fraction*8)%8],illumination:50*(1-Math.cos(2*Math.PI*fraction))};};
   const compass=(bearing,declination)=>{range(bearing,0,360,'True bearing');range(declination,-180,180,'Magnetic declination');const norm=x=>(x%360+360)%360;return {trueBearing:norm(bearing),magnetic:norm(bearing-declination),reciprocal:norm(bearing+180)};};
-  return {frequency,antenna,link,battery,solar,ohm,dms,decimal,distance,dbm,slope,sun,moon,compass};
+  // Device clock only; no location-to-timezone inference or network time lookup.
+  const deviceTime=(now=new Date())=>{
+    if(!Number.isFinite(now.getTime()))throw Error('Device clock unavailable.');
+    const pad=x=>String(x).padStart(2,'0');
+    return {localDate:`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`,utcDate:now.toISOString().slice(0,10),utc:now.toISOString(),offset:-now.getTimezoneOffset()/60};
+  };
+  const usableFix=(fix,now=Date.now())=>{
+    if(!fix||fix.status!=='fix'||fix.source!=='gpsd'||typeof fix.utc_timestamp!=='string')return false;
+    const age=(now-Date.parse(fix.utc_timestamp))/1000;
+    return Number.isFinite(age)&&age>=-3&&age<=15&&Number.isFinite(fix.latitude)&&Math.abs(fix.latitude)<=90&&Number.isFinite(fix.longitude)&&Math.abs(fix.longitude)<=180&&Number.isFinite(fix.accuracy_m)&&fix.accuracy_m>=0;
+  };
+  return {frequency,antenna,link,battery,solar,ohm,dms,decimal,distance,dbm,slope,sun,moon,compass,deviceTime,usableFix};
 })();
 if(typeof module!=='undefined')module.exports=C;
 

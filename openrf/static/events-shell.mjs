@@ -35,13 +35,18 @@ document.addEventListener('change',event=>{
 
 export function startOpenRFApplication(){
 // Event source start: startOpenRFApplication
+const initialRevision=state.pageSelectionRevision || 0;
+const initialPage=rememberedPage();
+function restoreInitialPage(){
+  if((state.pageSelectionRevision || 0)===initialRevision)showPage(initialPage,{restoreTabScroll:true});
+}
 async function openInitialPage(){
   await Promise.race([refreshOpenRFVectorMapStatus(),new Promise(resolve=>setTimeout(resolve,1800))]);
-  showPage(rememberedPage(),{restoreTabScroll:true});
+  restoreInitialPage();
 }
 // Refresh restores this tab; a new launch or navigation starts on Overview. Vector source
 // preference is separate and persists across tabs without storing coordinates.
-openInitialPage().catch(error=>{console.warn('Vector readiness preflight:',error);showPage(rememberedPage(),{restoreTabScroll:true});});
+openInitialPage().catch(error=>{console.warn('Vector readiness preflight:',error);restoreInitialPage();});
 refresh().catch(e=>flash(`OpenRF data refresh failed: ${e.message}. The server may still be running.`,true));
 refreshOfflineMaps().catch(e=>{ $('offline-map-status').textContent = `Unable to list local maps: ${e.message}`; });
 refreshAreaPlans().catch(e=>{ $('area-saved-detail').textContent = `Saved area plans unavailable: ${e.message}`; });

@@ -558,3 +558,5 @@ bindSessionObservationEvents();
 // An unresponsive assets endpoint must not prevent the whole UI from opening.
 // Workspace events: event-bindings.mjs#startOpenRFApplication
 startOpenRFApplication();
+// Only signal readiness after the actual shell and all core registrations complete.
+window.OpenRFStartup?.complete(showPage);

@@ -3,9 +3,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 if(!vm.SourceTextModule){const r=require('node:child_process').spawnSync(process.execPath,['--experimental-vm-modules',__filename],{stdio:'inherit'});if(r.error)throw r.error;process.exit(r.status??1);}
 const base='openrf/static/',read=n=>fs.readFileSync(base+n,'utf8');
 const core=require('../openrf/static/frontend-core.js');
-const defaults={navigationOpen:false,activeMapTool:null,observationLocationRequestId:0,observationLocationFix:null,topoPollTimer:null,navAddressCache:new Map(),addressProviderInfo:null,navAddressTimer:null,navPickKind:'destination',navPickedOrigin:null,mapOfflineRecoveryTried:false,mapStartupError:null,navCameraAlertPrefs:null,navCameraAlertCatalog:null,navCameraAlertSeen:new Set(),navCameraAlertVoiceSeen:new Set(),navCameraAlertLastVoice:0,navCameraAlertLastQualifiedAt:0,navVoiceLastTurnAt:0,navTravelMode:'auto',mapVectorPreference:'auto',baseMap:'default'};
+const defaults={navigationOpen:false,activeMapTool:null,observationLocationRequestId:0,observationLocationFix:null,topoPollTimer:null,navAddressCache:new Map(),addressProviderInfo:null,navAddressTimer:null,navPickKind:'destination',navPickedOrigin:null,mapOfflineRecoveryTried:false,mapStartupError:null,navCameraAlertPrefs:null,navCameraAlertCatalog:null,navCameraAlertSeen:new Set(),navCameraAlertVoiceSeen:new Set(),navCameraAlertLastVoice:0,navCameraAlertLastQualifiedAt:0,navVoiceLastTurnAt:0,navTravelMode:'auto',mapVectorPreference:'auto',baseMap:'default',pageSelectionRevision:0};
 const state=core.createApplicationState(),other=core.createApplicationState();
-assert.equal(Object.keys(state).length,118);
+assert.equal(Object.keys(state).length,119);
 for(const [key,value] of Object.entries(defaults))assert.deepEqual(state[key],value,key);
 state.navAddressCache.set('Example',{name:'Example',coordinates:[0,0]});state.navCameraAlertSeen.add('example');assert.equal(other.navAddressCache.size,0);assert.equal(other.navCameraAlertSeen.size,0);
 const former=Object.keys(defaults).slice(0,8).join('|');
@@ -32,5 +32,5 @@ async function moduleOf(file){const m=new vm.SourceTextModule(read(file),{contex
  const area=await moduleOf('offline-area-workspace.mjs');await area.pollTopoDownload();await area.pollTopoDownload();assert.equal(scheduled.length,1);assert.equal(state.topoPollTimer,1);job={state:'cancelled'};await area.pollTopoDownload();assert.deepEqual(cleared,[1]);assert.equal(state.topoPollTimer,null);assert.match($('area-topo-status').textContent,/cancelled/i);
  // Provider and selected-address data are shared with destination resolution.
  const search=await moduleOf('destination-search-workspace.mjs');await search.refreshAddressProviderStatus();assert.equal(state.addressProviderInfo.local_photon,true);assert.equal((await search.resolveTypedPlace('Example')).name,'Example');
- console.log('PASS 118 state defaults, no legacy free bindings, shared dialog cancellation, topo timer lifetime, address provider/cache ownership');
+ console.log('PASS 119 state defaults, no legacy free bindings, shared dialog cancellation, topo timer lifetime, address provider/cache ownership');
 })().catch(err=>{console.error(err);process.exitCode=1;});

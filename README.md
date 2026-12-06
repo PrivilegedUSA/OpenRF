@@ -2,7 +2,7 @@
 
 OpenRF is a free, open-source Linux application for local RF investigation, navigation, field information and emergency preparedness. The primary target is a portable Raspberry Pi touchscreen device; Windows 11 with Ubuntu WSL is a development and software-test environment. This is not an Android application.
 
-**Development status:** v0.3.0 foundation development milestone. The operator confirmed v0.2.350 installed cleanly and passed GitHub CI, and accepted closing the planned Phase 0 and Phase 0P development batches without another independent review. [Phase 1B](ROADMAP.md) is next; no new features in this milestone. See the [milestone decision](docs/PHASE_0P_ACCEPTANCE.md), [changelog](CHANGELOG.md) and [documentation index](docs/README.md). Native Kiwix isolation, native installers, physical hardware and other environment-specific validation remain incomplete. Software checks are not hardware or security certification.
+**Development status:** v0.3.1 resumes expansion with [Field Toolkit 1B](docs/FIELD_TOOLKIT.md): opt-in local GNSS, device time and offline terrain lookup. The v0.3.0 foundation milestone closed the planned Phase 0 and Phase 0P batches after the operator confirmed v0.2.350 installation and CI and deferred another independent review. Native compass, native Kiwix isolation, native installers, physical hardware and other environment-specific validation remain incomplete. See the [roadmap](ROADMAP.md), [acceptance decision](docs/PHASE_0P_ACCEPTANCE.md) and [changelog](CHANGELOG.md). Software checks are not hardware or security certification.
 
 ## Quick start
 
@@ -21,7 +21,7 @@ cd /mnt/c/projects/OpenRF
 python3 -m openrf
 ```
 
-Open `http://localhost:8765` in your browser. Log in as `openrf` with the per-launch password from the Linux console's printed password-file path. Keep credentials private. Stop with Ctrl+C in the server terminal. `--port` selects another local port and `--db` selects an alternate SQLite database; neither exposes the API to the network. Default database: `~/.local/share/openrf/openrf.sqlite3`. Other feature data may have separate private storage locations; do not assume one database contains everything.
+Open `http://localhost:8765` in your browser. Log in as `openrf` with the per-launch password from the Linux console's printed password-file path. For the default port, retrieve the password in a second Ubuntu terminal with `cat "$HOME/.local/share/openrf/runtime/admin-8765.token"`. Keep credentials private. Stop with Ctrl+C in the server terminal. `--port` selects another local port and `--db` selects an alternate SQLite database; neither exposes the API to the network. Default database: `~/.local/share/openrf/openrf.sqlite3`. Other feature data may have separate private storage locations; do not assume one database contains everything.
 
 On Raspberry Pi OS, use the same Linux source launch command in your source directory with a suitable Python interpreter. Native hardware, kiosk and power testing remain outstanding. [Native desktop/installer notes](docs/NATIVE_BROWSER_PI.md) explain the optional Electron path; do not assume prebuilt Debian downloads match current source.
 

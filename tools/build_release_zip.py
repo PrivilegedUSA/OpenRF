@@ -17,6 +17,8 @@ import tomllib
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
+from build_frontend_runtime import render as render_runtime
+
 RESERVED = {'.git', '.openrf-state', 'local-data', 'credentials',
             'update-openrf.ps1', 'setup-openrf.ps1', '.gitignore', '.env'}
 CACHES = {'__pycache__', '.pytest_cache', '.ruff_cache', '.mypy_cache', '.venv',
@@ -43,6 +45,7 @@ REQUIRED = {'openrf/__init__.py', 'openrf/__main__.py', 'openrf/server.py',
             'tests/test_release_versions_v175.py', '.github/workflows/openrf-linux.yml',
             'requirements-dev.txt', 'tools/check_dev_quality.py', 'tools/sync_release_version.py',
             'tools/check_release_bundle.py', 'tools/check_release_history.py',
+            'tools/build_frontend_runtime.py', 'openrf/static/navigation-runtime.js', 'openrf/static/startup-guard.js',
             'docs/releases/README.md', 'docs/PHASE_0P_ACCEPTANCE.md',
             'openrf/resources/amador-calaveras.mbtiles',
             *(f'docs/changelog/PART_{n:02d}.md' for n in range(1, 7))}
@@ -175,6 +178,8 @@ def check_release(archive: ZipFile, version: str) -> None:
         imports = re.findall(r'\./([a-z-]+\.mjs)\?v=(' + VERSION + ')', read('openrf/static/' + module))
         if not imports or any(v != version or 'project/openrf/static/' + asset not in names for asset, v in imports):
             raise ValueError('Workspace module import/version mismatch')
+    if read('openrf/static/navigation-runtime.js') != render_runtime(lambda name: read('openrf/static/' + name)):
+        raise ValueError('Generated navigation runtime mismatch')
     metadata = tomllib.loads(read('pyproject.toml'))
     if (metadata['project']['requires-python'] != '>=3.11' or metadata['project']['dependencies'] != []
             or metadata['tool']['setuptools']['dynamic']['version'] != {'attr': 'openrf.__version__'}):

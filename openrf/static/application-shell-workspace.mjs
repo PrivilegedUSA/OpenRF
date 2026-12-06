@@ -276,6 +276,7 @@ function showMapFeaturePopup(popup,map,coords) {
 }
 // Source function: showPage
 function showPage(page, options = {}) {
+  state.pageSelectionRevision = (state.pageSelectionRevision || 0) + 1;
   closeMapFeatureInfo();
   if(page!=='map' && !$('map-survey-panel').hidden)setMapSurveyOpen(false);
   if(!VALID_PAGES.has(page))page='map';

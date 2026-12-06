@@ -18,8 +18,8 @@ const records=[...app.matchAll(/^\/\/ Workspace function: ([a-z-]+\.mjs)#([\w$]+
 assert.equal(records.length,146);
 assert.equal(new Set(records.map(m=>m[2])).size,146);
 assert.equal(new Set(records.map(m=>m[1])).size,11);
-assert(html.includes(`<script type="module" src="/static/navigation-workspaces.mjs?v=${require('./release_version.cjs')}"></script>`));
-assert(html.indexOf('/static/navigation-workspaces.mjs?')<html.indexOf('/static/app.js?'));
+assert(html.includes(`<script defer src="/static/navigation-runtime.js?v=${require('./release_version.cjs')}"></script>`));
+assert(html.indexOf('/static/navigation-runtime.js?')<html.indexOf('/static/app.js?'));
 const context=vm.createContext({});
 const modules=new Map();
 function load(name){

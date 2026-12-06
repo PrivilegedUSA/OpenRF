@@ -262,6 +262,7 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         page.set_default_timeout(15000)
         response = page.goto(base + '/', wait_until='load')
         assert response and response.status == 200, 'Authenticated shell did not load'
+        expect(page.locator("html")).to_have_attribute("data-openrf-startup", "ready")
         assert "script-src 'self'" in response.headers['content-security-policy']
         assert response.headers['x-frame-options'] == 'DENY'
         expect(page.locator('#page-overview')).to_be_visible()

@@ -1,6 +1,10 @@
 {
   "scripts": [
     {
+      "path": "/static/startup-guard.js",
+      "mode": "classic-defer"
+    },
+    {
       "path": "/static/frontend-core.js",
       "mode": "classic-defer"
     },
@@ -10,11 +14,11 @@
     },
     {
       "path": "/static/history-analysis.js",
-      "mode": "module"
+      "mode": "classic-defer"
     },
     {
       "path": "/static/spectrum-analysis.js",
-      "mode": "module"
+      "mode": "classic-defer"
     },
     {
       "path": "/static/spectrum.js",
@@ -26,23 +30,23 @@
     },
     {
       "path": "/static/survey_map.js",
-      "mode": "module"
+      "mode": "classic-defer"
     },
     {
       "path": "/static/navigation.js",
-      "mode": "module"
+      "mode": "classic-defer"
     },
     {
       "path": "/static/route_guidance.js",
-      "mode": "module"
+      "mode": "classic-defer"
     },
     {
       "path": "/static/navigation_health.js",
-      "mode": "module"
+      "mode": "classic-defer"
     },
     {
       "path": "/static/camera_alerts.js",
-      "mode": "module"
+      "mode": "classic-defer"
     },
     {
       "path": "/static/map-elevation.js",
@@ -94,15 +98,15 @@
     },
     {
       "path": "/static/field-calculations.js",
-      "mode": "module"
+      "mode": "classic-defer"
     },
     {
       "path": "/static/field-toolkit.js",
       "mode": "classic-defer"
     },
     {
-      "path": "/static/navigation-workspaces.mjs",
-      "mode": "module"
+      "path": "/static/navigation-runtime.js",
+      "mode": "classic-defer"
     },
     {
       "path": "/static/app.js",
@@ -126,7 +130,7 @@
     },
     {
       "path": "/static/breadcrumb_follow.js",
-      "mode": "module"
+      "mode": "classic-defer"
     },
     {
       "path": "/static/field-breadcrumbs.js",

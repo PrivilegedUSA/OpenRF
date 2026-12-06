@@ -19,7 +19,7 @@ class StaticResourcesTests(unittest.TestCase):
         root = STATIC_DIR.parent.parent
         contract = json.loads((root / 'tools/frontend_html/script-order.json').read_text())
         expected = {item['path'] for item in contract['scripts']}
-        expected.update('/static/' + name for name in contract['workspace_modules'] + event_dependencies())
+        expected.update('/static/' + name for name in contract['workspace_modules'] + event_dependencies() + ['navigation-workspaces.mjs'])
         self.assertEqual(expected, {url for url in STATIC_RESOURCES if url.endswith(('.js', '.mjs'))})
         for resource in STATIC_RESOURCES.values():
             self.assertTrue(read_resource(STATIC_DIR, resource.file))

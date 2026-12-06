@@ -107,13 +107,37 @@ def get_gnss(self, body):
     from ..gnss import read_local_gpsd
     from urllib.parse import urlparse
     # Read only during active navigation following OR an explicit
-    # operator map-recenter tap. Never a background location service.
+    # operator map-recenter or Field Toolkit tap. Never a background location service.
     # Consent and loopback-origin checks prevent casual prefetch reads.
-    if self.headers.get('X-OpenRF-GNSS-Consent') not in ('navigation-follow', 'map-recenter') or not self._allowed_origin():
+    if self.headers.get('X-OpenRF-GNSS-Consent') not in ('navigation-follow', 'map-recenter', 'field-toolkit') or not self._allowed_origin():
         return self._error(403, 'Local GNSS requires explicit location consent.')
     if urlparse(self.path).query:
         return self._error(400, 'GNSS polling does not accept query parameters.')
     return self._json(200, read_local_gpsd())
+
+
+def post_field_terrain(self, body):
+    from math import isfinite
+    from ..terrain_hgt import sample_point, tile_name
+    if set(body) != {'latitude', 'longitude'}:
+        raise RequestValidationError('Provide latitude and longitude only.')
+    lat, lon = body['latitude'], body['longitude']
+    if (type(lat) not in (int, float) or type(lon) not in (int, float)
+            or not -90 <= lat <= 90 or not -180 <= lon <= 180
+            or not isfinite(lat) or not isfinite(lon)):
+        raise RequestValidationError('Coordinates must be finite decimal degrees within geographic bounds.')
+    if not self.server.terrain_lock.acquire(blocking=False):
+        return self._error(409, 'Another local terrain operation is in progress.')
+    try:
+        height = sample_point(self.server.terrain_directory, lon, lat)
+    finally:
+        self.server.terrain_lock.release()
+    return self._json(200, {
+        'status': 'local_terrain' if height is not None else 'unavailable',
+        'elevation_m': height, 'tile': tile_name(lon, lat),
+        'source': 'Operator-imported SRTM-compatible HGT terrain',
+        'source_verified': False, 'saved': False, 'online': False,
+    })
 
 
 def get_routing_status(self, body):
@@ -238,6 +262,7 @@ ROUTES = (
     Route('GET', '/api/navigation/trails/.*', get_trail, pattern=True),
     Route('GET', '/api/navigation/breadcrumbs/.*', get_breadcrumb, pattern=True),
     Route('GET', '/api/navigation/gnss', get_gnss),
+    Route('POST', '/api/field-toolkit/terrain', post_field_terrain, requires_object=True),
     Route('GET', '/api/navigation/routing/status', get_routing_status),
     Route('GET', '/api/navigation/offline-readiness', get_offline_readiness),
     Route('GET', '/api/navigation/geocode', get_geocode),

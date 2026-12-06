@@ -3326,3 +3326,7 @@ body.map-workspace .topbar button {border:0!important;}
 #survival-library-panel progress.survival-download-progress::-moz-progress-bar{background:#34c9b1;border-radius:5px}
 @media(max-width:1000px){#survival-library-panel .survival-pack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){#survival-library-panel .survival-pack-grid,#survival-library-panel .survival-catalog-filters{grid-template-columns:minmax(0,1fr)}}
+
+#field-toolkit-context{margin-bottom:16px}
+.field-context-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#field-toolkit-form .field-context-actions{grid-column:1/-1}

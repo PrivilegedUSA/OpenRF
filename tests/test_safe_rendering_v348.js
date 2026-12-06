@@ -30,6 +30,11 @@ const limits = {'application-shell-workspace.mjs':1,'destination-map-workspace.m
 for (const file of fs.readdirSync('openrf/static').filter(f=>/\.m?js$/.test(f))) {
   const content = fs.readFileSync('openrf/static/'+file,'utf8');
   const sinks = [...content.matchAll(/\.innerHTML\s*(?:\+?=)|\.insertAdjacentHTML\s*\(|\.outerHTML\s*=|\.setHTML\s*\(/g)].length;
+  if (file === 'navigation-runtime.js') {
+    const sourceSinks = fs.readdirSync('openrf/static').filter(f=>f.endsWith('.mjs')).reduce((n,f)=>n+[...fs.readFileSync('openrf/static/'+f,'utf8').matchAll(/\.innerHTML\s*(?:\+?=)|\.insertAdjacentHTML\s*\(|\.outerHTML\s*=|\.setHTML\s*\(/g)].length,0);
+    assert.equal(sinks,sourceSinks,'Generated runtime must match reviewed source sinks');
+    continue;
+  }
   assert(sinks <= (limits[file] || 0), `Review new markup sinks in ${file}`);
 }
 console.log('Safe rendering regressions passed');

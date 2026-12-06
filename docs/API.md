@@ -24,3 +24,7 @@ The username is `openrf`; use the current per-launch token from the console's pa
 ## Changes and tests
 
 Add or modify a route in its owning module, preserve authentication and response helpers, matching order, limits, status codes and existing clients. Add positive and negative tests with disposable repositories and mocked native/hardware boundaries; include malformed bodies, unauthorized requests, unavailable services and concurrency as applicable. Use `python3 tools/check_api_inventory.py --write` after registry changes and review the generated diff. The shared preflight checks the inventory for drift. This is a static documentation check only, not a runtime API compatibility test. See [route migration](ROUTE_MIGRATION.md), [architecture](ARCHITECTURE.md) and [contributing](../CONTRIBUTING.md).
+
+## Field Toolkit context (v0.3.1)
+
+`GET /api/navigation/gnss` also accepts the explicit `X-OpenRF-GNSS-Consent: field-toolkit` header for a one-shot local gpsd read. Authentication and same-origin restrictions remain in force; no query parameters are accepted. `POST /api/field-toolkit/terrain` accepts only numeric `latitude` and `longitude` in geographic bounds. It samples installed HGT terrain under the terrain operation lock and returns `local_terrain` or `unavailable`, nullable `elevation_m`, tile name and provenance flags. No online lookup or persistent query record; no raw location in the URL. See [Field Toolkit](FIELD_TOOLKIT.md).

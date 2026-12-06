@@ -49,6 +49,9 @@ def main() -> None:
         raise SystemExit('OpenRF requires Python 3.11 or newer')
     count = check_python()
     check_metadata()
+    from build_frontend_runtime import render, STATIC, OUTPUT
+    if OUTPUT.read_text('utf-8') != render(lambda name: (STATIC / name).read_text('utf-8')):
+        raise ValueError('Generated navigation runtime is stale')
     print(f'PASS: {count} Python sources compile and pass best-effort Python 3.11 grammar checks; package metadata checked')
 
 

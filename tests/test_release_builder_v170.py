@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import tempfile
+import sys
 import unittest
 import zlib
 from pathlib import Path
@@ -11,7 +12,11 @@ from zipfile import ZipFile
 spec = importlib.util.spec_from_file_location('openrf_release_builder',
     Path(__file__).resolve().parents[1]/'tools'/'build_release_zip.py')
 builder = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(builder)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'tools'))
+try:
+    spec.loader.exec_module(builder)
+finally:
+    sys.path.pop(0)
 
 
 class ReleaseBuilderTests(unittest.TestCase):

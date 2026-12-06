@@ -14,7 +14,7 @@ This inventory describes the software present in v0.2.330, not independently ver
 | Emergency / Survival Library | Local readiness, check-ins, packs, backup, library/index, optional native reading, education and AI integration | Optional Kiwix/Kolibri/Ollama require setup; native Kiwix troubleshooting/isolation unresolved; no automatic rescue or online AI guarantee |
 | Surveillance | Local inventory, optional camera preview, motion, recording and scheduling | Requires compatible devices and native tools; use authorized cameras; physical validation separate |
 | Weather Station | Manual and compatible gateway/serial/receiver readings, saved sessions | Report source and age; no sensor implied by dashboard presence |
-| Field Toolkit | Offline radio, power, navigation and outdoors calculators (1A) | Estimates; no live compass/GPS/terrain integration in 1A |
+| Field Toolkit | Offline radio, power, navigation and outdoors calculators; explicit local GNSS, device clock and HGT point lookup (1B) | Estimates; supported GPSd receiver and imported HGT required; compass unsupported |
 | Web Browser | Restricted preview, tabs/bookmarks, optional native desktop shell | Not a general unrestricted browsing engine; native Electron validation remains open |
 | App Settings | Preferences and feature configuration | Local/session storage is explicit; not a single export of all data |
 

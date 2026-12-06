@@ -55,12 +55,13 @@ class BootstrapContractTests(unittest.TestCase):
         self.assertEqual(scripts, contract['scripts'])
         paths = [s['path'] for s in scripts]
         self.assertEqual(len(paths), len(set(paths)))
-        self.assertEqual(paths[0], '/static/frontend-core.js')
-        self.assertLess(paths.index('/static/navigation-workspaces.mjs'), paths.index('/static/app.js'))
+        self.assertEqual(paths[:2], ['/static/startup-guard.js', '/static/frontend-core.js'])
+        self.assertTrue(all(s['mode'] == 'classic-defer' for s in scripts))
+        self.assertLess(paths.index('/static/navigation-runtime.js'), paths.index('/static/app.js'))
         self.assertLess(paths.index('/static/field-calculations.js'), paths.index('/static/field-toolkit.js'))
         self.assertLess(paths.index('/static/breadcrumb_follow.js'), paths.index('/static/field-breadcrumbs.js'))
         for name in contract['dual_use_module_helpers']:
-            self.assertIn({'path': '/static/'+name, 'mode': 'module'}, scripts)
+            self.assertIn({'path': '/static/'+name, 'mode': 'classic-defer'}, scripts)
         imports = re.findall(r"^import \* as \w+ from '\./([^?]+)\?v=([^']+)';$", (STATIC_DIR/'navigation-workspaces.mjs').read_text(), re.M)
         self.assertEqual([name for name, _ in imports], contract['workspace_modules'])
         self.assertEqual(len(imports), len({name for name, _ in imports}))
@@ -77,7 +78,7 @@ class BootstrapContractTests(unittest.TestCase):
 
     def test_all_startup_scripts_available_with_host_guard(self):
         contract = json.loads((ROOT/'tools/frontend_html/script-order.json').read_text())
-        paths = [item['path'] for item in contract['scripts']] + ['/static/'+name for name in contract['workspace_modules'] + event_dependencies()]
+        paths = [item['path'] for item in contract['scripts']] + ['/static/'+name for name in contract['workspace_modules'] + event_dependencies() + ['navigation-workspaces.mjs']]
         with tempfile.TemporaryDirectory() as tmp:
             server = create_server(Repository(Path(tmp)/'local.sqlite3'), port=0, require_auth=False)
             worker = threading.Thread(target=server.serve_forever, daemon=True)

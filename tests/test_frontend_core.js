@@ -69,8 +69,9 @@ const response=(status,data)=>({ok:status>=200&&status<300,status,json:async()=>
   assert(read('hardware-workspace.mjs').includes('export { renderCaptures,'));
   const html=read('index.html');
   const scripts=[...html.matchAll(/<script defer src="\/static\/([^"?]+)(?:\?[^" ]+)?"/g)].map(m=>m[1]);
-  assert.equal(scripts[0],'frontend-core.js');
-  assert(html.indexOf('/static/navigation-workspaces.mjs?')<html.indexOf('/static/app.js?'));
+  assert.equal(scripts[0],'startup-guard.js');
+  assert.equal(scripts[1],'frontend-core.js');
+  assert(html.indexOf('/static/navigation-runtime.js?')<html.indexOf('/static/app.js?'));
   assert(read('navigation-workspaces.mjs').includes('./hardware-workspace.mjs?'));
   for(const name of ['app.js','surveillance.js','field-breadcrumbs.js','offline-trails.js','emergency.js','emergency-library.js'])assert(scripts.indexOf(name)>0);
   console.log('PASS shared escaping, request profiles, consent forwarding, script order and hardware declarations');

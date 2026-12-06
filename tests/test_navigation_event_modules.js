@@ -170,8 +170,8 @@ const expected={
     "lines": 18
   },
   "startOpenRFApplication": {
-    "sha256": "a82b7f3bfe699b61c1045a14918bbc424cd29c4658ecdf13db5016f3fc6eb304",
-    "lines": 19
+    "sha256": "89f435c841a9fc5822836e57f68f73595f3a79139e8b1e0b7ba51e25ffbce1b6",
+    "lines": 24
   }
 };
 const names=Object.keys(expected);
@@ -235,5 +235,6 @@ async function fixture(vectorReady){
     g.state.mapReady=true;g.window.OpenRFCellular.redraw();assert.equal(g.calls.at(-1)[0],'vector');
     assert.equal(g.counts().geoCalls,0);assert.equal(g.counts().watchCalls,0);
   }
+  let resolveVector;const pending=await fixture(()=>new Promise(resolve=>{resolveVector=resolve;}));pending.mod.startOpenRFApplication();pending.state.pageSelectionRevision=1;resolveVector();await tick();assert.equal(pending.calls.filter(x=>x[0]==='page').length,0,'Delayed startup must not replace user selection');
   console.log('PASS 40 original source groups, registration order, explicit GPS/recording gates and startup success/fallback');
 })().catch(error=>{console.error(error);process.exitCode=1;});

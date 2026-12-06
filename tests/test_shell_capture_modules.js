@@ -104,8 +104,8 @@ const inventory={
   },
   "showPage": {
     "file": "application-shell-workspace.mjs",
-    "sha256": "9936113c571f6da14824217f30d8405d449cb10d709bbeae0377ed8f4e10e1a5",
-    "lines": 36
+    "sha256": "0b8235c966fb8cd8716df20e0ea02195feb66f33b57fb6d6478adddf1bba1671",
+    "lines": 37
   },
   "refresh": {
     "file": "application-shell-workspace.mjs",

@@ -9,7 +9,7 @@ const modules=[...app.matchAll(/^\/\/ Workspace declarations: ([a-z-]+\.mjs)$/gm
 assert.equal(modules.length,9);
 assert.equal(new Set(modules).size,modules.length);
 const bridge=fs.readFileSync(root+'navigation-workspaces.mjs','utf8');
-assert(html.indexOf('/static/navigation-workspaces.mjs?')<html.indexOf('/static/app.js?'));
+assert(html.indexOf('/static/navigation-runtime.js?')<html.indexOf('/static/app.js?'));
 for(const name of modules){
   assert(bridge.includes('./'+name+'?'));
   assert(!html.includes('/static/'+name+'?'));
