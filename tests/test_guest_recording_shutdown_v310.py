@@ -25,7 +25,7 @@ class ShutdownTests(unittest.TestCase):
         row = lib.resources()[0]
         manager = Sharing(lib)
         selection = [{'file':row['relative_path'],'revision':row['revision']}]
-        manager.start('127.0.0.1',selection,15)
+        manager.start('127.0.0.1',selection,15,'http',confirm_cleartext=True)
         session = manager.session
         entered, release = threading.Event(), threading.Event()
         def blocked(handler):
@@ -41,7 +41,7 @@ class ShutdownTests(unittest.TestCase):
                     self.assertIs(manager.session,session)
                     self.assertEqual(manager.status()['state'],'stopping')
                     cleanup.assert_not_called()
-                    with self.assertRaises(ValueError): manager.start('127.0.0.1',selection,15)
+                    with self.assertRaises(ValueError): manager.start('127.0.0.1',selection,15,'http',confirm_cleartext=True)
                     release.set()
                     self.assertTrue(manager.close())
                     cleanup.assert_called_once()
@@ -108,10 +108,10 @@ class ShutdownTests(unittest.TestCase):
             started.append(thread)
             return original(thread)
         with patch('openrf.survival_sharing.threading.Thread.start', new=launch):
-            with self.assertRaises(RuntimeError):manager.start('127.0.0.1',selection,15)
+            with self.assertRaises(RuntimeError):manager.start('127.0.0.1',selection,15,'http',confirm_cleartext=True)
         self.assertIsNone(manager.session)
         self.assertFalse(started[0].is_alive())
-        self.assertEqual(manager.start('127.0.0.1',selection,15)['state'],'running')
+        self.assertEqual(manager.start('127.0.0.1',selection,15,'http',confirm_cleartext=True)['state'],'running')
 
     def test_recording_database_failure_keeps_finalization_retryable(self):
         manager = RecordingManager(self.path)

@@ -76,7 +76,23 @@ class LibraryHTTPTests(unittest.TestCase):
                 selected=request(prefix+'?q=guide')[1]['resources'][0]
                 selection=[{'file':selected['relative_path'],'revision':selected['revision']}]
                 self.assertEqual(request(prefix+'/portable/export',{'confirm':True,'files':selection})[1]['format'],'openrf-survival-portable-v1')
-                self.assertEqual(request(prefix+'/sharing/start',{'confirm':True,'address':'127.0.0.1','files':selection,'minutes':15})[1]['state'],'running')
+                payload={'confirm':True,'address':'127.0.0.1','files':selection,'minutes':15}
+                for approval in ({}, {'confirm_cleartext':False}, {'confirm_cleartext':1}, {'confirm_cleartext':'true'}):
+                    self.assertEqual(request(prefix+'/sharing/start',{**payload,'transport':'http',**approval})[0],400)
+                self.assertEqual(request(prefix+'/sharing')[1]['state'],'stopped')
+                from unittest.mock import patch
+                with patch('openrf.survival_tls.shutil.which',return_value=None):
+                    code,result=request(prefix+'/sharing/start',payload)
+                    self.assertEqual(code,400)
+                    self.assertIn('fallback',str(result).lower())
+                    self.assertEqual(request(prefix+'/sharing')[1]['state'],'stopped')
+                import shutil
+                if shutil.which('openssl'):
+                    code,result=request(prefix+'/sharing/start',payload)
+                    self.assertEqual(code,200)
+                    self.assertEqual(result['transport'],'https')
+                    self.assertEqual(request(prefix+'/sharing/stop',{'confirm':True})[1]['state'],'stopped')
+                self.assertEqual(request(prefix+'/sharing/start',{**payload,'transport':'http','confirm_cleartext':True})[1]['state'],'running')
                 self.assertEqual(request(prefix+'/sharing/stop',{'confirm':True})[1]['state'],'stopped')
                 self.assertEqual(request(prefix+'?offset=-1')[0],400)
                 self.assertEqual(request(prefix,headers={'Host':'example.org'})[0],403)

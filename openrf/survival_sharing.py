@@ -3,6 +3,8 @@ from __future__ import annotations
 import base64
 import hmac
 import html
+import io
+import logging
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
 import os
@@ -10,18 +12,26 @@ from pathlib import Path
 import secrets
 import socket
 import sqlite3
-import ssl
+import subprocess
 import threading
 import time
+from contextlib import ExitStack, closing, contextmanager
 from urllib.parse import quote, urlsplit
 from .survival_guest_zim import GuestZim
 from .survival_kiwix import native_kiwix_enabled
 from .survival_qr import connection_qr
 from . import survival_tls
 from . import survival_documents as documents
-from .survival_library import document_revision
 
 MAX_FILES = 40
+MAX_CONNECTIONS = 8
+MAX_PER_CLIENT = 4
+HEADER_TIMEOUT = 5.0
+MAX_HEADER_BYTES = 64 * 1024
+STORAGE_TIMEOUT = 0.2
+MONITOR_INTERVAL = 1.0
+LOGGER = logging.getLogger(__name__)
+
 NETWORKS = tuple(ipaddress.ip_network(n) for n in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','127.0.0.0/8'))
 
 def private_address(value):
@@ -61,55 +71,124 @@ def selections(library, files):
                 result.append({'file':relative,'revision':item['revision'],'fingerprint':file_identity(stream),'root':row['root'],'identity':identity,'size':row['size_bytes'],'mtime':str(row['mtime_ns']),'format':row['format']})
     return result
 
+class GuestStorageBusy(RuntimeError):
+    """Library inventory is busy; do not queue guest workers behind it."""
+
+
+class DeadlineReader(io.RawIOBase):
+    """A total header budget, not a timeout restarted by each received byte."""
+    def __init__(self, sock):
+        super().__init__()
+        self.sock = sock
+        self.deadline = time.monotonic() + HEADER_TIMEOUT
+        self.remaining = MAX_HEADER_BYTES
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        left = self.deadline - time.monotonic()
+        if left <= 0 or self.remaining <= 0:
+            raise TimeoutError('Guest header budget exhausted')
+        self.sock.settimeout(left)
+        count = self.sock.recv_into(memoryview(buffer)[:self.remaining])
+        self.remaining -= count
+        return count
+
+
 class GuestServer(ThreadingHTTPServer):
-    daemon_threads=True
-    block_on_close=False
-    allow_reuse_address=False
-    def __init__(self,address,session,context=None):
-        self.context=context
-        self.session=session;self.slots=threading.BoundedSemaphore(8);self.connections=set();self.connections_lock=threading.Condition();self.accepting=True
-        super().__init__(address,GuestHandler)
-    def process_request(self,request,address):
+    daemon_threads = True
+    block_on_close = False
+    allow_reuse_address = False
+
+    def __init__(self, address, session, context=None):
+        self.context = context
+        self.session = session
+        self.connections = {}
+        self.connections_lock = threading.Condition()
+        self.accepting = True
+        self.last_error_log = None
+        super().__init__(address, GuestHandler)
+
+    def process_request(self, request, address):
         with self.connections_lock:
-            if not self.accepting or not self.slots.acquire(False):
-                self.shutdown_request(request);return
-            self.connections.add(request)
-            try:super().process_request(request,address)
+            ip = address[0]
+            if (not self.accepting or len(self.connections) >= MAX_CONNECTIONS
+                    or sum(peer == ip for peer in self.connections.values()) >= MAX_PER_CLIENT):
+                self.shutdown_request(request)
+                return
+            self.connections[request] = ip
+            try:
+                super().process_request(request, address)
             except BaseException:
-                self.release(request);raise
-    def release(self,request):
+                self.release(request)
+                raise
+
+    def release(self, request):
         with self.connections_lock:
-            self.connections.discard(request)
-            self.slots.release()
+            self.connections.pop(request, None)
             self.connections_lock.notify_all()
-    def process_request_thread(self,request,address):
+
+    def handle_error(self, request, client_address):
+        # No request path, client address, exception text, or traceback. Bound log volume.
+        with self.connections_lock:
+            now = time.monotonic()
+            if self.last_error_log is None or now - self.last_error_log >= 60:
+                self.last_error_log = now
+                LOGGER.warning('Unexpected guest sharing worker error')
+
+    def process_request_thread(self, request, address):
         try:
             if self.context is not None:
-                # Handshake inside a bounded worker, not the accepting thread.
+                # TLS handshake has its own total 5-second socket timeout.
                 with self.connections_lock:
-                    if not self.session.alive():return
+                    if not self.session.alive():
+                        return
                     request.settimeout(5)
-                    wrapped=self.context.wrap_socket(request,server_side=True,do_handshake_on_connect=False)
-                    self.connections.discard(request);self.connections.add(wrapped);request=wrapped
+                    wrapped = self.context.wrap_socket(request, server_side=True, do_handshake_on_connect=False)
+                    self.connections[wrapped] = self.connections.pop(request)
+                    request = wrapped
                 request.do_handshake()
-            super().process_request_thread(request,address)
-        except (OSError,ssl.SSLError):
+            self.finish_request(request, address)
+        except OSError:
             pass
+        except Exception:
+            self.handle_error(request, address)
         finally:
-            self.shutdown_request(request);self.release(request)
+            try:
+                self.shutdown_request(request)
+            finally:
+                self.release(request)
+
     def disconnect(self):
         with self.connections_lock:
-            self.accepting=False
+            self.accepting = False
             for conn in self.connections:
-                try:conn.shutdown(socket.SHUT_RDWR)
-                except OSError:pass
+                try:
+                    conn.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+
     def drain(self, timeout):
         with self.connections_lock:
-            return self.connections_lock.wait_for(lambda:not self.connections, timeout=timeout)
+            return self.connections_lock.wait_for(lambda: not self.connections, timeout=timeout)
+
 
 class GuestHandler(BaseHTTPRequestHandler):
     def setup(self):
-        self.request.settimeout(10);super().setup()
+        self.request.settimeout(10)
+        super().setup()
+        self.rfile.close()
+        self.rfile = io.BufferedReader(DeadlineReader(self.request))
+
+    def parse_request(self):
+        result = super().parse_request()
+        # The deadline reader is used only for the request line and headers.
+        # No guest endpoint reads a body or allows a second request.
+        self.close_connection = True
+        self.request.settimeout(10)
+        return result
+
     def log_message(self,*args):pass # No guest access logs or credentials.
     def headers_for(self,status,size,mime,extra=()):
         self.response_started=True
@@ -118,22 +197,43 @@ class GuestHandler(BaseHTTPRequestHandler):
         self.end_headers();self.close_connection=True
     def reply(self,status,body,extra=(),mime='text/plain; charset=utf-8'):
         self.headers_for(status,len(body),mime,extra);self.wfile.write(body)
-    def do_GET(self):
-        s=self.server.session
+    def authorize(self):
+        s = self.server.session
+        hosts = self.headers.get_all('Host', [])
+        origins = self.headers.get_all('Origin', [])
+        sites = self.headers.get_all('Sec-Fetch-Site', [])
+        if (hosts != [s.host] or (origins and origins != [s.origin])
+                or (sites and sites not in (['same-origin'], ['none']))):
+            self.reply(403, b'Forbidden')
+            return False
         try:
-            hosts = self.headers.get_all('Host', [])
-            origins = self.headers.get_all('Origin', [])
-            sites = self.headers.get_all('Sec-Fetch-Site', [])
-            if (hosts != [s.host] or (origins and origins != [s.origin])
-                    or (sites and sites not in (['same-origin'], ['none']))):
-                return self.reply(403,b'Forbidden')
-            try:private_address(self.client_address[0])
-            except ValueError:return self.reply(403,b'Forbidden')
-            if not s.valid():return self.reply(410,b'Sharing ended')
-            auth = self.headers.get_all('Authorization', [])
-            if (len(auth) != 1 or len(auth[0]) > 512
-                    or not hmac.compare_digest(auth[0].encode('utf-8'), s.authorization)):
-                return self.reply(401,b'Enter the session username and password from OpenRF.',[('WWW-Authenticate','Basic realm="OpenRF offline library"')])
+            private_address(self.client_address[0])
+        except ValueError:
+            self.reply(403, b'Forbidden')
+            return False
+        auth = self.headers.get_all('Authorization', [])
+        if (len(auth) != 1 or len(auth[0]) > 512
+                or not hmac.compare_digest(auth[0].encode('utf-8'), s.authorization)):
+            self.reply(401, b'Enter the session username and password from OpenRF.',
+                       [('WWW-Authenticate', 'Basic realm="OpenRF offline library"')])
+            return False
+        return self.check_available()
+
+    def check_available(self):
+        state = self.server.session.validity()
+        if state == 'running':
+            return True
+        if state == 'paused':
+            self.reply(503, b'Library temporarily unavailable; retry shortly.', [('Retry-After', '2')])
+        else:
+            self.reply(410, b'Sharing ended')
+        return False
+
+    def do_GET(self):
+        s = self.server.session
+        try:
+            if not self.authorize():
+                return
             if self.path=='/':
                 links=''.join(f'<li><a href="/file/{i}">{html.escape(Path(f["file"]).name)}</a> ({f["size"]:,} bytes)'+(f' — <a href="/read/{i}">Read text</a>' if f['format'] in ('text','html') else '')+(f' — <a href="/zim/{i}">Browse archive</a>' if f['format']=='zim' and native_kiwix_enabled() else '')+'</li>' for i,f in enumerate(s.files))
                 page='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenRF Shared Library</title><style>body{font:17px system-ui;margin:24px;max-width:760px}li{margin:16px 0;overflow-wrap:anywhere}</style><h1>OpenRF Shared Library</h1><p>Read selected text documents or save files to your device. '+('Browse selected ZIM archives using the host’s optional Kiwix service, or save originals. ' if native_kiwix_enabled() else 'Native ZIM browsing is disabled by the host security policy; original files remain available. ')+('This connection uses TLS with a temporary self-signed certificate.' if s.scheme=='https' else 'This temporary local connection is not encrypted.')+'</p><ul>'+links+'</ul></html>'
@@ -143,21 +243,35 @@ class GuestHandler(BaseHTTPRequestHandler):
             if browse and int(browse[1])<len(s.files) and s.files[int(browse[1])]['format']=='zim':
                 if not native_kiwix_enabled():
                     return self.reply(409,b'Native ZIM browsing is disabled by the host security policy.')
-                try: status,body=s.zim.render(int(browse[1]),self.path)
-                except (ValueError,OSError,sqlite3.Error):
-                    return self.reply(409,b'Archive browsing unavailable. Check Kiwix installation, search index, file revision or session status with the host.')
-                if not s.valid():return self.reply(410,b'Sharing ended')
-                return self.reply(status,body,mime='text/html; charset=utf-8')
+                if not s.render_slot.acquire(False):
+                    return self.reply(503, b'Another guest preview is running; retry shortly.', [('Retry-After', '2')])
+                try:
+                    try:
+                        status,body=s.zim.render(int(browse[1]),self.path)
+                    except (ValueError,OSError,sqlite3.Error):
+                        if not self.check_available():
+                            return
+                        return self.reply(409,b'Archive browsing unavailable. Check Kiwix installation, search index, file revision or session status with the host.')
+                    if not self.check_available():
+                        return
+                    return self.reply(status,body,mime='text/html; charset=utf-8')
+                finally:
+                    s.render_slot.release()
             match=re.fullmatch(r'/(file|read)/([0-9]{1,2})',self.path)
             if not match or int(match[2])>=len(s.files):return self.reply(404,b'Not found')
             f=s.files[int(match[2])]
-            with documents.indexed(s.library,f['file'],f['revision'],allow_zim=True) as (stream,row,identity):
-                if file_identity(stream)!=f['fingerprint'] or not s.valid():return self.reply(409,b'File changed; ask host to restart sharing')
-                if match[1]=='read':
-                    if f['format'] not in ('text','html'):return self.reply(404,b'Not found')
-                    raw=stream.read(documents.MAX_TEXT+1); truncated=len(raw)>documents.MAX_TEXT;raw=raw[:documents.MAX_TEXT]
-                    text=documents.html_text(raw) if f['format']=='html' else raw.decode('utf-8-sig','replace')
-                    return self.reply(200,(text+('\n[Preview truncated]' if truncated else '')).encode())
+            if match[1] == 'read':
+                if f['format'] not in ('text', 'html'):
+                    return self.reply(404, b'Not found')
+                if not s.render_slot.acquire(False):
+                    return self.reply(503, b'Another guest preview is running; retry shortly.', [('Retry-After', '2')])
+                try:
+                    return self.read_preview(s, f)
+                finally:
+                    s.render_slot.release()
+            with s.open_selected(f) as (stream,row,identity):
+                if file_identity(stream)!=f['fingerprint']:return self.reply(409,b'File changed; ask host to restart sharing')
+                if not self.check_available():return
                 size=f['size']
                 try:
                     ranges = self.headers.get_all('Range', [])
@@ -170,24 +284,79 @@ class GuestHandler(BaseHTTPRequestHandler):
                 if partial:extra.append(('Content-Range',f'bytes {start}-{end}/{size}'))
                 self.headers_for(206 if partial else 200,end-start+1,'application/octet-stream',extra)
                 stream.seek(start);remaining=end-start+1
-                while remaining and s.alive() and file_identity(stream)==f['fingerprint']:
+                while remaining and s.alive() and s.available.is_set() and file_identity(stream)==f['fingerprint']:
                     block=stream.read(min(65536,remaining))
-                    if not block:break
+                    if (not block or not s.alive() or not s.available.is_set()
+                            or file_identity(stream) != f['fingerprint']):
+                        break
                     self.wfile.write(block);remaining-=len(block)
+        except GuestStorageBusy:
+            self.reply(503, b'Library inventory busy; retry shortly.', [('Retry-After', '2')])
         except (ValueError,OSError,sqlite3.Error):
             # A partial response must not be followed by a second HTTP response.
             self.close_connection=True
             if not getattr(self,'response_started',False):
-                try:self.reply(409,b'File or storage unavailable')
-                except OSError:pass
-    def do_POST(self):self.reply(405,b'Read-only service')
+                try:
+                    if self.check_available():
+                        self.reply(409,b'File or storage unavailable')
+                except OSError:
+                    pass
+    def read_preview(self, s, f):
+        with s.open_selected(f) as (stream, row, identity):
+            if file_identity(stream) != f['fingerprint']:
+                return self.reply(409, b'File changed; ask host to restart sharing')
+            if not self.check_available():
+                return
+            raw = stream.read(documents.MAX_TEXT + 1)
+            truncated = len(raw) > documents.MAX_TEXT
+            raw = raw[:documents.MAX_TEXT]
+            text = documents.html_text(raw) if f['format'] == 'html' else raw.decode('utf-8-sig', 'replace')
+            if file_identity(stream) != f['fingerprint']:
+                return self.reply(409, b'File changed; ask host to restart sharing')
+            if not self.check_available():
+                return
+            return self.reply(200, (text + ('\n[Preview truncated]' if truncated else '')).encode())
+
+    def do_POST(self):
+        if self.authorize():
+            self.reply(405, b'Read-only service')
+
+def session_clock():
+    """Select a suspend-aware clock for this session, without mixing epochs."""
+    boot = getattr(time, 'CLOCK_BOOTTIME', None)
+    if boot is not None:
+        try:
+            time.clock_gettime(boot)
+        except (OSError, ValueError):
+            pass
+        else:
+            return lambda: time.clock_gettime(boot)
+    # Portable fallback: elapsed monotonic time plus forward wall-clock time.
+    # Never move backwards; a clock correction may expire a session early.
+    mono, wall = time.monotonic(), time.time()
+    high = 0.0
+    lock = threading.Lock()
+
+    def elapsed():
+        nonlocal high
+        with lock:
+            high = max(high, time.monotonic() - mono, time.time() - wall)
+            return mono + high
+
+    return elapsed
+
 
 class Session:
-    def __init__(self,library,address,files,minutes,transport="http"):
+    def __init__(self,library,address,files,minutes,transport):
         self.scheme=transport;self.fingerprint=None;context=None
         if transport=="https":context,self.fingerprint=survival_tls.session_context(address)
-        self.library=library;self.files=files;self.root=files[0]['root'];self.identity=files[0]['identity'];self.deadline=time.monotonic()+minutes*60
+        self.library=library;self.files=files;self.root=files[0]['root'];self.identity=files[0]['identity'];self.clock=session_clock();self.deadline=self.clock()+minutes*60
         self.password=secrets.token_urlsafe(24);self.authorization=b'Basic '+base64.b64encode(('openrf:'+self.password).encode());self.ended=threading.Event()
+        self.revoked = threading.Event()
+        self.available = threading.Event()
+        self.available.set()
+        self.validity_lock = threading.Lock()
+        self.render_slot = threading.BoundedSemaphore(1)
         self.server=GuestServer((address,0),self,context);self.host=f'{address}:{self.server.server_port}';self.origin=self.scheme+'://'+self.host
         try:self.qr=connection_qr(self.origin+'/')
         except BaseException:
@@ -201,14 +370,77 @@ class Session:
         self.complete=False
     def launch(self):
         self.worker.start();self.monitor.start()
-    def alive(self):return not self.ended.is_set() and time.monotonic()<self.deadline
+    def alive(self):
+        return not self.ended.is_set() and not self.revoked.is_set() and self.clock() < self.deadline
+
+    def validity(self):
+        """Fresh root identity check after auth; transient errors fail closed, not forever.
+
+        No library-wide lock, disk usage probe, or implicit DB creation here.
+        Individual file requests still validate the indexed revision and descriptor.
+        """
+        if not self.alive():
+            return 'stopped'
+        if not self.validity_lock.acquire(timeout=STORAGE_TIMEOUT):
+            self.available.clear()
+            return 'paused' if self.alive() else 'stopped'
+        try:
+            if not self.alive():
+                return 'stopped'
+            try:
+                uri = self.library.db_path.absolute().as_uri() + '?mode=ro'
+                with closing(sqlite3.connect(uri, uri=True, timeout=STORAGE_TIMEOUT)) as db:
+                    settings = dict(db.execute("SELECT key,value FROM settings WHERE key IN ('root','identity')"))
+                root = Path(self.root)
+                if (settings.get('root') != self.root or settings.get('identity') != self.identity
+                        or root.resolve(strict=True) != root or self.library.identity(root) != self.identity):
+                    self.revoked.set()
+                    self.available.clear()
+                    return 'stopped'
+            except RuntimeError:
+                # Symlink resolution loop is a definite identity mismatch.
+                self.revoked.set()
+                self.available.clear()
+                return 'stopped'
+            except (OSError, sqlite3.Error):
+                self.available.clear()
+                return 'paused' if self.alive() else 'stopped'
+            if not self.alive():
+                return 'stopped'
+            self.available.set()
+            return 'running'
+        finally:
+            self.validity_lock.release()
+
     def valid(self):
-        if not self.alive():return False
-        try:return self.library.status()['storage']=='available' and str(self.library.root())==self.root and self.library.identity(Path(self.root))==self.identity
-        except (OSError,sqlite3.Error):return False
+        return self.validity() == 'running'
+
+    @contextmanager
+    def open_selected(self, item):
+        # Preserve the existing secure descriptor and index validation. Refuse
+        # to queue workers behind a scan/import, and release the lock before
+        # streaming the already opened descriptor.
+        with ExitStack() as stack:
+            if not self.library.lock.acquire(False):
+                raise GuestStorageBusy('Library inventory busy')
+            try:
+                result = stack.enter_context(documents.indexed(
+                    self.library, item['file'], item['revision'], allow_zim=True))
+            finally:
+                self.library.lock.release()
+            yield result
+
     def watch(self):
-        while not self.ended.wait(1):
-            if not self.valid():self.stop();return
+        while not self.complete:
+            if not self.alive() or self.validity() == 'stopped':
+                if self.stop():
+                    return
+            # Do not spin when ended is set but a worker is still draining.
+            if self.ended.is_set():
+                time.sleep(MONITOR_INTERVAL)
+            else:
+                self.ended.wait(MONITOR_INTERVAL)
+
     def stop(self, timeout=2.0):
         with self.stop_lock:
             if not self.complete:
@@ -216,7 +448,12 @@ class Session:
                 if self.worker.is_alive():self.server.shutdown()
                 self.server.server_close()
                 if not self.server.drain(timeout):return False
-                if self.zim.close() is False:return False
+                try:
+                    if self.zim.close() is False:
+                        return False
+                except (OSError, subprocess.TimeoutExpired):
+                    # Retain reader ownership and retry from the monitor.
+                    return False
                 self.complete=True
         # The monitor may itself be stopping the session. Never join it under
         # stop_lock, which it may need to finish, or join an unstarted thread.
@@ -226,15 +463,21 @@ class Session:
         return True
     def status(self):
         if self.ended.is_set() and not self.complete:return {'state':'stopping'}
-        if not self.valid():return {'state':'stopped'}
-        return {'state':'running','url':self.origin+'/', 'transport':self.scheme, 'certificate_sha256':self.fingerprint,'username':'openrf','password':self.password,'qr_png':self.qr,'remaining_seconds':max(0,int(self.deadline-time.monotonic())), 'file_count':len(self.files)}
+        state = self.validity()
+        if state == 'paused':
+            return {'state': 'paused', 'remaining_seconds': max(0, int(self.deadline-self.clock())), 'file_count': len(self.files)}
+        if state != 'running':return {'state':'stopped'}
+        return {'state':'running','url':self.origin+'/', 'transport':self.scheme, 'certificate_sha256':self.fingerprint,'username':'openrf','password':self.password,'qr_png':self.qr,'remaining_seconds':max(0,int(self.deadline-self.clock())), 'file_count':len(self.files)}
 
 class Sharing:
     def __init__(self,library):self.library=library;self.lock=threading.RLock();self.session=None;self.closed=False
     def status(self):
         with self.lock:return {**(self.session.status() if self.session else {'state':'stopped'}),'addresses':local_addresses(),'https_available':survival_tls.available()}
-    def start(self,address,files,minutes,transport="http"):
+    def start(self,address,files,minutes,transport="https",*,confirm_cleartext=False):
         if transport not in ("http","https"):raise ValueError("Choose HTTP or HTTPS")
+        if type(confirm_cleartext) is not bool:raise ValueError('Cleartext confirmation must be a boolean')
+        if transport == 'http' and confirm_cleartext is not True:
+            raise ValueError('Unencrypted HTTP requires explicit cleartext confirmation')
         address=private_address(address)
         if type(minutes) is not int or minutes not in (15,30,60,120):raise ValueError('Choose a 15, 30, 60 or 120 minute session')
         with self.lock:

@@ -22,7 +22,7 @@ class SharingTests(unittest.TestCase):
     def choose(self,*names):
         return [{'file':r['relative_path'],'revision':r['revision']} for r in self.library.resources() if r['relative_path'] in names]
     def start(self,*names):
-        self.status=self.sharing.start('127.0.0.1',self.choose(*names),15)
+        self.status=self.sharing.start('127.0.0.1',self.choose(*names),15,'http',confirm_cleartext=True)
         self.port=urlsplit(self.status['url']).port
         self.auth='Basic '+base64.b64encode(('openrf:'+self.status['password']).encode()).decode()
     def request(self,path='/',auth=True,method='GET',headers=None):
@@ -102,9 +102,9 @@ class SharingTests(unittest.TestCase):
         self.assertEqual(self.sharing.status()['state'],'stopped');self.assertEqual(self.request()[0],410)
         self.sharing.stop();self.assertEqual(self.sharing.status()['state'],'stopped')
     def test_invalid_revision_and_symlink(self):
-        with self.assertRaises(ValueError):self.sharing.start('127.0.0.1',[{'file':'a.txt','revision':'stale'}],15)
+        with self.assertRaises(ValueError):self.sharing.start('127.0.0.1',[{'file':'a.txt','revision':'stale'}],15,'http',confirm_cleartext=True)
         selection=self.choose('a.txt');(self.root/'a.txt').unlink();(self.root/'a.txt').symlink_to(self.root/'secret.txt')
-        with self.assertRaises((ValueError,OSError)):self.sharing.start('127.0.0.1',selection,15)
+        with self.assertRaises((ValueError,OSError)):self.sharing.start('127.0.0.1',selection,15,'http',confirm_cleartext=True)
     def test_portable_restore_no_overwrite(self):
         choice=self.choose('a.txt')[0];survival_documents.set_metadata(self.library,'a.txt','Water guide','Emergency','PRIVATE',choice['revision'])
         manifest=survival_portable.export(self.library,[choice]);self.assertNotIn('PRIVATE',str(manifest))

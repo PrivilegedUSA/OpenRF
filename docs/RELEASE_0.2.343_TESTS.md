@@ -1,0 +1,20 @@
+# OpenRF v0.2.343 — Phase 0P-B transport security validation
+
+Baseline: cumulative v0.2.342. Second of eight [external review remediation](PHASE_0P_EXTERNAL_REVIEW.md) batches; expansion remains paused.
+
+## Implementation and compatibility
+
+- `openrf/survival_sharing.py`, `openrf/routes/library.py`: HTTPS is the default, including omitted transport in local API calls. HTTP requires `transport: "http"` and `confirm_cleartext: true` as an actual boolean, in addition to existing confirmation. This is an intentional compatibility change for callers that previously relied on cleartext defaults. No route or schema changes. Existing HTTP-only regression fixtures now explicitly select and consent to HTTP rather than requiring OpenSSL to run those tests.
+- `openrf/survival_tls.py`: use OpenSSL `req` and `ca -selfsign` with a private temporary signing configuration and random serial, RSA-2048/SHA-256, selected IPv4 SAN, `CA:FALSE`, serverAuth/key usage, dates 24 hours before and 48 hours after generation. Key, CSR, cert and signing database cleaned before listening. TLS 1.2 permits ECDHE-RSA with AES-GCM or ChaCha20-Poly1305; TLS 1.3 uses library defaults. No fallback or trust-store changes. OpenSSL remains optional (no new Python runtime dependency).
+- Session lifetime uses Linux `CLOCK_BOOTTIME`; fallback takes nondecreasing progress from monotonic and wall clocks. The latter can expire early on a forward clock correction and cannot guarantee accuracy across arbitrary wall-clock changes combined with suspend. Maximum guest session remains two hours regardless of certificate validity. Guest authorization/streaming/status share the same deadline; actual cleanup after resume is scheduled by the monitor.
+- `openrf/static/survival-library.js` and emergency HTML fragment: explicit cleartext-specific confirmation, HTTPS default including unexpected/empty select value, fingerprint guidance for the actual guest connection. Self-signed TLS does not establish peer identity without independent verification. Do not enter credentials if the guest client cannot verify the exact certificate or the fingerprint differs. No automatic trust setup or fallback.
+
+## Local checks
+
+- Python 3.13.5 / OpenSSL 3.5.5 on Linux. Seven new transport regression tests passed, including literal HTTP consent, failed/missing OpenSSL, no listener on certificate failure, live TLS 1.2 AEAD handshake and rejection of CBC-only/static-RSA-only offers, exact certificate trust/IP SAN/date checks, and simulated suspend-aware expiration/fallback. Existing TLS tests also verify fingerprint comparison, unknown self-signed rejection and fresh session identities. The API integration test exercises omitted transport, missing OpenSSL, malformed HTTP consent and approved HTTP. Frontend tests verify canceled HTTP confirmation, HTTPS default and explicit consent transmission.
+- 161 Survival Library Python tests (including the seven new tests), 13 local authentication tests, seven guest/recording shutdown tests and 12 release regression tests passed. Seven transport tests rerun after final minor clock/fixture robustness changes. All 231 JavaScript regression suites and JS syntax checks passed. 391 Python source/3.11 grammar checks, generated HTML, version synchronization, API route inventory and HTTP-only authentication/asset preflight passed.
+- Cumulative archive verification: prior managed files preserved; original expansion roadmap and archived Android unchanged. See release manifest for version. No cache artifacts or private user data included.
+
+## Limits
+
+Self-signed certificates require actual guest-client fingerprint verification, not merely encryption or blindly accepting a browser warning. Real guest-device TLS compatibility, physical suspend/resume, LAN/hotspot tests and target Raspberry Pi/OpenSSL combinations remain unverified. Native Kiwix isolation, parent lifetime and procfs portability are intentionally left for 0P-C. Rendered Chromium, fresh coverage, pinned Ruff/mypy and native installers require CI/target validation. Local OpenSSL version is not a guarantee of support on every platform.

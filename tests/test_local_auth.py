@@ -191,7 +191,7 @@ class DefaultAuthHTTPTests(unittest.TestCase):
         library.set_root(root); library.scan()
         item = library.resources()[0]
         sharing = self.server.survival_sharing
-        info = sharing.start('127.0.0.1', [{'file':item['relative_path'],'revision':item['revision']}], 15)
+        info = sharing.start('127.0.0.1', [{'file':item['relative_path'],'revision':item['revision']}], 15, 'http', confirm_cleartext=True)
         try:
             from urllib.parse import urlsplit
             guest = 'Basic ' + base64.b64encode(('openrf:' + info['password']).encode()).decode()

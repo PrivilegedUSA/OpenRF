@@ -17,3 +17,5 @@ Start with the [project README](../README.md), [roadmap](../ROADMAP.md), [featur
 | Plans and legal | [Phase 0](PHASE_0_ROADMAP.md), [expansion](EXPANSION_ROADMAP.md), [third-party notices](THIRD_PARTY.md), [map attribution](OPENRF_MAP_STYLE_NOTICES.md), [legacy Android](../legacy/README.md) |
 
 The historical [README snapshot](../README_HISTORY.md) includes detailed release-era feature descriptions. Preserve it and release records; they are not a substitute for the current feature inventory.
+
+- [Phase 0P external review remediation](PHASE_0P_EXTERNAL_REVIEW.md): current eight-batch extension and finding disposition.

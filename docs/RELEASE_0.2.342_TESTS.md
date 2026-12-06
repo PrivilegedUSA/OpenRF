@@ -1,0 +1,16 @@
+# OpenRF v0.2.342 — Phase 0P-A validation
+
+Baseline: cumulative v0.2.341. First of eight planned [external review remediation](PHASE_0P_EXTERNAL_REVIEW.md) batches. Existing expansion remains paused.
+
+## Changes and local evidence
+
+- `openrf/survival_sharing.py`: eight global/four per-source-IP admission limit; five-second total request-line/header read budget and 64 KiB header budget; existing separate TLS handshake timeout and response write timeout retained. Close over-limit connections without requiring expensive request processing. Authenticate before storage/session-state checks. Use a short-timeout read-only settings query; temporary DB/storage failures pause access and may recover after fresh validation, whereas definite configured root/identity mismatch revokes. File descriptor and revision checks retained; no guest worker queuing behind the inventory lock. One guest text/ZIM preview at a time. Transfer loops recheck availability and fingerprint. Retry incomplete shutdown while the process remains alive. Generic rate-limited unexpected-worker diagnostics omit request and peer details.
+- `openrf/survival_guest_zim.py`: use shared nonblocking inventory admission and existing secure file selection checks. Native process isolation and ownership compatibility are not changed.
+- `openrf/static/survival-library.js`: display paused status, hide credentials/connection details until revalidated, prevent a duplicate session and allow stopping a paused session. Frontend regression extended.
+- `tests/test_survival_guest_availability_v342.py`: twelve regressions exercise real loopback sockets (including TLS with local OpenSSL), drip and oversized headers, per-IP/global admission, auth ordering, real SQLite exclusive-lock recovery, permanent revocation, inventory and preview contention, interrupted cleanup and private logging. All twelve passed. All 7 targeted shutdown regressions and 4 guest ZIM regressions passed.
+- Full Python 3.13.5 Linux regression with default warnings: **1,203 tests passed**, 191.762 seconds, no ResourceWarnings reported. All **231 JavaScript regression suites** passed; shell/JS syntax checks, 390 Python source/3.11 grammar checks, API inventory, generated HTML and release identifier checks passed. HTTP-only authentication, frame/cross-origin and local map asset checks passed.
+- Original expansion roadmap and archived Android content retained. No route, schema or runtime dependency changes; version markers synchronized. The complete cumulative bundle uses the existing release format and verifier.
+
+## Limits and remaining validation
+
+No rendered Chromium, fresh branch coverage, Ruff/mypy (tools unavailable locally), native installer or Windows updater run in this batch. Fresh CI is required. Loopback tests are not real LAN or hotspot tests. Per-IP quotas may affect devices sharing a source address and do not defeat distributed abuse. OS-level blocked I/O can still delay cleanup; bytes already sent cannot be revoked. Transport default, certificate/trust policy, suspend-aware expiry, native Kiwix isolation/parent lifetime and procfs compatibility are intentionally deferred to 0P-B/C. No full security certification, public exposure or Phase 0 milestone acceptance is claimed.

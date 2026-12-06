@@ -87,7 +87,7 @@ class GuestZim:
         from .survival_sharing import file_identity
         if not self.session.valid():
             raise ValueError('Sharing ended')
-        with documents.indexed(self.session.library, f['file'], f['revision'], allow_zim=True) as (stream,row,_):
+        with self.session.open_selected(f) as (stream,row,_):
             if row['format'] != 'zim' or file_identity(stream) != f['fingerprint']:
                 raise ValueError('Archive changed; ask host to restart sharing')
     def render(self, index, target):

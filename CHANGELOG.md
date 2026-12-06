@@ -1,3 +1,11 @@
+## OpenRF v0.2.343 — Phase 0P-B TLS and transport security
+
+- Default guest sharing to HTTPS at the UI, API and service boundaries. Require an explicit `confirm_cleartext: true` boolean for HTTP; never fall back when TLS setup fails. Generate a temporary self-signed certificate with 24-hour backdating and 48-hour future validity, modern ECDHE/AEAD TLS 1.2 suites, and unchanged two-hour maximum session duration. Use Linux suspend-aware BOOTTIME with a conservative nondecreasing portable fallback. Add transport-policy, handshake, certificate-date and expiration regression checks; clarify fingerprint verification and update the remediation roadmap. No schema, route or mandatory dependency changes; HTTP API clients must opt in explicitly. See [validation](docs/RELEASE_0.2.343_TESTS.md).
+
+## OpenRF v0.2.342 — Phase 0P-A guest sharing availability
+
+- Bound guest request-header time and bytes, enforce per-client and global connection limits, authenticate before storage checks, pause and recover from transient storage failures, revoke definite identity changes, reject inventory contention without queuing, limit guest previews, retry incomplete cleanup, and redact unexpected guest worker logs. Preserve selected-file descriptor/revision validation, transport policy and existing routes. Add twelve local-socket and lifecycle regressions, update paused-state UI and document the eight-batch external review extension. No schema or dependency change; see [validation](docs/RELEASE_0.2.342_TESTS.md) and [roadmap](docs/PHASE_0P_EXTERNAL_REVIEW.md).
+
 ## OpenRF v0.2.341 — Phase 0N final validation and acceptance review
 
 - Extend private HTTP boundary regression tests to every registered exact route (except public health) and one resolving path for every parameterized route, including early POST handlers; test static alias denial and redact unrecognized paths/methods and malformed HTTP parser diagnostics. Add the Phase 0 completion assessment, residual validation register and explicit milestone acceptance criteria. No feature, route, schema, dependency or access-policy changes. Phase 0 planned implementation delivered, fresh CI and scoped operator acceptance pending; native Kiwix isolation and native/target validation remain open. See [validation](docs/RELEASE_0.2.341_TESTS.md).

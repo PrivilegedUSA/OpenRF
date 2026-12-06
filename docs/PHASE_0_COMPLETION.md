@@ -1,6 +1,8 @@
 # Phase 0 completion assessment — v0.2.341
 
-**Status: final planned software batch delivered; milestone acceptance pending.**
+**Historical status at v0.2.341: final originally planned software batch delivered; milestone acceptance pending.**
+
+Subsequent decision: the operator approved [Phase 0P external review remediation](PHASE_0P_EXTERNAL_REVIEW.md) before milestone acceptance or resuming expansion.
 This is a local-development release candidate for the existing Linux/WSL source application, not a certified secure appliance or a native installer release. Phase 0 temporarily paused the expansion plan after Field Toolkit 1A (v0.2.269). The original [expansion roadmap](EXPANSION_ROADMAP.md) is unchanged. The proposed v0.3.0 version has not been assigned to this bundle.
 
 ## Foundation review

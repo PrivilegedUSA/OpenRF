@@ -59,3 +59,7 @@ User approved beginning 0I. The intermittent SQLite warnings and native/blocked-
 ## Final planned development batch (v0.2.341)
 
 See the [Phase 0 completion assessment](PHASE_0_COMPLETION.md) for the implementation inventory, residual security/validation gates and scoped milestone acceptance. No automatic Phase 1B transition or v0.3.0 version bump; native isolation remains open.
+
+## External review extension (v0.2.342 onward)
+
+The operator approved [Phase 0P](PHASE_0P_EXTERNAL_REVIEW.md), an eight-batch remediation plan after independent review. Do not resume expansion or assign v0.3.0 until the applicable remediation and acceptance gates are reviewed.

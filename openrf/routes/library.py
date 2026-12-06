@@ -252,8 +252,9 @@ def library_post_sharing_start(self, body):
         body = self._decode_body()
         action = path.rsplit('/',1)[-1]
         keys = {'start':{'confirm','address','files','minutes'},'stop':{'confirm'},'export':{'confirm','files'},'restore':{'confirm','manifest'}}[action]
-        if not isinstance(body,dict) or (set(body)!=keys and not (action=='start' and set(body)==keys|{'transport'})) or body['confirm'] is not True:raise ValueError('Explicit confirmation required')
-        if action=='start':return self._json(200,manager.start(body['address'],body['files'],body['minutes'],body.get('transport','http')))
+        allowed = keys | {'transport', 'confirm_cleartext'} if action == 'start' else keys
+        if not isinstance(body,dict) or not keys <= set(body) <= allowed or body['confirm'] is not True:raise ValueError('Explicit confirmation required')
+        if action=='start':return self._json(200,manager.start(body['address'],body['files'],body['minutes'],body.get('transport','https'),confirm_cleartext=body.get('confirm_cleartext',False)))
         if action=='stop':return self._json(200,manager.stop())
         if action=='export':return self._json(200,survival_portable.export(library,body['files']))
         return self._json(200,survival_portable.restore(library,body['manifest']))
