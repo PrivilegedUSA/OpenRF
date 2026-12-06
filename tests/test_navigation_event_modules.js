@@ -9,7 +9,8 @@ if(!vm.SourceTextModule){
   if(result.error)throw result.error;process.exit(result.status??1);
 }
 const app=fs.readFileSync('openrf/static/app.js','utf8');
-const source=fs.readFileSync('openrf/static/event-bindings.mjs','utf8');
+const {sourceForHashes,loadEvents}=require('./event_module_fixture.cjs');
+const source=sourceForHashes();
 // Source hashes captured from v0.2.290 before extracting the event groups.
 const expected={
   "bindOfflineMapSelection": {
@@ -206,7 +207,7 @@ async function fixture(vectorReady){
     refresh:async()=>{calls.push(['refresh']);},refreshOfflineMaps:async()=>{calls.push(['maps']);},
     refreshAreaPlans:async()=>{calls.push(['areas']);},refreshNavigationDestinations:async()=>{calls.push(['destinations']);},
     flash:(...args)=>calls.push(['flash',...args])});
-  const mod=new vm.SourceTextModule(source,{context});await mod.link(()=>{throw Error('Unexpected import');});await mod.evaluate();
+  const mod=await loadEvents(context);
   assert.equal(trace.length,0,'Module evaluation must not register listeners');
   return {mod:mod.namespace,trace,handlers,state,window,calls,get,setApproved(v){approved=v;},counts:()=>({geoCalls,watchCalls,starts,stops,checks,apiCalls})};
 }

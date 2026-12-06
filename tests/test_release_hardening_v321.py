@@ -100,7 +100,7 @@ class ReleaseHardeningTests(unittest.TestCase):
         self.assertEqual(sync.synchronize(ROOT, check=True), [])
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            names = ['openrf/__init__.py', 'openrf/static/index.html', 'openrf/static/weather.js', 'openrf/static/navigation-workspaces.mjs',
+            names = ['openrf/__init__.py', 'openrf/static/index.html', 'openrf/static/weather.js', 'openrf/static/navigation-workspaces.mjs', 'openrf/static/event-bindings.mjs',
                      'tools/openrf-electron/backend.js', 'tools/openrf-electron/package.json',
                      'tools/openrf-electron/package-lock.json', 'BUNDLE_FORMAT.md']
             names += [str(p.relative_to(ROOT)) for p in (ROOT / 'tools/frontend_html').glob('*.html')]
@@ -112,10 +112,13 @@ class ReleaseHardeningTests(unittest.TestCase):
             old = (root / 'openrf/static/index.html').read_bytes()
             lock = json.loads((root / 'tools/openrf-electron/package-lock.json').read_bytes())
             (root / 'openrf/__init__.py').write_text('__version__ = "9.8.7"\n')
-            self.assertIn('openrf/static/index.html', sync.synchronize(root, check=True))
+            stale = sync.synchronize(root, check=True)
+            self.assertIn('openrf/static/index.html', stale)
+            self.assertIn('openrf/static/event-bindings.mjs', stale)
             self.assertEqual((root / 'openrf/static/index.html').read_bytes(), old)
             sync.synchronize(root)
             self.assertEqual(sync.synchronize(root, check=True), [])
+            self.assertIn('?v=9.8.7', (root / 'openrf/static/event-bindings.mjs').read_text())
             new_lock = json.loads((root / 'tools/openrf-electron/package-lock.json').read_bytes())
             lock['version'] = lock['packages']['']['version'] = '9.8.7'
             self.assertEqual(new_lock, lock)

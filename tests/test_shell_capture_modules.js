@@ -264,7 +264,7 @@ const inventory={
   }
 };
 for(const [name,{file,sha256,lines}] of Object.entries(inventory)){
-  const src=read(file);
+  const src=file==='event-bindings.mjs'?require('./event_module_fixture.cjs').sourceForHashes():read(file);
   let body;
   if(file==='event-bindings.mjs'){
     body=src.split('// Event source start: '+name+'\n')[1].split('// Event source end: '+name)[0];
@@ -291,8 +291,7 @@ for(const [name,{file,sha256,lines}] of Object.entries(inventory)){
     runAction:async fn=>{try{await fn();}catch(e){messages.push(e.message);}}});
   const mod=new vm.SourceTextModule(read('scan-capture-workspace.mjs'),{context});
   await mod.link(()=>{throw Error('Unexpected import');});await mod.evaluate();
-  const eventMod=new vm.SourceTextModule(read('event-bindings.mjs'),{context});
-  await eventMod.link(()=>{throw Error('Unexpected import');});await eventMod.evaluate();
+  const eventMod=await require('./event_module_fixture.cjs').loadEvents(context);
   for(const [name,fn] of Object.entries(mod.namespace))context[name]=fn;
   assert.equal(calls.length,0);assert.equal(handlers.size,0);
   eventMod.namespace.bindScanSnapshotActions();

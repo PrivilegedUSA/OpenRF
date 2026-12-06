@@ -44,6 +44,8 @@ def synchronize(root: Path = ROOT, *, check: bool = False) -> list[str]:
     changes[shell] = text.encode('utf-8')
     update('openrf/static/navigation-workspaces.mjs',
            r'(\./[a-z-]+\.mjs\?v=)' + VERSION, r'\g<1>' + version, None)
+    update('openrf/static/event-bindings.mjs',
+           r'(\./[a-z-]+\.mjs\?v=)' + VERSION, r'\g<1>' + version, None)
     update('openrf/static/weather.js', r'\A(/\* OpenRF v)' + VERSION + r'(?= weather hub)', r'\g<1>' + version)
     update('tools/openrf-electron/backend.js', r"(const EXPECTED_VERSION = ')" + VERSION + r"(?=';)", r'\g<1>' + version)
     update('BUNDLE_FORMAT.md', r'("version": ")' + VERSION + r'(?=")', r'\g<1>' + version)

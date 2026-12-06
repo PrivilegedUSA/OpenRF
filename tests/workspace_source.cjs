@@ -21,7 +21,7 @@ module.exports = function workspaceSource() {
     if(stop<0) throw Error('Invalid native function '+name);
     return src.slice(from,stop);
   }).replace(/^\/\/ Workspace events: ([a-z-]+\.mjs)#([\w$]+)\n\2\(\);\n/gm,(_,file,name)=>{
-    const src=fs.readFileSync(path.join(base,file),'utf8');
+    const src=file==='event-bindings.mjs'?require('./event_module_fixture.cjs').sourceForHashes():fs.readFileSync(path.join(base,file),'utf8');
     const marker='// Event source start: '+name+'\n';
     const offset=src.indexOf(marker);
     const end=src.indexOf('// Event source end: '+name,offset+marker.length);

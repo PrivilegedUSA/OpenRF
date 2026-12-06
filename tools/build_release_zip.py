@@ -126,9 +126,10 @@ def check_release(archive: ZipFile, version: str) -> None:
     for asset in re.findall(r'\b(?:src|href)="(/static/[^"?]+)\?v=' + VERSION + r'"', shell):
         if 'project/openrf' + asset not in names:
             raise ValueError(f'Missing versioned frontend asset: {asset}')
-    imports = re.findall(r'\./([a-z-]+\.mjs)\?v=(' + VERSION + ')', read('openrf/static/navigation-workspaces.mjs'))
-    if not imports or any(v != version or 'project/openrf/static/' + asset not in names for asset, v in imports):
-        raise ValueError('Workspace module import/version mismatch')
+    for module in ('navigation-workspaces.mjs', 'event-bindings.mjs'):
+        imports = re.findall(r'\./([a-z-]+\.mjs)\?v=(' + VERSION + ')', read('openrf/static/' + module))
+        if not imports or any(v != version or 'project/openrf/static/' + asset not in names for asset, v in imports):
+            raise ValueError('Workspace module import/version mismatch')
     metadata = tomllib.loads(read('pyproject.toml'))
     if (metadata['project']['requires-python'] != '>=3.11' or metadata['project']['dependencies'] != []
             or metadata['tool']['setuptools']['dynamic']['version'] != {'attr': 'openrf.__version__'}):

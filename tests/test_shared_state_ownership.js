@@ -20,7 +20,7 @@ api:async url=>url==='/api/maps/topographic/status'?{download:job}:{local_photon
 setInterval(fn,delay){assert.equal(delay,1300);scheduled.push(fn);return scheduled.length;},clearInterval(id){cleared.push(id);}});
 async function moduleOf(file){const m=new vm.SourceTextModule(read(file),{context});await m.link(()=>{throw Error('Unexpected import')});await m.evaluate();return m.namespace;}
 (async()=>{
- const shell=await moduleOf('application-shell-workspace.mjs');const events=await moduleOf('event-bindings.mjs');
+ const shell=await moduleOf('application-shell-workspace.mjs');const events=(await require('./event_module_fixture.cjs').loadEvents(context)).namespace;
  context.useLocationForObservation=shell.useLocationForObservation;events.bindSessionObservationEvents();
  // The real close handler invalidates callbacks issued by the separate shell module.
  shell.useLocationForObservation();assert.equal(state.observationLocationRequestId,1);assert.equal($('observation-use-location').disabled,true);

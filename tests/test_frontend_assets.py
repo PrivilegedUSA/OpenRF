@@ -19,7 +19,9 @@ class FrontendAssetTests(unittest.TestCase):
                 self.assertEqual(len(names), 9)
                 native = sorted({name for name in re.findall(r'^// Workspace function: ([a-z-]+\.mjs)#', (STATIC_DIR/'app.js').read_text(), re.M)})
                 self.assertEqual(len(native), 11)
-                for name in ('frontend-core.js','hardware-workspace.mjs','navigation-workspaces.mjs','event-bindings.mjs', *names, *native):
+                events = re.findall(r"from '\./(events-[a-z-]+\.mjs)\?v=[\d.]+'", (STATIC_DIR/'event-bindings.mjs').read_text())
+                self.assertEqual(len(set(events)), 9)
+                for name in ('frontend-core.js','hardware-workspace.mjs','navigation-workspaces.mjs','event-bindings.mjs', *names, *native, *events):
                     conn = http.client.HTTPConnection('127.0.0.1',server.server_port,timeout=5)
                     try:
                         conn.request('GET',f'/static/{name}?v=0.2.280')

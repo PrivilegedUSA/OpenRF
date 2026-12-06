@@ -1,3 +1,7 @@
+## OpenRF v0.2.347 — Phase 0P-E frontend event modularization
+
+- Split the 1,617-line event bindings module into nine feature-specific ES modules and an 11-line explicit re-export facade. Preserve all 67 original function bodies and `app.js` call sites byte-for-byte. Register only the nine new assets in the existing allowlist; synchronize and validate their release-version imports. Adapt existing tests to the real module graph and retain historical source/registration checks. No API, schema, feature, runtime dependency or security-policy change. See [validation](docs/RELEASE_0.2.347_TESTS.md).
+
 ## OpenRF v0.2.346 — Phase 0P-D validation follow-up
 
 - Migrate authored validation failures through Survival Library, weather, trail, surveillance, cellular, camera, emergency, mesh, map and report handlers. Keep conversion/parsing rejections close to input parsing and propagate unexpected service faults to the shared HTTP boundary. Preserve completed AI answers when optional autosave fails, with privacy-safe diagnostics. Redact native reader failure status and stop reader on unexpected verification faults. Add real-HTTP fault injection and malformed input regressions; no endpoint paths, schemas or mandatory dependencies changed. Record residual domain diagnostic concerns and shift the remaining 0P-E–H targets by one version. See [validation](docs/RELEASE_0.2.346_TESTS.md).
