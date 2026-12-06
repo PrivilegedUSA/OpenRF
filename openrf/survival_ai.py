@@ -1,5 +1,6 @@
 """Optional, bounded local reference assistant. No cloud API or model downloads."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 import json
 import os
 import platform
@@ -25,7 +26,7 @@ MAX_REPLY = 1024 * 1024
 def ollama(path, payload=None, timeout=3):
     # No proxy, redirects, arbitrary host or cloud URL. The daemon itself must be trusted.
     if path not in ('/api/tags', '/api/chat'):
-        raise ValueError('Unsupported local model operation')
+        raise RequestValidationError('Unsupported local model operation')
     connection = HTTPConnection('127.0.0.1', 11434, timeout=timeout)
     try:
         body = None if payload is None else json.dumps(payload, ensure_ascii=True).encode()
@@ -105,16 +106,16 @@ def tokens(text):
 
 def retrieve(library, question, files, include_handbook, notices=None):
     if not isinstance(files, list) or len(files) > 4 or type(include_handbook) is not bool:
-        raise ValueError('Select up to four reference documents and/or the handbook')
+        raise RequestValidationError('Select up to four reference documents and/or the handbook')
     candidates = list(handbook()) if include_handbook else []
     seen = set()
     for selection in files:
         if (not isinstance(selection, dict) or set(selection) != {'file', 'revision'}
                 or not isinstance(selection['file'], str) or not isinstance(selection['revision'], str)
                 or not REVISION.fullmatch(selection['revision']) or selection['file'] in seen):
-            raise ValueError('Invalid or duplicate document selection; refresh files')
+            raise RequestValidationError('Invalid or duplicate document selection; refresh files')
         relative = selection['file']; seen.add(relative)
-        if library is None: raise ValueError('Library unavailable')
+        if library is None: raise RequestValidationError('Library unavailable')
         with documents.indexed(library, relative, selection['revision'], allow_zim=True) as (stream, row, identity):
             fmt = row['format']
             if fmt == 'zim':
@@ -131,7 +132,7 @@ def retrieve(library, question, files, include_handbook, notices=None):
                 text = documents.html_text(raw) if fmt == 'html' else raw.decode('utf-8-sig', errors='replace')
                 sections = [{'text':text}]; notice = 'Search limited to the first 512 KiB.' if truncated else ''
             else:
-                raise ValueError('Reference sources support TXT, HTML, PDF, EPUB and ZIM only')
+                raise RequestValidationError('Reference sources support TXT, HTML, PDF, EPUB and ZIM only')
             for section in sections:
                 text = section['text']
                 for start in range(0, len(text), 1200):
@@ -153,11 +154,11 @@ def retrieve(library, question, files, include_handbook, notices=None):
 def search(library, body):
     if (not isinstance(body, dict) or set(body) != {'confirm','question','files','handbook'}
             or body['confirm'] is not True):
-        raise ValueError('Explicit local text extraction confirmation required')
+        raise RequestValidationError('Explicit local text extraction confirmation required')
     q = body['question']
     if not isinstance(q,str) or not 1<=len(q.strip())<=1000 or len(q)>1000:
-        raise ValueError('Enter a search query up to 1,000 characters')
-    if not LOCK.acquire(blocking=False): raise ValueError('Another reference operation is running')
+        raise RequestValidationError('Enter a search query up to 1,000 characters')
+    if not LOCK.acquire(blocking=False): raise RequestValidationError('Another reference operation is running')
     try:
         notices = []
         sources = retrieve(library,q,body['files'],body['handbook'],notices)
@@ -166,8 +167,8 @@ def search(library, body):
 
 
 def clear_index(library,body):
-    if body != {'confirm':True} or body.get('confirm') is not True: raise ValueError('Explicit cache clearing confirmation required')
-    if not LOCK.acquire(blocking=False): raise ValueError('Another reference operation is running')
+    if body != {'confirm':True} or body.get('confirm') is not True: raise RequestValidationError('Explicit cache clearing confirmation required')
+    if not LOCK.acquire(blocking=False): raise RequestValidationError('Another reference operation is running')
     try: return text_index.clear(library)
     finally: LOCK.release()
 
@@ -175,21 +176,21 @@ def clear_index(library,body):
 def ask(library, body):
     if (not isinstance(body, dict) or set(body) != {'confirm', 'model', 'question', 'files', 'handbook'}
             or body['confirm'] is not True):
-        raise ValueError('Explicit local AI confirmation required')
+        raise RequestValidationError('Explicit local AI confirmation required')
     question, model = body['question'], body['model']
     if not isinstance(question, str) or not 1 <= len(question.strip()) <= 1000 or len(question) > 1000:
-        raise ValueError('Enter a question up to 1,000 characters')
+        raise RequestValidationError('Enter a question up to 1,000 characters')
     if not isinstance(model, str) or not MODEL.fullmatch(model):
-        raise ValueError('Select an installed local model')
+        raise RequestValidationError('Select an installed local model')
     if not LOCK.acquire(blocking=False):
-        raise ValueError('Another local AI request is running')
+        raise RequestValidationError('Another local AI request is running')
     try:
         notices = []
         sources = retrieve(library, question, body['files'], body['handbook'], notices)
         if not sources:
             return {'state': 'no_sources', 'answer': 'No matching excerpts found. Try different keywords or select relevant local reference files.', 'sources': [], **({'notices':notices} if notices else {})}
         if model not in {m['name'] for m in models()}:
-            raise ValueError('Model is not in the locally installed model inventory')
+            raise RequestValidationError('Model is not in the locally installed model inventory')
         context = [{'id': s['id'], 'title': s['title'], 'excerpt': s['text'], **{k:s[k] for k in ('page','chapter','archive','path') if k in s}} for s in sources]
         result = ollama('/api/chat', {'model': model, 'stream': False, 'keep_alive': 0,
             'options': {'temperature': 0.1, 'num_ctx': 8192, 'num_predict': 512},

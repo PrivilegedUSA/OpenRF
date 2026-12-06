@@ -1,5 +1,6 @@
 """Resumable, verified, missing-state-only coverage transfers from an operator catalog."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 import fcntl
 import gzip
 import hashlib
@@ -185,22 +186,22 @@ class Manager:
 
     def _load(self):
         from .coverage_downloads import NAMES
-        if self.folder.is_symlink() and not self.folder.exists(): raise ValueError('Coverage storage disconnected')
+        if self.folder.is_symlink() and not self.folder.exists(): raise RequestValidationError('Coverage storage disconnected')
         path=self._path()
         try:
             with path.open('rb') as f: raw=f.read(512*1024+1)
         except FileNotFoundError:
             self.job={'status':'idle','items':[]}; self.offers={}; self.base=None; return
-        if len(raw)>512*1024: raise ValueError('Coverage queue journal too large')
+        if len(raw)>512*1024: raise RequestValidationError('Coverage queue journal too large')
         record=json.loads(raw); job=record['job']; offers=record['offers']; base=record['base']
-        if record.get('version')!=1 or job['status'] not in ('running','pausing','cancelling','paused','failed','complete','cancelled') or job['mode'] not in ('update','download') or not base_url(base) or not isinstance(job['items'],list) or not 1<=len(job['items'])<=51 or not isinstance(offers,dict): raise ValueError('Invalid coverage queue journal')
+        if record.get('version')!=1 or job['status'] not in ('running','pausing','cancelling','paused','failed','complete','cancelled') or job['mode'] not in ('update','download') or not base_url(base) or not isinstance(job['items'],list) or not 1<=len(job['items'])<=51 or not isinstance(offers,dict): raise RequestValidationError('Invalid coverage queue journal')
         seen=set()
         for item in job['items']:
             state=item['state']; status=item['status']
-            if state not in NAMES or state in seen or status not in self.pending+('installed','updated','skipped','cancelled') or any(type(item[k]) is not int or item[k]<0 for k in ('received','total')): raise ValueError('Invalid queue item')
+            if state not in NAMES or state in seen or status not in self.pending+('installed','updated','skipped','cancelled') or any(type(item[k]) is not int or item[k]<0 for k in ('received','total')): raise RequestValidationError('Invalid queue item')
             seen.add(state)
-            if status in self.pending and not transport_ready(offers.get(state)): raise ValueError('Missing pinned offer')
-        if not set(offers)<=seen: raise ValueError('Invalid queue offers')
+            if status in self.pending and not transport_ready(offers.get(state)): raise RequestValidationError('Missing pinned offer')
+        if not set(offers)<=seen: raise RequestValidationError('Invalid queue offers')
         if job['status'] in ('running','pausing','cancelling'):
             cancelled=job['status']=='cancelling'
             for item in job['items']:
@@ -210,17 +211,17 @@ class Manager:
         self.job=job; self.offers=offers; self.base=base
 
     def _acquire(self):
-        if self.closed or (self.thread and self.thread.is_alive()): raise ValueError('A coverage transfer is already running or stopping')
-        if self.folder.is_symlink() and not self.folder.exists(): raise ValueError('Coverage storage disconnected')
+        if self.closed or (self.thread and self.thread.is_alive()): raise RequestValidationError('A coverage transfer is already running or stopping')
+        if self.folder.is_symlink() and not self.folder.exists(): raise RequestValidationError('Coverage storage disconnected')
         path=self._path(); path.parent.mkdir(parents=True,exist_ok=True)
         lock=(path.parent/'.transfer-job.lock').open('a+b')
         try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError:
-            lock.close(); raise ValueError('Another OpenRF process owns the coverage queue') from None
+            lock.close(); raise RequestValidationError('Another OpenRF process owns the coverage queue') from None
         self.owner=lock; self.journal=path.resolve()
         try: self._load()
         except (ValueError,TypeError,KeyError,AttributeError) as exc:
-            self._release(); raise ValueError("Invalid coverage queue journal; manual review required") from exc
+            self._release(); raise RequestValidationError("Invalid coverage queue journal; manual review required") from exc
         except BaseException:
             self._release(); raise
 
@@ -250,7 +251,7 @@ class Manager:
     def _inventory(self,update):
         from .coverage_downloads import inventory
         data=inventory(self.folder); base=base_url(os.environ.get('OPENRF_COVERAGE_BASE_URL'))
-        if not data['downloads_enabled'] or not base: raise ValueError('No authorized published coverage source configured')
+        if not data['downloads_enabled'] or not base: raise RequestValidationError('No authorized published coverage source configured')
         if update: manage.guard(self.folder)
         return {r['state']:r for r in data['states']},base
 
@@ -261,11 +262,11 @@ class Manager:
 
     def start(self,states,update=False):
         from .coverage_downloads import NAMES
-        if not isinstance(states,list) or not states or len(states)>51 or any(not isinstance(s,str) or s not in NAMES for s in states) or len(set(states))!=len(states): raise ValueError('Select valid unique state codes')
+        if not isinstance(states,list) or not states or len(states)>51 or any(not isinstance(s,str) or s not in NAMES for s in states) or len(set(states))!=len(states): raise RequestValidationError('Select valid unique state codes')
         with self.lock:
             self._acquire()
             try:
-                if self.job['status'] in ('paused','failed'): raise ValueError('Resume or cancel the saved queue before starting a new one')
+                if self.job['status'] in ('paused','failed'): raise RequestValidationError('Resume or cancel the saved queue before starting a new one')
                 rows,base=self._inventory(update); queue=[]; items=[]; offers={}
                 for s in states:
                     r=rows[s]; offer=r['offer']; ready=(r['can_update'] if update else r['status']=='missing') and transport_ready(offer)
@@ -273,7 +274,7 @@ class Manager:
                               message='' if ready else ('Existing coverage retained' if r['status']!='missing' else 'No downloadable pack in catalog'))
                     items.append(item)
                     if ready: queue.append((item,offer)); offers[s]=offer
-                if not queue: raise ValueError('No eligible newer packs selected' if update else 'No missing downloadable packs selected')
+                if not queue: raise RequestValidationError('No eligible newer packs selected' if update else 'No missing downloadable packs selected')
                 self.job=dict(status='running',items=items,mode='update' if update else 'download'); self.offers=offers; self.base=base
                 self._launch(queue,update)
             except BaseException:
@@ -333,7 +334,7 @@ class Manager:
             else:
                 self._acquire()
                 try:
-                    if self.job['status'] not in ('paused','failed'): raise ValueError('No unfinished queue to cancel')
+                    if self.job['status'] not in ('paused','failed'): raise RequestValidationError('No unfinished queue to cancel')
                     self._finish_cancel(); self._save()
                 finally: self._release()
         return self.snapshot()
@@ -342,17 +343,17 @@ class Manager:
         with self.lock:
             self._acquire()
             try:
-                if self.job['status'] not in ('paused','failed'): raise ValueError('No paused or failed transfer to resume')
+                if self.job['status'] not in ('paused','failed'): raise RequestValidationError('No paused or failed transfer to resume')
                 update=self.job['mode']=='update'; rows,base=self._inventory(update)
-                if base!=self.base: raise ValueError('Coverage source changed; cancel and review a new queue')
+                if base!=self.base: raise RequestValidationError('Coverage source changed; cancel and review a new queue')
                 queue=[]; resolved=[]
                 for item in self.job['items']:
                     if item['status'] not in self.pending: continue
                     s=item['state']; r=rows[s]; offer=self.offers[s]
                     if r['status']=='active' and r['vintage']>=offer['vintage']:
                         resolved.append(item); continue
-                    if r['offer']!=offer: raise ValueError('Coverage catalog changed; cancel and review a new queue')
-                    if not (r['can_update'] if update else r['status']=='missing'): raise ValueError('Coverage inventory changed; review installed packs before retrying')
+                    if r['offer']!=offer: raise RequestValidationError('Coverage catalog changed; cancel and review a new queue')
+                    if not (r['can_update'] if update else r['status']=='missing'): raise RequestValidationError('Coverage inventory changed; review installed packs before retrying')
                     queue.append((item,offer))
                 for item in resolved: item.update(status='skipped',message='An equal or newer active revision is already present')
                 for item,_ in queue: item.update(status='queued',message='')
@@ -366,8 +367,8 @@ class Manager:
         with self.lock:
             self._acquire()
             try:
-                if self.job['status'] in ('paused','failed'): raise ValueError('Resume or cancel the saved queue before removing packs')
-                if not isinstance(state,str): raise ValueError('Invalid state')
+                if self.job['status'] in ('paused','failed'): raise RequestValidationError('Resume or cancel the saved queue before removing packs')
+                if not isinstance(state,str): raise RequestValidationError('Invalid state')
                 return {'state':state,'removed_bytes':manage.remove_pack(self.folder,state)}
             finally: self._release()
 

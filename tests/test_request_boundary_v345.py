@@ -114,3 +114,51 @@ class RequestBoundaryTests(unittest.TestCase):
                 status, raw = self.request('POST', path, b'x'*100, headers=headers)
                 self.assertEqual(status, expected)
                 self.assertNotIn(b'private-upload-path', raw)
+
+    def test_legacy_library_and_weather_errors_reach_boundary(self):
+        prefix = '/api/emergency/survival-library'
+        cases = [
+            ('GET', prefix + '/catalog', '{}', self.server.survival_catalog, 'browse'),
+            ('GET', prefix, '{}', self.server.survival_library, 'resources'),
+            ('POST', prefix + '/reader/search', '{"confirm":true,"query":"water","offset":0}', self.server.survival_reader, 'search'),
+            ('POST', prefix + '/downloads/start', '{"confirm":true,"id":"fixture"}', self.server.survival_downloads, 'start'),
+            ('GET', '/api/weather/alerts?station_id=1', '{}', self.server.weather_store, 'alert_settings'),
+            ('GET', '/api/navigation/trails/1', '{}', self.server.trail_store, 'get'),
+        ]
+        for method, path, body, service, operation in cases:
+            for error in (ValueError, TypeError):
+                with self.subTest(path=path, error=error), patch.object(service, operation, side_effect=error('private-path-secret')), self.assertLogs(level='WARNING') as logs:
+                    status, raw = self.request(method, path, body)
+                    self.assertEqual(status, 500)
+                    self.assertEqual(json.loads(raw), {'error': 'Internal server error'})
+                    self.assertNotIn('private-path-secret', '\n'.join(logs.output))
+
+    def test_numeric_inputs_and_explicit_domain_rejections(self):
+        prefix = '/api/emergency/survival-library'
+        for path in (prefix + '?offset=private-input', prefix + '/catalog?max_bytes=private-input', '/api/weather/alerts?station_id=private-input'):
+            with self.subTest(path=path):
+                status, raw = self.request('GET', path)
+                self.assertEqual(status, 400)
+                self.assertNotIn(b'private-input', raw)
+        status, raw = self.request('POST', prefix + '/downloads/start', '{"confirm":true,"id":null}')
+        self.assertEqual(status, 400)
+        self.assertIn(b'Catalog ID required', raw)
+        self.assertEqual(self.request('GET', '/api/navigation/trails/999999')[0], 404)
+
+    def test_other_legacy_route_failures_are_not_client_errors(self):
+        from urllib.parse import urlencode
+        cases = [
+            ('GET', '/api/cellular/reference/view?bbox=-121,37,-119,39', '{}', self.server.cellular_catalog, 'view'),
+            ('GET', '/api/cameras?' + urlencode({'bounds':'[-121,37,-119,39]'}), '{}', 'openrf.camera_catalog', 'list_sites'),
+            ('POST', '/api/surveillance/cameras', '{"name":"test"}', self.server.surveillance_store, 'save'),
+        ]
+        for method, path, body, service, operation in cases:
+            for error in (ValueError, TypeError):
+                injected = error('private-route-error')
+                context = patch(service + '.' + operation, side_effect=injected) if isinstance(service, str) else patch.object(service, operation, side_effect=injected)
+                with self.subTest(path=path, error=error), context, self.assertLogs(level='WARNING'):
+                    status, raw = self.request(method, path, body)
+                    self.assertEqual(status, 500)
+                    self.assertEqual(json.loads(raw), {'error': 'Internal server error'})
+        self.assertEqual(self.request('GET', '/api/cellular/reference/view?bbox=-121,37,invalid,39')[0], 400)
+        self.assertEqual(self.request('GET', '/api/cameras?bounds=invalid')[0], 400)

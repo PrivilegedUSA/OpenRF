@@ -4,6 +4,7 @@ Search is delegated to Kiwix's local /search API. Archive markup is never
 inserted into the OpenRF document. Saved locations contain no server port.
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 from html.parser import HTMLParser
 from pathlib import Path
 import re
@@ -20,34 +21,34 @@ def book_name(relative):
 def article_path(value, archive, origin=None):
     """Accept only links to this book, never a remote URL or a service endpoint."""
     if not isinstance(value, str) or not value or len(value) > 4096 or re.search(r'[\x00-\x20\x7f\\]', value):
-        raise ValueError('Invalid article location')
+        raise RequestValidationError('Invalid article location')
     if value.startswith('//'):
-        raise ValueError('External article location')
+        raise RequestValidationError('External article location')
     try:
         p = urlsplit(value)
         if p.netloc or p.scheme:
             if not origin or f'{p.scheme}://{p.netloc}' != origin:
-                raise ValueError('External article location')
+                raise RequestValidationError('External article location')
         if p.query:
-            raise ValueError('Article queries are not supported')
+            raise RequestValidationError('Article queries are not supported')
         if p.path == '/viewer' and p.fragment:
             raw = '/content/' + p.fragment.lstrip('/')
         else:
             raw = p.path
         decoded = unquote(raw, errors='strict')
     except (UnicodeError, ValueError) as exc:
-        raise ValueError('Invalid article location') from exc
+        raise RequestValidationError('Invalid article location') from exc
     if decoded == '/' and not p.fragment:
         return '/'
     if re.search(r'[\x00-\x1f\x7f\\]', decoded) or any(x in ('.', '..') for x in decoded.split('/')):
-        raise ValueError('Invalid article location')
+        raise RequestValidationError('Invalid article location')
     book = book_name(archive)
     for prefix in ('/content/'+book+'/', '/'+book+'/'):
         if decoded.startswith(prefix) and decoded[len(prefix):]:
             # Preserve original escaping and scheme (older Kiwix uses /BOOK/...).
             # Canonical re-encoding prevents malformed/ambiguous percent escapes.
             return quote(decoded, safe='/!$&\'()*+,-.:;=@_~')
-    raise ValueError('Article must belong to the selected archive')
+    raise RequestValidationError('Article must belong to the selected archive')
 
 
 class SearchHTML(HTMLParser):
@@ -81,9 +82,9 @@ class SearchHTML(HTMLParser):
 
 def search_location(archive, query, offset=0):
     if not isinstance(query, str) or not 1 <= len(query.strip()) <= 200 or any(ord(c)<32 for c in query):
-        raise ValueError('Enter a search of 1–200 characters')
+        raise RequestValidationError('Enter a search of 1–200 characters')
     if type(offset) is not int or not 0 <= offset <= 10000:
-        raise ValueError('Invalid search offset')
+        raise RequestValidationError('Invalid search offset')
     # `content` is the documented legacy single-book parameter, supported by
     # older Linux packages as well as current Kiwix. Search uses local data only.
     return '/search?' + urlencode({'content':book_name(archive), 'pattern':query.strip(), 'start':offset, 'pageLength':25})
@@ -114,7 +115,7 @@ class ReadingList:
             if bookmark and db.execute('SELECT COUNT(*) FROM reading_locations WHERE bookmarked=1').fetchone()[0] >= 500:
                 exists = db.execute('SELECT bookmarked FROM reading_locations WHERE root=? AND fingerprint=? AND archive=? AND path=?',(root,fingerprint,archive,path)).fetchone()
                 if not exists or not exists[0]:
-                    raise ValueError('Bookmark limit reached (500); remove an existing bookmark first')
+                    raise RequestValidationError('Bookmark limit reached (500); remove an existing bookmark first')
             db.execute('''INSERT INTO reading_locations VALUES (?,?,?,?,?,?,?)
                 ON CONFLICT(root,fingerprint,archive,path) DO UPDATE SET title=excluded.title,
                 bookmarked=MAX(bookmarked,excluded.bookmarked),last_open=COALESCE(excluded.last_open,last_open)''',

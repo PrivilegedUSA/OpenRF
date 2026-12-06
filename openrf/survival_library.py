@@ -1,5 +1,6 @@
 """OpenRF Survival Library: private metadata index; no network or media writes."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 import argparse
 import hashlib
 import json
@@ -57,15 +58,15 @@ class Library:
             db.close()
     def set_root(self, path):
         if not isinstance(path, (str, Path)) or not str(path).strip() or len(str(path)) > 4096:
-            raise ValueError('Choose an existing absolute Linux directory')
+            raise RequestValidationError('Choose an existing absolute Linux directory')
         candidate = Path(path).expanduser()
         if not candidate.is_absolute():
-            raise ValueError('Choose an absolute Linux directory')
+            raise RequestValidationError('Choose an absolute Linux directory')
         root = candidate.resolve(strict=True)
         if not root.is_dir():
-            raise ValueError('Library storage must be an existing directory')
+            raise RequestValidationError('Library storage must be an existing directory')
         if root == Path(root.anchor):
-            raise ValueError('Choose a dedicated library directory, not a whole drive')
+            raise RequestValidationError('Choose a dedicated library directory, not a whole drive')
         with self.lock, self.connect() as db:
             current = db.execute("SELECT value FROM settings WHERE key='identity'").fetchone()
             current_root = db.execute("SELECT value FROM settings WHERE key='root'").fetchone()
@@ -103,7 +104,7 @@ class Library:
         return result
     def scan(self):
         if not self.lock.acquire(blocking=False):
-            raise ValueError('Library is busy; try again after the current operation')
+            raise RequestValidationError('Library is busy; try again after the current operation')
         try:
             return self._scan()
         finally:

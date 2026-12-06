@@ -120,7 +120,7 @@ def get_vector_style(self, body):
         return self._error(400,'Unsupported map source')
     try:
         return self._json(200,vector_maps.style(path.rsplit('/',1)[-1][:-5], offline=mode[0]=='1'))
-    except ValueError as exc:
+    except vector_maps.VectorStyleUnavailable as exc:
         return self._error(503,str(exc))
 
 
@@ -136,7 +136,7 @@ def get_vector_tile(self, body, route_match):
         raw, compressed=vector_maps.tile(*(int(i) for i in m.groups()))
         headers={'Content-Encoding':'gzip'} if compressed else {}
         return self._send(200,raw,'application/vnd.mapbox-vector-tile',headers,cache_control='private, max-age=120')
-    except (ValueError,OSError,sqlite3.Error):
+    except (vector_maps.VectorResourceUnavailable,OSError,sqlite3.Error):
         return self._error(404,'Vector tile unavailable outside regional coverage')
 
 
@@ -151,7 +151,7 @@ def get_vector_font(self, body, route_match):
     try:
         raw=vector_maps.font(unquote(m.group(1)),int(m.group(2)),int(m.group(3)))
         return self._send(200,raw,'application/x-protobuf',cache_control='private, max-age=86400')
-    except (ValueError,OSError):
+    except (vector_maps.VectorResourceUnavailable,OSError):
         return self._error(404,'Local glyph range unavailable')
 
 

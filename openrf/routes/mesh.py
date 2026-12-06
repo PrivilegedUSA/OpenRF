@@ -9,6 +9,7 @@ from ..transport_status import transport_status
 from urllib.parse import parse_qs
 from ..reticulum_lan import rnode_readiness
 import sqlite3
+import logging
 from urllib.parse import urlparse
 
 def get_mesh_public_reticulum_status(self, body, path):
@@ -65,8 +66,11 @@ def get_mesh_dashboard(self, body, path):
         result['history_settings'] = self.server.mesh_history.settings()
         if result['history_settings']['enabled'] and not result['history_settings']['background_enabled']:
             self.server.mesh_history.record(result['nodes'])
-    except (OSError, ValueError, sqlite3.Error):
+    except (OSError, sqlite3.Error):
         result['history_error'] = 'Local history storage unavailable'
+    except ValueError as exc:
+        logging.warning('OpenRF optional mesh history failed (%s)', type(exc).__name__)
+        result['history_error'] = 'Local history unavailable'
     return self._json(200, result)
 
 
@@ -300,7 +304,7 @@ def post_public_directory(self, body):
             raise RequestValidationError('Explicit confirmation required')
         result = directory.refresh() if path.endswith('/refresh') else directory.clear()
         return self._json(200, result)
-    except ValueError as exc:
+    except RequestValidationError as exc:
         return self._error(400, str(exc))
     except DirectoryError as exc:
         return self._error(409, str(exc))
@@ -320,7 +324,7 @@ def post_dashboard_history(self, body):
                 raise RequestValidationError('Explicit confirmation required')
             return self._json(200, self.server.mesh_history.clear())
         return self._json(200, self.server.mesh_history.configure(data))
-    except (ValueError, TypeError) as exc:
+    except RequestValidationError as exc:
         return self._error(400, str(exc))
     except (OSError, sqlite3.Error):
         return self._error(503, 'Local mesh history unavailable')

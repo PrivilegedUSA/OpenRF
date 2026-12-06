@@ -2,7 +2,7 @@
 
 This is the entry point for the existing roadmap, not a replacement or renumbering. The authoritative detailed plans are [Phase 0](docs/PHASE_0_ROADMAP.md) and the [December 4 expansion roadmap](docs/EXPANSION_ROADMAP.md). The latter already preserves all phases 1–13 and 7A–7J; it is unchanged in this release.
 
-## Current sequence (v0.2.344)
+## Current sequence (v0.2.346)
 
 Phase 1A shipped in v0.2.269. The original Phase 0A–0N planned batches have been delivered. The operator approved the [Phase 0P external review extension](docs/PHASE_0P_EXTERNAL_REVIEW.md); expansion remains paused pending remediation and [milestone acceptance](docs/PHASE_0_COMPLETION.md). The operator confirmed the v0.2.330 CI run passed; 0K's planned browser/coverage validation is complete for that baseline. Do not infer a passing CI run for newer releases.
 
@@ -15,7 +15,7 @@ Phase 1A shipped in v0.2.269. The original Phase 0A–0N planned batches have be
 | 0H resource warnings/shutdown | 0 planned; fixes as needed | Revisited in v0.2.338: two traced test-fixture leaks fixed; six connection setup guards and two catalog shutdown contracts added; full local regression passed; CI/target validation gates remain |
 | 0J installer, ARM64 and redistribution review | As needed | External validation |
 
-Phase 0P-A through 0P-C have implementation delivered in v0.2.342–344; the central 0P-D HTTP exception implementation was delivered in v0.2.345, with legacy catch migration and validation pending. Four further planned batches remain (0P-E–H), subject to 0P-D acceptance. Kernel enforcement and actual Kiwix compatibility remain explicit validation gates. Corrections and deferred validation may require additional patches. Software security and stability follow-ups were delivered in v0.2.337–338; the final assessment records residual gates. The proposed v0.3.0 milestone is not a committed version or date. Physical tests remain separate.
+Phase 0P-A through 0P-C have implementation delivered in v0.2.342–344; the central 0P-D HTTP exception implementation was delivered in v0.2.345 and the route-local follow-up in v0.2.346. Remaining domain diagnostics and CI validation are tracked in the follow-up release record. Four further planned batches remain (0P-E–H), subject to 0P-D acceptance. Kernel enforcement and actual Kiwix compatibility remain explicit validation gates. Corrections and deferred validation may require additional patches. Software security and stability follow-ups were delivered in v0.2.337–338; the final assessment records residual gates. The proposed v0.3.0 milestone is not a committed version or date. Physical tests remain separate.
 
 ## Expansion after Phase 0
 

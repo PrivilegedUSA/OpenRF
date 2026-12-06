@@ -1,5 +1,5 @@
 """Weather HTTP endpoints, extracted without changing manager behavior."""
-from ..request_errors import RequestValidationError
+from ..request_errors import RequestValidationError, request_int
 from functools import partial
 from urllib.parse import parse_qs, urlparse
 from ..router import Route
@@ -26,8 +26,8 @@ def get_alerts(self, body, path):
         return self._error(400, 'Choose exactly one saved weather station for local alerts.')
     try:
         return self._json(200, {'settings': self.server.weather_store.alert_settings(
-            int(params['station_id'][0]))})
-    except (ValueError, WeatherError) as exc:
+            request_int(params['station_id'][0], 'Invalid station ID'))})
+    except (RequestValidationError, WeatherError) as exc:
         return self._error(400, str(exc))
 
 
@@ -44,11 +44,11 @@ def get_recording_export_csv(self, body, path):
     if set(params) != {'session_id'} or len(params['session_id']) != 1:
         return self._error(400, 'Select exactly one saved weather recording session.')
     try:
-        session_id = int(params['session_id'][0])
+        session_id = request_int(params['session_id'][0], 'Invalid session ID')
         raw = self.server.weather_store.export_recording_csv(session_id)
         return self._send(200, raw, 'text/csv; charset=utf-8',
                           {'Content-Disposition': f'attachment; filename="openrf-weather-session-{session_id}.csv"'})
-    except (ValueError, WeatherError) as exc:
+    except (RequestValidationError, WeatherError) as exc:
         return self._error(400, str(exc))
 
 
@@ -59,8 +59,8 @@ def get_compare(self, body, path):
         return self._error(400, 'Choose exactly one station, period and weather metric.')
     try:
         return self._json(200, self.server.weather_store.compare_periods(
-            int(params['station_id'][0]), int(params['days'][0]), params['metric'][0]))
-    except (ValueError, WeatherError) as exc:
+            request_int(params['station_id'][0], 'Invalid station ID'), request_int(params['days'][0], 'Invalid period'), params['metric'][0]))
+    except (RequestValidationError, WeatherError) as exc:
         return self._error(400, str(exc))
 
 
@@ -78,17 +78,17 @@ def get_readings(self, body, path):
     if set(params) - allowed or any(len(values) != 1 for values in params.values()) or 'station_id' not in params:
         return self._error(400, 'Select one station and valid history options.')
     try:
-        station_id = int(params['station_id'][0])
+        station_id = request_int(params['station_id'][0], 'Invalid station ID')
         if path.endswith('/export.csv'):
             raw = self.server.weather_store.export_csv(station_id)
             return self._send(200, raw, 'text/csv; charset=utf-8',
                               {'Content-Disposition': 'attachment; filename="openrf-weather-history.csv"'})
-        days = int(params.get('days', ['7'])[0])
-        limit = int(params.get('limit', ['500'])[0])
+        days = request_int(params.get('days', ['7'])[0], 'Invalid period')
+        limit = request_int(params.get('limit', ['500'])[0], 'Invalid reading limit')
         return self._json(200, {'station_id': station_id, 'days': days,
                                 'readings': self.server.weather_store.readings(station_id, days, limit),
                                 'units': 'SI', 'data_origin': 'SOURCE_TAGGED_LOCAL_WEATHER_ARCHIVE'})
-    except (ValueError, WeatherError) as exc:
+    except (RequestValidationError, WeatherError) as exc:
         return self._error(400, str(exc))
 
 

@@ -77,7 +77,7 @@ def get_trail(self, body, route_match):
             return self._json(200,self.server.trail_store.get(ident))
         if len(parts)==6 and parts[5]=='geojson':
             return self._json(200,self.server.trail_store.geojson(ident))
-    except ValueError as exc:
+    except RequestValidationError as exc:
         return self._error(404,str(exc))
     return self._error(404,'Unknown offline trail resource')
 
@@ -98,7 +98,7 @@ def get_breadcrumb(self, body, route_match):
                 {'Content-Disposition':f'attachment; filename="openrf-breadcrumb-{ident}.gpx"'})
         if len(parts)==5:
             return self._json(200,self.server.breadcrumb_store.geometry(ident))
-    except ValueError as exc:
+    except RequestValidationError as exc:
         return self._error(404,str(exc))
     return self._error(404,'Unknown track resource')
 

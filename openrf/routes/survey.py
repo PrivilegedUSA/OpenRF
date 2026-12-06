@@ -88,7 +88,7 @@ def get_session_report(self, body, route_match):
     try:
         session_id = int(ident)
         if not 1 <= session_id <= 2_147_483_647:
-            raise ValueError()
+            raise RequestValidationError('Invalid report selection')
         query = parse_qs(urlparse(self.path).query, keep_blank_values=True)
         if set(query) - {'include_demo', 'include_coordinates', 'download'} or any(
             len(v) != 1 or v[0] not in ('0', '1') for v in query.values()):
@@ -108,7 +108,7 @@ def get_session_report(self, body, route_match):
                if kind == 'json' else report_html(result))
         mime = 'application/json; charset=utf-8' if kind == 'json' else 'text/html; charset=utf-8'
         return self._send(200, raw, mime, {'Content-Disposition': f'{disposition}; filename="{name}"'})
-    except ValueError:
+    except RequestValidationError:
         return self._error(400, 'Invalid report selection')
 
 

@@ -1,5 +1,6 @@
 """Opt-in, bounded PDF/EPUB text cache for local search; never fetches content."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 import json
 import os
 import selectors
@@ -23,11 +24,11 @@ SCHEMA = '''CREATE TABLE IF NOT EXISTS reference_text_index (
 def pdf_sections(stream):
     command = shutil.which('pdftotext')
     if not command:
-        raise ValueError('PDF text extraction requires optional Poppler pdftotext (poppler-utils)')
+        raise RequestValidationError('PDF text extraction requires optional Poppler pdftotext (poppler-utils)')
     if os.fstat(stream.fileno()).st_size > 128 * 1024**2:
-        raise ValueError('PDF text extraction limit is 128 MiB per file')
+        raise RequestValidationError('PDF text extraction limit is 128 MiB per file')
     if stream.read(5) != b'%PDF-':
-        raise ValueError('File does not have a PDF header')
+        raise RequestValidationError('File does not have a PDF header')
     stream.seek(0)
     fd = stream.fileno()
     args = [command, '-f', '1', '-l', str(MAX_PAGES), '-enc', 'UTF-8', f'/proc/self/fd/{fd}', '-']
@@ -41,16 +42,16 @@ def pdf_sections(stream):
                 while True:
                     remaining = deadline - time.monotonic()
                     if remaining <= 0 or not sel.select(remaining):
-                        raise ValueError('PDF text extraction timed out')
+                        raise RequestValidationError('PDF text extraction timed out')
                     chunk = os.read(proc.stdout.fileno(), min(65536, MAX_BYTES+1-len(raw)))
                     if not chunk: break
                     raw.extend(chunk)
                     if len(raw) > MAX_BYTES:
                         clipped = True; proc.kill(); break
             if not clipped and proc.wait(timeout=max(.01, deadline-time.monotonic())) != 0:
-                raise ValueError('PDF text extraction failed; file may be damaged or encrypted')
+                raise RequestValidationError('PDF text extraction failed; file may be damaged or encrypted')
         except subprocess.TimeoutExpired as exc:
-            raise ValueError('PDF text extraction timed out') from exc
+            raise RequestValidationError('PDF text extraction timed out') from exc
         finally:
             if proc.poll() is None: proc.kill()
             proc.wait()
@@ -58,7 +59,7 @@ def pdf_sections(stream):
     if pages and not pages[-1].strip(): pages.pop()
     sections = [{'page': i+1, 'text': text.strip()} for i,text in enumerate(pages[:MAX_PAGES]) if text.strip()]
     if not sections:
-        raise ValueError('No extractable PDF text found; scanned pages require OCR (not included)')
+        raise RequestValidationError('No extractable PDF text found; scanned pages require OCR (not included)')
     return {'sections': sections, 'notice': 'PDF search covers up to the first 100 pages and 2 MiB of extracted text; no OCR.',
             'truncated': clipped or len(pages)>=MAX_PAGES}
 
@@ -78,14 +79,14 @@ def epub_sections(stream):
         total += min(len(raw),remaining)
         if total>=MAX_BYTES:
             clipped = True; break
-    if not sections: raise ValueError('No extractable EPUB text found')
+    if not sections: raise RequestValidationError('No extractable EPUB text found')
     return {'sections': sections, 'notice': 'EPUB search covers up to 100 chapters and 2 MiB of extracted text.', 'truncated': clipped}
 
 
 def get(library, stream, row, identity, revision):
-    if row['format'] not in ('pdf','epub'): raise ValueError('Unsupported text index format')
+    if row['format'] not in ('pdf','epub'): raise RequestValidationError('Unsupported text index format')
     expected = document_revision(row['root'],identity,row['relative_path'],row['size_bytes'],row['mtime_ns'])
-    if revision != expected: raise ValueError('Document selection changed; rescan')
+    if revision != expected: raise RequestValidationError('Document selection changed; rescan')
     with library.connect() as db:
         db.execute(SCHEMA)
         existing = db.execute('SELECT payload FROM reference_text_index WHERE revision=?',(revision,)).fetchone()
@@ -95,11 +96,11 @@ def get(library, stream, row, identity, revision):
     result = pdf_sections(stream) if row['format']=='pdf' else epub_sections(stream)
     st = os.fstat(stream.fileno())
     if (st.st_size,st.st_mtime_ns)!=(row['size_bytes'],row['mtime_ns']):
-        raise ValueError('File changed during text extraction; rescan')
+        raise RequestValidationError('File changed during text extraction; rescan')
     # Revalidate active storage and filename before retaining text.
     with library.lock, documents.indexed(library,row['relative_path'],revision) as (_, current, current_id):
         if current['root'] != row['root'] or current_id != identity:
-            raise ValueError('Storage changed during text extraction')
+            raise RequestValidationError('Storage changed during text extraction')
         payload = json.dumps(result,ensure_ascii=False); size = len(payload.encode('utf-8'))
         with library.connect() as db:
             db.execute('INSERT OR REPLACE INTO reference_text_index VALUES (?,?,?,?)',(revision,payload,size,time.time_ns()))
@@ -111,7 +112,7 @@ def get(library, stream, row, identity, revision):
 
 
 def clear(library):
-    if library is None: raise ValueError('Library unavailable')
+    if library is None: raise RequestValidationError('Library unavailable')
     with library.connect() as db:
         db.execute(SCHEMA)
         db.execute('PRAGMA secure_delete=ON')

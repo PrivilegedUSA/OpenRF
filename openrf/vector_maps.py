@@ -72,11 +72,15 @@ def status():
         return {'ready':False,'error':str(exc)[:120],'bounds':BBOX, 'tile_count':0,'fonts_ready':False}
 
 
+class VectorStyleUnavailable(ValueError):
+    """A known unavailable map style or offline asset."""
+
+
 def style(name: str, *, offline=False) -> dict:
-    if name not in STYLE_NAMES: raise ValueError('Unknown style')
+    if name not in STYLE_NAMES: raise VectorStyleUnavailable('Unknown style')
     if name in USGS_BASEMAPS:
         if offline:
-            raise ValueError('Satellite and topographic base maps need internet; select Default for installed offline vectors')
+            raise VectorStyleUnavailable('Satellite and topographic base maps need internet; select Default for installed offline vectors')
         title, service, attribution = USGS_BASEMAPS[name]
         return {'version':8, 'name':f'OpenRF · {title}',
                 'metadata':{'openrf:integrated':True, 'openrf:offline':False,
@@ -112,7 +116,7 @@ def style(name: str, *, offline=False) -> dict:
     if offline:
         info=status()
         if not info['ready'] or not info['fonts_ready']:
-            raise ValueError('Regional offline vector map or fonts are unavailable')
+            raise VectorStyleUnavailable('Regional offline vector map or fonts are unavailable')
         definition['sources']['openmaptiles']={'type':'vector','tiles':['/api/vector/tiles/{z}/{x}/{y}.pbf'],
             'minzoom':info['minzoom'],'maxzoom':info['maxzoom'],'bounds':info['bounds'],
             'attribution':'© OpenStreetMap contributors · Geofabrik · OpenMapTiles-style data'}
@@ -122,25 +126,29 @@ def style(name: str, *, offline=False) -> dict:
     return definition
 
 
+class VectorResourceUnavailable(ValueError):
+    """A known absent, invalid or out-of-coverage resource."""
+
+
 def tile(z: int, x: int, y: int):
     info=status()
     if not info['ready'] or not all(type(v) is int for v in (z,x,y)) or z<0 or z>info['maxzoom'] or x<0 or y<0 or x>=1<<z or y>=1<<z:
-        raise ValueError('Vector tile unavailable')
+        raise VectorResourceUnavailable('Vector tile unavailable')
     with closing(_read_only(_archive())) as con:
         row=con.execute('SELECT tile_data FROM tiles WHERE zoom_level=? AND tile_column=? AND tile_row=? LIMIT 1',
                         (z,x,(1<<z)-1-y)).fetchone()
     if not row or not isinstance(row[0],bytes) or not 0<len(row[0])<=MAX_TILE_SIZE:
-        raise ValueError('Vector tile outside regional coverage')
+        raise VectorResourceUnavailable('Vector tile outside regional coverage')
     return row[0], row[0][:2] == b'\x1f\x8b'
 
 
 def font(stack: str, lo: int, hi: int):
     if stack != 'Noto Sans Regular' or lo<0 or lo%256 or hi!=lo+255 or lo>65535:
-        raise ValueError('Font range unavailable')
+        raise VectorResourceUnavailable('Font range unavailable')
     path=FONTS / f'{lo}-{hi}.pbf'
-    if not path.is_file() or path.is_symlink(): raise ValueError('Font range unavailable')
+    if not path.is_file() or path.is_symlink(): raise VectorResourceUnavailable('Font range unavailable')
     payload=path.read_bytes()
-    if not 0<len(payload)<1024*1024: raise ValueError('Invalid font')
+    if not 0<len(payload)<1024*1024: raise VectorResourceUnavailable('Invalid font')
     return payload
 
 @functools.lru_cache(maxsize=1)

@@ -1,6 +1,7 @@
 """Survival Library HTTP routes reconciled from the v0.2.289 library branch."""
-from ..request_errors import RequestValidationError
+from ..request_errors import RequestValidationError, request_int
 import sqlite3
+import logging
 import re
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse, quote
@@ -32,7 +33,7 @@ def library_get_document(self, body):
                 size = row['size_bytes']
                 header = self.headers.get('Range')
                 try: start,end = documents.byte_range(header,size)
-                except ValueError:
+                except RequestValidationError:
                     return self._send(416,b'', 'text/plain', {'Content-Range':f'bytes */{size}'})
                 self.send_response(206 if header else 200)
                 self.send_header('Content-Type',mime)
@@ -51,8 +52,8 @@ def library_get_document(self, body):
                         self.wfile.write(chunk);remaining-=len(chunk)
                 except OSError:self.close_connection=True
                 return
-        return self._json(200,documents.preview(library,relative,int(params.get('chapter',['0'])[0]),revision))
-    except (ValueError,TypeError) as exc:
+        return self._json(200,documents.preview(library,relative,request_int(params.get('chapter',['0'])[0], 'Invalid chapter'),revision))
+    except RequestValidationError as exc:
         return self._error(400,str(exc))
     except (OSError,sqlite3.Error):
         return self._error(404,'Personal document unavailable; rescan')
@@ -79,7 +80,7 @@ def library_get_ai_history(self, body):
     if self.headers.get('Sec-Fetch-Site','same-origin') not in ('same-origin','none'):
         return self._error(403,'Local AI history requires same-origin access')
     try: return self._json(200,survival_ai_history.listing(self.server.survival_library))
-    except (ValueError,OSError,sqlite3.Error): return self._error(503,'Saved answers unavailable')
+    except (RequestValidationError,OSError,sqlite3.Error): return self._error(503,'Saved answers unavailable')
 
 
 def library_get_ai_status(self, body):
@@ -133,8 +134,8 @@ def catalog(self, body):
             return params.get(name, [default])[0]
         maximum = param('max_bytes')
         return self._json(200, catalog.browse(param('q'), param('language'), param('category'),
-            int(maximum) if maximum else None, int(param('offset','0'))))
-    except (ValueError, TypeError) as exc:
+            request_int(maximum, 'Invalid maximum size') if maximum else None, request_int(param('offset','0'), 'Invalid page offset')))
+    except RequestValidationError as exc:
         return self._error(400, str(exc))
     except (OSError, sqlite3.Error):
         return self._error(503, 'Survival catalog unavailable')
@@ -145,7 +146,7 @@ def library(self, body):
     try:
         query = parse_qs(urlparse(self.path).query)
         q = query.get('q', [''])[0]
-        offset = int(query.get('offset', ['0'])[0])
+        offset = request_int(query.get('offset', ['0'])[0], 'Invalid page offset')
         if len(q) > 120 or not 0 <= offset <= 10000:
             raise RequestValidationError('Invalid search or page')
         library = self.server.survival_library
@@ -159,7 +160,7 @@ def library(self, body):
                 raise RequestValidationError('Invalid document filter')
             items = library.resources(q, limit=101, offset=offset, category=category, format_filter=fmt)
             return self._json(200, {'status': library.status(), 'reader': reader, 'resources': items[:100], 'offset': offset, 'has_more': len(items) > 100})
-    except (ValueError, TypeError) as exc:
+    except RequestValidationError as exc:
         return self._error(400, str(exc))
     except (OSError, sqlite3.Error):
         return self._error(503, 'Survival Library storage unavailable')
@@ -179,8 +180,8 @@ def library_post_education_inventory(self, body):
         if action=='scan' and isinstance(body,dict) and set(body)=={'path'}:
             return self._json(200,survival_education.scan(body['path']))
         raise RequestValidationError('Invalid education request')
-    except (ValueError,TypeError) as exc:return self._error(400,str(exc))
-    except (OSError,RuntimeError):return self._error(503,'Kolibri operation unavailable; check installation, media and native logs')
+    except RequestValidationError as exc:return self._error(400,str(exc))
+    except OSError:return self._error(503,'Kolibri operation unavailable; check installation, media and native logs')
 
 
 def library_post_ai_models_pull(self, body):
@@ -190,7 +191,7 @@ def library_post_ai_models_pull(self, body):
     try:
         handler = survival_models.start if path.endswith('/pull') else survival_models.remove
         return self._json(200, handler(self._decode_body()))
-    except (ValueError, TypeError) as exc:
+    except RequestValidationError as exc:
         return self._error(400, str(exc))
     except (OSError, survival_models.HTTPException):
         return self._error(503, 'Local model operation not confirmed; refresh inventory')
@@ -201,7 +202,7 @@ def library_post_ai_history_save(self, body):
     if self.headers.get('Sec-Fetch-Site','same-origin') not in ('same-origin','none'):
         return self._error(403,'Local AI history requires same-origin access')
     try: return self._json(200,survival_ai_history.action(self.server.survival_library,path.rsplit('/',1)[-1],self._decode_body()))
-    except (ValueError,TypeError) as exc: return self._error(400,str(exc))
+    except RequestValidationError as exc: return self._error(400,str(exc))
     except (OSError,sqlite3.Error): return self._error(503,'Saved answers unavailable')
 
 
@@ -217,10 +218,13 @@ def library_post_ai_ask(self, body):
             try:
                 saved=survival_ai_history.auto_save(self.server.survival_library,body['question'],body['model'],result)
                 if saved: result['saved_id']=saved
-            except (ValueError,OSError,sqlite3.Error):
+            except Exception as exc:
+                # Saving is secondary: preserve the completed answer, but log unexpected faults.
+                if not isinstance(exc, (RequestValidationError, OSError, sqlite3.Error)):
+                    logging.warning('OpenRF automatic answer saving failed (%s)', type(exc).__name__)
                 result['save_error']='Answer generated, but automatic saving failed. Try Save response or check saved-answer storage.'
         return self._json(200,result)
-    except (ValueError, TypeError) as exc:
+    except RequestValidationError as exc:
         return self._error(400, str(exc))
     except (OSError, sqlite3.Error):
         return self._error(503, 'Local AI or selected reference unavailable; check service and rescan')
@@ -240,7 +244,7 @@ def library_post_migration_preview(self, body):
         if action=='preview':return self._json(200,manager.preview(body['path'],body['files'],body['all_files']))
         if action=='start':return self._json(202,manager.start(body['path'],body['files'],body['all_files'],body['token']))
         return self._json(200,getattr(manager,action)())
-    except (ValueError,TypeError) as exc:return self._error(400,str(exc))
+    except RequestValidationError as exc:return self._error(400,str(exc))
     except (OSError,sqlite3.Error):return self._error(503,'Migration storage unavailable')
 
 
@@ -306,7 +310,7 @@ def library_post_document_import(self, body):
             if self.headers.get('Content-Type')!='application/octet-stream' or self.headers.get('X-OpenRF-Import')!='confirmed' or self.headers.get('Transfer-Encoding'):
                 return self._error(415,'Explicit raw file import required')
             params=parse_qs(urlparse(self.path).query)
-            length=int(self.headers.get('Content-Length','0'))
+            length=request_int(self.headers.get('Content-Length','0'), 'Invalid import length')
             self.connection.settimeout(30)
             try:return self._json(201,documents.import_file(library,params.get('name',[''])[0],length,self.rfile))
             finally:self.close_connection=True
@@ -314,7 +318,7 @@ def library_post_document_import(self, body):
         if not isinstance(body,dict) or set(body)!={'confirm','file','title','category','notes','revision'} or body['confirm'] is not True:
             raise RequestValidationError('Explicit document metadata required')
         return self._json(200,documents.set_metadata(library,body['file'],body['title'],body['category'],body['notes'],body['revision'] if isinstance(body['revision'],str) else ''))
-    except (ValueError,TypeError) as exc:return self._error(400,str(exc))
+    except RequestValidationError as exc:return self._error(400,str(exc))
     except (OSError,sqlite3.Error):return self._error(503,'Personal document operation failed; verify storage and rescan')
 
 
@@ -340,7 +344,7 @@ def reader_action(self, body):
         if action == 'favorite':
             return self._json(200, reader.location_action('bookmark',reader.archive_entry(body['archive'])))
         return self._json(200, reader.location_action(action,body['entry']))
-    except (ValueError,TypeError) as exc:
+    except RequestValidationError as exc:
         return self._error(400,str(exc))
     except (OSError,sqlite3.Error):
         return self._error(503,'Survival reader or storage unavailable')
@@ -359,7 +363,7 @@ def library_post_packs_preview(self, body):
         manager = self.server.survival_downloads
         if manager is None: return self._error(503,'Survival downloads unavailable')
         return self._json(202 if stage else 200, manager.stage_pack(body['packs'],body['profile'],body['token']) if stage else manager.pack_plan(body['packs'],body['profile']))
-    except (ValueError,TypeError) as exc:
+    except RequestValidationError as exc:
         return self._error(400,str(exc))
     except (OSError,sqlite3.Error):
         return self._error(503,'Survival pack storage unavailable')
@@ -377,7 +381,7 @@ def download_action(self, body):
         if manager is None: return self._error(503,'Survival downloads unavailable')
         action = path.rsplit('/',1)[-1]
         return self._json(202, manager.start(body['id']) if action=='start' else manager.action(action,body['id']))
-    except (ValueError,TypeError) as exc:
+    except RequestValidationError as exc:
         return self._error(400,str(exc))
     except (OSError,sqlite3.Error):
         return self._error(503,'Survival download storage unavailable')
@@ -392,7 +396,7 @@ def refresh_catalog(self, body):
         if self.server.survival_catalog is None:
             return self._error(503, 'Survival catalog unavailable')
         return self._json(202, self.server.survival_catalog.start())
-    except (ValueError, TypeError) as exc:
+    except RequestValidationError as exc:
         return self._error(400, str(exc))
     except OSError:
         return self._error(503, 'Survival catalog worker unavailable')
@@ -429,7 +433,7 @@ def reader_control(self, body):
                 reader.reading.put(**entry,opened=True)
                 return self._json(200,state)
         return self._json(200,reader.stop())
-    except (ValueError, TypeError) as exc:
+    except RequestValidationError as exc:
         return self._error(400, str(exc))
     except (OSError, sqlite3.Error):
         return self._error(503, 'Survival Library reader or storage unavailable')
@@ -455,8 +459,10 @@ def storage_control(self, body):
                 self.server.survival_reader.stop()
                 return self._json(200, library.set_root(body['path']))
         return self._json(200, library.scan())
-    except (ValueError, TypeError, FileNotFoundError, NotADirectoryError) as exc:
+    except RequestValidationError as exc:
         return self._error(400, str(exc))
+    except (FileNotFoundError, NotADirectoryError):
+        return self._error(400, 'Choose an existing library directory')
     except (OSError, sqlite3.Error):
         return self._error(503, 'Survival Library storage unavailable')
 

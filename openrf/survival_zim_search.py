@@ -1,5 +1,6 @@
 """Bounded offline ZIM retrieval using temporary single-archive Kiwix readers."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 from . import survival_documents as documents
 from .survival_kiwix import KiwixReader
 
@@ -15,7 +16,7 @@ def retrieve(library, relative, revision, query, tokenize):
     """
     with documents.indexed(library, relative, revision, allow_zim=True) as (_, row, _identity):
         if row['format'] != 'zim':
-            raise ValueError('Select an indexed ZIM archive')
+            raise RequestValidationError('Select an indexed ZIM archive')
     terms = tokenize(query)
     if not terms:
         return [], 'No searchable keywords for ZIM retrieval.'
@@ -56,7 +57,7 @@ def retrieve(library, relative, revision, query, tokenize):
         # Ensure selection still matches at the end, including after skipped hits.
         with documents.indexed(library, relative, revision, allow_zim=True):
             if reader.fingerprint(relative) != (result['root'],result['fingerprint']):
-                raise ValueError('Archive changed during retrieval; rescan')
+                raise RequestValidationError('Archive changed during retrieval; rescan')
         notice = f'{relative}: searched up to {MAX_ARTICLES} articles; {skipped} unreadable or oversized articles skipped.'
         if not result['results']:
             notice = f'{relative}: no article links returned; archive may lack a compatible search index.'

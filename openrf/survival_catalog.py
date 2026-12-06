@@ -1,5 +1,6 @@
 """Explicit, cached Kiwix OPDS metadata refresh. Never downloads archive content."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 import json
 from pathlib import PurePosixPath
 import re
@@ -136,7 +137,7 @@ class Catalog:
     def start(self):
         with self.lock:
             if self.closed:
-                raise ValueError('Catalog is shutting down')
+                raise RequestValidationError('Catalog is shutting down')
             if not self.running and not (self.thread and self.thread.is_alive()):
                 self.running = True
                 self.error = None
@@ -182,7 +183,7 @@ class Catalog:
 
     def browse(self, q='', language='', category='', max_bytes=None, offset=0):
         if any(len(s)>120 for s in (q,language,category)) or not 0<=offset<=MAX_ENTRIES or (max_bytes is not None and not 0<max_bytes<2**63):
-            raise ValueError('Invalid catalog filter or page')
+            raise RequestValidationError('Invalid catalog filter or page')
         with self.lock:
             running, error = self.running, self.error
         with self.library.connect() as db:

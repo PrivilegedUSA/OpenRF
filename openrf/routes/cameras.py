@@ -3,6 +3,7 @@ from ..request_errors import RequestValidationError
 from functools import partial
 from ..router import Route
 from .. import camera_catalog
+from ..camera_jobs import CameraJobError
 import json
 import logging
 from .. import national_alpr
@@ -33,10 +34,10 @@ def get_cameras(self, body, path):
         return self._error(400,'Provide map bounds [west,south,east,north].')
     try:
         bounds=json.loads(params['bounds'][0])
-        types=params['types'][0].split(',') if 'types' in params else None
-        return self._json(200,camera_catalog.list_sites(self.repo,bounds,types=types))
-    except (ValueError,TypeError,json.JSONDecodeError) as exc:
-        return self._error(400,str(exc))
+    except (json.JSONDecodeError, RecursionError):
+        return self._error(400, 'Invalid map bounds JSON')
+    types=params['types'][0].split(',') if 'types' in params else None
+    return self._json(200,camera_catalog.list_sites(self.repo,bounds,types=types))
 
 
 def post_cameras_nationwide_update(self, body, path):
@@ -88,7 +89,7 @@ def post_cameras_import_osm(self, body, path):
         raise RequestValidationError('Invalid camera import categories')
     try:
         return self._json(202, self.server.camera_import_manager.start(body['bounds'], body.get('types')))
-    except RuntimeError as exc:
+    except CameraJobError as exc:
         return self._error(409, str(exc))
 
 

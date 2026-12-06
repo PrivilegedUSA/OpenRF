@@ -201,7 +201,7 @@ def motion_scan(self, body, route_match):
         if not isinstance(data, dict) or set(data) != {'sensitivity'}:
             raise SurveillanceError('Motion scan requires a sensitivity setting')
         return self._json(200, self.server.surveillance_motion.scan(int(motion_match.group(1)), data['sensitivity']))
-    except (SurveillanceError, ValueError) as exc:
+    except SurveillanceError as exc:
         return self._error(409, str(exc))
 
 
@@ -269,7 +269,7 @@ def ptz_write(self, body, route_match):
         if source['source'] != 'USB':
             raise SurveillanceError('Network camera PTZ is not supported in this release')
         return self._json(200, set_usb_ptz(source['location'], self._decode_body()))
-    except (SurveillanceError, ValueError, TypeError) as exc:
+    except SurveillanceError as exc:
         return self._error(409, str(exc))
 
 
@@ -321,7 +321,7 @@ def schedule(self, body):
                 raise SurveillanceError('Provide an explicit armed true/false setting')
             return self._json(200, self.server.surveillance_schedules.arm(data['armed']))
         return self._json(200, self.server.surveillance_schedules.add(data))
-    except (SurveillanceError, ValueError, TypeError) as exc:
+    except SurveillanceError as exc:
         return self._error(409, str(exc))
 
 
@@ -342,7 +342,7 @@ def cleanup(self, body):
         if set(data) != {'days', 'ids'}:
             raise SurveillanceError('Invalid cleanup fields')
         return self._json(200, self.server.surveillance_recordings.cleanup_apply(data['days'], data['ids']))
-    except (SurveillanceError, ValueError) as exc:
+    except SurveillanceError as exc:
         return self._error(400, str(exc))
 
 
@@ -362,7 +362,7 @@ def save_camera(self, body, route_match):
             raise SurveillanceError('Stop the live motion monitor before editing this camera')
         result = self.server.surveillance_store.save(body, int(match.group(1)) if match else None)
         return self._json(200 if match else 201, result)
-    except (SurveillanceError, ValueError, TypeError) as exc:
+    except SurveillanceError as exc:
         return self._error(400, str(exc))
 
 

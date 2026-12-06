@@ -175,9 +175,9 @@ def observation(self, body, route_match):
     path = route_match.string
     try:
         record_id = int(path.rsplit('/', 1)[1])
-        return self._json(200, {'deleted': self.repo.delete_observation(record_id)})
     except ValueError:
         return self._error(400, 'Invalid observation ID')
+    return self._json(200, {'deleted': self.repo.delete_observation(record_id)})
 
 
 ROUTES = (

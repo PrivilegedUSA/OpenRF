@@ -1,5 +1,6 @@
 """Optional Kolibri CLI bridge. No automatic installation or network imports."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 import itertools
 import os
 from pathlib import Path
@@ -38,14 +39,14 @@ def identity(path):
 
 def media(path):
     if not isinstance(path,str) or not path or len(path)>4096 or '\x00' in path:
-        raise ValueError('Enter an absolute Linux path to a trusted KOLIBRI_DATA folder')
+        raise RequestValidationError('Enter an absolute Linux path to a trusted KOLIBRI_DATA folder')
     root = Path(path).expanduser()
-    if not root.is_absolute(): raise ValueError('An absolute Linux path is required')
+    if not root.is_absolute(): raise RequestValidationError('An absolute Linux path is required')
     root = root.resolve(strict=True)
     if root.name != 'KOLIBRI_DATA' or not root.is_dir():
-        raise ValueError('Select the KOLIBRI_DATA folder, not the entire drive')
+        raise RequestValidationError('Select the KOLIBRI_DATA folder, not the entire drive')
     db = root/'content'/'databases'
-    if db.resolve() != db or not db.is_dir(): raise ValueError('Kolibri channel database folder not found or is a symlink')
+    if db.resolve() != db or not db.is_dir(): raise RequestValidationError('Kolibri channel database folder not found or is a symlink')
     return root, db
 
 
@@ -53,7 +54,7 @@ def scan(path):
     root, db = media(path)
     channels = []
     for index,file in enumerate(itertools.islice(db.iterdir(), MAX_CHANNELS+1)):
-        if index>=MAX_CHANNELS: raise ValueError('Too many channel databases; use native Kolibri import')
+        if index>=MAX_CHANNELS: raise RequestValidationError('Too many channel databases; use native Kolibri import')
         if file.suffix=='.sqlite3' and CHANNEL.fullmatch(file.stem) and not file.is_symlink() and file.is_file():
             channels.append({'id':file.stem,'database_bytes':file.stat().st_size})
     return {'path':str(root),'channels':sorted(channels,key=lambda c:c['id']), 'note':'Database sizes only; resource sizes and completeness are not verified. Use trusted exports.'}
@@ -97,7 +98,7 @@ class Education:
 
     def _config(self):
         executable, home, existing=configuration()
-        if not executable or not existing: raise ValueError('Install and initialize Kolibri under the same OS account first')
+        if not executable or not existing: raise RequestValidationError('Install and initialize Kolibri under the same OS account first')
         return str(Path(executable).resolve()), home
 
     def _run(self, executable, home, args, timeout, capture=False):
@@ -133,7 +134,7 @@ class Education:
             proc.wait(timeout=3)
 
     def inventory(self):
-        if not self.operation.acquire(False):raise ValueError('Kolibri operation already in progress')
+        if not self.operation.acquire(False):raise RequestValidationError('Kolibri operation already in progress')
         try:
             exe,home=self._config()
             return {'channels':parse_inventory(self._run(exe,home,['listchannels'],30,True)),
@@ -143,12 +144,12 @@ class Education:
     def start(self, body):
         if (not isinstance(body,dict) or set(body)!={'confirm','path','channel'} or body['confirm'] is not True
                 or not isinstance(body['channel'],str) or not CHANNEL.fullmatch(body['channel'])):
-            raise ValueError('Confirm a valid 32-character channel ID and trusted local export')
-        if not self.operation.acquire(False):raise ValueError('Kolibri operation already in progress')
+            raise RequestValidationError('Confirm a valid 32-character channel ID and trusted local export')
+        if not self.operation.acquire(False):raise RequestValidationError('Kolibri operation already in progress')
         try:
             exe,home=self._config();root,db=media(body['path']);cid=body['channel']; source=db/(cid+'.sqlite3')
-            if source.is_symlink() or not source.is_file():raise ValueError('Selected channel database not found')
-            if root==home or home in root.parents or root in home.parents:raise ValueError('Use a separate exported KOLIBRI_DATA directory')
+            if source.is_symlink() or not source.is_file():raise RequestValidationError('Selected channel database not found')
+            if root==home or home in root.parents or root in home.parents:raise RequestValidationError('Use a separate exported KOLIBRI_DATA directory')
             root_stat=identity(root)[:2]; source_stat=identity(source)
             with self.guard:
                 if self.closed:raise OSError('OpenRF is shutting down')
@@ -157,7 +158,7 @@ class Education:
                 try:self.worker.start()
                 except RuntimeError:
                     self.worker=None;self.job.update(state='failed',phase='Could not start import worker; retry explicitly')
-                    raise ValueError('Could not start import worker') from None
+                    raise RequestValidationError('Could not start import worker') from None
                 return dict(self.job)
         except BaseException:
             self.operation.release();raise

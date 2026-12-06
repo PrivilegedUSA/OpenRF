@@ -3,6 +3,10 @@ import threading
 from copy import deepcopy
 from . import camera_catalog
 
+class CameraJobError(RuntimeError):
+    """Expected camera job conflict or startup rejection."""
+
+
 class ImportManager:
     def __init__(self, repo):
         self.repo = repo
@@ -25,9 +29,9 @@ class ImportManager:
         types = camera_catalog.import_types(types)
         with self.lock:
             if self.closed:
-                raise RuntimeError('Camera import manager is shutting down.')
+                raise CameraJobError('Camera import manager is shutting down.')
             if self.state['running'] or (self.thread is not None and self.thread.is_alive()):
-                raise RuntimeError('Camera area import is already running.')
+                raise CameraJobError('Camera area import is already running.')
             self.state = dict(phase='connecting', running=True, bounds=list(bounds), types=types, errors=[], received_bytes=0, total_bytes=None)
             try:
                 self.thread = threading.Thread(target=self.run, args=(list(bounds), types), daemon=True, name='OpenRF-regional-cameras')
@@ -35,7 +39,7 @@ class ImportManager:
             except Exception as exc:
                 self.thread = None
                 self.state.update(phase='failed', running=False, error=f'Unable to start camera import worker: {type(exc).__name__}')
-                raise RuntimeError('Unable to start camera import worker.') from exc
+                raise CameraJobError('Unable to start camera import worker.') from exc
         return self.status()
 
     def close(self, timeout=1.0):

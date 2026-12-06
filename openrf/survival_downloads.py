@@ -1,5 +1,6 @@
 """Explicit, single-worker Kiwix downloads; persistent jobs and SHA-256 verification."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 import hashlib
 import ipaddress
 import socket
@@ -94,10 +95,10 @@ def official_open(url, headers=None):
 def archive_url(item):
     source = item['acquisition_url']
     if acquisition(source) != item['filename'] or not acquisition(source):
-        raise ValueError('Invalid catalog archive URL')
+        raise RequestValidationError('Invalid catalog archive URL')
     path = urlsplit(source).path.removesuffix('.meta4')
     if any(p in ('','.','..') for p in path.split('/')[1:]) or '%' in path or '\\' in path:
-        raise ValueError('Unsupported archive path')
+        raise RequestValidationError('Unsupported archive path')
     return MIRROR + path
 
 class Downloads:
@@ -130,11 +131,11 @@ class Downloads:
     def _dir(self, job):
         status = self.library.status()
         if status['storage'] != 'available' or status['root'] != job['root']:
-            raise ValueError('Original library storage unavailable; select the original folder')
+            raise RequestValidationError('Original library storage unavailable; select the original folder')
         fd = os.open(job['root'], os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
         s = os.fstat(fd)
         if f'{s.st_dev}:{s.st_ino}' != job['identity']:
-            os.close(fd); raise ValueError('Original storage identity changed')
+            os.close(fd); raise RequestValidationError('Original storage identity changed')
         return fd
 
     def _check(self, job):
@@ -142,27 +143,27 @@ class Downloads:
         return not self.stop.is_set()
 
     def _job(self, ident):
-        if not isinstance(ident,str): raise ValueError('Download ID required')
+        if not isinstance(ident,str): raise RequestValidationError('Download ID required')
         return next((j for j in self.jobs() if j['id']==ident),None)
 
     def start(self, ident):
-        if not isinstance(ident,str) or len(ident)>200: raise ValueError('Catalog ID required')
+        if not isinstance(ident,str) or len(ident)>200: raise RequestValidationError('Catalog ID required')
         with self.lock, self.library.lock:
-            if self.closed or self.active: raise ValueError('Another download is active; pause or finish it first')
+            if self.closed or self.active: raise RequestValidationError('Another download is active; pause or finish it first')
             with self.library.connect() as db:
                 row = db.execute('SELECT payload FROM catalog_cache WHERE id=1').fetchone()
             item = next((i for i in json.loads(row[0]) if i['id']==ident),None) if row else None
             if not item or not is_english(item) or not isinstance(item['size_bytes'],int) or item['size_bytes']<=0:
-                raise ValueError('Catalog entry with known size required')
+                raise RequestValidationError('Catalog entry with known size required')
             url = archive_url(item)
             status = self.library.status()
-            if status['storage']!='available': raise ValueError('Configure available storage first')
+            if status['storage']!='available': raise RequestValidationError('Configure available storage first')
             root = Path(status['root'])
-            if os.path.lexists(root/item['filename']): raise ValueError('A file already exists at this destination; scan it instead')
+            if os.path.lexists(root/item['filename']): raise RequestValidationError('A file already exists at this destination; scan it instead')
             for old in self.jobs():
                 if old['root']==str(root) and old['filename']==item['filename'] and old['state'] not in ('cancelled','complete'):
-                    raise ValueError('Existing download; use Resume or Cancel')
-            if status['free_bytes'] < item['size_bytes'] + 16*1024*1024: raise ValueError('Insufficient free storage (16 MiB reserve)')
+                    raise RequestValidationError('Existing download; use Resume or Cancel')
+            if status['free_bytes'] < item['size_bytes'] + 16*1024*1024: raise RequestValidationError('Insufficient free storage (16 MiB reserve)')
             job = dict(id=uuid.uuid4().hex,catalog_id=ident,title=item['title'],filename=item['filename'],url=url,root=str(root),identity=self.library.identity(root),size_bytes=item['size_bytes'],received=0,sha256=None,state='paused',error=None)
             self._save(job)
             return self._launch(job)
@@ -204,8 +205,8 @@ class Downloads:
         """Persist the confirmed plan atomically. No transfer starts until Resume."""
         with self.lock, self.library.lock:
             plan=self._pack_plan(packs,profile)
-            if token!=plan['token']: raise ValueError('Pack plan changed; preview again')
-            if not plan['can_stage']: raise ValueError('No new archives, insufficient storage, or another transfer is active')
+            if token!=plan['token']: raise RequestValidationError('Pack plan changed; preview again')
+            if not plan['can_stage']: raise RequestValidationError('No new archives, insufficient storage, or another transfer is active')
             root=Path(plan['root']);identity=self.library.identity(root)
             jobs=[]
             for item in plan['resources']:
@@ -219,9 +220,9 @@ class Downloads:
     def action(self, action, ident):
         with self.lock:
             job = self._job(ident)
-            if not job: raise ValueError('Unknown download')
+            if not job: raise RequestValidationError('Unknown download')
             if action=='resume':
-                if self.closed or self.active or job['state'] not in ('paused','error'): raise ValueError('Download cannot resume now')
+                if self.closed or self.active or job['state'] not in ('paused','error'): raise RequestValidationError('Download cannot resume now')
                 fd=self._dir(job);os.close(fd)
                 return self._launch(job)
             if action in ('pause','cancel') and self.active==ident:
@@ -235,7 +236,7 @@ class Downloads:
                 finally: os.close(fd)
                 self._save(job,state='cancelled',received=0,error=None)
                 return job
-            raise ValueError('Action unavailable for this download')
+            raise RequestValidationError('Action unavailable for this download')
 
     def _launch(self, job):
         self.active=job['id'];self.stop.clear();self.cancel=False

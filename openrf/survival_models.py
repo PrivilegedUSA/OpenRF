@@ -1,5 +1,6 @@
 """Explicit, bounded model management through a trusted loopback Ollama daemon."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 import json
 import os
 import threading
@@ -58,10 +59,10 @@ def status():
 def request(body, *, pull):
     if (not isinstance(body, dict) or set(body) != {'confirm', 'model'} or body['confirm'] is not True
             or not isinstance(body['model'], str) or not ai.MODEL.fullmatch(body['model'])):
-        raise ValueError('Explicit model confirmation required')
+        raise RequestValidationError('Explicit model confirmation required')
     name = body['model']
     if pull and name not in NAMES:
-        raise ValueError('Select a supported local model preset')
+        raise RequestValidationError('Select a supported local model preset')
     return name
 
 
@@ -112,10 +113,10 @@ def _pull(name):
 def start(body):
     name = request(body, pull=True)
     if not ai.LOCK.acquire(blocking=False):
-        raise ValueError('Another local reference or model operation is running')
+        raise RequestValidationError('Another local reference or model operation is running')
     try:
         if name in {m['name'] for m in ai.models()}:
-            raise ValueError('Model is already installed')
+            raise RequestValidationError('Model is already installed')
         with GUARD:
             JOB.clear()
             JOB.update(state='running', model=name, phase='Contacting local Ollama', blob_total=None, blob_completed=None)
@@ -131,11 +132,11 @@ def start(body):
 def remove(body):
     name = request(body, pull=False)
     if not ai.LOCK.acquire(blocking=False):
-        raise ValueError('Another local reference or model operation is running')
+        raise RequestValidationError('Another local reference or model operation is running')
     conn = None
     try:
         if name not in {m['name'] for m in ai.models()}:
-            raise ValueError('Select an installed local model')
+            raise RequestValidationError('Select an installed local model')
         conn = _connection()
         conn.request('DELETE', '/api/delete', body=json.dumps({'model': name}),
                      headers={'Content-Type': 'application/json'})

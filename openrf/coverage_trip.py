@@ -1,4 +1,5 @@
 """Offline advisory state-pack selection for an existing planned route."""
+from .request_errors import RequestValidationError
 from functools import lru_cache
 import json
 import math
@@ -48,15 +49,15 @@ def boundaries():
 
 def route_states(points):
     if not isinstance(points,list) or not 2 <= len(points) <= MAX_POINTS:
-        raise ValueError(f'Use 2–{MAX_POINTS} route points; split longer routes into legs')
+        raise RequestValidationError(f'Use 2–{MAX_POINTS} route points; split longer routes into legs')
     for p in points:
-        if (not isinstance(p,list) or len(p)!=2 or any(type(v) not in (int,float) or not math.isfinite(v) for v in p)
+        if (not isinstance(p,list) or len(p)!=2 or any(type(v) not in (int,float) or not -180<=v<=180 or not math.isfinite(v) for v in p)
                 or not -180<=p[0]<=180 or not -90<=p[1]<=90):
-            raise ValueError('Invalid route coordinates; expected longitude, latitude')
+            raise RequestValidationError('Invalid route coordinates; expected longitude, latitude')
     if any(abs(a[0]-b[0])>180 for a,b in zip(points,points[1:])):
-        raise ValueError('Dateline-crossing routes require separate legs')
+        raise RequestValidationError('Dateline-crossing routes require separate legs')
     if all(p==points[0] for p in points):
-        raise ValueError('Plan a route with geographic movement first')
+        raise RequestValidationError('Plan a route with geographic movement first')
     route_bounds = _bounds(points)
     segments = [(a,b,_bounds((a,b))) for a,b in zip(points,points[1:])]
     found=[]

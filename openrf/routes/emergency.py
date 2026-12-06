@@ -102,7 +102,7 @@ def get_emergency_library(self, body, path):
     try:
         return self._json(200, {'references':self.server.emergency_store.search_references(query),
                                 'notice':'Locally saved user references; verify source, date and accuracy.'})
-    except ValueError as exc:
+    except RequestValidationError as exc:
         return self._error(400,str(exc))
 
 

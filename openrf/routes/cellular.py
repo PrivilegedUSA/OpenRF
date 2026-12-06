@@ -1,5 +1,5 @@
 """Existing cellular HTTP handlers, extracted from the private API dispatcher."""
-from ..request_errors import RequestValidationError
+from ..request_errors import RequestValidationError, request_int
 from functools import partial
 from ..router import Route
 from urllib.parse import parse_qs
@@ -35,7 +35,7 @@ def get_cellular_reference_view(self, body, path):
         bounds = q.get('bbox',[''])[0].split(',')
         if len(bounds)!=4: raise RequestValidationError('Four viewport bounds required')
         return self._json(200,self.server.cellular_catalog.view(bounds,q.get('kind',[]),q.get('carrier',[]),q.get('profile',[])))
-    except (ValueError, TypeError) as exc: return self._error(400,str(exc))
+    except RequestValidationError as exc: return self._error(400,str(exc))
     except (OSError, sqlite3.Error): return self._error(503,'Cellular reference cache unavailable')
 
 
@@ -51,7 +51,7 @@ def post_trip_plan(self, body):
         if not isinstance(body, dict) or set(body) != {'points'}:
             raise RequestValidationError('Planned route points required')
         return self._json(200, trip_plan(body['points'], inventory(self.server.cellular_catalog.path.parent/'fcc-coverage')))
-    except (ValueError, TypeError, OverflowError) as exc: return self._error(400, str(exc))
+    except RequestValidationError as exc: return self._error(400, str(exc))
     except (OSError, sqlite3.Error): return self._error(503, 'Local coverage inventory unavailable')
 
 
@@ -72,7 +72,7 @@ def post_coverage_transfer(self, body):
         manager=self.server.coverage_transfers
         if action=='remove': return self._json(200,manager.remove(body['state']))
         return self._json(202,manager.start(body['states'],update=action=='update') if start else manager.pause() if action=='pause' else manager.cancel() if action=='cancel' else manager.resume())
-    except ValueError as exc: return self._error(400,str(exc))
+    except RequestValidationError as exc: return self._error(400,str(exc))
     except (OSError,sqlite3.Error): return self._error(503,'Coverage storage unavailable')
 
 
@@ -90,7 +90,7 @@ def post_coverage_import(self, body):
     if self.headers.get('Content-Type','').split(';')[0].lower() != 'application/octet-stream':
         return self._error(415,'Select a local WGS84 GeoJSON coverage file')
     try:
-        length = int(self.headers.get('Content-Length','0'))
+        length = request_int(self.headers.get('Content-Length','0'), 'Invalid upload length')
         if not 1 <= length <= MAX_FILE:
             return self._error(413,'Coverage file must be 1 byte–128 MiB; split large regional files')
         q = parse_qs(urlparse(self.path).query, keep_blank_values=True)
@@ -100,7 +100,11 @@ def post_coverage_import(self, body):
         meta = {k:v[0].strip() for k,v in q.items()}
         if meta['carrier'] not in CARRIERS or meta['confirm'] != 'true':
             raise RequestValidationError('Valid carrier and explicit confirmation required')
-        if date.fromisoformat(meta['date']).isoformat() != meta['date']:
+        try:
+            valid_date = date.fromisoformat(meta['date']).isoformat() == meta['date']
+        except ValueError:
+            valid_date = False
+        if not valid_date:
             raise RequestValidationError('Use an ISO coverage date YYYY-MM-DD')
         with tempfile.TemporaryDirectory(prefix='openrf-coverage-') as folder:
             f = Path(folder)/'coverage.geojson'
@@ -112,8 +116,8 @@ def post_coverage_import(self, body):
                     out.write(chunk); remaining -= len(chunk)
             count = self.server.cellular_catalog.replace_coverage(meta['carrier'],meta['pack'],f,meta['date'],meta['technology'],meta['environment'])
         return self._json(201,{'count':count,'carrier':meta['carrier'],'pack':meta['pack']})
-    except (ValueError,TypeError,AttributeError,IndexError,OverflowError) as exc:
-        return self._error(400,'Coverage import failed: '+str(exc)[:240])
+    except RequestValidationError as exc:
+        return self._error(400,'Coverage import failed: '+str(exc))
     except (OSError,sqlite3.Error):
         return self._error(503,'Local coverage import or storage unavailable; previous pack retained')
 
@@ -126,7 +130,7 @@ def post_reference_refresh(self, body):
         body = self._decode_body()
         if not isinstance(body,dict) or set(body)!={'confirm'} or body['confirm'] is not True: raise RequestValidationError('Explicit confirmation required')
         return self._json(202,self.server.cellular_catalog.refresh())
-    except ValueError as exc: return self._error(400,str(exc))
+    except RequestValidationError as exc: return self._error(400,str(exc))
     except (OSError, sqlite3.Error): return self._error(503,'Cellular reference cache unavailable')
 
 ROUTES = (

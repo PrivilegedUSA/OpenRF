@@ -141,7 +141,7 @@ def set_usb_ptz(device, command):
     if not isinstance(command, dict) or set(command) != {'axis','step'}:
         raise SurveillanceError('Provide one pan, tilt or zoom step')
     axis, direction = command['axis'], command['step']
-    if axis not in V4L2_PTZ_AXES or type(direction) is not int or direction not in (-1, 1):
+    if not isinstance(axis, str) or axis not in V4L2_PTZ_AXES or type(direction) is not int or direction not in (-1, 1):
         raise SurveillanceError('Only single positive or negative pan, tilt and zoom steps are permitted')
     available = usb_ptz_controls(device)
     ctrl = available['controls'].get(axis)

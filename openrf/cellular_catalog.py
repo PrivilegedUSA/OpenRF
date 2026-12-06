@@ -4,6 +4,7 @@ FCC/HIFLD license-location snapshot via a public ArcGIS layer. OpenCellID
 logical cells and user-imported modeled FCC coverage are separate datasets.
 """
 from __future__ import annotations
+from .request_errors import RequestValidationError
 import argparse
 import csv
 from datetime import datetime, timezone
@@ -37,16 +38,19 @@ def now():
 
 
 def number(v):
-    if isinstance(v, bool): raise ValueError('Boolean coordinate')
-    n = float(v)
-    if not math.isfinite(n): raise ValueError('Non-finite coordinate')
+    if isinstance(v, bool): raise RequestValidationError('Boolean coordinate')
+    try:
+        n = float(v)
+    except (ValueError, TypeError, OverflowError):
+        raise RequestValidationError('Invalid coordinate') from None
+    if not math.isfinite(n): raise RequestValidationError('Non-finite coordinate')
     return n
 
 
 def coords(lon, lat):
     x, y = number(lon), number(lat)
     if not (-180 <= x <= 180 and -85.05112878 <= y <= 85.05112878) or (x == 0 and y == 0):
-        raise ValueError('Invalid geographic coordinate')
+        raise RequestValidationError('Invalid geographic coordinate')
     return x, y
 
 
@@ -137,30 +141,37 @@ def estimate_records(path):
 
 
 def coverage_records(path):
-    if Path(path).stat().st_size>MAX_FILE: raise ValueError('Coverage GeoJSON exceeds 128 MiB; split by state or region')
-    data=json.loads(Path(path).read_text(encoding='utf-8-sig'))
-    if not isinstance(data,dict) or data.get('type')!='FeatureCollection' or not isinstance(data.get('features'),list): raise ValueError('Expected GeoJSON FeatureCollection')
-    if 'crs' in data: raise ValueError('Export WGS84 RFC 7946 GeoJSON without custom CRS')
-    if len(data['features'])>MAX_FEATURES: raise ValueError('Too many coverage features')
+    if Path(path).stat().st_size>MAX_FILE: raise RequestValidationError('Coverage GeoJSON exceeds 128 MiB; split by state or region')
+    try:
+        data=json.loads(Path(path).read_text(encoding='utf-8-sig'))
+    except (UnicodeError, json.JSONDecodeError, RecursionError):
+        raise RequestValidationError('Invalid coverage GeoJSON') from None
+    if not isinstance(data,dict) or data.get('type')!='FeatureCollection' or not isinstance(data.get('features'),list): raise RequestValidationError('Expected GeoJSON FeatureCollection')
+    if 'crs' in data: raise RequestValidationError('Export WGS84 RFC 7946 GeoJSON without custom CRS')
+    if len(data['features'])>MAX_FEATURES: raise RequestValidationError('Too many coverage features')
     vertices=0
     for i,f in enumerate(data['features']):
-        g=f.get('geometry') or {}; typ=g.get('type'); polygons=g.get('coordinates')
+        if not isinstance(f, dict) or not isinstance(f.get('geometry'), dict):
+            raise RequestValidationError('Invalid coverage feature geometry')
+        g=f['geometry']; typ=g.get('type'); polygons=g.get('coordinates')
         if typ=='Polygon': polygons=[polygons]
-        elif typ!='MultiPolygon': raise ValueError('Coverage must contain only Polygon or MultiPolygon geometry')
-        if not isinstance(polygons,list) or not polygons: raise ValueError('Empty coverage polygon')
+        elif typ!='MultiPolygon': raise RequestValidationError('Coverage must contain only Polygon or MultiPolygon geometry')
+        if not isinstance(polygons,list) or not polygons: raise RequestValidationError('Empty coverage polygon')
         # Store separate polygon components to allow spatial filtering. Holes preserved.
         for j,polygon in enumerate(polygons):
-            if not isinstance(polygon,list) or not polygon: raise ValueError('Empty coverage polygon')
+            if not isinstance(polygon,list) or not polygon: raise RequestValidationError('Empty coverage polygon')
             clean=[]; xs=[]; ys=[]
             for ring in polygon:
-                if not isinstance(ring,list) or len(ring)<4: raise ValueError('Invalid coverage ring')
+                if not isinstance(ring,list) or len(ring)<4: raise RequestValidationError('Invalid coverage ring')
                 points=[]
                 for p in ring:
+                    if not isinstance(p, list) or len(p)<2:
+                        raise RequestValidationError('Invalid coverage position')
                     x,y=coords(*p[:2]); points.append([x,y]); xs.append(x);ys.append(y);vertices+=1
-                    if vertices>MAX_VERTICES: raise ValueError('Too many vertices; simplify or split regional file')
-                if points[0]!=points[-1]: raise ValueError('Unclosed coverage ring')
+                    if vertices>MAX_VERTICES: raise RequestValidationError('Too many vertices; simplify or split regional file')
+                if points[0]!=points[-1]: raise RequestValidationError('Unclosed coverage ring')
                 clean.append(points)
-            if max(xs)-min(xs)>180: raise ValueError('Split antimeridian polygons before importing')
+            if max(xs)-min(xs)>180: raise RequestValidationError('Split antimeridian polygons before importing')
             yield f'{i}:{j}',min(xs),min(ys),max(xs),max(ys),sum(map(len,clean)),clean
 
 
@@ -213,20 +224,20 @@ class Catalog:
         return count
 
     def replace_coverage(self,carrier,pack,path,vintage,technology,environment):
-        if carrier not in CARRIERS or not pack or len(pack)>80 or not vintage or not technology or not environment: raise ValueError('Carrier, pack, date, technology and environment required')
+        if carrier not in CARRIERS or not pack or len(pack)>80 or not vintage or not technology or not environment: raise RequestValidationError('Carrier, pack, date, technology and environment required')
         key='coverage:'+carrier+':'+pack
         with self.connect() as db:
             db.execute('DELETE FROM coverage WHERE pack=?',(key,))
             db.executemany('INSERT INTO coverage VALUES (?,?,?,?,?,?,?,?)',((key,i,w,s,e,n,v,json.dumps(p,separators=(',',':'))) for i,w,s,e,n,v,p in coverage_records(path)))
             count=db.execute('SELECT count(*) FROM coverage WHERE pack=?',(key,)).fetchone()[0]
-            if not count: raise ValueError('Empty coverage file; previous pack retained')
+            if not count: raise RequestValidationError('Empty coverage file; previous pack retained')
             self._meta(db,key,{'count':count,'carrier':carrier,'pack':pack,'source':'User-imported FCC BDC modeled coverage (declared source)','vintage':vintage[:40],'technology':technology[:60],'environment':environment[:80],'saved_at':now()})
         return count
 
     def refresh(self):
         with self.lock:
             if self.closed:
-                raise ValueError('Cellular catalog is shutting down')
+                raise RequestValidationError('Cellular catalog is shutting down')
             if not (self.thread and self.thread.is_alive()):
                 self.job={'phase':'connecting'}
                 try:
@@ -275,13 +286,16 @@ class Catalog:
 
     def view(self,bounds,kinds,carriers,profiles=()):
         w,s,e,n=map(number,bounds)
-        if not (-180<=w<=180 and -180<=e<=180 and -90<=s<n<=90): raise ValueError('Invalid viewport')
-        if not set(kinds)<= {'towers','estimates'} or not set(carriers)<=set(CARRIERS): raise ValueError('Unknown layer')
+        if not (-180<=w<=180 and -180<=e<=180 and -90<=s<n<=90): raise RequestValidationError('Invalid viewport')
+        if not set(kinds)<= {'towers','estimates'} or not set(carriers)<=set(CARRIERS): raise RequestValidationError('Unknown layer')
         chosen={}
         for profile in profiles:
-            v=json.loads(profile)
-            if not isinstance(v,list) or len(v)!=4 or v[0] not in carriers or not all(isinstance(x,str) and len(x)<=80 for x in v) or v[0] in chosen:
-                raise ValueError('Invalid coverage profile')
+            try:
+                v=json.loads(profile)
+            except (json.JSONDecodeError, RecursionError):
+                raise RequestValidationError('Invalid coverage profile JSON') from None
+            if not isinstance(v,list) or len(v)!=4 or not all(isinstance(x,str) and len(x)<=80 for x in v) or v[0] not in carriers or v[0] in chosen:
+                raise RequestValidationError('Invalid coverage profile')
             chosen[v[0]]=tuple(v[1:])
         pts=[]; polygons=[]; limited=[]; overviews=[]; coverage_sources={}; meta=self.metadata()
         with self.connect() as db:

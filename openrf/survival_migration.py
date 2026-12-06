@@ -1,5 +1,6 @@
 """Explicit, resumable, no-overwrite local Survival Library copies."""
 from __future__ import annotations
+from .request_errors import RequestValidationError
 from contextlib import contextmanager
 import hashlib
 import json
@@ -25,16 +26,16 @@ def signature(st): return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.
 
 def destination(library, value):
     if not isinstance(value,str) or not value.strip() or len(value)>4096:
-        raise ValueError('Choose an existing absolute destination directory')
+        raise RequestValidationError('Choose an existing absolute destination directory')
     p=Path(value).expanduser()
     if not p.is_absolute() or p.resolve(strict=True)!=p or not p.is_dir() or p==Path(p.anchor):
-        raise ValueError('Choose a dedicated existing absolute directory without symbolic links')
+        raise RequestValidationError('Choose a dedicated existing absolute directory without symbolic links')
     source=library.root()
     if not source or source==p or source in p.parents or p in source.parents:
-        raise ValueError('Source and destination must be separate, non-nested folders')
+        raise RequestValidationError('Source and destination must be separate, non-nested folders')
     db=library.db_path.resolve()
     if p in db.parents or identity(source.stat())==identity(p.stat()):
-        raise ValueError('Choose a dedicated folder, not the OpenRF database directory or its ancestor')
+        raise RequestValidationError('Choose a dedicated folder, not the OpenRF database directory or its ancestor')
     return p,identity(p.stat())
 
 @contextmanager
@@ -89,17 +90,17 @@ class Migration:
                     'phase':self.phase,'error':j.get('error',''),'manifests':j.get('manifests',[]),
                     'identical':sum(f.get('result')=='identical' for f in done),'updated':j.get('updated')}
     def _snapshot(self,files,all_files):
-        if type(all_files) is not bool or not isinstance(files,list) or (all_files and files):raise ValueError('Choose selected files or all indexed files')
+        if type(all_files) is not bool or not isinstance(files,list) or (all_files and files):raise RequestValidationError('Choose selected files or all indexed files')
         with self.library.lock,docs.root_fd(self.library) as (root,fd,ident):
             rows={r['relative_path']:r for r in self.library.resources() if r['availability']=='present'}
             if all_files: selected=[{'file':r['relative_path'],'revision':r['revision']} for r in rows.values()]
             else:selected=files
-            if not 1<=len(selected)<=MAX_FILES:raise ValueError('Choose 1–10,000 present indexed resources')
+            if not 1<=len(selected)<=MAX_FILES:raise RequestValidationError('Choose 1–10,000 present indexed resources')
             result=[];seen=set()
             for item in selected:
-                if not isinstance(item,dict) or set(item)!={'file','revision'}:raise ValueError('Invalid selection')
+                if not isinstance(item,dict) or set(item)!={'file','revision'}:raise RequestValidationError('Invalid selection')
                 name=item['file'];docs.parts(name);r=rows.get(name)
-                if not r or name in seen or item['revision']!=r['revision']:raise ValueError('Selection changed; rescan the library')
+                if not r or name in seen or item['revision']!=r['revision']:raise RequestValidationError('Selection changed; rescan the library')
                 seen.add(name)
                 result.append({'file':name,'revision':r['revision'],'size':r['size_bytes'],'mtime':str(r['mtime_ns']),
                                'title':r['title'],'category':r['category'],'format':r['format']})
@@ -109,7 +110,7 @@ class Migration:
         needed=0;possible=0;conflicts=[]
         fd=os.open(dest,docs.DIR_FLAGS)
         try:
-            if identity(os.fstat(fd))!=ident:raise ValueError('Destination changed')
+            if identity(os.fstat(fd))!=ident:raise RequestValidationError('Destination changed')
             for f in items:
                 try:
                     with parent_fd(fd,f['file']) as (parent,name):st=exists(parent,name)
@@ -127,26 +128,26 @@ class Migration:
                 'token':hashlib.sha256(json.dumps([source,srcident,str(dest),ident,items],sort_keys=True).encode()).hexdigest()}
     def start(self,path,files,all_files,token):
         with self.lock:
-            if self.closed:raise ValueError('Migration service is shutting down')
-            if self.job and self.job['state'] in ('running','paused','failed'):raise ValueError('Resume or abandon the existing transfer first')
+            if self.closed:raise RequestValidationError('Migration service is shutting down')
+            if self.job and self.job['state'] in ('running','paused','failed'):raise RequestValidationError('Resume or abandon the existing transfer first')
             p=self.preview(path,files,all_files)
             source,srcident,items=self._snapshot(files,all_files)
             check=hashlib.sha256(json.dumps([source,srcident,p['destination'],p['destination_identity'],items],sort_keys=True).encode()).hexdigest()
-            if token!=p['token'] or token!=check:raise ValueError('Preview changed; preview again')
-            if p['conflict_count'] or not p['fits']:raise ValueError('Resolve destination conflicts or insufficient space first')
+            if token!=p['token'] or token!=check:raise RequestValidationError('Preview changed; preview again')
+            if p['conflict_count'] or not p['fits']:raise RequestValidationError('Resolve destination conflicts or insufficient space first')
             self.job={'id':uuid.uuid4().hex,'state':'paused','source':source,'source_identity':srcident,'destination':p['destination'],
                       'destination_identity':p['destination_identity'],'files':items,'manifests':[],'updated':utc()}
             self._save(initial=True);return self.resume()
     def resume(self):
         with self.lock:
-            if self.closed:raise ValueError('Migration service is shutting down')
-            if not self.job or self.job['state'] not in ('paused','failed') or (self.worker and self.worker.is_alive()):raise ValueError('No paused transfer ready to resume')
+            if self.closed:raise RequestValidationError('Migration service is shutting down')
+            if not self.job or self.job['state'] not in ('paused','failed') or (self.worker and self.worker.is_alive()):raise RequestValidationError('No paused transfer ready to resume')
             self.stop_event.clear();self.job.update(state='running',error='',updated=utc());self._save()
             try:
                 self.worker=threading.Thread(target=self._run,daemon=True,name='survival-migration');self.worker.start()
             except RuntimeError:
                 self.worker=None;self.job.update(state='paused',error='Could not start transfer worker; resume explicitly.',updated=utc());self._save()
-                raise ValueError('Could not start transfer worker; resume explicitly') from None
+                raise RequestValidationError('Could not start transfer worker; resume explicitly') from None
             return self.status()
     def pause(self):
         with self.lock:
@@ -154,7 +155,7 @@ class Migration:
             return self.status()
     def abandon(self):
         with self.lock:
-            if self.job and self.job['state']=='running':raise ValueError('Pause and wait for the transfer before abandoning')
+            if self.job and self.job['state']=='running':raise RequestValidationError('Pause and wait for the transfer before abandoning')
             if self.job and self.job['state'] in ('paused','failed'):
                 self.job.update(state='abandoned',error='Partial files retained; no files were deleted.',updated=utc());self._save()
             return self.status()

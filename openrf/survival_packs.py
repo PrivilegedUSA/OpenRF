@@ -1,4 +1,5 @@
 """Curated English catalog selectors; no embedded download URLs or third-party content."""
+from .request_errors import RequestValidationError
 import re
 
 # Explicit filename families only, not fuzzy description matches. Missing families remain visible.
@@ -36,8 +37,8 @@ SOURCES = [
 
 def select(items, packs, profile):
     if not isinstance(packs,list) or not packs or len(packs)>len(PACKS) or any(not isinstance(p,str) or p not in PACKS for p in packs) or len(set(packs))!=len(packs):
-        raise ValueError('Select one or more distinct known packs')
-    if profile not in ('compact','illustrated'): raise ValueError('Unknown edition preference')
+        raise RequestValidationError('Select one or more distinct known packs')
+    if profile not in ('compact','illustrated'): raise RequestValidationError('Unknown edition preference')
     chosen = {}
     missing = []
     for key in dict.fromkeys(k for p in packs for k in PACKS[p][1]):
