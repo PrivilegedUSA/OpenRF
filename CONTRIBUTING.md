@@ -15,3 +15,7 @@ For suspected security issues avoid public exploit details or private evidence; 
 ### Static files and rendering
 
 Register new public UI files explicitly in `openrf/static/resource-manifest.json`; keep the bootstrap script order and module graph tests current. Never register private runtime data or discover public files by directory extension alone. Prefer DOM text and property assignment; `OpenRFCore.html` escapes text and quoted non-URL attributes only. Review any new markup sink and update the reviewed count guard only after checking its data contexts. See [rendering and resource audit](docs/RELEASE_0.2.348_TESTS.md).
+
+### Incremental quality checks
+
+Run the pinned developer quality launcher and branch-coverage gate described in [developer setup](docs/DEVELOPMENT.md). Keep the strict mypy and broader Ruff scope synchronized through `pyproject.toml`. New security-critical code should have explicit input/output contracts and fault-path regressions. Do not lower an existing coverage floor or suppress lint/type diagnostics just to pass CI.

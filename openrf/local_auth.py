@@ -8,6 +8,13 @@ import os
 import secrets
 import stat
 from pathlib import Path
+from typing import Protocol
+
+
+class AuthorizationHeaders(Protocol):
+    """Minimal interface shared by HTTPMessage and test header containers."""
+
+    def get_all(self, name: str, failobj: list[str], /) -> list[str]: ...
 
 REALM = 'OpenRF local administration'
 USERNAME = 'openrf'
@@ -22,7 +29,7 @@ def new_token() -> str:
     return secrets.token_urlsafe(32)
 
 
-def authorized(headers, token: str) -> bool:
+def authorized(headers: AuthorizationHeaders, token: str) -> bool:
     values = headers.get_all('Authorization', [])
     if len(values) != 1 or len(values[0]) > 512:
         return False

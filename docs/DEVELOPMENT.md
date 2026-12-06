@@ -34,6 +34,8 @@ python tools/check_browser.py
 python tools/check_python_package.py
 ```
 
+The quality launcher uses the `pyproject.toml` strict mypy file list as the single scope for the broader Ruff pass. As of 0P-G, the six modules are routing, response policy, local authentication, request errors, static resources and Survival Library TLS. The broad pass enables all Pyflakes rules (`F`), the existing `E9` checks and selected Bugbear checks (`B006/B008/B017/B023/B025/B030`) for unsafe defaults, broad exception assertions, loop closure capture, duplicate exception handlers and invalid exception types. The existing project-wide syntax and selected Pyflakes checks remain unchanged. Extend the strict scope only with reviewed diagnostics; do not silently suppress findings or change the pinned tools. The launcher refuses missing/mismatched pins and propagates any nonzero tool exit.
+
 The coverage runner executes the Python suite itself; don't run it twice just to obtain the same coverage. See [0K coverage](PHASE_0K_BROWSER_COVERAGE.md) for thresholds and browser constraints. Do not replace real browser tests with HTTP-only success when declaring completion. Review both Python matrix legs and actual CI logs after pushing. The optional Debian build jobs are manually dispatched; see [0J packaging](PHASE_0J_PACKAGING.md).
 
 ## Performance measurements

@@ -1,3 +1,7 @@
+## OpenRF v0.2.349 — Phase 0P-G expanded development quality checks
+
+- Expand strict mypy and the broader Ruff pass from two to six security-critical modules, sharing one explicit scope. Add targeted Bugbear rules and three measured branch/statement coverage floors without weakening existing checks. Type the local authorization interface, static manifest parser and TLS context factory; preserve transport behavior. Add fail-closed quality-gate regression tests and update developer guidance. Pinned tool execution remains pending in CI. No API, schema or mandatory dependency changes. See [validation](docs/RELEASE_0.2.349_TESTS.md).
+
 ## OpenRF v0.2.348 — Phase 0P-F safe rendering and static resources
 
 - Replace the server's static allowlist branches with a validated explicit resource manifest, preserving all 121 registered URLs, shell authentication, MIME/cache controls and approved MapLibre override names. Reject symlinks and special files with descriptor-relative reads. Add escape-by-default text/quoted-attribute templates, migrate selected rows and selector/append sinks to safer rendering, harden raw numeric-field interpolation, inventory remaining markup sinks and add regression tests. Correct stale indirect event dependency coverage. No API or schema changes, new features or mandatory dependencies. See [review and validation](docs/RELEASE_0.2.348_TESTS.md).

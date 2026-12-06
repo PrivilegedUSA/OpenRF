@@ -35,6 +35,20 @@ class CoverageGateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'local_auth'):
             check_floors(report)
 
+    def test_new_security_module_floors_are_enforced(self):
+        for name, floor in (('openrf/router.py', 95.0),
+                            ('openrf/request_errors.py', 90.0),
+                            ('openrf/static_resources.py', 90.0)):
+            with self.subTest(module=name):
+                self.assertGreaterEqual(CRITICAL_FLOORS[name], floor)
+                report = self.report()
+                report['files'][name]['summary']['covered_branches'] = 0
+                with self.assertRaisesRegex(ValueError, name):
+                    check_floors(report)
+                del report['files'][name]
+                with self.assertRaisesRegex(ValueError, 'Missing coverage'):
+                    check_floors(report)
+
     def test_missing_module_and_disabled_branches_fail(self):
         report = self.report()
         report['meta']['branch_coverage'] = False

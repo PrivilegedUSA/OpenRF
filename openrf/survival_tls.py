@@ -16,11 +16,11 @@ TLS12_CIPHERS = ':'.join(('ECDHE-RSA-AES128-GCM-SHA256',
                          'ECDHE-RSA-CHACHA20-POLY1305'))
 
 
-def available():
+def available() -> bool:
     return shutil.which('openssl') is not None
 
 
-def session_context(address):
+def session_context(address: str) -> tuple[ssl.SSLContext, str]:
     address = str(ipaddress.IPv4Address(address))
     executable = shutil.which('openssl')
     if not executable:
@@ -54,11 +54,10 @@ basicConstraints = critical,CA:FALSE
 extendedKeyUsage = serverAuth
 keyUsage = critical,digitalSignature,keyEncipherment
 ''', encoding='ascii')
-            options = dict(cwd=directory, check=True, timeout=15,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             subprocess.run([executable, 'req', '-new', '-newkey', 'rsa:2048',
                             '-nodes', '-sha256', '-subj', '/CN=OpenRF temporary library',
-                            '-keyout', 'key.pem', '-out', 'request.pem'], **options)
+                            '-keyout', 'key.pem', '-out', 'request.pem'], cwd=directory, check=True, timeout=15,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             key.chmod(0o600)
             now = datetime.now(timezone.utc)
             # Accommodate modest offline clock skew, not arbitrary wrong dates.
@@ -66,7 +65,8 @@ keyUsage = critical,digitalSignature,keyEncipherment
             end = (now + timedelta(days=2)).strftime('%Y%m%d%H%M%SZ')
             subprocess.run([executable, 'ca', '-selfsign', '-batch', '-notext',
                             '-config', 'identity.cnf', '-in', 'request.pem',
-                            '-out', 'cert.pem', '-startdate', start, '-enddate', end], **options)
+                            '-out', 'cert.pem', '-startdate', start, '-enddate', end], cwd=directory, check=True, timeout=15,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             context.minimum_version = ssl.TLSVersion.TLSv1_2
             context.set_ciphers(TLS12_CIPHERS)

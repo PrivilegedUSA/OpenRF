@@ -40,8 +40,8 @@ def _parts(file: str) -> list[str]:
     return parts
 
 
-def _unique(pairs: list[tuple[str, str]]) -> dict[str, str]:
-    result = {}
+def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
     for key, value in pairs:
         if key in result:
             raise ValueError('Duplicate static resource URL')
@@ -50,12 +50,12 @@ def _unique(pairs: list[tuple[str, str]]) -> dict[str, str]:
 
 
 def load_manifest(raw: str) -> MappingProxyType[str, StaticResource]:
-    entries = json.loads(raw, object_pairs_hook=_unique)
+    entries: object = json.loads(raw, object_pairs_hook=_unique)
     if not isinstance(entries, dict) or not entries:
         raise ValueError('Invalid static resource manifest')
-    resources = {}
+    resources: dict[str, StaticResource] = {}
     for url, file in entries.items():
-        if not isinstance(file, str):
+        if not isinstance(url, str) or not isinstance(file, str):
             raise ValueError('Invalid static resource file')
         parts = _parts(file)
         suffix = Path(file).suffix

@@ -5,9 +5,21 @@ from __future__ import annotations
 import importlib.metadata
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def quality_commands() -> tuple[tuple[str, ...], ...]:
+    """Use one explicit module scope for both broad lint and strict typing."""
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))
+    modules = tuple(config["tool"]["mypy"]["files"])
+    if not modules or len(set(modules)) != len(modules):
+        raise ValueError("Invalid incremental quality module scope")
+    return (("ruff", "check", "openrf", "tests", "tools"),
+            ("ruff", "check", "--select", "E9,F,B006,B008,B017,B023,B025,B030", *modules),
+            ("mypy", "--config-file", "pyproject.toml"))
 
 
 def main() -> None:
@@ -22,9 +34,7 @@ def main() -> None:
         if installed != expected:
             raise SystemExit(f'{name}: expected {expected}, found {installed}. '
                              'Install requirements-dev.txt in an isolated development environment.')
-    for args in (('ruff', 'check', 'openrf', 'tests', 'tools'),
-                 ('ruff', 'check', '--select', 'E9,F', 'openrf/router.py', 'openrf/response_security.py'),
-                 ('mypy', '--config-file', 'pyproject.toml')):
+    for args in quality_commands():
         subprocess.run([sys.executable, '-m', *args], cwd=ROOT, check=True)
     print('PASS: pinned Ruff checks and strict incremental mypy checks')
 

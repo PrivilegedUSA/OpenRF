@@ -15,6 +15,9 @@ CRITICAL_FLOORS = {
     'openrf/response_security.py': 95.0,
     'openrf/restore.py': 75.0,
     'openrf/receive_lifecycle.py': 85.0,
+    'openrf/router.py': 95.0,
+    'openrf/request_errors.py': 90.0,
+    'openrf/static_resources.py': 90.0,
 }
 
 
