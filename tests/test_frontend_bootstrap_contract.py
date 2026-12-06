@@ -36,6 +36,18 @@ class Scripts(HTMLParser):
         self.scripts.append({'path': path, 'mode': mode})
 
 
+def event_dependencies():
+    """The event compatibility facade adds one explicit, versioned module layer."""
+    from openrf import __version__
+    imports = re.findall(r"from '\./([^?]+)\?v=([^']+)';", (STATIC_DIR/'event-bindings.mjs').read_text())
+    if not imports or any(version != __version__ for _, version in imports):
+        raise ValueError('Event dependency version mismatch')
+    names = [name for name, _ in imports]
+    if len(names) != len(set(names)) or any(not re.fullmatch(r'events-[a-z]+\.mjs', name) for name in names):
+        raise ValueError('Invalid event dependencies')
+    return names
+
+
 class BootstrapContractTests(unittest.TestCase):
     def test_order_and_complete_local_graph(self):
         contract = json.loads((ROOT/'tools/frontend_html/script-order.json').read_text())
@@ -55,17 +67,17 @@ class BootstrapContractTests(unittest.TestCase):
         from openrf import __version__
         self.assertTrue(all(version == __version__ for _, version in imports))
         module_paths = {name for name, _ in imports}
-        self.assertEqual(module_paths | {'navigation-workspaces.mjs'}, {p.name for p in STATIC_DIR.glob('*.mjs')})
+        self.assertEqual(module_paths | {'navigation-workspaces.mjs'} | set(event_dependencies()), {p.name for p in STATIC_DIR.glob('*.mjs')})
         # Every first-party JavaScript file is either a parser entry or a native dependency.
         self.assertEqual({p.name for p in STATIC_DIR.glob('*.js')}, {Path(x).name for x in paths if x.endswith('.js') and '/vendor/' not in x})
         for path in paths:
             self.assertTrue((STATIC_DIR/path.removeprefix('/static/')).is_file(), path)
-        for name in module_paths:
+        for name in module_paths | set(event_dependencies()):
             self.assertTrue((STATIC_DIR/name).is_file(), name)
 
     def test_all_startup_scripts_available_with_host_guard(self):
         contract = json.loads((ROOT/'tools/frontend_html/script-order.json').read_text())
-        paths = [item['path'] for item in contract['scripts']] + ['/static/'+name for name in contract['workspace_modules']]
+        paths = [item['path'] for item in contract['scripts']] + ['/static/'+name for name in contract['workspace_modules'] + event_dependencies()]
         with tempfile.TemporaryDirectory() as tmp:
             server = create_server(Repository(Path(tmp)/'local.sqlite3'), port=0, require_auth=False)
             worker = threading.Thread(target=server.serve_forever, daemon=True)

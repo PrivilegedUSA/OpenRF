@@ -9,7 +9,7 @@ The operator approved this extension following the independent review of v0.2.34
 | 0P-C | 0.2.344 | Native Kiwix isolation, parent lifetime, IPv6 procfs portability, archive identity and browser restrictions | Implemented with conservative feature gates; [release record](RELEASE_0.2.344_TESTS.md); native and kernel validation required |
 | 0P-D | 0.2.345–346 | Backend validation exceptions, privacy-safe diagnostics, broad catches and early dispatch/route handling | Central implementation delivered; [validation and residual audit](RELEASE_0.2.345_TESTS.md); [route-local follow-up](RELEASE_0.2.346_TESTS.md) delivered; residual domain diagnostics and CI pending |
 | 0P-E | 0.2.347 | Feature-specific frontend event bindings | Implementation delivered; [release evidence](RELEASE_0.2.347_TESTS.md); fresh CI pending |
-| 0P-F | 0.2.348 | Safe rendering, HTML sink audit and validated static resource manifest | Planned |
+| 0P-F | 0.2.348 | Safe rendering, HTML sink audit and validated static resource manifest | Implementation delivered; [review and validation](RELEASE_0.2.348_TESTS.md); rendered browser and CI pending |
 | 0P-G | 0.2.349 | Incremental lint/type coverage and critical-module checks | Planned |
 | 0P-H | 0.2.350 | Repository hygiene, historical documentation organization and final validation | Planned |
 

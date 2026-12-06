@@ -10,7 +10,7 @@ const code=fs.readFileSync('openrf/static/meshcore.js','utf8');
 assert(html.includes('id="meshcore-nav-item"')&&html.includes('data-page="meshcore"'));
 assert(html.includes('/static/meshcore.js?v='));
 assert(app.includes("'meshcore'"));
-assert(server.includes("'/static/meshcore.js'"));
+assert(Object.hasOwn(JSON.parse(fs.readFileSync('openrf/static/resource-manifest.json','utf8')), '/static/meshcore.js'));
 assert(code.includes("'/api/meshcore/send'"));
 assert(!code.includes('send_advert')&&!code.includes('send_chan_msg'));
 const elements={'meshcore-messages':{

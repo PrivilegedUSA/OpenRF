@@ -30,7 +30,7 @@ assert(sheet.includes('no live traffic') && !sheet.includes('<script'));
 for(const id of ['map-directions-review','map-directions-list','map-print-directions','map-save-directions-html','map-save-directions-json','map-follow-distance'])
  assert(html.includes(`id="${id}"`),id);
 assert(html.includes(`/static/route_guidance.js?v=${require('./release_version.cjs')}`));
-assert(server.includes("'/static/route_guidance.js'"));
+assert(Object.hasOwn(JSON.parse(fs.readFileSync('openrf/static/resource-manifest.json','utf8')), '/static/route_guidance.js'));
 assert(js.includes("$('page-map').classList.add('navigation-driving')"));
 assert(js.includes('routeGuide.guidance('));
 assert(js.includes('routeGuide.sheet('));

@@ -14,7 +14,7 @@ for(const id of ['bluetooth-file-panel','bluetooth-local-address','bluetooth-exp
   assert(html.includes(`id="${id}"`),`Missing Bluetooth UI ${id}`);
 assert(html.includes('/static/bluetooth-files.js?v='));
 assert(css.includes('.bluetooth-file-grid'));
-assert(server.includes("'/static/bluetooth-files.js'"));
+assert(Object.hasOwn(JSON.parse(fs.readFileSync('openrf/static/resource-manifest.json','utf8')), '/static/bluetooth-files.js'));
 assert(server.includes("'X-OpenRF-Bluetooth-Consent'"));
 assert(!source.includes('innerHTML'),'Never interpolate untrusted peer names into HTML');
 assert(source.includes('window.confirm(`Receive ONE Bluetooth file'));

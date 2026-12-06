@@ -232,8 +232,8 @@ async function refreshNavigationDestinations() {
   dest.innerHTML=state.navDestinations.length ? state.navDestinations.map(d=>
     `<div class="nav-destination-entry"><strong>${escapeHTML(d.name)}</strong>`+
     `<p>${Number(d.latitude).toFixed(5)}, ${Number(d.longitude).toFixed(5)} · LOCAL destination, not an observation</p>`+
-    `<div class="nav-button-row"><button type="button" class="btn mini outline" data-nav-use="${d.id}">Use</button>`+
-    `<button type="button" class="btn mini danger-outline" data-nav-delete="${d.id}">Remove</button></div></div>`
+    `<div class="nav-button-row"><button type="button" class="btn mini outline" data-nav-use="${escapeHTML(d.id)}">Use</button>`+
+    `<button type="button" class="btn mini danger-outline" data-nav-delete="${escapeHTML(d.id)}">Remove</button></div></div>`
   ).join('') : '<div class="empty">No destinations saved. Enter a location to save it locally.</div>';
 }
 // Source function: applyNavigationFit

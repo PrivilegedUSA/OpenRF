@@ -18,6 +18,6 @@ assert(app.includes('window.OpenRFCameras?.installVector(state.map)'));
 assert(app.includes('window.OpenRFCameras?.renderRaster(nextPins,raster,width,height)'));
 assert(!/getUserMedia|navigator\.geolocation|automaticTransmission|\.transmit\(/.test(radio));
 assert(radio.includes("'/api/radio/profiles/import'"));
-assert(server.includes("'/static/camera-layers.js'"));
-assert(server.includes("'/static/chirp-import.js'"));
+assert(Object.hasOwn(JSON.parse(fs.readFileSync('openrf/static/resource-manifest.json','utf8')), '/static/camera-layers.js'));
+assert(Object.hasOwn(JSON.parse(fs.readFileSync('openrf/static/resource-manifest.json','utf8')), '/static/chirp-import.js'));
 console.log('PASS v0.2.59 camera layers, import-only radio profiles and map lifecycle');

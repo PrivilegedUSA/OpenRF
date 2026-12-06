@@ -16,7 +16,7 @@ assert(script.includes("'/api/radio/stop'"));
 assert(script.includes("'/api/radio/status'"));
 assert(script.includes('audio/${encodeURIComponent(record.id)}.wav'));
 assert(!/getUserMedia|speechRecognition|\bptt\b/i.test(script));
-assert(api.includes("'/static/radio.js'"));
+assert(Object.hasOwn(JSON.parse(fs.readFileSync('openrf/static/resource-manifest.json','utf8')), '/static/radio.js'));
 assert(css.includes('/* v0.2.53: receive-only tuner. No changes to map layouts. */'));
 assert(html.includes('/static/app.css?v='));
 console.log('PASS v0.2.53 radio controls and read-only local audio wiring');

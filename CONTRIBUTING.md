@@ -11,3 +11,7 @@ OpenRF is an offline-first Linux/Raspberry Pi project. Start with [README](READM
 5. Submit a reviewable diff with rationale, tests, migration impact, affected licenses and follow-up work. Do not publish datasets or third-party binaries without checking their specific redistribution terms. Contributions to original code follow the project's [GPL-3.0-or-later license](LICENSE); do not submit material you lack permission to contribute.
 
 For suspected security issues avoid public exploit details or private evidence; contact the maintainer through the project's repository contact channels and agree on a safe disclosure method. No private security reporting endpoint or guaranteed response time is asserted here.
+
+### Static files and rendering
+
+Register new public UI files explicitly in `openrf/static/resource-manifest.json`; keep the bootstrap script order and module graph tests current. Never register private runtime data or discover public files by directory extension alone. Prefer DOM text and property assignment; `OpenRFCore.html` escapes text and quoted non-URL attributes only. Review any new markup sink and update the reviewed count guard only after checking its data contexts. See [rendering and resource audit](docs/RELEASE_0.2.348_TESTS.md).

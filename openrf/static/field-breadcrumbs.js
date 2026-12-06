@@ -71,9 +71,9 @@
       const selected = selectedId === track.id;
       return `<article class="breadcrumb-track"><div class="breadcrumb-track-head">
           <div class="breadcrumb-track-title"><strong>${escapeHTML(track.label)}</strong>
-          <small>${modeName(track.travel_mode)} · ${escapeHTML(dateString(track.started_utc))} · ${track.point_count} recorded point${track.point_count===1?'':'s'} · BROWSER LOCATION</small></div>
+          <small>${modeName(track.travel_mode)} · ${escapeHTML(dateString(track.started_utc))} · ${escapeHTML(track.point_count)} recorded point${track.point_count===1?'':'s'} · BROWSER LOCATION</small></div>
           <span class="breadcrumb-track-state">${escapeHTML(track.state)}</span></div>
-          <div class="breadcrumb-track-actions" data-breadcrumb-id="${track.id}">
+          <div class="breadcrumb-track-actions" data-breadcrumb-id="${escapeHTML(track.id)}">
           <button type="button" class="btn outline" data-track="view" ${track.point_count ? '' : 'disabled'}>${selected&&!reversing?'Showing':'View trail'}</button>
           <button type="button" class="btn outline" data-track="backtrack" ${track.point_count>1?'':'disabled'}>${selected&&reversing?'Reverse preview shown':'Reverse track preview'}</button>
           <button type="button" class="btn outline" data-track="follow" ${track.point_count>1&&!isRecording&&!busy&&!followPreparing?'':'disabled'}>${followTrackId===track.id?'GPS follow active':'Follow reverse track (GPS)'}</button>

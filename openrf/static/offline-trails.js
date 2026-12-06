@@ -24,10 +24,10 @@
     }
     $('offline-trail-list').innerHTML=trails.map(trail=>`<article class="offline-trail-entry">
       <div class="offline-trail-entry-title"><div><strong>${safe(trail.name)}</strong>
-      <small>${trail.point_count} imported positions · ${distance(trail.distance_m)} · ${safe(formatDate(trail.added_utc))}</small>
+      <small>${safe(trail.point_count)} imported positions · ${distance(trail.distance_m)} · ${safe(formatDate(trail.added_utc))}</small>
       <small>Source: ${safe(trail.attribution)} · UNVERIFIED GPX</small></div>
       ${selected===trail.id?'<span class="pill">MAP PREVIEW</span>':''}</div>
-      <div class="offline-trail-entry-actions" data-offline-trail="${trail.id}">
+      <div class="offline-trail-entry-actions" data-offline-trail="${safe(trail.id)}">
       <button type="button" class="btn outline" data-offline-action="view">${selected===trail.id?'Show again':'Show on map'}</button>
       <button type="button" class="btn ghost" data-offline-action="export">Export GeoJSON</button>
       <button type="button" class="btn danger-outline" data-offline-action="delete">Delete</button></div></article>`).join('');

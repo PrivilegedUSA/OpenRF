@@ -33,9 +33,9 @@ function drawHistory() {
   }
   const fmt = val=>Number(val).toFixed(1);
   const result = selection.stats;
-  summary.innerHTML=`<div class="history-summary-grid"><div><small>Saved readings in window</small><strong>${result.count}</strong></div><div><small>Median ${escapeHTML(series.unit)}</small><strong>${fmt(result.median)}</strong></div><div><small>Lowest ${escapeHTML(series.unit)}</small><strong>${fmt(result.min)}</strong></div><div><small>Highest ${escapeHTML(series.unit)}</small><strong>${fmt(result.max)}</strong></div></div>
-    <p class="small muted">${escapeHTML(series.kind)} · ${escapeHTML(series.identifier)} · ${escapeHTML(series.source)} · ${escapeHTML(series.source_device)}${series.hardware_id?` · Device ID ${escapeHTML(series.hardware_id)}`:''} · ${series.frequency_mhz ?? '?'} MHz · ${escapeHTML(series.metricName)}</p>
-    <p class="small muted">${escapeHTML(stamp(result.first))} to ${escapeHTML(stamp(result.last))} · ${selection.skipped} older reading(s) outside window · ${selection.drawn} plotted of ${result.count} (all selected readings included in statistics and CSV)</p>
+  summary.innerHTML=`<div class="history-summary-grid"><div><small>Saved readings in window</small><strong>${escapeHTML(result.count)}</strong></div><div><small>Median ${escapeHTML(series.unit)}</small><strong>${fmt(result.median)}</strong></div><div><small>Lowest ${escapeHTML(series.unit)}</small><strong>${fmt(result.min)}</strong></div><div><small>Highest ${escapeHTML(series.unit)}</small><strong>${fmt(result.max)}</strong></div></div>
+    <p class="small muted">${escapeHTML(series.kind)} · ${escapeHTML(series.identifier)} · ${escapeHTML(series.source)} · ${escapeHTML(series.source_device)}${series.hardware_id?` · Device ID ${escapeHTML(series.hardware_id)}`:''} · ${escapeHTML(series.frequency_mhz ?? '?')} MHz · ${escapeHTML(series.metricName)}</p>
+    <p class="small muted">${escapeHTML(stamp(result.first))} to ${escapeHTML(stamp(result.last))} · ${escapeHTML(selection.skipped)} older reading(s) outside window · ${escapeHTML(selection.drawn)} plotted of ${escapeHTML(result.count)} (all selected readings included in statistics and CSV)</p>
     <ul class="comparison-cautions">${selection.warnings.map(w=>`<li>${escapeHTML(w)}</li>`).join('')}</ul>`;
   const pts=selection.plot;
   const x0=40,x1=592,y0=14,y1=176;
@@ -47,7 +47,7 @@ function drawHistory() {
   const path=coords.map((point,index)=>`${index===0?'M':'L'}${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ');
   const medianY=(y1-((result.median-low)/diff)*(y1-y0)).toFixed(2);
   const unit=escapeHTML(series.unit);
-  chart.innerHTML=`<svg viewBox="0 0 620 216" role="img" aria-label="Historical ${escapeHTML(series.metricName)} timeline, ${result.count} saved readings in ${unit}, oldest to newest">
+  chart.innerHTML=`<svg viewBox="0 0 620 216" role="img" aria-label="Historical ${escapeHTML(series.metricName)} timeline, ${escapeHTML(result.count)} saved readings in ${unit}, oldest to newest">
      <line x1="${x0}" x2="${x1}" y1="${y0}" y2="${y0}" class="gridline"/><line x1="${x0}" x2="${x1}" y1="${y1}" y2="${y1}" class="gridline"/>
      <line x1="${x0}" x2="${x1}" y1="${medianY}" y2="${medianY}" stroke="#c09e5b" stroke-dasharray="5 5" stroke-width="1.2"/>
      <text x="1" y="${y0+4}">${fmt(high)}</text><text x="1" y="${y1+4}">${fmt(low)}</text>
@@ -121,10 +121,10 @@ function renderComparisonResult(seriesList = null) {
   const n = value => Number(value).toFixed(1);
   const phaseLabel = mode === 'sessions' ? 'Baseline session' : 'Earlier saved readings';
   const followLabel = mode === 'sessions' ? 'Follow-up session' : 'Later saved readings';
-  const group = (label, stats) => `<div class="comparison-metric"><div class="muted small">${label} · ${stats.count} saved</div><strong>${n(stats.median)} ${escapeHTML(series.unit)}</strong><div class="muted small">Range ${n(stats.min)} to ${n(stats.max)} · ${escapeHTML(stamp(stats.first))} → ${escapeHTML(stamp(stats.last))}</div></div>`;
+  const group = (label, stats) => `<div class="comparison-metric"><div class="muted small">${label} · ${escapeHTML(stats.count)} saved</div><strong>${n(stats.median)} ${escapeHTML(series.unit)}</strong><div class="muted small">Range ${n(stats.min)} to ${n(stats.max)} · ${escapeHTML(stamp(stats.first))} → ${escapeHTML(stamp(stats.last))}</div></div>`;
   output.innerHTML = `<div class="comparison-metric-grid">${group(phaseLabel,result.baseline)}${group(followLabel,result.followup)}</div>
     <p class="comparison-delta"><strong>Median difference: ${result.delta >= 0 ? '+' : ''}${n(result.delta)} ${escapeHTML(series.unit)}</strong> · follow-up minus baseline (descriptive only)</p>
-    <p class="small muted">${escapeHTML(series.kind)} · ${escapeHTML(series.identifier)} · ${escapeHTML(series.source)} · ${escapeHTML(series.source_device)}${series.hardware_id ? ` · Hardware ${escapeHTML(series.hardware_id)}` : ''} · ${series.frequency_mhz ?? '?'} MHz</p>
+    <p class="small muted">${escapeHTML(series.kind)} · ${escapeHTML(series.identifier)} · ${escapeHTML(series.source)} · ${escapeHTML(series.source_device)}${series.hardware_id ? ` · Hardware ${escapeHTML(series.hardware_id)}` : ''} · ${escapeHTML(series.frequency_mhz ?? '?')} MHz</p>
     <ul class="comparison-cautions">${result.warnings.map(warning=>`<li>${escapeHTML(warning)}</li>`).join('')}</ul>`;
 }
 function exportComparisonCsv() {

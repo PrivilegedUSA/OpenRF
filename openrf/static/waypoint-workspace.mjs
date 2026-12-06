@@ -8,8 +8,12 @@ function renderWaypoints() {
   const selector = $('waypoint-session');
   const old = selector.value;
   const available = state.sessions;
-  selector.innerHTML = `<option value="">Choose an investigation</option>` + available.map(session =>
-    `<option value="${session.id}">${escapeHTML(session.name)} (#${session.id} · ${session.status})</option>`).join('');
+  const option = (value, label) => {
+    const el = document.createElement('option');
+    el.value = String(value); el.textContent = label; return el;
+  };
+  selector.replaceChildren(option('', 'Choose an investigation'), ...available.map(session =>
+    option(session.id, `${session.name} (#${session.id} · ${session.status})`)));
   const active = available.find(s=>s.status === 'ACTIVE');
   const fallback = active || available[0];
   selector.value = available.some(s=>String(s.id)===old) ? old : String(fallback?.id || '');
@@ -24,10 +28,10 @@ function renderWaypointSelection() {
   const more = state.waypointsTruncated ? ' Some older waypoints are omitted from this view.' : '';
   $('waypoint-status').textContent = `${matching.length} saved, explicitly requested observer waypoint(s) for this investigation.${more} ${session?.status !== 'ACTIVE' ? 'Only an active investigation accepts new waypoints.' : 'Use Save to request one new browser position.'}`;
   $('waypoint-list').innerHTML = matching.length ? matching.slice(0,30).map(w=>`
-    <div class="waypoint-row"><div><strong>${escapeHTML(w.note || 'Survey waypoint')} #${w.id}</strong>
+    <div class="waypoint-row"><div><strong>${escapeHTML(w.note || 'Survey waypoint')} #${escapeHTML(w.id)}</strong>
     <p class="small muted">${escapeHTML(stamp(w.recorded_at_utc))} · Browser-reported ±${escapeHTML(Math.round(w.accuracy_m))} m · fix age ${escapeHTML(w.fix_age_seconds.toFixed(1))} s · observer only</p></div>
-    <div class="button-line"><button type="button" class="btn mini outline" data-waypoint-view="${w.id}">View</button>
-    <button type="button" class="btn mini danger-outline" data-waypoint-delete="${w.id}">Delete</button></div></div>`).join('') : '<div class="empty">No survey waypoints saved for this investigation. Nothing is tracked automatically.</div>';
+    <div class="button-line"><button type="button" class="btn mini outline" data-waypoint-view="${escapeHTML(w.id)}">View</button>
+    <button type="button" class="btn mini danger-outline" data-waypoint-delete="${escapeHTML(w.id)}">Delete</button></div></div>`).join('') : '<div class="empty">No survey waypoints saved for this investigation. Nothing is tracked automatically.</div>';
   updateMap();
 }
 async function recordWaypoint() {

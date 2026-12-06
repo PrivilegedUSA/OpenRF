@@ -4,6 +4,11 @@
   const entities = Object.freeze({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'});
   // Text and quoted HTML attributes only; not a URL, CSS, or script sanitizer.
   const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => entities[c]);
+  // Use only in literal markup containing text or QUOTED non-URL attributes.
+  // No trusted/raw interpolation escape hatch; compose reviewed markup separately.
+  function html(strings, ...values) {
+    return strings.reduce((result, part, i) => result + part + (i < values.length ? escapeHTML(values[i]) : ''), '');
+  }
   const escapeString = value => escapeHTML(String(value));
   const format = (val, suffix = '') => val === null || val === undefined || val === '' ? '—' : `${val}${suffix}`;
   const stamp = s => s ? new Date(s).toLocaleString() : 'Not available';
@@ -79,6 +84,6 @@
   function emitPageLifecycle(target, page) {
     for (const name of pageLifecycleEvents(page)) target.dispatchEvent(new Event(name));
   }
-  globalThis.OpenRFCore = Object.freeze({escapeHTML,escapeString,format,stamp,request,requestJSON,jsonRequest,preferences,createApplicationState,pageLifecycleEvents,emitPageLifecycle});
+  globalThis.OpenRFCore = Object.freeze({html,escapeHTML,escapeString,format,stamp,request,requestJSON,jsonRequest,preferences,createApplicationState,pageLifecycleEvents,emitPageLifecycle});
   if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.OpenRFCore;
 })();

@@ -88,9 +88,9 @@ function renderHardwareReadiness() {
   }
   exportButton.disabled = false;
   updated.textContent = `Checked ${stamp(report.collected_at_utc)} · ${report.summary.usb_serial_ports_visible} Linux serial port(s) visible · No RF scan started.`;
-  items.innerHTML = report.checklist.map(check => `
-    <div class="readiness-item"><div class="readiness-heading"><strong>${escapeHTML(check.label)}</strong><span class="pill">${escapeHTML(check.status.replaceAll('_', ' '))}</span></div>
-      <p>${escapeHTML(check.explanation)}</p><div class="tiny"><strong>Next:</strong> ${escapeHTML(check.next_step)}</div></div>`).join('');
+  items.innerHTML = report.checklist.map(check => globalThis.OpenRFCore.html`
+    <div class="readiness-item"><div class="readiness-heading"><strong>${check.label}</strong><span class="pill">${check.status.replaceAll('_', ' ')}</span></div>
+      <p>${check.explanation}</p><div class="tiny"><strong>Next:</strong> ${check.next_step}</div></div>`).join('');
 }
 function downloadHardwareReadiness() {
   if (!state.readiness) return flash('Refresh hardware readiness before exporting.', true);
@@ -113,11 +113,11 @@ function renderHardwareManager() {
   }
   const counts = report.summary || {};
   summary.textContent = `Read-only check ${stamp(report.collected_at_utc)} · ${counts.linux_usb_descriptors_visible ?? 0} USB descriptors, ${counts.linux_serial_ports_visible ?? 0} serial ports, ${counts.linux_wifi_interfaces_visible ?? 0} Linux Wi-Fi interfaces, ${counts.linux_bluetooth_controllers_visible ?? 0} BLE controllers. No continuous RF capture is running or verified by this screen.`;
-  entries.innerHTML = report.entries.map(entry => `
+  entries.innerHTML = report.entries.map(entry => globalThis.OpenRFCore.html`
     <div class="hardware-manager-row">
-      <div class="hardware-manager-heading"><strong>${escapeHTML(entry.title)}</strong><span class="pill">${escapeHTML(entry.state.replaceAll('_', ' '))}</span></div>
-      <p>${escapeHTML(entry.evidence)}</p>
-      <div class="tiny"><strong>Next:</strong> ${escapeHTML(entry.next_step)}</div>
+      <div class="hardware-manager-heading"><strong>${entry.title}</strong><span class="pill">${entry.state.replaceAll('_', ' ')}</span></div>
+      <p>${entry.evidence}</p>
+      <div class="tiny"><strong>Next:</strong> ${entry.next_step}</div>
     </div>`).join('');
 }
 

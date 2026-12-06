@@ -11,7 +11,7 @@ assert(js.includes("api('/api/hardware/manager')"), 'Read-only endpoint is requi
 assert(hardware.includes('function renderHardwareManager()'));
 assert(js.includes('state.hardwareManager = hardwareManager'), 'Fresh status must replace stale status');
 assert(js.includes('renderHardwareManager();'), 'Hardware panel should render after refresh');
-assert(hardware.includes('escapeHTML(entry.evidence)') && hardware.includes('escapeHTML(entry.next_step)'), 'Device fields must be escaped');
+assert(hardware.includes('report.entries.map(entry => globalThis.OpenRFCore.html`') && hardware.includes('${entry.evidence}') && hardware.includes('${entry.next_step}'), 'Device fields must be escaped');
 assert(hardware.includes('No continuous RF capture is running or verified'));
 assert(css.includes('.hardware-manager-entries{display:grid'));
 assert(css.includes('@media(max-width:750px){.hardware-manager-entries{grid-template-columns:minmax(0,1fr)}'));

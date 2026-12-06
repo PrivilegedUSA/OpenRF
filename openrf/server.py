@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 
 from . import __version__
 from .router import Router
+from .static_resources import STATIC_RESOURCES, read_resource
 from .request_errors import RequestValidationError
 from .optional_features import OptionalFeatures, disabled_features
 from .response_security import response_policy, send_security_headers
@@ -395,76 +396,22 @@ class Handler(BaseHTTPRequestHandler):
             return
         if ROUTER.dispatch('GET', path, self):
             return
-        # Serve only the six approved OpenRF brand-kit images, never an
-        # arbitrary client-supplied file path or private local-data directory.
-        brand_images = {
-            '/favicon.ico': 'openrf-icon-32.png',
-            '/static/assets/openrf-icon-32.png': 'openrf-icon-32.png',
-            '/static/assets/openrf-icon-180.png': 'openrf-icon-180.png',
-            '/static/assets/openrf-icon-192.png': 'openrf-icon-192.png',
-            '/static/assets/openrf-icon-512.png': 'openrf-icon-512.png',
-            '/static/assets/openrf-wordmark-light.png': 'openrf-wordmark-light.png',
-            '/static/assets/openrf-tower-light.png': 'openrf-tower-light.png',
-        }
-        if path in brand_images:
-            image_file = STATIC_DIR / 'assets' / brand_images[path]
-            if not image_file.is_file() or image_file.is_symlink():
-                return self._error(500, 'OpenRF brand image missing')
-            try:
-                raw = image_file.read_bytes()
-            except OSError:
-                return self._error(500, 'OpenRF brand image unreadable')
-            return self._send(200, raw, 'image/png', cache_control='private, max-age=86400')
-        if path == '/static/assets/fa-location-arrow.svg':
-            # Single audited CC BY 4.0 offline icon; never serve arbitrary paths.
-            icon_file = STATIC_DIR / 'assets' / 'fa-location-arrow.svg'
-            if not icon_file.is_file() or icon_file.is_symlink():
-                return self._error(500, 'Navigation icon missing')
-            try:
-                raw = icon_file.read_bytes()
-            except OSError:
-                return self._error(500, 'Navigation icon unreadable')
-            return self._send(200, raw, 'image/svg+xml; charset=utf-8', cache_control='private, max-age=86400')
-        if path == '/manifest.webmanifest':
-            manifest_file = STATIC_DIR / 'manifest.webmanifest'
-            if not manifest_file.is_file() or manifest_file.is_symlink():
-                return self._error(500, 'OpenRF app manifest missing')
-            try:
-                raw = manifest_file.read_bytes()
-            except OSError:
-                return self._error(500, 'OpenRF app manifest unreadable')
-            return self._send(200, raw, 'application/manifest+json; charset=utf-8')
-        if path in ('/static/vendor/maplibre-gl.js', '/static/vendor/maplibre-gl.css'):
-            suffix = '.js' if path.endswith('.js') else '.css'
-            installed = self.server.map_asset_directory / ('maplibre-gl-5.24.0' + suffix)
-            bundled = STATIC_DIR / 'vendor' / ('maplibre-gl' + suffix)
-            asset = installed if installed.is_file() and not installed.is_symlink() else bundled
-            if not asset.is_file() or asset.is_symlink():
-                return self._error(503,'Local MapLibre runtime missing')
-            try: raw=asset.read_bytes()
-            except OSError: return self._error(500,'MapLibre runtime inaccessible')
-            return self._send(200,raw,'text/javascript; charset=utf-8' if suffix=='.js' else 'text/css; charset=utf-8',cache_control='private, max-age=86400')
-        # Approved OpenRF custom vector styles and regional OSM-derived tiles.
-        # Nothing is proxied to third parties; external online sources are
-        # referenced only by the explicitly selected online style JSON.
-        if path in ('/', '/index.html'):
-            file = STATIC_DIR / 'index.html'
-        elif path == '/static/hardware-tabs.js':
-            file = STATIC_DIR / 'hardware-tabs.js'
-        elif path in ('/static/application-shell-workspace.mjs', '/static/scan-capture-workspace.mjs', '/static/event-bindings.mjs', '/static/events-shell.mjs', '/static/events-survey.mjs', '/static/events-investigation.mjs', '/static/events-hardware.mjs', '/static/events-map.mjs', '/static/events-offline.mjs', '/static/events-route.mjs', '/static/events-destination.mjs', '/static/events-guidance.mjs', '/static/offline-area-workspace.mjs', '/static/destination-search-workspace.mjs', '/static/navigation-alerts-workspace.mjs', '/static/directions-review-workspace.mjs', '/static/road-planning-workspace.mjs', '/static/destination-preview-workspace.mjs', '/static/destination-map-workspace.mjs', '/static/navigation-follow-workspace.mjs', '/static/navigation-demo-workspace.mjs', '/static/navigation-workspaces.mjs', '/static/frontend-core.js', '/static/investigations-workspace.mjs', '/static/survey-workspace.mjs', '/static/wireless-results.mjs', '/static/history-workspace.mjs', '/static/vector-map-workspace.mjs', '/static/vector-map-renderer.mjs', '/static/map-location-workspace.mjs', '/static/waypoint-workspace.mjs', '/static/raster-map-workspace.mjs', '/static/hardware-workspace.mjs', '/static/field-calculations.js', '/static/field-toolkit.js', '/static/app.css', '/static/app.js', '/static/app-settings.js', '/static/tab-session.js', '/static/browser-workspace.js', '/static/saved-trips.js', '/static/wifi-quick.js', '/static/map-elevation.js', '/static/battery-status.js', '/static/route-elevation.js', '/static/trip-map.js', '/static/field-breadcrumbs.js', '/static/breadcrumb_follow.js', '/static/emergency-tabs.js', '/static/emergency.js', '/static/emergency-library.js', '/static/survival-library.js', '/static/emergency-sos.js', '/static/emergency-handoff.js', '/static/emergency-teams.js', '/static/emergency-checkins.js', '/static/emergency-inbox.js', '/static/emergency-protocol.js', '/static/emergency-dashboard.js', '/static/emergency-survival.js', '/static/emergency-backup.js', '/static/field-calendar.js', '/static/history-analysis.js', '/static/navigation.js', '/static/route_guidance.js', '/static/navigation_health.js', '/static/camera_alerts.js', '/static/offline_readiness.js', '/static/survey_map.js', '/static/spectrum.js', '/static/spectrum-analysis.js', '/static/sdr-history.js', '/static/radio.js', '/static/weather.js', '/static/mesh.js', '/static/meshcore.js', '/static/mesh-dashboard.js', '/static/public-mesh.js', '/static/cellular-map.js', '/static/coverage-downloads.js', '/static/coverage-trip.js', '/static/messaging-tabs.js', '/static/mesh_connections.js', '/static/field_network.js', '/static/field_hotspot.js', '/static/wifi_halow.js', '/static/reticulum.js', '/static/reticulum-files.js', '/static/reticulum-tabs.js', '/static/bluetooth-files.js', '/static/camera-layers.js', '/static/chirp-import.js', '/static/ham-transceiver.js', '/static/ham-audio.js', '/static/ham-live.js', '/static/ham-operating.js', '/static/ham-tabs.js', '/static/ham-scan.js', '/static/ham-aprs.js', '/static/ham-cat.js', '/static/ham-bluetooth.js', '/static/surveillance.js', '/static/surveillance.css'):
-            file = STATIC_DIR / Path(path).name
-        elif path in ('/static/survival-tabs.js', '/static/survival-ai.js', '/static/survival-education.js'):
-            file = STATIC_DIR / Path(path).name
-        elif path == '/static/offline-trails.js':
-            file = STATIC_DIR / 'offline-trails.js'
-        else:
+        resource = STATIC_RESOURCES.get(path)
+        if resource is None:
             return self._error(404, 'Not found')
         try:
-            raw = file.read_bytes()
+            if resource.override:
+                try:
+                    raw = read_resource(self.server.map_asset_directory, resource.override)
+                except OSError:
+                    raw = read_resource(STATIC_DIR, resource.file)
+            else:
+                raw = read_resource(STATIC_DIR, resource.file)
         except OSError:
-            return self._error(500, 'Static resource missing')
-        mime = 'text/html; charset=utf-8' if file.suffix == '.html' else ('text/css; charset=utf-8' if file.suffix == '.css' else 'text/javascript; charset=utf-8')
-        self._send(200, raw, mime)
+            if resource.override:
+                return self._error(503, 'Local MapLibre runtime missing')
+            return self._error(500, 'Static resource missing or unreadable')
+        return self._send(200, raw, resource.mime, cache_control=resource.cache_control)
 
     def do_POST(self):
         return self._request_boundary(self._handle_post)

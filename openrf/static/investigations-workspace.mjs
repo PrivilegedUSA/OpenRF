@@ -85,7 +85,7 @@ function renderDiscoveries() {
     <div class="tiny">${escapeHTML(stamp(o.observed_at))} · ${o.latitude === null ? 'No survey coordinates' : `${Number(o.latitude).toFixed(5)}, ${Number(o.longitude).toFixed(5)} — observer position`} · ${escapeHTML(o.source_device)}</div>
     ${o.rssi_dbm !== null ? `<div class="tiny">RSSI ${escapeHTML(o.rssi_dbm)} dBm ${o.frequency_mhz !== null ? `· ${escapeHTML(o.frequency_mhz)} MHz` : ''}</div>` : ''}
     ${o.signal_quality_percent !== null && o.signal_quality_percent !== undefined ? `<div class="tiny">NetworkManager quality ${escapeHTML(o.signal_quality_percent)}% (not RSSI) · ${escapeHTML(o.location_source || 'UNSPECIFIED')} observer location ${o.fix_age_seconds !== null ? `· fix age ${escapeHTML(o.fix_age_seconds)} seconds` : ''}</div>` : ''}
-    </div><div class="item-actions">${o.latitude !== null ? `<button class="btn mini outline" data-zoom="${o.id}">Map</button>` : ''}<button class="btn mini danger-outline" data-delete="${o.id}">Delete</button></div></article>`).join('') :
+    </div><div class="item-actions">${o.latitude !== null ? `<button class="btn mini outline" data-zoom="${escapeHTML(o.id)}">Map</button>` : ''}<button class="btn mini danger-outline" data-delete="${escapeHTML(o.id)}">Delete</button></div></article>`).join('') :
     '<div class="empty">No saved observations match these filters. DEMO data requires explicit opt-in. Clear filters to view all available non-demo records.</div>';
 }
 
@@ -155,9 +155,9 @@ function renderActiveFieldSurvey() {
   $('field-active-state').textContent=active?'ACTIVE · MANUAL SAVE':'NONE ACTIVE';
   const receiver=FIELD_RECEIVERS[active?.receiver_plan] || FIELD_RECEIVERS.UNASSIGNED;
   $('field-active-summary').innerHTML=active
-    ? `<h4>${escapeHTML(active.name)} · #${active.id}</h4><p class="small">Planned: <strong>${escapeHTML(receiver.label)}</strong> · ${escapeHTML(active.site_label || 'No site label')}</p>
+    ? `<h4>${escapeHTML(active.name)} · #${escapeHTML(active.id)}</h4><p class="small">Planned: <strong>${escapeHTML(receiver.label)}</strong> · ${escapeHTML(active.site_label || 'No site label')}</p>
        <p class="small">${escapeHTML(active.objective || 'No objective recorded.')}</p>
-       <div class="field-counts"><span>${active.observation_count} saved observations</span><span>${active.positioned_observations} non-DEMO records with observer coordinates</span><span>${active.sensor_observations} SENSOR readings</span><span>${active.capture_count} scan snapshots</span><span>${active.waypoint_count} manually recorded waypoints</span></div>
+       <div class="field-counts"><span>${escapeHTML(active.observation_count)} saved observations</span><span>${escapeHTML(active.positioned_observations)} non-DEMO records with observer coordinates</span><span>${escapeHTML(active.sensor_observations)} SENSOR readings</span><span>${escapeHTML(active.capture_count)} scan snapshots</span><span>${escapeHTML(active.waypoint_count)} manually recorded waypoints</span></div>
        <p class="small muted">${escapeHTML(receiver.status)} No scanning or location tracking is running because this investigation exists.</p>`
     : '<p class="small muted">No field survey is active. Start one to group manually saved observations with a survey objective and planned receiver.</p>';
   const linked=active
@@ -176,8 +176,8 @@ function renderSessions() {
     <p class="small">${escapeHTML(s.objective || 'No survey objective recorded')}</p>
     <div class="field-counts"><span>${Number(s.observation_count)||0} saved</span><span>${Number(s.positioned_observations)||0} observer-coordinate records (non-DEMO)</span><span>${Number(s.sensor_observations)||0} SENSOR records</span><span>${Number(s.demo_observations)||0} DEMO</span><span>${Number(s.capture_count)||0} snapshots</span><span>${Number(s.waypoint_count)||0} waypoints</span></div>
     <div class="tiny">Started ${escapeHTML(stamp(s.started_at))} · ${s.ended_at ? `Ended ${escapeHTML(stamp(s.ended_at))}` : 'Not stopped'} · Saved data is local and historical${s.last_observed_at?` · Last record ${escapeHTML(stamp(s.last_observed_at))}`:''}</div>
-    </div><div class="item-actions"><button class="btn mini outline" data-session-filter="${s.id}">Records</button><button class="btn mini outline" data-session-report="${s.id}">Report</button>
-    ${s.status === 'ACTIVE' ? `<button class="btn mini danger-outline" data-stop="${s.id}">Stop</button>` : ''}</div></article>`).join('') :
+    </div><div class="item-actions"><button class="btn mini outline" data-session-filter="${escapeHTML(s.id)}">Records</button><button class="btn mini outline" data-session-report="${escapeHTML(s.id)}">Report</button>
+    ${s.status === 'ACTIVE' ? `<button class="btn mini danger-outline" data-stop="${escapeHTML(s.id)}">Stop</button>` : ''}</div></article>`).join('') :
     '<div class="empty">No sessions started. You can record notes against a session, but no background collection occurs.</div>';
   updateSessionReportSelector();
 }
@@ -187,7 +187,7 @@ function renderSignals() {
   const rows = signals.filter(o => o.source !== 'DEMO').slice(0, 100);
   $('scan-count').textContent = `${signals.filter(o=>o.source !== 'DEMO').length} saved · DEMO excluded`;
   renderWifiScan();
-  $('signal-table').innerHTML = rows.length ? `<table class="data-table"><thead><tr><th>IDENTIFIER</th><th>KIND</th><th>RSSI</th><th>QUALITY</th><th>FREQUENCY</th><th>PROVENANCE</th><th>TIME</th></tr></thead><tbody>${rows.map(o=>`<tr><td data-label="Identifier">${escapeHTML(o.identifier || o.label)}</td><td data-label="Kind">${escapeHTML(o.kind)}</td><td data-label="RSSI">${format(o.rssi_dbm, ' dBm')}</td><td data-label="Quality">${format(o.signal_quality_percent, '%')}</td><td data-label="Frequency">${format(o.frequency_mhz, ' MHz')}</td><td data-label="Source">${escapeHTML(o.source)}</td><td data-label="Time">${escapeHTML(stamp(o.observed_at))}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No saved RF measurements yet. One-shot Wi-Fi results above are temporary and not stored automatically.</div>';
+  $('signal-table').innerHTML = rows.length ? `<table class="data-table"><thead><tr><th>IDENTIFIER</th><th>KIND</th><th>RSSI</th><th>QUALITY</th><th>FREQUENCY</th><th>PROVENANCE</th><th>TIME</th></tr></thead><tbody>${rows.map(o=>`<tr><td data-label="Identifier">${escapeHTML(o.identifier || o.label)}</td><td data-label="Kind">${escapeHTML(o.kind)}</td><td data-label="RSSI">${escapeHTML(format(o.rssi_dbm, ' dBm'))}</td><td data-label="Quality">${escapeHTML(format(o.signal_quality_percent, '%'))}</td><td data-label="Frequency">${escapeHTML(format(o.frequency_mhz, ' MHz'))}</td><td data-label="Source">${escapeHTML(o.source)}</td><td data-label="Time">${escapeHTML(stamp(o.observed_at))}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No saved RF measurements yet. One-shot Wi-Fi results above are temporary and not stored automatically.</div>';
   refreshHistorySeries();
   renderComparison();
 }

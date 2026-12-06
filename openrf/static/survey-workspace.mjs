@@ -65,7 +65,7 @@ function renderMapSpatialSurvey() {
     <p><strong>${span} located historical readings</strong> at ${locations} differing reported coordinate(s). No continuous tracking.</p>
     <div class="map-survey-plot">${svg}<small>Time-scaled historical ${escapeHTML(series.unit)} measurements, not an inferred transmitter location.${graph?.equalTimestamps?' All samples have the same timestamp.':''}</small></div>
     <div class="map-series-buttons"><button type="button" class="btn mini outline" data-map-series-fit>Show sample area</button><button type="button" class="btn mini outline" data-map-series-export>Export sample CSV</button></div>
-    <details><summary>Recorded receiver positions (${Math.min(spatial.samples.length,30)} recent of ${span})</summary><div class="map-survey-samples">${spatial.samples.slice(-30).reverse().map(row=>`<div class="map-survey-sample"><strong>${escapeHTML(stamp(row.observed_at))} · ${escapeHTML(row.value)} ${escapeHTML(series.unit)}</strong><small>${row.lat.toFixed(6)}, ${row.lon.toFixed(6)} · ${row.accuracy_m===null?'accuracy unreported':`±${row.accuracy_m} m`} · ${escapeHTML(row.location_source)} · session ${escapeHTML(row.session_id??'—')}</small></div>`).join('')}</div></details>
+    <details><summary>Recorded receiver positions (${Math.min(spatial.samples.length,30)} recent of ${span})</summary><div class="map-survey-samples">${spatial.samples.slice(-30).reverse().map(row=>`<div class="map-survey-sample"><strong>${escapeHTML(stamp(row.observed_at))} · ${escapeHTML(row.value)} ${escapeHTML(series.unit)}</strong><small>${row.lat.toFixed(6)}, ${row.lon.toFixed(6)} · ${row.accuracy_m===null?'accuracy unreported':`±${escapeHTML(row.accuracy_m)} m`} · ${escapeHTML(row.location_source)} · session ${escapeHTML(row.session_id??'—')}</small></div>`).join('')}</div></details>
     ${warnings.map(w=>`<p class="small muted">${escapeHTML(w)}</p>`).join('')}`;
 }
 function renderMapObservationDetail() {
@@ -132,7 +132,11 @@ function renderMapSurveyPanel() {
     const metric=markerAppearance(o);
     return `<div class="map-survey-recent-row"><span class="map-legend-dot" style="--mark-color:${metric.color}"></span><div><strong>${escapeHTML(o.label || o.identifier || '(unnamed)')}</strong><small>${escapeHTML(o.kind)} · ${escapeHTML(stamp(o.observed_at))} · ${escapeHTML(metric.label)}</small></div><button type="button" class="btn mini outline" data-map-inspect="${escapeHTML(o.id)}">Inspect</button></div>`;
   }).join(''):'<p class="small muted">No saved Wi-Fi/BLE/RF/cellular reading with an observer coordinate matches the selected layers and date range.</p>';
-  if(counts.wireless>recent.length) $('map-wireless-recent').insertAdjacentHTML('beforeend',`<p class="small muted">Showing latest ${recent.length} of ${counts.wireless} mapped wireless records. Use Discoveries for full history.</p>`);
+  if(counts.wireless>recent.length) {
+    const note = document.createElement('p'); note.className = 'small muted';
+    note.textContent = `Showing latest ${recent.length} of ${counts.wireless} mapped wireless records. Use Discoveries for full history.`;
+    $('map-wireless-recent').append(note);
+  }
   renderMapObservationDetail();
   renderMapSpatialSurvey();
   const output=$('map-wifi-readings'),scan=state.wifiScan;

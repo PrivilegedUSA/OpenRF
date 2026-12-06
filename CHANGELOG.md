@@ -1,3 +1,7 @@
+## OpenRF v0.2.348 — Phase 0P-F safe rendering and static resources
+
+- Replace the server's static allowlist branches with a validated explicit resource manifest, preserving all 121 registered URLs, shell authentication, MIME/cache controls and approved MapLibre override names. Reject symlinks and special files with descriptor-relative reads. Add escape-by-default text/quoted-attribute templates, migrate selected rows and selector/append sinks to safer rendering, harden raw numeric-field interpolation, inventory remaining markup sinks and add regression tests. Correct stale indirect event dependency coverage. No API or schema changes, new features or mandatory dependencies. See [review and validation](docs/RELEASE_0.2.348_TESTS.md).
+
 ## OpenRF v0.2.347 — Phase 0P-E frontend event modularization
 
 - Split the 1,617-line event bindings module into nine feature-specific ES modules and an 11-line explicit re-export facade. Preserve all 67 original function bodies and `app.js` call sites byte-for-byte. Register only the nine new assets in the existing allowlist; synchronize and validate their release-version imports. Adapt existing tests to the real module graph and retain historical source/registration checks. No API, schema, feature, runtime dependency or security-policy change. See [validation](docs/RELEASE_0.2.347_TESTS.md).
