@@ -1,0 +1,23 @@
+      <section class="page" id="page-field-journal" aria-label="Private Field Journal">
+        <div class="section-heading"><div><h2>Field Journal</h2><p>Record field notes and organize your activities. Stored locally, never uploaded.</p></div><span class="pill">OFFLINE</span></div>
+        <div class="journal-grid">
+          <div class="panel journal-editor">
+            <h3 id="journal-editor-heading">New entry</h3>
+            <form id="journal-form">
+              <label for="journal-title">Title</label><input class="field" id="journal-title" maxlength="120" required autocomplete="off">
+              <label for="journal-category">Category</label><select class="field" id="journal-category"><option>General</option><option>Radio</option><option>Travel</option><option>Weather</option><option>Emergency</option><option>Equipment</option><option>Other</option></select>
+              <label for="journal-note">Notes</label><textarea class="field" id="journal-note" rows="7" maxlength="8000" required></textarea>
+              <label for="journal-tags">Tags (comma separated, up to 12)</label><input class="field" id="journal-tags" maxlength="420" autocomplete="off">
+              <div class="field-context-actions"><button class="btn primary" id="journal-save" type="submit">Save entry</button><button class="btn outline" id="journal-new" type="button">New / clear</button><button class="btn outline" id="journal-delete" type="button" hidden>Delete entry</button></div>
+            </form>
+            <p id="journal-status" role="status" class="small">Ready. Drafts are not saved until you select Save entry.</p>
+            <p class="muted small">Entries use the device clock (UTC stored). Notes are private in the local database, not separately encrypted. No automatic GPS or attachment collection in this release.</p>
+          </div>
+          <div class="panel journal-list-panel">
+            <h3>Saved entries</h3>
+            <form id="journal-filter"><label for="journal-query">Search notes, titles or tags</label><input class="field" id="journal-query" type="search" maxlength="120" autocomplete="off"><label for="journal-filter-category">Category</label><select class="field" id="journal-filter-category"><option value="">All categories</option><option>General</option><option>Radio</option><option>Travel</option><option>Weather</option><option>Emergency</option><option>Equipment</option><option>Other</option></select><button class="btn outline" type="submit">Search / refresh</button></form>
+            <p id="journal-list-status" class="small" role="status">Open the journal to load your entries.</p><div id="journal-list" class="journal-list"></div>
+            <div class="field-context-actions"><button class="btn outline" id="journal-prev" type="button" disabled>Previous</button><span id="journal-page" class="small">Page 1</span><button class="btn outline" id="journal-next" type="button" disabled>Next</button></div>
+          </div>
+        </div>
+      </section>

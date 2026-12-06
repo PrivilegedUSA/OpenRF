@@ -3330,3 +3330,9 @@ body.map-workspace .topbar button {border:0!important;}
 #field-toolkit-context{margin-bottom:16px}
 .field-context-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 #field-toolkit-form .field-context-actions{grid-column:1/-1}
+
+/* Field Journal: responsive two-panel workspace, plain-text entries. */
+.journal-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.journal-grid form{display:grid;gap:8px}.journal-grid .field{width:100%;min-width:0;box-sizing:border-box}.journal-grid textarea{resize:vertical;min-height:120px}
+.journal-list{display:grid;gap:8px;margin:12px 0}.journal-entry{display:grid;gap:5px;text-align:left;color:inherit;background:transparent;border:1px solid var(--line,#46535a);border-radius:8px;padding:12px;width:100%;cursor:pointer;overflow-wrap:anywhere}.journal-entry:hover,.journal-entry:focus-visible{border-color:var(--accent,#16a394)}.journal-preview{white-space:pre-wrap;overflow-wrap:anywhere}.journal-grid .field-context-actions{flex-wrap:wrap}
+@media(max-width:900px){.journal-grid{grid-template-columns:minmax(0,1fr)}}

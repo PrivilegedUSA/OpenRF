@@ -73,7 +73,7 @@
     if (page === 'radio') events.push('openrf:radio-shown');
     events.push(page === 'surveillance' ? 'openrf:surveillance-shown' : 'openrf:surveillance-hidden');
     events.push(page === 'weather' ? 'openrf:weather-shown' : 'openrf:weather-hidden');
-    for (const name of ['messages','reticulum','mesh-network','meshcore','hardware','emergency','settings']) {
+    for (const name of ['messages','reticulum','mesh-network','meshcore','hardware','emergency','settings','field-journal']) {
       if (page === name) events.push('openrf:'+name+'-shown');
     }
     events.push(page === 'browser' ? 'openrf:browser-shown' : 'openrf:browser-hidden');

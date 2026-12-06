@@ -53,6 +53,7 @@
   "/static/field-breadcrumbs.js": "field-breadcrumbs.js",
   "/static/field-calculations.js": "field-calculations.js",
   "/static/field-calendar.js": "field-calendar.js",
+  "/static/field-journal.js": "field-journal.js",
   "/static/field-toolkit.js": "field-toolkit.js",
   "/static/field_hotspot.js": "field_hotspot.js",
   "/static/field_network.js": "field_network.js",

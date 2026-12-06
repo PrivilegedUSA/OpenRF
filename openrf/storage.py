@@ -217,6 +217,8 @@ class Repository:
             """)
             # v0.2.54: camera infrastructure and read-only CHIRP channel profiles.
             from . import camera_catalog, chirp_channels, ham_operating, ham_aprs_plan
+            from . import field_journal
+            field_journal.init(db)
             camera_catalog.init(db)
             chirp_channels.init(db)
             ham_operating.init(db)

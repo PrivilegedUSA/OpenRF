@@ -2,7 +2,7 @@
 
 This is the entry point for the existing roadmap, not a replacement or renumbering. The authoritative detailed plans are [Phase 0](docs/PHASE_0_ROADMAP.md) and the [December 4 expansion roadmap](docs/EXPANSION_ROADMAP.md). The latter already preserves all phases 1–13 and 7A–7J; it is unchanged in this release.
 
-## Current sequence (v0.3.1)
+## Current sequence (v0.3.3)
 
 Phase 1A shipped in v0.2.269. All planned Phase 0A–0N and Phase 0P-A–H implementation batches have been delivered. The operator confirmed v0.2.350 installed cleanly and passed GitHub CI, and explicitly chose to defer another independent review and close the foundation development phase. v0.3.0 records that scoped decision; it is not production or security certification. See the [acceptance decision](docs/PHASE_0P_ACCEPTANCE.md) and [milestone validation](docs/RELEASE_0.3.0_TESTS.md). New-release installation and CI must be confirmed separately.
 
@@ -21,7 +21,7 @@ Continue routine security, privacy, regression and release checks in feature pat
 | Phase | Work | Status |
 |---|---|---|
 | 1 | Field Toolkit | 1A and 1B software integration delivered; compass hardware follow-up |
-| 2 | Field Journal | Next planned feature phase |
+| 2 | Field Journal | 2A local text journal delivered; 2B GPS and map links next — [subphases](docs/FIELD_JOURNAL.md) |
 | 3 | Network Toolkit | Planned |
 | 4 | Map Intelligence | Planned |
 | 5 | Offline Area Manager | Planned |

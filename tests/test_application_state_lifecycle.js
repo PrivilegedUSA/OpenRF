@@ -12,12 +12,12 @@ assert.deepEqual(a, b);
 for (const key of Object.keys(a)) if (a[key] !== null && typeof a[key] === 'object') assert.notEqual(a[key],b[key],key);
 a.observations.push({id:1}); a.navAvoidSaved.push('test'); a.mapKinds.clear(); a.navFollowId=7;
 assert.deepEqual(b.observations,[]); assert.deepEqual(b.navAvoidSaved,[]); assert.equal(b.mapKinds.size,6); assert.equal(b.navFollowId,null);
-const pages=['map','overview','emergency','scanner','spectrum','radio','weather','messages','reticulum','meshcore','hamradio','discoveries','trips','browser','sessions','hardware','settings','surveillance','mesh-network','field-toolkit'];
+const pages=['map','overview','emergency','scanner','spectrum','radio','weather','messages','reticulum','meshcore','hamradio','discoveries','trips','browser','sessions','hardware','settings','surveillance','mesh-network','field-toolkit','field-journal'];
 const expected=page=>[
   ...(page==='spectrum'||page==='radio'?[page+'-shown']:[]),
   'surveillance-'+(page==='surveillance'?'shown':'hidden'),
   'weather-'+(page==='weather'?'shown':'hidden'),
-  ...(['messages','reticulum','mesh-network','meshcore','hardware','emergency','settings'].includes(page)?[page+'-shown']:[]),
+  ...(['messages','reticulum','mesh-network','meshcore','hardware','emergency','settings','field-journal'].includes(page)?[page+'-shown']:[]),
   'browser-'+(page==='browser'?'shown':'hidden'),
   ...(['trips','map'].includes(page)?[page+'-shown']:[])
 ].map(name=>'openrf:'+name);

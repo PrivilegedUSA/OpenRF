@@ -34,6 +34,7 @@ from .routes import bluetooth as bluetooth_routes
 from .routes import sdr as sdr_routes
 from .routes import network as network_routes
 from .routes import library as library_routes
+from .routes import journal as journal_routes
 from .serial_access import safe_weather_serial_query
 from .offline_maps import MapExists, MapBusy
 from .map_areas import AreaError
@@ -79,7 +80,7 @@ from .surveillance_schedules import SurveillanceSchedules
 STATIC_DIR = Path(__file__).resolve().parent / 'static'
 DEFAULT_DB = Path.home() / '.local' / 'share' / 'openrf' / 'openrf.sqlite3'
 ROUTER = Router((*weather_routes.ROUTES, *system_routes.ROUTES,
-    *emergency_routes.ROUTES, *navigation_routes.ROUTES, *cameras_routes.ROUTES, *radio_routes.ROUTES, *maps_routes.ROUTES, *survey_routes.ROUTES, *cellular_routes.ROUTES, *mesh_routes.ROUTES, *bluetooth_routes.ROUTES, *sdr_routes.ROUTES, *network_routes.ROUTES, *surveillance_routes.ROUTES, *hardware_routes.ROUTES, *deletion_routes.ROUTES, *library_routes.ROUTES))
+    *emergency_routes.ROUTES, *navigation_routes.ROUTES, *cameras_routes.ROUTES, *radio_routes.ROUTES, *maps_routes.ROUTES, *survey_routes.ROUTES, *cellular_routes.ROUTES, *mesh_routes.ROUTES, *bluetooth_routes.ROUTES, *sdr_routes.ROUTES, *network_routes.ROUTES, *surveillance_routes.ROUTES, *hardware_routes.ROUTES, *deletion_routes.ROUTES, *library_routes.ROUTES, *journal_routes.ROUTES))
 
 
 # Log only registered API domain names, never arbitrary user-controlled path segments.

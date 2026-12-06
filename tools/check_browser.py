@@ -225,12 +225,17 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
     errors, failures, blocked, tile_responses = [], [], [], []
     map_requests, console_diagnostics = [], []
     try:
-        # Real same-origin reads only; no external browser traffic or mutations.
+        # Real same-origin reads; narrowly allow only each explicit journal fixture write.
+        expected_journal_writes = []
         def route_request(route):
             request = route.request
             target = urlsplit(request.url)
             if f'{target.scheme}://{target.netloc}' != base:
                 route.abort()
+            elif (request.method == 'POST' and expected_journal_writes
+                  and target.path == expected_journal_writes[0] and not target.query):
+                expected_journal_writes.pop(0)
+                route.continue_()
             elif request.method not in ('GET', 'HEAD'):
                 blocked.append(request.method + ' ' + target.path)
                 route.abort()
@@ -321,6 +326,27 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         press(page.locator('#app-features-refresh'))
         expect(page.locator('#app-features-results [role=listitem]').first).to_be_visible()
         choose('field-toolkit')
+        choose('field-journal')
+        expect(page.locator('#journal-list-status')).to_have_text('No matching entries.')
+        page.locator('#journal-title').fill('Synthetic journal browser test')
+        page.locator('#journal-note').fill('<img src=x onerror=alert(1)> literal note')
+        page.locator('#journal-tags').fill('fixture, offline')
+        expected_journal_writes.append('/api/journal/entries')
+        press(page.locator('#journal-save'))
+        expect(page.locator('#journal-status')).to_have_text('Entry saved locally.')
+        row = page.locator('#journal-list .journal-entry').first
+        expect(row).to_contain_text('<img src=x onerror=alert(1)> literal note')
+        expect(row.locator('img')).to_have_count(0)
+        page.reload(wait_until='load')
+        expect(page.locator('#page-field-journal')).to_be_visible()
+        expect(row).to_contain_text('Synthetic journal browser test')
+        press(row)
+        expect(page.locator('#journal-title')).to_have_value('Synthetic journal browser test')
+        page.once('dialog', lambda dialog: dialog.accept())
+        expected_journal_writes.append('/api/journal/entries/delete')
+        press(page.locator('#journal-delete'))
+        expect(page.locator('#journal-status')).to_have_text('Entry deleted.')
+        expect(page.locator('#journal-list-status')).to_have_text('No matching entries.')
         choose('discoveries')
         choose('overview')
         try:
@@ -358,6 +384,7 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         page.wait_for_timeout(750)
         assert not errors, f'Uncaught browser exceptions: {errors}'
         assert not failures, f'Local HTTP failures: {failures}'
+        assert not expected_journal_writes, 'Expected explicit journal fixture writes did not occur'
         assert not blocked, f'Unexpected mutation requests: {blocked}'
         assert not workers and not context.service_workers, f'Unexpected service workers: {workers}'
         assert page.evaluate('navigator.serviceWorker.getRegistrations().then(items => items.length)') == 0

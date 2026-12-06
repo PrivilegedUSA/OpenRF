@@ -11,6 +11,10 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.3 — Phase 2A Field Journal foundation
+
+- Add a private local journal workspace with explicit note creation, editing, deletion, categories, tags, literal search and pagination. Add an additive main SQLite table, revision conflict detection, bounded authenticated routes and text-only DOM rendering. GPS, attachments, context references, map layers and export remain future Phase 2 batches. See [journal guide](docs/FIELD_JOURNAL.md) and [validation](docs/RELEASE_0.3.3_TESTS.md).
+
 ## OpenRF v0.3.2 — Sidebar startup correction
 
 - Preserve explicit workspace selections during delayed startup, provide visible startup failure reporting and generate a parser-ordered classic runtime from the same modular sources. Correct stale route-count test; no Phase 2 expansion. See [validation](docs/RELEASE_0.3.2_TESTS.md).

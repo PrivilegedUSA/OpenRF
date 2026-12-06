@@ -20,3 +20,5 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 
 - [Phase 0P external review remediation](PHASE_0P_EXTERNAL_REVIEW.md): historical eight-batch extension and finding disposition.
 - [v0.3.0 foundation milestone](RELEASE_0.3.0_TESTS.md): scoped acceptance, current release checks and next development phase.
+
+- [Field Journal](FIELD_JOURNAL.md): local notes, categories, tags, private API and Phase 2 plan.
