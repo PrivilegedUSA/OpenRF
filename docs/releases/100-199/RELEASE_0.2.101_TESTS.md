@@ -51,4 +51,4 @@ for file in tests/*.js; do node "$file" || break; done
 
 This release was tested using simulated Linux PHY and HaLow driver observations, not a physical HaLow adapter, Raspberry Pi AP firmware, real point-to-point network or working GNSS. Actual gateway activation, authentication, WPA settings, interface isolation, DHCP/IPv4 and IPv6 routing, Reticulum transport forwarding, radio region compliance, dual-radio power budgeting and field link tests remain planned work. GitHub CI and end-user installation are not claimed complete from local tests.
 
-Relevant primary documentation: [Linux cfg80211 wireless interface modes](https://docs.kernel.org/driver-api/80211/cfg80211.html), [Reticulum AutoInterface](https://reticulum.network/manual/interfaces.html), [local Valhalla setup](LOCAL_VALHALLA_WSL.md).
+Relevant primary documentation: [Linux cfg80211 wireless interface modes](https://docs.kernel.org/driver-api/80211/cfg80211.html), [Reticulum AutoInterface](https://reticulum.network/manual/interfaces.html), [local Valhalla setup](../../LOCAL_VALHALLA_WSL.md).

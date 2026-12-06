@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from build_release_zip import build, verify
+from check_release_history import check as check_history
 from sync_release_version import canonical
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +37,7 @@ def main() -> None:
                 shutil.copy2(source, target)
         (stage / 'openrf-bundle.json').write_text(json.dumps(
             {'project': 'OpenRF', 'formatVersion': 1, 'version': version}), 'utf-8')
+        check_history(project)
         output = base / f'OpenRF-v{version}.zip'
         first = build(stage, output, complete=True)
         second = build(stage, output, complete=True)

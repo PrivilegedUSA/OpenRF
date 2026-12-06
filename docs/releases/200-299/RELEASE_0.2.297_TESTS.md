@@ -1,7 +1,7 @@
 # v0.2.297 — Phase 0G local authentication foundation
 
 Baseline: reconciled v0.2.296, manifest verified. One subphase only. See
-[security and login notes](PHASE_0G_SECURITY.md) for the new startup flow.
+[security and login notes](../../PHASE_0G_SECURITY.md) for the new startup flow.
 
 ## Container validation
 

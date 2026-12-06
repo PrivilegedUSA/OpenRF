@@ -41,6 +41,10 @@ The table is an implementation inventory, not 14 independent certifications. See
 
 No third-party penetration test, vulnerability database scan, dependency-wide SBOM certification, native isolation test, or exhaustive privacy audit was performed. The [dependency inventory](DEPENDENCIES.md) lists outstanding notices and redistribution questions. A successful source archive build is not clearance for public redistribution.
 
+## Phase 0P follow-up (v0.2.350)
+
+The original assessment above describes v0.2.341. See the [consolidated external-review acceptance report](PHASE_0P_ACCEPTANCE.md) for current security controls, remaining risks and milestone gates.
+
 ## Acceptance gates for the proposed milestone
 
 For a **local Linux/WSL development milestone** (not a public appliance release):

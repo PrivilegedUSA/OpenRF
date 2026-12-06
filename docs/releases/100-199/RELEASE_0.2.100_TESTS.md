@@ -41,7 +41,7 @@ Added `test_halow_diagnostics_v100.py` and `test_halow_diagnostics_v100.js` cove
 - `openrf/server.py` — one new loopback GET endpoint, `/api/wifi-halow/diagnostics?interface=<name>`
 - `openrf/static/index.html`, `openrf/static/wifi_halow.js`, `openrf/static/app.css` — local link check and responsive, privacy-aware results
 - `openrf/__init__.py`, root `openrf-bundle.json` — v0.2.100
-- `README.md`, `CHANGELOG.md`, `docs/RELEASE_0.2.100_TESTS.md`, new and version-pinned Python/JS tests
+- `README.md`, `CHANGELOG.md`, `docs/releases/100-199/RELEASE_0.2.100_TESTS.md`, new and version-pinned Python/JS tests
 
 ## Still to verify
 

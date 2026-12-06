@@ -2,7 +2,7 @@
 
 ## Files changed
 
-`openrf/geocoding.py`, `openrf/server.py`, `openrf/static/index.html`, `openrf/static/app.css`, `openrf/static/app.js`, `openrf/__init__.py`, `README.md`, `CHANGELOG.md`, `docs/RELEASE_0.2.29_TESTS.md`, `tests/test_geocoder_configuration.py`, `tests/test_routing_geocoding.py`, `tests/test_navigation_frontend.js`, `tests/test_readiness_frontend.js`, `tests/test_server.py`.
+`openrf/geocoding.py`, `openrf/server.py`, `openrf/static/index.html`, `openrf/static/app.css`, `openrf/static/app.js`, `openrf/__init__.py`, `README.md`, `CHANGELOG.md`, `docs/releases/000-099/RELEASE_0.2.29_TESTS.md`, `tests/test_geocoder_configuration.py`, `tests/test_routing_geocoding.py`, `tests/test_navigation_frontend.js`, `tests/test_readiness_frontend.js`, `tests/test_server.py`.
 
 ## Update
 

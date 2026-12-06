@@ -6,7 +6,7 @@
 - `openrf/static/index.html`: version label and clearer optional offline-tiles heading.
 - `openrf/__init__.py` and `tests/test_server.py`: 0.2.15 version.
 - `tests/test_frontend.js`: actual camera behavior tests with MapLibre spy and raster animation frame scheduler, reduced-motion, and stale-request behavior.
-- `README.md`, `CHANGELOG.md`, `docs/RELEASE_0.2.15_TESTS.md`: release documentation.
+- `README.md`, `CHANGELOG.md`, `docs/releases/000-099/RELEASE_0.2.15_TESTS.md`: release documentation.
 
 ## Automated tests (WSL)
 

@@ -40,7 +40,7 @@ cd /mnt/c/projects/OpenRF && python3 -m openrf
 
 ### Changed files
 
-- New: `tests/test_sidebar_active_scroll_v174.js`, `tests/test_weather_compare_v174.py`, `docs/RELEASE_0.2.174_TESTS.md`.
+- New: `tests/test_sidebar_active_scroll_v174.js`, `tests/test_weather_compare_v174.py`, `docs/releases/100-199/RELEASE_0.2.174_TESTS.md`.
 - Updated: `openrf/static/app.js`, `openrf/static/index.html`, `openrf/static/app.css`, `openrf/static/weather.js`, `openrf/weather.py`, `openrf/server.py`, `tests/test_weather_frontend_v168.js`; current release/version-sensitive tests, Python and Electron version metadata, release manifest, README and changelog.
 
 Next weather milestone: selected sensor freshness/threshold alerts and final 7-inch field layout verification before `.deb` installer work for OpenRF and OpenRF Pocket.

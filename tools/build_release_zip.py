@@ -20,7 +20,19 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 RESERVED = {'.git', '.openrf-state', 'local-data', 'credentials',
             'update-openrf.ps1', 'setup-openrf.ps1', '.gitignore', '.env'}
 CACHES = {'__pycache__', '.pytest_cache', '.ruff_cache', '.mypy_cache', '.venv',
-          'node_modules', 'node_modules.windows-backup'}
+          'node_modules', 'node_modules.windows-backup', '.tox', '.nox', 'htmlcov',
+          '.hypothesis', '.ipynb_checkpoints'}
+GENERATED = {'.coverage', 'coverage.xml', '.ds_store', 'thumbs.db', 'desktop.ini'}
+GENERATED_SUFFIXES = ('.pyc', '.pyo', '.whl', '.deb', '.apk', '.aab')
+
+def generated_path(parts: list[str] | tuple[str, ...]) -> bool:
+    lower = tuple(part.casefold() for part in parts)
+    return (any(part in CACHES or part in GENERATED or part.startswith('.coverage.')
+                or part.endswith(GENERATED_SUFFIXES) for part in lower)
+            or bool(lower and (lower[0] in ('build', 'dist') or lower[0].endswith('.egg-info')))
+            or (lower[:2] == ('tools', 'openrf-electron') and len(lower) >= 3
+                and lower[2] in ('dist', 'release')))
+
 VERSION = r'[0-9]+\.[0-9]+\.[0-9]+'
 REQUIRED = {'openrf/__init__.py', 'openrf/__main__.py', 'openrf/server.py',
             'openrf/static/index.html', 'openrf/static/weather.js', 'openrf/static/navigation-workspaces.mjs', 'pyproject.toml',
@@ -30,7 +42,10 @@ REQUIRED = {'openrf/__init__.py', 'openrf/__main__.py', 'openrf/server.py',
             'tools/frontend_html/shell-start.html', 'tools/frontend_html/order.json',
             'tests/test_release_versions_v175.py', '.github/workflows/openrf-linux.yml',
             'requirements-dev.txt', 'tools/check_dev_quality.py', 'tools/sync_release_version.py',
-            'tools/check_release_bundle.py'}
+            'tools/check_release_bundle.py', 'tools/check_release_history.py',
+            'docs/releases/README.md', 'docs/PHASE_0P_ACCEPTANCE.md',
+            'openrf/resources/amador-calaveras.mbtiles',
+            *(f'docs/changelog/PART_{n:02d}.md' for n in range(1, 7))}
 
 
 def unique_object(pairs):
@@ -66,6 +81,8 @@ def check_name(name: str) -> list[str]:
         if (lower in RESERVED or lower.startswith('.env.') or lower in CACHES
                 or lower.endswith(('.pyc', '.pyo', '.pem', '.key', '.pfx', '.p12', '.sqlite', '.sqlite3', '.db', '.sqlite-wal', '.sqlite3-wal', '.db-wal', '.sqlite-shm', '.sqlite3-shm', '.db-shm'))):
             raise ValueError(f'Reserved local/user-managed or generated content: {name}')
+    if parts[0] == 'project' and generated_path(parts[1:]):
+        raise ValueError(f'Generated content in release: {name}')
     if len(parts) == 1 and parts[0] == 'project' and not name.endswith('/'):
         raise ValueError('project must be a directory')
     return parts
@@ -92,6 +109,33 @@ def check_paths(names: list[str]) -> None:
         raise ValueError('Archive file/directory collision')
 
 
+def check_history_inventory(archive: ZipFile, version: str) -> None:
+    """Reject missing indexed history from an otherwise valid complete ZIP."""
+    names = set(archive.namelist())
+    record_pattern = r'RELEASE_[0-9]+\.[0-9]+\.[0-9]+_TESTS\.md'
+    records = {name for name in names if re.fullmatch(
+        rf'project/docs/(?:releases/[0-9]{{3}}-[0-9]{{3}}/)?{record_pattern}', name)}
+    index = archive.read('project/docs/releases/README.md').decode('utf-8')
+    links = re.findall(r'^- \[v[0-9.]+\]\(([^)]+)\)$', index, re.M)
+    indexed = []
+    for link in links:
+        if re.fullmatch(rf'\.\./{record_pattern}', link):
+            indexed.append('project/docs/' + link[3:])
+        elif re.fullmatch(rf'[0-9]{{3}}-[0-9]{{3}}/{record_pattern}', link):
+            indexed.append('project/docs/releases/' + link)
+        else:
+            raise ValueError('Invalid release history index link')
+    if (len(indexed) != len(set(indexed)) or set(indexed) != records
+            or f'project/docs/RELEASE_{version}_TESTS.md' not in records
+            or sum('/releases/' in name for name in records) != 237):
+        raise ValueError('Release history inventory mismatch')
+    archived = sum(len(re.findall(r'^## (?:OpenRF )?v?[0-9]+\.[0-9]+\.[0-9]+\b',
+                                  archive.read(f'project/docs/changelog/PART_{n:02d}.md').decode('utf-8'), re.M))
+                   for n in range(1, 7))
+    if archived != 304:
+        raise ValueError('Archived changelog entry count mismatch')
+
+
 def check_release(archive: ZipFile, version: str) -> None:
     names = set(archive.namelist())
     missing = {'project/' + name for name in REQUIRED} - names
@@ -101,6 +145,7 @@ def check_release(archive: ZipFile, version: str) -> None:
     def read(name: str) -> str:
         return archive.read('project/' + name).decode('utf-8')
 
+    check_history_inventory(archive, version)
     if not re.fullmatch(r'__version__\s*=\s*"' + re.escape(version) + r'"\s*', read('openrf/__init__.py')):
         raise ValueError('Manifest/backend version mismatch')
     for name, marker in [('openrf/static/weather.js', f'/* OpenRF v{version} weather hub'),
@@ -185,11 +230,7 @@ def build(source_root: Path, output: Path, *, complete: bool = True) -> dict:
         raise ValueError('Output archive cannot be under installable project/.')
 
     def skipped(path: Path) -> bool:
-        parts = path.relative_to(project).parts
-        return (path.name == '.DS_Store' or path.suffix in ('.pyc', '.pyo') or path.name in CACHES
-                or (len(parts) == 1 and (parts[0] in ('build', 'dist') or parts[0].endswith('.egg-info')))
-                or (parts[:2] == ('tools', 'openrf-electron') and len(parts) == 3
-                    and parts[2] in ('dist', 'release')))
+        return generated_path(path.relative_to(project).parts)
 
     dirs = [project]
     files = [manifest_file]

@@ -2,7 +2,7 @@
 
 OpenRF is a free, open-source Linux application for local RF investigation, navigation, field information and emergency preparedness. The primary target is a portable Raspberry Pi touchscreen device; Windows 11 with Ubuntu WSL is a development and software-test environment. This is not an Android application.
 
-**Development status:** Phase 0 (architecture, security and stability); original foundation batches delivered; [Phase 0P external review remediation](docs/PHASE_0P_EXTERNAL_REVIEW.md) underway, milestone acceptance pending; feature expansion paused after Field Toolkit 1A. See the [completion assessment](docs/PHASE_0_COMPLETION.md). See the [roadmap](ROADMAP.md), [changelog](CHANGELOG.md) and [current documentation index](docs/README.md). Physical hardware, native installer and Kiwix validation remain incomplete. Software checks are not hardware certification.
+**Development status:** Phase 0 (architecture, security and stability); original foundation batches delivered; [Phase 0P external review remediation](docs/PHASE_0P_EXTERNAL_REVIEW.md) implementation delivered, milestone acceptance pending; feature expansion paused after Field Toolkit 1A. See the [completion assessment](docs/PHASE_0_COMPLETION.md). See the [roadmap](ROADMAP.md), [changelog](CHANGELOG.md) and [current documentation index](docs/README.md). Physical hardware, native installer and Kiwix validation remain incomplete. Software checks are not hardware certification.
 
 ## Quick start
 
@@ -46,4 +46,4 @@ These run software tests and exercise a disposable cumulative source archive; th
 
 ## License and history
 
-Original OpenRF source: [GPL-3.0-or-later](LICENSE). Third-party components and data have separate [notices](docs/THIRD_PARTY.md) and [map attributions](docs/OPENRF_MAP_STYLE_NOTICES.md); redistribution review is not complete. [Archived Android source](legacy/README.md) is retained for reference. The [historical README through v0.2.330](README_HISTORY.md) is an unchanged snapshot, not current instructions. [Changelog](CHANGELOG.md) and version-specific release records retain the detailed history.
+Original OpenRF source: [GPL-3.0-or-later](LICENSE). Third-party components and data have separate [notices](docs/THIRD_PARTY.md) and [map attributions](docs/OPENRF_MAP_STYLE_NOTICES.md); redistribution review is not complete. [Archived Android source](legacy/README.md) is retained for reference. The [historical README through v0.2.330](README_HISTORY.md) is a historical snapshot (links updated), not current instructions. [Changelog](CHANGELOG.md) and [indexed release records](docs/releases/README.md) retain the detailed history.

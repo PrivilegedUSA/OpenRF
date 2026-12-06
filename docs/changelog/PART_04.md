@@ -1,0 +1,474 @@
+# Changelog archive — part 04
+
+60 original entries (v0.2.19–v0.2.101). Original order retained, including repeated version headings from merged branches. [Current changelog](../../CHANGELOG.md).
+
+## v0.2.101 — Field-network gateway architecture + offline trip preflight (2026-11-17)
+
+- Add an explicit read-only **Field network** panel in Hardware, distinguishing Linux-visible ordinary Wi-Fi and known HaLow interface candidates. Use bounded, sanitized `iw phy <phy> info` mode inspection to show OS-reported AP/station/mesh-point capabilities, with no SSIDs, BSSIDs, IP addresses, device serials or raw command output.
+- Explore separately planned network roles: conventional Wi-Fi hotspot, HaLow AP, HaLow station, dual-radio gateway and optional Reticulum transport. No activation endpoints, credentials, hotspot configuration, bridging, DHCP, firewall changes, packet generation, RNS forwarding or OS privilege escalation. Simultaneous radio roles and actual hardware/peer connectivity are not verified; management remains loopback-only.
+- Add a collapsed **Map → Offline navigation readiness** section with an operator-triggered diagnostic distinguishing local Valhalla HTTP health from visual regional vector fonts and installed raster map packages. No GPS fix, chosen road route or road graph coverage is claimed from a preflight. It does not access external endpoints, trigger GPS permission or alter existing routes.
+- Add deterministic Python capability parsing, absent-hardware, privacy and API tests; JavaScript mode-selection, no-background-requests and diagnostic display tests. Preserve prior map, navigation, messaging, HaLow and radio features without new mandatory packages or database schema changes.
+
+## v0.2.100 — Linux Wi-Fi HaLow connection diagnostic (2026-11-17)
+
+- Add an explicit **Hardware → Wi-Fi HaLow → Inspect local link** check for Linux network interfaces with recognized HaLow-associated driver names. Report Linux operstate/carrier, IPv6 link-local prerequisite and optional read-only `iw dev <interface> link` association status. Reject unknown/unrecognized interfaces and malformed HTTP query parameters; never execute operator-supplied shell text.
+- Read eight cumulative kernel network-interface packet/byte/error/drop counters without generating traffic. Serialize unsigned counters as exact decimal strings; the UI computes positive deltas between two manually requested checks of the same candidate and labels counter reset/missing fields rather than assuming zero or claiming RF throughput. No network SSIDs, BSSIDs, MACs, IPs, CLI output or stderr are returned.
+- Distinguish OS-association status from verified 802.11ah RF, peer reachability, IP/multicast transport, Reticulum forwarding and message delivery. No automatic network probe, driver installation, access point configuration, radio scan, background refresh, mandatory dependency or schema migration. Actual hardware verification remains outstanding.
+- Add mocked Linux sysfs/`iw`, failure/timeout, privacy, input validation, HTTP and frontend counter/consent tests, preserving previous HaLow preflight and manually gated Reticulum interface selection.
+
+## v0.2.97 — Unified mesh connection management and safe local stops (2026-11-17)
+
+- Add a compact Hardware-page connection manager covering independent Meshtastic and Reticulum local state, Linux USB serial access, claimed/unclaimed OpenRF ports and actual RNS-reported interface counters. A new read-only local endpoint composes existing manager reports without opening, probing or reconfiguring any radio.
+- Distinguish SDK-open USB sessions, selected RNode ports, OS-visible ports, RNS UP/DOWN state and unverified RF reachability/delivery. Never imply firmware verification, transmitter position, peer identity or live link quality from inventory or counters.
+- Add confirmed **Disconnect Meshtastic** and **Stop Reticulum** controls that call existing same-origin loopback APIs, without erasing opted-in messages or contacts. Existing messaging pages refresh status after either action. Opening Hardware never starts any radios.
+- Add Python status-composition, absent/failure, privacy and API tests and a JavaScript simulated refresh/confirmation/stops test. No Python dependency, migration, cloud upload or Mesh↔Reticulum bridge. Real LoRa links, Pi touch, HaLow and live firmware diagnostics remain unverified.
+
+## v0.2.96 — Multi-RNode setup and evidence-limited link counters (2026-11-17)
+
+- Support one or two **distinct physical USB RNodeInterface** profiles in the explicit Reticulum start operation. Legacy single-radio callers remain supported; multiple profiles require distinct validated Linux USB ports and radio parameters, and preserve original operator settings and identities.
+- Add a compact second-radio setup section, off by default and unavailable until the first is chosen; a single activation confirmation covers the chosen radios, and forwarding remains a separate confirmation. The app blocks Meshtastic port conflicts for either selected RNode.
+- Track real RNS RX/TX byte-counter increases between connection-diagnostic refreshes. Restart, missing counters, or decreasing/reset counters invalidate comparisons. Show no RF strength, delivery, path-quality or live signal claim from them.
+- No network discovery, radio probing, automatic transmit, software bridge between Reticulum and Meshtastic, RNodeMultiInterface firmware support, HaLow driver/BATMAN-adv integration, new required dependency, or database migration. Hardware tests remain necessary.
+- Add Python multi-profile/config/compatibility tests and JavaScript multi-profile and counter-delta tests, plus release instructions.
+
+## v0.2.95 — Opt-in USB RNode and cautious Reticulum forwarding (2026-11-17)
+
+- Add read-only USB serial candidates and access diagnostics to the Reticulum page and API. Neither a serial port nor a conventional Wi-Fi adapter proves RNode firmware or Wi-Fi HaLow capability; no auto-probe or RF traffic is initiated.
+- Allow an explicitly selected USB RNode to join the existing isolated Reticulum worker via a validated RNodeInterface profile (902–928 MHz operator-entered values; firmware/band/regulatory support remain unverified). An RF warning requires confirmation before starting.
+- Add a separate, default-off Reticulum transport forwarding / relay consent. Only a selected RNode permits enabling it, and its generated worker config forces transport off when that box is not selected. Existing private RNS operator config, LXMF identity, AutoInterface, optional TCP and messages stay intact.
+- Preserve the completely separate Meshtastic bridge and its firmware-owned relay behavior; add a port-conflict guard when either UI tries to claim a USB endpoint already in use by the other. This does not create a Meshtastic↔Reticulum gateway. HaLow and BATMAN-adv remain future integration stages.
+- Add Python validation, configuration-file, passive-readiness and API tests plus JavaScript UI safety/setup tests. No new mandatory dependencies, database migration, auto-connection, background RF scan or upload. Actual LoRa reception, relay operation, radio regulatory suitability, Wi-Fi HaLow and Raspberry Pi touchscreen/USB operation are not yet verified.
+
+## v0.2.76 — Opt-in local Meshtastic history and conversations (2026-11-15)
+
+- Add opt-in private SQLite message history stored beside OpenRF's local data, not under the release or Git repository. Saving is **off by default**; disabling it erases saved message bodies. Provide a separate Clear messages action. Retain at most 1,000 saved text messages, or 100 RAM-only session messages.
+- Group received and sent messages into selectable node/channel conversations; offer a Reply action on genuine received node IDs that pre-fills destination and channel but never sends without submitting the form.
+- Preserve explicit USB connection and normal/relay-focused firmware boundaries. No silent transmission, fake mesh signals, automatic node connection, Reticulum integration or RF delivery guarantees.
+- No external dependencies added. Optional Meshtastic Python SDK remains needed only when connecting hardware. Radio, routing, map and source resources retained.
+- Limitations: SQLite message history is **not encrypted at rest**, and the USB port is not a cryptographically verified radio identity. Real LoRa hardware and delivery remain untested.
+
+## v0.2.75 — Quiet map taps and opt-in Meshtastic text foundation (2026-11-15)
+
+- Stop opening Add Survey Observation from ordinary blank vector/raster map clicks. Destination picking and area selection continue to consume explicit map taps; existing camera and survey marker click actions remain intact. The + Add Observation button and Saved-page add action are unchanged.
+- Add an offline-first Meshtastic USB bridge behind an optional Python SDK import. Explicit device selection/connection, no auto-probing on startup, and read-only capability/status before connecting. Support bounded channel broadcast and direct node-ID text send, received decoded text, and truthful submitted-to-radio (not delivered) receipts. Last 100 messages are kept in RAM only and purged on disconnect/restart.
+- Add Normal and Relay-focused app modes. Relay-focused mode blocks composing in OpenRF but does not change radio firmware roles, inject repeater packets or claim live relaying without a connected and correctly configured radio. The preferred Meshtastic CLIENT firmware already supports automatic intelligent retransmission; obsolete REPEATER firmware role is not used.
+- Group Mesh Messaging with Radio on the five-inch-friendly UI. Default disconnected state is read-only; all outgoing text and connection attempts require user actions. No required dependencies, internet accounts, SQLite migrations, automatic RF scans or uploads.
+- Register `navigation_health.js` as a locally served static asset (missing from previous HTTP allowlist), preserving the v0.2.74 GPS watchdog in actual browser runs. Add mock USB/HTTP/UI regressions and a hardware setup guide. Real hardware delivery, LoRa coverage, repeater operation and Raspberry Pi/WSL USB permissions are not yet field-tested.
+
+## v0.2.74 — Map marker hover and GPS loss/recovery (2026-11-15)
+
+- Make mapped ALPR/speed/red-light camera reports and clickable survey observation, SDR survey site and waypoint dots display a hand-pointer cursor on vector map hover. Ordinary map dragging retains the normal cursor; destination, area and road point selection do not inherit the pointer. Raster camera buttons already advertise clickability.
+- During user-started live navigation, show a small GPS quality state chip. If no new valid real fix has arrived in 15 seconds (based on the original fix timestamp, not repeated calls), pause live maneuver timing, suppress lane/camera/voice prompts and show a signal-lost warning while preserving the complete planned road route and its turns. A subsequent fresh accurate/approximate fix re-enters the existing conservative guidance path. Mark DEMO explicitly and exclude it from the watchdog.
+- Add deterministic JavaScript tests covering all five clickable vector layers, pointer restoration/selection modes, GNSS fix age, initial wait, lost-signal one-shot pause and approximate recovery. Full source packaging and Python tests unchanged; no SQLite migration or new network service.
+- Real GPS dropout/reacquisition, 5-inch Pi display and moving-road alerts still require on-device field validation; this release does not claim a live GPS test, traffic updates or CI success.
+
+## v0.2.70 — Third-and-later destination picks (2026-11-14)
+
+- Fix the repeated destination-selection lifecycle after multiple route calculations: the map-pick action is idempotent and cannot silently toggle itself off when invoked again. Search/Escape still cancel intentionally.
+- Register capture-phase pointer-down/pointer-up handling on the map surface, retaining the existing click fallback. A deliberate stationary pointer release chooses the selected geographic point even if MapLibre or an SVG route overlay handles the later click. Route-control buttons remain clickable.
+- Guard against click-through after a selected destination and against dragging being misinterpreted as a destination tap. Preserve map pan restoration and clean old route/turn/comparison invalidation when a destination actually changes.
+- Add a four-cycle destination-pick regression suite and run a real DOM Chromium test with repeated map/SVG clicks, a drag, and toolbar interaction. No live Valhalla or real device/browser session was verified; this needs checking in the user's installation.
+- Retain all previous features, source paths, regional offline maps, camera database code, and private-data boundaries.
+
+## v0.2.69 — Repeatable map destination picking (2026-11-14)
+
+- Fix the regression where **Choose destination on map** could stop accepting taps after calculating an earlier route: use a map-container capture handler so taps on MapLibre and sibling route/pin overlays are handled consistently.
+- Make destination picking and road/gate avoidance-point picking mutually exclusive; starting a new destination cancels any unfinished road-point selection and restores the map's tap behavior. Opening typed search also cancels an unfinished destination pick.
+- Always disable MapLibre panning when re-entering destination-pick mode and restore its previous setting after a successful pick/cancel. Native map controls and other interactive panels remain excluded from destination taps.
+- Preserve the previous v0.2.68 route-reset behavior, persisted camera/layer/road preferences, right-side map controls, local offline tiles and routing backend. No location logging or external requests are added by this fix.
+- Expand map-pick regression coverage to a **second** destination after a completed route, including taps on a route-overlay sibling and a pending road-exclusion tap state. UI browser-to-server testing is environment-limited; the user's real MapLibre/Valhalla interaction still needs confirmation.
+
+## v0.2.68 — Clear obsolete routes on destination changes (2026-11-14)
+
+- Make the Selected destination action card align in width and left edge with expanded Search, Directions and Choose a Route sheets; preserve clickable right-side map controls.
+- On choosing a new destination, clear the prior route geometry, turn list, nearby-camera counts, camera comparison and stale Choose a Route cards together; saved camera/road preferences remain intact.
+- Apply the reset to map picking, drag-adjusted pins, typed destinations and selected autocomplete results. Temporary per-trip road exclusions are cleared for a different destination; saved exclusions remain.
+- Ignore in-flight Valhalla responses started for a previous destination so an old route cannot suddenly reappear after a fresh map selection. Merely opening or closing search does not discard an unchanged plan.
+- No modifications to the Valhalla backend, hardware, camera source data, offline maps or the approved right-side toolbar. Actual road routing and Raspberry Pi hardware are not field-verified.
+
+## v0.2.67 — Search and route review transition cleanup (2026-11-14)
+
+- Collapse Destination Search on a successful road route from Get directions, including quick routes and multi-stop previews, but keep it open for routing errors.
+- When re-opening destination search, temporarily hide Directions and Choose a Route without losing the current route.
+- On close, measure and restore Directions and Choose a Route against the compact search bar. Avoid the old stale position after toggling forms or asynchronous camera comparisons.
+- Keep active route selection, saved road exclusions, offline maps, and right-side map controls unchanged.
+- Add layout/transition regression coverage and repeat tests on a fresh release extraction.
+
+## v0.2.66 — Consistent navigation sheet widths and sticky direction exports (2026-11-14)
+
+- Match expanded Destination Search, Choose a Route, and Directions sheet widths/alignment, leaving the floating map tool rail usable on narrow screens.
+- Move Print, Save HTML, and Save JSON into the non-scrolling Directions header section under the route summary.
+- Keep exactly one scrollable Directions content region for turns, descriptions, avoid-road actions and privacy notices; no nested scrollbars.
+- Preserve compact collapsed search, live route/alternate selection, camera-aware routing, road avoidance, local map data and all hardware features.
+- Add browser layout and markup regression checks for the new behavior; no new server-side dependencies.
+
+## v0.2.65 — Map layer persistence and navigation sheet cleanup (2026-11-14)
+- Retain Wi-Fi, BLE, RF, cellular, infrastructure, manual, ALPR, red-light and speed-camera layer choices locally in the current browser; no sync, login, or server upload.
+- Honor unchecked camera layers after manual additions and national camera-data refreshes instead of automatically re-enabling them.
+- Remove the nested scrollbar from the planned turn list; keep the Directions heading sticky inside the one outer scroll region.
+- Leave room for the map's right-side controls on handheld widths and restyle the Layers/Map Tools X buttons to be centered, compact and borderless.
+- Add regression checks for persisted toggles and layout. Existing routing, offline resources and data remain unchanged.
+
+## v0.2.64 — Route-choice panel spacing (2026-11-14)
+
+- Place the Choose a Route panel at least 12 pixels below the **actual** collapsed Directions heading, including wrapped multi-line text.
+- Reposition on layout changes, viewport changes, and Directions heading resizing. Keep the panel scrollable on shorter screens.
+- Preserve the currently working road-avoidance recalculation, route comparison, visual styles, and the complete direction list.
+- Regression coverage and release audit in `docs/releases/000-099/RELEASE_0.2.64_TESTS.md`.
+
+## v0.2.63 — Route-choice spacing and complete avoidance directions (2026-11-14)
+
+- Place **Choose a route** below the collapsed Directions summary, not over it. Hide the choice cards while the turn list is expanded, restoring them when the list closes.
+- Display highway, toll, ALPR/Flock, red-light and speed-camera preferences together as one plain list. Keep advanced road/locked-gate point exclusions collapsed and removable.
+- Remove redundant `Leg 1` labels from planned directions, active guidance lists and printable route sheets; multi-stop numbering is handled by the order of steps.
+- Guard excluded-road responses: if the final reported maneuver stops more than 150 m short of the end of the returned road geometry, reject the incomplete route. When the user recalculates after avoiding a turn, preserve the prior road and entire previous directions list on failures and show an error.
+- Regression tests for completed vs truncated guidance, plus 800×480 layout checks and small-screen review.
+- Limitations: This safeguard detects missing final directions but cannot prove every intermediate instruction is correct. Real road-exclusion requests against the user's running Northern California Valhalla graph and moving GPS have not been tested here.
+
+## v0.2.62 — One-stop avoidance settings and per-turn road exclusions (2026-11-14)
+
+- Put **ALPR/Flock**, **red-light**, and **speed** camera avoidance switches directly alongside highway and toll preferences, with no extra master opt-in. Camera categories are all initially off, and explicit choices persist locally in the current browser. The original route remains selected unless the user chooses a different one.
+- Collapse the rarely used road/gate exclusion editor by default; show its active count and retain remove controls for both trip-only and browser-saved exclusions. Move address search/provider options into a separate collapsed section so route settings are visible on a 5-inch screen.
+- Add an **Avoid this road** action to individual mapped turn-by-turn directions, choosing **This trip** or **Save for future trips**, followed by **Recalculate directions**. Use a bounded point on the outgoing road instead of the intersection itself and reject turns without suitable road geometry. Do not promise avoidance of an entire named street or of a locked gate.
+- Keep existing route selection, conservative off-route GPS behavior, saved local radio and camera data, map tool rail, and offline basemap intact. No new API, external services, radio scans, tracking, or map tiles.
+- Add regression tests for turn-point selection, UI/source contracts, and small-screen isolated layout checks. Physical moving navigation, actual Valhalla exclusions, browser persistence across updates, Raspberry Pi and GitHub CI remain unverified.
+
+## v0.2.61 — Selectable route lines and consolidated avoidance settings (2026-11-14)
+
+- Remove the overlapping camera-route chip; open camera, highway, toll and road/gate avoidance preferences together in existing Map route settings. Fix route-comparison feedback when no alternate can be calculated.
+- Display a calculated camera-aware alternate with an amber dashed road line and compact route choice cards; tap a card or available alternative road line to select. Preserve existing road until the user explicitly changes it, and prevent switching while active navigation is in progress.
+- Support Valhalla `use_highways:0` and `use_tolls:0` preferences and bounded named/gate **point exclusions** chosen from actual route maneuvers or a map tap. Support temporary and browser-persisted exclusion points separately. Do not represent a road name alone as an exact exclusion; private/locked gate restrictions remain data-dependent.
+- Thread selected avoidance preferences through normal local routing, optional camera comparison and GPS off-route recalculation, with 8-point combined limit and conservative fallback when no alternative exists. No new external services, RF drivers, location telemetry or modifications to local map data.
+- Add focused backend/UI tests and a standalone release checklist. Physical GPS drive, actual Valhalla alternative routing, Raspberry Pi and GitHub CI remain unverified.
+
+## v0.2.60 — Camera options integrated directly into navigation (2026-11-14)
+
+- Move camera-route comparison out of the hidden Directions turn list into a dedicated, compact **Camera routes** overlay on the main Map. The overlay is reachable from destination search, the map-picked destination card, the route-preview chip, and active navigation; it uses the approved dark teal map style and can be closed without changing route or location.
+- Add explicit opt-in to consider selected ALPR/Flock, red-light and speed-camera reports during future directions and accurate GPS off-route recalculations. When enabled before **Get directions**, automatically request an evidence-limited local Valhalla comparison, but **never switch from the normal route without selecting Use alternative**. Display reported-camera counts, time and distance tradeoffs, and avoid offering a non-improving alternative.
+- Hide the map-picked destination card once a verified road route is shown, avoiding overlap with the route-options chip. During live navigation, the camera option button is available; selecting an entirely different planned route requires stopping safely first. Future off-route recalculations use the user's explicitly enabled categories and preserve ordinary routing if camera alternatives are unavailable.
+- Preserve the v0.2.52 map-first layout, right-side tools, local Valhalla and GPS behavior, offline basemap bytes, national ALPR local store, radio, survey, investigations and archived Android work. No new external feeds, accounts, mandatory packages or RF drivers.
+- Add UI contract and isolated 800×480/phone/short landscape checks. Actual driving, live Valhalla camera exclusions, browser GNSS, external camera downloads, and Raspberry Pi hardware remain unverified. Camera locations are reports; routing cannot promise camera-free travel or override traffic laws.
+
+## v0.2.59 — Opt-in spoken turns, mapped lane hints, traffic-free ETA (2026-11-14)
+
+- Navigation: request `turn_lanes:true` from local Valhalla and preserve bounded verbal maneuver fields and optional mapped lane bitmasks, with strict validation; do not infer lane directions when tags are missing or invalid. No new server calls except existing loopback road routes.
+- GPS follow: add an explicit **Voice off/on** button to the live navigation HUD. Use browser/OS speech synthesis only after opt-in, and only for upcoming maneuvers during fresh, accurate moving GPS/GNSS fixes; speak once near a turn and once closer, not on every update. Mute during uncertainty/off-route, and stop/cancel on Stop, page change or DEMO. No recorded audio or external speech API is added.
+- Display Valhalla lane directions/active-lane hints beside live turns only if supplied by OSM-derived road data. Lane arrows are advisory and must be checked against real signs/markings. Show approximate remaining ETA with an explicit **no live traffic** label; do not invent traffic speeds, incidents or closures.
+- Preserve the v0.2.52 map style and right tool rail, v0.2.58 camera comparison and conservative rerouting, existing saved radio/ALPR/investigation data, and offline map bytes. Resize only the *driving-mode* guidance HUD so voice/lane panels do not cover the map controls on 800×480.
+- Add 2 Python + 1 JavaScript navigation tests, update historical fixture versions and release checklist. Physical moving GPS, browser TTS audio, OSM turn-lane coverage, Valhalla live Docker and Raspberry Pi have not been verified. No new required dependencies or traffic provider accounts.
+
+## v0.2.58 — Camera-aware route comparison, conservative GPS recalculation, reliable Valhalla reuse (2026-11-14)
+
+- Valhalla: starting OpenRF checks Docker and restarts the existing `openrf-valhalla` container (bounded, best effort). Never automatically downloads, builds, creates, or changes existing graph storage; opt out with `OPENRF_VALHALLA_AUTOSTART=0`.
+- Local camera route reports: source-labeled, roughly 120 m proximity of ALPR, red-light and speed camera records to the verified Valhalla polyline; bounding-box and response limits; no fabricated locations or claimed enforcement direction.
+- Optional comparison: request a route excluding selected community-reported camera road locations, compare distance/time/nearby reports and explicitly choose an alternative; original stays in place if unavailable. Uses Valhalla's `exclude_locations` on loopback only.
+- GPS follow: conservative off-route gating (repeated precise moving fixes; delay and cooldown), local reroute with no stored travel trace, clear errors and fallback, destination vicinity indicator. A selected camera-aware preference is compared again after rerouting. Never reroutes on DEMO, inaccurate, stale, or stationary fixes; intermediate-stop trips still require deliberate replanning.
+- Added tests for startup reuse, camera-route math, comparison failures, and off-route safety; updated HTML/CSS and release documentation. Unchanged Map layout, offline basemap resources, existing radio and investigation functions.
+- No physical GPS, Raspberry Pi, or live Docker/Valhalla route-confirmation test from this environment; use the real Northern California road graph and browser on the target system.
+
+## v0.2.57 — Readable camera popups and read-only Valhalla diagnosis (2026-11-14)
+
+- Restyle only camera report MapLibre popups with OpenRF's dark navy/teal palette, readable text, styled source link and close control, matching marker tip and touchscreen-sized scrolling. Preserve source labels and no-tracking wording; camera points are community-mapped, not necessarily operational.
+- Add a read-only `tools/setup-valhalla-wsl.sh --doctor` command to distinguish missing Docker integration, missing/not-running Valhalla, graph still building, and example Sacramento-to-Auburn routing availability. It checks only local loopback and never downloads source files or modifies user graph data.
+- Leave existing map controls, offline basemap, saved nationwide ALPR database, and radio features unchanged. A **real Valhalla graph still must be built and running separately**; the ZIP does not contain large graph downloads. The user's own Docker/Valhalla runtime was not accessible for live verification.
+- Add source and stubbed CLI regression tests, release checklist and versioned browser asset refresh.
+
+## v0.2.56 — Nationwide ALPR snapshots and optional offline Valhalla routing regions (2026-11-14)
+
+- Replace unreliable Overpass-only camera discovery as the primary import with an **explicit optional nationwide ALPR snapshot download** from a published community OSM-derived GeoJSON feed. Validate, stage and atomically replace only the national snapshot's private SQLite data; manual camera locations and the red-light/speed categories remain untouched. Browser loads only points in its map viewport. A local GeoJSON(.gz) file import remains available if the direct online download fails. Never treat community locations as independently verified.
+- Expand the existing **optional Valhalla local road routing setup** with isolated region profiles for Northern California, all California, US West (including Nevada), and the entire US. Add `--plan --region`, explicit `--install --region`, local-data persistence, checked large-dataset disk/RAM minimums, resumable source downloads, fixed upstream URLs, source header sanity checks, Docker pre-pull and best-effort recovery on switch failures. Full-US graphs require substantial computer resources; nothing is auto-downloaded or bundled.
+- Keep **road-routing graphs separate from visible basemap tiles**. The original Amador/Calaveras offline vectors and approved v0.2.52 map styling remain unchanged. No camera-aware rerouting or live road/traffic updates are implemented.
+- Add offline CLI regression tests, unit/API/browser-source tests for national ALPR snapshots, an optional Valhalla coverage guide, and fresh-ZIP verification notes. No live national feed, actual Valhalla large graph build, RF hardware, GPS or Pi/CI success is claimed.
+
+## v0.2.55 — Area-limited OSM ALPR import and unified map layer toggles (2026-11-14)
+
+- Fix the oversized national ALPR feed failure by changing the opt-in import to **bounded OpenStreetMap Overpass ALPR queries for only the selected viewport** (with fixed providers, validation, response caps and fallbacks). This uses the same upstream OSM surveillance tags as DeFlock/FlockHopper; the national FlockHopper snapshot is no longer downloaded. The selected bounds are shared with Overpass only when explicitly requested, not on startup. Import availability depends on external services and has not been live-tested.
+- Preserve source-linked and `COMMUNITY_MAPPED` status for imported ALPR pins. Existing saved/manual camera entries and the separate red-light and speed types remain unchanged; no invented camera positions.
+- Move all nine map categories into one consistent 2-column checkbox grid; replace the extra camera accordion with visible camera-management controls. Add spacing and touchscreen-friendly wrap for Reload and Import, without touching the v0.2.52 right-side map tools.
+- Add focused bounded-query, failure, persistence, endpoint and frontend regression tests plus a field checklist (`docs/releases/000-099/RELEASE_0.2.55_TESTS.md`). No avoidance routing/alarms or new RF hardware features are implemented.
+
+## v0.2.54 — Optional traffic camera layers &amp; CHIRP channel imports (2026-11-14)
+
+- Add a private SQLite camera catalog and separate opt-in ALPR/Flock, red-light enforcement, and speed enforcement layers, accessed in the existing Map → Layers overlay. Markers distinguish camera *infrastructure reports* from RF observations, with color-coded categories and evidence states. Camera locations are not preloaded, verified, scanned, or automatically tracked.
+- Add manual source-labeled camera entry. A user-selected `VERIFIED` label requires a documentary URL; other reports are `REPORTED` or `REMOVED`. No agency association is inferred from an unknown ALPR entry.
+- Provide a user-triggered ALPR area import using the fixed published FlockHopper/DeFlock community OSM-derived GeoJSON feed (`https://data.dontgetflocked.com/cameras.geojson.gz`). Bound and validate compressed/decompressed payloads and geographic extent (max 8°×8°); locally filter before saving to SQLite. Imported entries remain `COMMUNITY_MAPPED`, with OpenStreetMap/DeFlock/FlockHopper credit. **No feed network calls occur automatically; sync has not been live-tested and is subject to remote service availability.** No location is transmitted in the data feed request.
+- Add import-only CHIRP CSV channel profiles for the UV-5R, BF-F8HP and other compatible exports, stored in private SQLite. Separate channel labels, frequencies, mode, offsets and tones. Copying a frequency to the RTL-SDR tuner form is a manual UI action only; no Baofeng connection, programming, audio or transmit control.
+- Add `/api/cameras`, `/api/cameras/import-osm`, `/api/radio/profiles` endpoints, bounded request parsing and migration-safe private SQLite tables; server stays on loopback. No credentials, signed keys, user GPS data or personal captures are added to the release.
+- Preserve v0.2.52 approved right-side map layout, existing SDR, radio, navigation, map resources, tests and archived Android code. Add tests and release checklist `docs/releases/000-099/RELEASE_0.2.54_TESTS.md`. Physical radio hardware, live feed download, Chromium HTTP map routes, Raspberry Pi and GitHub CI not verified.
+
+## v0.2.53 — Receive-only radio clips and tuner workspace (2026-11-13)
+
+- Added a dedicated **Radio** workspace with frequency entry, NFM/AM/WFM receive selection, tuning example buttons, 5–15-second opt-in capture and browser playback of completed mono WAV samples. Audio is short-duration and **not live streaming**; no transmission or automatic recording.
+- New `openrf/radio.py` invokes a Linux `rtl_fm` executable (not bundled) with strict fixed subprocess options, tuning limits, timeout/stop and bounded output conversion. The latest successful sample exists in memory only until another attempt or restart; no disk persistence, GPS linkage or uploads. Clear missing-tool/hardware/error states; PCM output is not proof of meaningful reception or verified device identity.
+- Added loopback-only radio status/start/stop/audio API and a shared start lock preventing concurrent OpenRF RTL spectrum sweeps and radio reception. Unchanged map layout from v0.2.52, offline map resources, observations, SDR capture files, navigation and Android archive.
+- Extended regression coverage with synthetic PCM subprocess stubs, validation, HTTP security, stop, WAV playback and SDR/RF contention, plus frontend/800×480 visual checks. No physical RTL-SDR, WSL USB passthrough, Raspberry Pi radio hardware or GitHub CI verified.
+
+## v0.2.52 — Consistent Map Control Appearance (2026-11-13)
+
+- Unified the collapsed 40px destination bar and compact 40px hamburger alignment.
+- Moved the four floating tool buttons to the right, directly under the zoom/compass/recenter controls, matching their quiet teal-on-dark appearance. Tool overlays now open to the left of that stack. Added measured alignment in vector and raster map modes, with short-screen rail scrolling.
+- Preserved existing navigation, map panel interactions, hardware tools, offline map assets, attribution and all local-only data behavior.
+- Refreshed app asset version query strings and added dedicated regression checks. No backend data or schema migration.
+
+## v0.2.51 — Destination action and floating map workspace overlays (2026-11-13)
+
+- Replace the misaligned Tools down-arrow/scroll jump with four left-side fixed SVG icon controls; new **Plan a trip**, **Map settings**, **GPS-linked surveys**, and **Offline maps** overlays keep the existing live HTML controls and original DOM nodes, without cloning or changing saved data. Close by icon/X/Escape; overlays stay inside the map viewport and scroll internally at 800×480.
+- Fix one-tap destination picking: map search collapses for placing a pin and a compact selected-location action card immediately exposes **Get directions**. The card mirrors Start navigation only when the already-existing Valhalla route gate verifies a real road route. Coordinate selection still never stores an RF survey point or assumes a transmitter position. Resetting/dragging a pin invalidates old guidance.
+- Prevent Map page re-selection from unexpectedly resetting an already-expanded destination search; preserve entered destinations and existing routing/survey behavior.
+- Distinguish MapTiler 400 (bad/overlong query/params), 401/403 (key restrictions), 429 (rate/quota), and other upstream HTTP errors without exposing key/URL. Error message offers saved locations, map selection or local Photon, rather than suggesting MapTiler setup when the provider is already configured. **An actual MapTiler request/key has not been tested.**
+- Extend regression tests for source/overlay privacy and MapTiler status code classification. Isolated Chromium tests verify 800×480, phone, desktop layout with stub background and overlaid panels; server routing, live tiles, hardware and Pi tests remain unverified beyond existing automated tests.
+- Preserve all v0.2.50 managed paths, offline map resources, Android archive, static source and existing Linux workflows. No new dependencies, migrations, RF scanning, transmitter-location claims, server exposure, automatic uploads or geocoder requests on startup.
+
+## v0.2.50 — Map-first touchscreen layout, no extra Focus Map mode (2026-11-13)
+
+- Remove the redundant header Focus Map / Exit focus mode after user testing showed it exposed too little additional map space. The standard Map workspace now uses the full available viewport by default, including 800×480 five-inch landscape and 390×844 phone-sized screens. Other pages retain their existing layout and menu.
+- Make the existing single destination-search form **collapsed by default**, with a compact floating **Where to?** control; expands into an on-demand overlay. Preserve address suggestions, route planning, map-pin destination selection, typed text, offline routing, planned directions and navigation follow controls. Escape collapses the form (unless a separate map-pin selection is in progress). No new GPS requests or network calls are triggered by the toggle.
+- Float the hamburger at top-right on compact Map view; leave persistent desktop navigation intact. Reposition top-right vector/raster controls to avoid being pushed below large destination popovers. Preserve map layer/add buttons, source credits, and survey markers.
+- Provide discoverable, non-driving **Tools ↓** scroll to below-map trip planning, offline map management, survey and settings sections. Existing tools are not removed or migrated.
+- Preserve v0.2.49 backend, SDR/Wi-Fi/BLE drivers, observations, navigation, user data boundaries, offline map MBTiles and Android archive. No new dependencies or radio reception/transmission implemented; see docs/RELEASE_0.2.50_TESTS.md for limitations.
+
+## v0.2.49 — Five-inch field map controls and ham radio design (2026-11-13)
+
+- Add keyboard-operable destination-search collapse to clear the map surface on a small touchscreen, without losing the current input or triggering new navigation/location requests.
+- Add one-tap Map focus mode with an explicit Exit focus action, safe page-switch reset, resize of vector/raster maps and temporary concealment of the below-map workspace; all legacy map tools remain available outside focus mode.
+- Preserve attribution and existing offline map/source resources; no backend API/database changes or new dependencies.
+- Document potential ham-style **receive-only** SDR audio and optional CAT radio control under `docs/AMATEUR_RADIO_ROADMAP.md`. This is a plan, **not working radio reception or transmission**.
+- Add v0.2.49 JS/UI regression checks and a small-screen browser smoke test plan in `docs/releases/000-099/RELEASE_0.2.49_TESTS.md`.
+
+## v0.2.48 — Recorded SDR bin history (2026-11-13)
+
+- Added on-demand read-only frequency history across up to 16 completed private RTL-SDR sweeps with exact 1 Hz bin matching, optional investigation filter and same-tuning guard (on by default).
+- Added capture-order trend chart, count of excluded/missing records, historical sample table, and opt-in CSV export without precise coordinates. DEMO, failed and stopped captures cannot enter history.
+- Preserve local-only processing, bounded capture controls, map/navigation/offline tiles, previous capture comparisons, and archived Android source. No automatic scan, inferred transmitter location or calibrated dBm claim.
+- Added JavaScript tests and release smoke-test guide; no external SDR receiver or real GNSS tested.
+
+## v0.2.47 — Opt-in mapped SDR survey sites (2026-11-13)
+
+- At explicit short RTL-SDR capture start only, optionally request one *fresh browser-reported operator location* with timestamp, age and accuracy; validate its shape and freshness in the local Python backend. Never call this verified GNSS, antenna site or transmitter source. Geolocation is OFF by default, cannot be supplied as RF evidence, and a requested denied/stale fix cancels that start request. Captures without a fix still work by default.
+- Optionally associate a newly started capture with an active investigation using its ID; association lives in private capture JSON (existing SQL session observation and snapshot counts are unchanged). No automatic background GPS tracking, radio scanning, or receiver identity inference.
+- Expose location-bearing **completed** sweeps as read-only, locally stored SDR survey sites, plus a precise-coordinate opt-in GeoJSON export. Failed/stopped runs and old recordings without a location never appear as geolocated evidence. Mark sites as RECORDED / NOT LIVE, operator browser location at sweep start, unverified receiver identity and uncalibrated reported dB.
+- Show optional pink site markers on both vector and raster maps; layer OFF by default, filter by investigation, clear popup/legend caveats, no tracks or heatmaps. Keep the 800×480 touch interface compact.
+- Fix capture-start error message that was overwritten by an immediate hardware status refresh after a denied location request.
+- Add six backend validation/API/lifecycle tests, one JS survey integration contract test, updated older version assertions and refresh mock, and a Playwright 800×480 opt-in/location-denial UI smoke test. Preserve all existing source and bundled offline map resources. No new Python package, migration, RF driver, automatic upload or CI-success claim.
+
+## v0.2.46 — Offline RTL-SDR bin analysis and capture comparison (2026-11-13)
+
+- Add pure browser-local SDR bin aggregation: frequency centers rounded to 1 Hz, arithmetic mean of reported dB across recorded frames, per-bin sample counts, median level and spaced strongest-bin table. No claim of calibrated dBm, signal classification, or transmitter position.
+- Add an opt-in offline comparison of current spectrum with a selected saved capture or independently chosen local CSV baseline. Reject incompatible grids instead of interpolation; report exact-bin coverage, positive/negative differences, prominent changes and explicit synthetic-DEMO and timestamp caveats.
+- Add local CSV download of aligned comparison data, clear stale result when current file, baseline, or frequency display range changes. Fix outdated SDR hardware / planned receiver descriptions; no new server endpoint, hardware scan, file upload or database migration.
+- Add browser-side pure-model tests and UI contracts. Preserve existing v0.2.45 capture process, source/ZIP paths, MapLibre/MBTiles assets, navigation, wireless drivers, saved investigations and Android archive. See `docs/releases/000-099/RELEASE_0.2.46_TESTS.md`.
+
+## v0.2.45 — User-started bounded RTL-SDR CSV capture (2026-11-13)
+
+- Add `openrf/sdr_capture.py`, an explicit user-started 5–30 second `rtl_power` receiver-index-0 process with conservative input limits, no shell, no arbitrary browser paths, one capture at a time, stop/timeout and safe server shutdown termination. No boot-time or automatic scans.
+- Validate actual CSV rows and bound capture file size before marking success. Do not treat command presence or exit code alone as receiver proof. Capture state distinguishes `RUNNING`, `COMPLETE`, `STOPPED`, `FAILED` and previously interrupted files; power remains uncalibrated dB and sample timestamp timezone unverified.
+- Store operator-requested CSV and metadata under the private repository data folder, outside source/Git/SQLite observations. Add loopback-only start, stop, status, list, CSV download and delete endpoints with strict JSON/ID validation. 50 retained metadata records at most, explicit deletion in Spectrum.
+- Add compact Spectrum controls for frequency, bin step and duration, opt-in Start/Stop, saved capture review/download/delete and recorded-not-live provenance. Keep local-file historical import and SYNTHETIC DEMO separate from captured measurement records. Update read-only SDR capability and hardware readiness text without claiming a verified receiver.
+- Software-only validation using an obviously synthetic `rtl_power` stub; no physical dongle, real sampling/driver compatibility, Pi touchscreen or GitHub CI success has been verified. Existing Linux map, offline OSM resources, routing, observations, hardware integrations, reports, test suites and Android archive retained. See `docs/releases/000-099/RELEASE_0.2.45_TESTS.md`.
+
+## v0.2.44 — Unified read-only hardware connection overview (2026-11-13)
+
+- Add a concise **Connection overview** at the top of Hardware, with one row per Wi-Fi, BLE, OpenRF USB Serial v1, SDR, external GNSS, Sub-GHz, cellular and radar/laser capability. On 5-inch field layouts the rows stack vertically. Refresh inventory updates this overview alongside existing device inventory, sensor registry and diagnostics.
+- Introduce a read-only `GET /api/hardware/manager` contract: controller/device/tool counts, timestamp, evidence-limited states and specific next steps. A Linux interface or `rtl_power` executable is *prerequisite visibility*, **not** verified radio detection or live capture. Offline SDR CSV viewing remains distinct from live SDR receiver support.
+- Distinguish USB protocol outcomes: unprobed, permission denied, recent failure, recent device-reported response, stale (>5 minutes or future timestamp) and disconnected. A recent reply does not verify device identity, RF calibration or a measured signal. No background scanning or GPS logging added.
+- No new required packages, database migrations, Android builds, online services or network exposure. Existing offline MBTiles, navigation, survey workflow, Wi-Fi/BLE opt-in scans, USB protocol interactions, spectrum viewer, saved investigations and Android archive are retained.
+- Software-only regression coverage: 174 Python tests (including normalized state and local HTTP API), 23 JavaScript suites, Python compile, JavaScript syntax, Bash syntax and source-ZIP invariants. Physical receivers, field GNSS, Raspberry Pi/Firefox touchscreen, GitHub CI and real RF signal acquisition were **not** tested. See [v0.2.44 test guide](../releases/000-099/RELEASE_0.2.44_TESTS.md).
+
+## v0.2.43 — Explicit field-survey planning and saved-evidence dashboard (2026-11-13)
+
+- Add optional per-investigation planned receiver, site label, survey objective and private field notes. Add forward-only SQLite session-column migration; existing records are preserved and default to `UNASSIGNED`. Only active survey plans can be edited; strict field/length/enum validation prevents forged hardware declarations.
+- Add active field survey status, quick receiver-workspace navigation, editable plan form, separate saving status in Analysis and Layers, plus exact saved observation/SENSOR/position/capture/waypoint counts. These are DB summaries, **not** real-time scanning status. No automatic scan, GPS logging or evidence insertion.
+- Include escaped plan details in portable historical HTML/JSON investigation reports with caution that the plan is not hardware evidence; preserve source-device provenance of saved measurements.
+- Add Python migration, HTTP/API, privacy and evidence tests and JS user-interface contract test. Preserve SDR CSV inspector, offline maps, routing, BLE/Wi-Fi, hardware interfaces and Android archive. No extra dependencies, no live RF hardware tested, no GitHub CI success assumed.
+
+## v0.2.42 — Browser-local offline SDR spectrum foundation (2026-11-13)
+
+- Add a dedicated responsive Spectrum workspace: local `rtl_power` CSV import, frequency-bin spectrum, historical waterfall, frame selection, view-only frequency range and distinct synthetic DEMO. No backend file upload, scans or saved observations.
+- Add `openrf/sdr.py` read-only driver contract and `/api/sdr/status`, update SDR hardware readiness and registry; installed commands are not verified hardware.
+- Add strict parser/model frontend tests, read-only API tests and validation guide. Preserve v0.2.41 sources, maps, RF/Wi-Fi/BLE, navigation and archived Android. No migrations or new dependencies. Real SDR hardware has not been tested.
+
+## v0.2.41 — Read-only multi-location wireless survey positions (2026-11-13)
+
+- Add strict identity-preserving comparisons of saved Wi-Fi/BLE/RF/cellular measurements across multiple recorded observer coordinates; no automatic RF scanning, GPS tracking, source localization, heatmaps or invented travel paths.
+- Highlight the matching saved sample markers on both MapLibre and raster maps; show an on-demand chronological signal graph with timestamps, reported coordinate/accuracy, metric unit, and explicit measurement limitations.
+- Show time/source warnings, including uncertainty-circle comparisons only where both reported accuracies exist. Never equate Wi-Fi quality percent with RSSI dBm; maintain DEMO/HISTORICAL labeling.
+- Add read-only map-sheet collecting guidance and private opt-in export of precise observer positions. Preserve v0.2.40 Wi-Fi/BLE workflows, SQLite data, offline maps, Valhalla navigation, Android archive, and reserved updater paths.
+- Tests: new pure JS unit/regression, unchanged Python API behavior, complete versioned ZIP checked. Physical scanners, Android, GNSS travel, live Firefox rendering, and GitHub CI remain unverified.
+
+## v0.2.40 — Wireless survey map & saved-reading inspection (2026-11-12)
+
+- Added independent category, measured RSSI (dBm), and NetworkManager quality (%) marker-color modes to the existing MapLibre / offline raster survey maps. No cross-unit conversion, distance inference, or invented locations.
+- Added map time filters, a compact recent-mapped-wireless list and an inspector for saved observation identity, source device, timestamp, actual recorded measurements, observer coordinates/accuracy, plus compatible historical series and descriptive earlier/later medians.
+- Added ephemeral BLE scan results and explicit one-shot BLE scan action in the existing map Layers & Scan sheet, sharing the validated BlueZ save workflow. No background scans or automatic saved locations.
+- Added dependency-free survey-map presentation module, JS and HTTP regression tests, new documentation and static asset allowlisting. Preserved all v0.2.39 source files including maps/navigation/RF functions and Android archive. No database migration.
+- Limits: no verified physical Wi-Fi or BLE scanner, no field-verified map layout, and no implied transmitter localization or calibrated signal gradient.
+
+## v0.2.39 — Opt-in Linux Bluetooth LE discovery (2026-11-12)
+
+- Add bounded, explicit BlueZ LE-only discovery for Linux-visible controllers; no pairing, connecting or background monitoring. Real LE events and optional reported RSSI dBm are displayed in Analysis. BlueZ discovery and per-device timestamps/caching limitations are disclosed.
+- Add short-lived (10 minute) single-device save receipts and server-only BLE SENSOR provenance. The browser cannot submit arbitrary measured RSSI, device addresses not observed by the server, or false readings. Optional browser location is the observer position from scan time, never transmitter coordinates; nothing persists until Save.
+- Hardware registry now reports BLE scanning readiness separately from whether a Linux controller and BlueZ are connected. WSL built-in Windows Bluetooth is normally unavailable.
+- Add regression tests for parsing, controller absence, bounded invocation, failure/timeout, receipt rejection, no automatic records, location semantics, and foreground UI.
+- Preserve prior source, RF/network/nav/map features, offline resource licensing and privacy. No SQLite migration or new runtime dependencies.
+
+## v0.2.38 — Real Wi-Fi survey details, BLE readiness and persistent map settings gear (2026-11-12)
+
+- **User-requested map settings cleanup:** keep the compact gear anchored at bottom-right next to Add and Layers while the settings popup is open. The popup has its own accessible **X** close button and also closes on Escape. Original lower-left map credits/info stay untouched. The MapTiler key remains private and unchanged; no geocoding credentials in the ZIP.
+- **Actual Linux NetworkManager one-shot Wi-Fi:** request optional `MODE` and advertised `RATE` along with SSID, BSSID, channel, center frequency, signal-quality percentage and security. Label observed frequency bands 2.4/5/6/60 GHz (or unknown); allow local band and SSID/BSSID filtering and sorted quality display. Signal % is **NOT calibrated RSSI**, advertised RATE is not observed data throughput. Do not infer AP location from observer GPS. Existing manual save, evidence provenance and 10-minute scan receipt stay intact.
+- **Read-only Bluetooth readiness:** inventory Linux hci controller presence and whether the BlueZ control daemon responds, without starting pairing, scanning, advertising or collecting Bluetooth addresses. BLE discovery remains **not implemented**, even if hardware is visible. Windows built-in wireless may be unavailable to WSL.
+- **GitHub CI USB serial race:** release the per-server serial exchange lock before sending the HTTP response so a client sending a snapshot immediately after a probe response cannot encounter an artificial busy response. Still lock actual transactions. An isolated GitHub runner remains unverified.
+- No new required runtime libraries, migrations, credentials, fake RF observations or hardware assumptions. All sources remain in project/, private data outside project/, with the approved OpenRF map sources unchanged.
+
+## v0.2.37 — Actual code: labeled DEMO route travel and planned maneuver headline (2026-11-12)
+
+- **Make the first Valhalla maneuver the main follow banner even with desktop ±100 m location**, using the explicit prefix **Planned:** and a separate accuracy line saying that LIVE timing is paused. No false road position or unsafe “turn now” is generated.
+- Add an **explicit user-controlled DEMO route playback** inside the navigation HUD. After getting a real road plan and entering navigation, expand **Test route (DEMO · no GPS)** and press **Play DEMO**. Play/Pause/Resume/Stop, 1×/5×/20× simulated time; on-screen simulated marker is clearly orange/labeled **DEMO**, separate from the real blue browser GPS marker. Default virtual speed is 35 mph multiplied by the selected simulation speed. A numbered route's maneuvers advance as the simulated marker traverses the actual Valhalla geometry.
+- **DEMO is never live location or RF evidence.** Turning it on stops the browser geolocation watch and local gpsd polling, excludes the real blue dot while playing, does not modify cached browser fix, and never posts simulated positions to OpenRF APIs, investigations, observations, or GPS waypoints. Leaving Map, Stop navigation, or Stop DEMO removes the marker and stops simulation timers. Browser/GNSS acquisition does not silently resume until Start navigation is explicitly requested again.
+- Simulated MapLibre camera uses higher pitch (~55°), zoom (~16.8), route heading and behind-driver offset. Raster fallback remains 2D only. Camera pans suspend on user drag; crosshair resumes following. This makes visual navigation testable on a stationary desktop without claiming live driver motion, spoken alerts, real turn timing, or automatic rerouting.
+- Adds pure route interpolation and explicit playback/cleanup tests in `tests/test_navigation_demo_v037.js`; CI now executes every JavaScript regression suite. Preserves all previously supported map data, Valhalla, saved route sheets, RF tools, local data/privacy controls, and archived Android source. No database migration or extra Python dependency. Live Firefox/Raspberry Pi GNSS and driving tests remain outstanding.
+
+## v0.2.36 — Decouple visual follow from precise GNSS guidance (2026-11-12)
+
+- Fixed the MapLibre follow camera being held flat/north-up by the ±75 m live maneuver accuracy gate. Now a confirmed Valhalla route immediately opens a **planned** forward-looking perspective, and a recent nearby approximate browser fix can recenter a tilted, route-oriented camera without pretending road geometry is a measured heading. Bright teal planned route retained.
+- Added route-geometry look-ahead to derive a camera bearing as **planned direction only**, separately from actual moving GPS heading. High-quality moving GNSS remains the sole source of device heading; poor/stale GPS never enables live turn distance or turn-now claims.
+- The follow panel reports camera source, accuracy and planned/live distinction. Manual pan suspends camera snapback; the crosshair resumes. Never save trail data. The raster fallback cannot tilt or rotate.
+- Reused the original v0.2.35 source and retained custom offline vectors, local Valhalla route and turn lists, print/export route sheets, observations, RF tools and Android legacy.
+- Added `tests/test_follow_camera_v036.js` and adjusted older camera expectations to reflect the new camera-only behavior. No migration, new services, or private data in ZIP. See `docs/releases/000-099/RELEASE_0.2.36_TESTS.md`.
+
+## v0.2.35 — GPS-follow planned turns and optional native GNSS (2026-11-12)
+
+- Show a clearly labeled planned maneuver inside the GPS-follow HUD even for coarse/stale/denied browser fixes, with an expandable complete planned-turn list available while following; never label a planned turn as the active current instruction without a fresh accurate fix.
+- Add an explicitly started, read-only localhost gpsd bridge. Normalize UTC fix time/age, receiver identity, speed/heading and conservative horizontal accuracy; clearly report unavailable, stale and missing-accuracy states. Browser geolocation remains fallback; prefer valid fresh local GNSS over a coarse browser position. Stop polling when navigation ends or map page closes. No automatic location recording.
+- Retain camera positioning beneath map center and pitch/heading only for accurate moving fixes; no artificial position, direction, speed, police alerts or automatic rerouting.
+- Add Python GNSS adapter/API privacy tests and JS follow behavior regression; preserve downloadable offline HTML/JSON directions, Valhalla routes, map tiles, RF tools and all older source. Raspberry Pi GNSS/Firefox vehicle behavior is not physically verified. Existing CI serial-capture flakiness is still under investigation.
+
+## v0.2.34 — Road-sheet exports and focused GPS following
+
+- Added an offline-only route guidance geometry/itinerary helper. Projects GPS onto road *segments* and estimates distance to the next Valhalla maneuver, with strict accuracy and off-route gates; does not invent movement or turn timing.
+- Start navigation explicitly enters a cleaner map-focused driving view and shows the next maneuver and remaining distance when GNSS is sufficiently precise. Uses device moving heading, or travel between reliable fresh fixes; without trustworthy heading, stays north-up. No automatic rerouting/voice yet.
+- Added a collapsible, numbered local road-direction list on the Survey Map. Print, save portable offline HTML, or opt-in full-coordinate JSON export without a server upload; route sheet survives without GPS.
+- Preserved surveys, offline map resources, draggable destination, stored investigations, GPS privacy and Valhalla routing. No schema migration. Added regression tests for route progression, printable escaping, endpoint permissions and camera safety.
+- Investigated historic intermittent CI serial-capture assertion; improved failure diagnostics, no unverified hardware claims. Desktop Firefox, Raspberry Pi GNSS and actual driving behavior remain unverified.
+
+## v0.2.33 — 2026-11-12
+
+- Implement a separate gear-operated search-settings panel near bottom-left of the Survey Map, leaving destination, map picker, Get directions and Start navigation as the compact map overlay. MapTiler keys remain in the same private Ubuntu file; no duplicate search controls or offline tile changes.
+- Enable online address suggestions by default as requested; preserve a local browser preference to switch them off. Sending typed queries remains limited to that action, with no GPS sent to third-party geocoders. The public Photon service still offers no availability guarantee; dedicated MapTiler remains recommended for early autocomplete.
+- Replace the large GPS beta panel with a small status banner and expandable accuracy diagnostics. Distinguish geolocation permission from precise GPS fixes. Approximate fixes (such as ±107 m on desktop WSL) can center a broad north-up map, but cannot advance planned turn instructions. Stale or invalid fixes are clearly reported; no positions are written to the database. Guidance is still beta, without voice or automatic reroute.
+- Preserve Valhalla routing, custom offline vector styles, markers and survey tools. Unit and frontend checks added; no live GNSS hardware or Firefox test performed here.
+
+## v0.2.32 — 2026-11-12
+
+- Move the original navigation form into a compact *overlay* on the main Survey Map. Keep MapLibre, Layers, Add Observation, GPS recenter, offline/online vector sources, and attribution intact. Fold optional address provider controls into a disclosure.
+- Split the button flow: **Get directions** calculates a planned Valhalla route and maneuver list; **Start navigation** is disabled until a real local ROAD_ROUTE is returned. Explicit, opt-in GPS-follow beta draws the live reported location and a tilted/heading-up map camera with a next planned maneuver, applying fix-age, accuracy and off-route safety guards. Stop and page leave call clearWatch. No data is persisted, no audible guidance, no traffic, and no rerouting.
+- Replace the dashed-yellow destination icon with a solid red, draggable endpoint on both new map picks **and** completed road/address routes. Moving it invalidates previous geometry and requires fresh routing.
+- Suppress misleading long-distance direct-line displays when local Valhalla cannot route beyond Northern California. Explain offline vector tiles vs road graph coverage and the need for broader U.S. road datasets to plan cross-country journeys.
+- Add online country-level MapLibre labels at continental zoom to the *served runtime style* without modifying the approved v0.1.11 style resource files. Regional offline map coverage remains limited.
+- Extend routing results with maneuver geometry indexes. Add tests for linked leg indexes, runtime map label styles, opt-in GPS-follow safety behavior, and UI layout; run entire suite. No RF hardware or actual driving run was tested.
+
+## v0.2.31 — 2026-11-12
+
+- Integrate approved standalone OpenRF Maps v0.1.11 **Dark/Light** vector styles, byte-preserved sources, local 5,703-tile Amador/Calaveras MBTiles, Noto Sans glyphs and MapLibre runtime directly in the loopback Linux app; preserve observation, GPS, wireless, route and legacy Android modules.
+- Add local-only vector status, style, TMS/XYZ vector tile and font endpoints, schema validation, proper gzip/content-type, network-free regional mode and retained map attributions. No second map server required.
+- Enable drag-to-reposition destination marker with map panning intact outside the pin. The selected point is not a recorded observation; reroute only when user presses Start navigation.
+- Add regional offline road-name typeahead hints for partial house-number/street inputs; **these are not geocoded addresses** and cannot validate street numbers. Existing optional MapTiler/Photon/Census providers and Valhalla remain unchanged.
+- Add offline map, HTTP, isolation and drag tests. Chromium local HTTP is blocked here: browser GPS, final label rendering, actual touchscreen drag and network switching remain field-test items. No DB schema change or live RF measurements.
+
+## v0.2.30 — Automatic Census address matches, Firefox search cleanup and tap-to-pick map destinations
+
+- An opted-in **complete** U.S. street address can now produce a U.S. Census/TIGER address-range suggestion while it is being typed, without first clicking Start navigation. MapTiler or self-hosted Photon still provides early partial-address autocomplete when available. The public Photon demo is explicitly best-effort and cannot be relied upon for address completion.
+- Set the main destination field to a search input without a native datalist. Move the MapTiler API-key password input outside the destination `<form>` so Firefox is less likely to misidentify the destination as a login field. Prevent native password manager suggestions from obscuring results where possible; browser extensions remain outside OpenRF's control.
+- Search suggestions appear as an accessible dropdown with arrow-key/Enter/Escape support, debounce adjusted to provider type, stale response cancellation, and immediate local saved-place matches. A selected result retains its exact coordinates; raw fuzzy matches are never silently chosen.
+- Map destination picker now switches to a visible crosshair mode, captures the precise tap location even over a GPS marker/observation pin, displays a temporary destination pin, and restores normal map panning afterward. Tap the picker a second time or press Escape to cancel. Does not save GPS/observations.
+- Show an explicit positional-uncertainty reminder for Census address-range matches. Online search continues to require per-page opt-in, does not upload browser GPS and does not save travel history. Real local Valhalla road routing is unchanged.
+- Add live-input UI behavioral tests and backend/API tests for consented Census lookup before submission, U.S. city/state completeness, provider selection, credential-form separation and keyboard selection. No SQLite schema change, new dependency or private-data export.
+
+## v0.2.29 — Private MapTiler autocomplete setup and clearer map navigation
+
+- Optional MapTiler Geocoding key can be saved, tested and deleted directly from the map. Keys stay in private Ubuntu configuration outside Git; never embedded in source ZIP or returned by a status endpoint.
+- Public Photon remains a best-effort alternative. No external search happens unless the current browser page opts in, including when a MapTiler key exists.
+- Separate the address-search checkbox explanation onto a smaller second line; keep Start navigation full width.
+- Clarify address resolution versus local Valhalla route-calculation progress and errors; show search attribution with candidates.
+- Regression tests for key permissions, non-disclosure, consent, cross-origin rejection and U.S.-only suggestions; no private database migration.
+
+## v0.2.28 — Address lookup fallback and map picker
+
+- Add explicit, opt-in U.S. Census one-line address geocoding for completed street addresses on route submission. This is **not** live autocomplete; candidate positions are approximate TIGER street ranges.
+- Keep Photon suggestions as an optional best-effort feature; improve message when the public demo refuses requests. Increase typing debounce to reduce unnecessary requests.
+- Add a one-tap Choose on map destination shortcut next to the destination field to route with Valhalla even when all address services are unavailable.
+- Preserve local routing and route-label honesty; do not change investigation or GPS storage.
+- Add focused backend and frontend regression checks, release test instructions.
+
+## v0.2.27 — U.S. address candidates and optional local routing installer
+
+- Search queries to Photon use the US country filter; MapTiler uses `country=us`. Explicitly foreign results are discarded, and supported street-address components are formatted in the expected U.S. order.
+- Text addresses must be selected from the results to avoid routing to an unrelated first geocoder match. Saved named destinations and coordinate pairs still resolve without geocoding.
+- The Start navigation button occupies a full-width separate row below the online-search opt-in control on touchscreen and desktop sizes.
+- An explicit local Valhalla status check and optional Docker/WSL setup helper were added. Setup downloads Northern California OSM data only when the user runs `--install`; road graphs remain private and outside Git. Road coverage, turn-by-turn guidance, and hardware performance remain unverified.
+- No required new Python dependencies, RF changes, or private database migration.
+
+## v0.2.26 — Readable map, address-search opt-in and navigation entry cleanup
+
+- Restored the legible OpenFreeMap Liberty basemap as the default, retaining optional dark style.
+- Destination input now spans the available width; a single compact paper-plane **Start navigation** button appears below. The action plans a route or labeled direct-line reference; continuous turn-by-turn navigation is NOT implemented.
+- Added unchecked-by-default opt-in for public Photon address autocomplete: only typed address queries are sent, never browser GPS. An operator can still self-host Photon or configure MapTiler. The public demo service is rate-limited, online-only, and not a guaranteed production provider.
+- Fixed stale-location route attempts by requesting a fresh browser fix on demand when necessary; no tracking or saved route history.
+- Made address lookup/routing failures clearly visible instead of silently returning to the map. Missing Valhalla produces a labeled dashed direct-line reference, NOT driving directions.
+- Preserved local data, hardware readiness, manual observations, map tiles, investigations and archived Android code. Route preferences such as avoiding highways, mapped ALPR cameras or incidents remain planned only, not implemented.
+
+## v0.2.25 — Dark map, optional geocoding, local Valhalla road routing
+
+- Defaulted the MapLibre basemap to OpenFreeMap Dark and improved the recenter icon contrast on its white button.
+- Reordered the Plan a trip accordion ahead of Map settings; simplified start/destination inputs and added up to 10 ordered intermediate stops.
+- Added address autocomplete via locally hosted Photon or optional MapTiler key. Without a configured geocoder, typed addresses show a clear unavailable message; saved names and coordinates remain local.
+- Added a loopback Valhalla route adapter with strictly validated coordinates and decoded polyline6 road geometry, planned mile/time summaries and maneuvers. On failure, clearly marked direct-line references remain available; no remote demo routing or fabricated road data.
+- Fixed missing server-side navigation.js static asset delivery, which could prevent any preview from loading.
+- Added regression tests and setup documentation; GPS tracking, traffic, camera alerts, RF detection and live road guidance remain out of scope.
+
+## v0.2.24 — Map-first navigation layout and routing research
+
+- Replaced the dedicated Navigation page with a compact destination bar above Survey Map and an optional expandable Plan a trip section below it. Search supports locally saved destination names and typed coordinates only; unknown addresses fail clearly (no online geocoder or road route exists yet).
+- Automatically use browser-reported position as navigation origin when permission allows, unless the user deliberately sets a different origin; no background tracking, auto-save or external requests.
+- Added a browser location recenter control beneath zoom/compass in both MapLibre and the local raster fallback; a stale or absent fix prompts a permissioned location request.
+- Moved local basemap picker and offline map preparation below the map and GPS waypoint controls; moved manual observation Use my location after its accuracy field. Map actions and legal attribution remain accessible.
+- Evaluated Rural Route's prior MapLibre, HERE/Google Directions and TomTom work. Documented future local Valhalla routing integration; no real route or police/ALPR alerts implemented.
+- Expanded frontend tests for functional destination parsing, control placement, browser-origin defaults, and no false road-routing claims. No DB migration, sensor change or new dependencies.
+
+## v0.2.23 — Navigation preview foundation and compact map controls
+
+- New Navigation workspace: explicitly entered start/destination coordinates, one-click fresh browser-start fix, map-click destination picker, straight-line preview with great-circle distance and bearing; always labelled **NOT A ROAD ROUTE**. No turn-by-turn directions, online geocoding, automatically recorded tracks, police alerts or camera avoidance yet.
+- New bounded, local SQLite saved destinations table with GET/POST/DELETE API and strict validation. No existing observations, captures, waypoints, or session data are overwritten. No background tracking, scans, or external navigation requests.
+- Removed redundant Add observation button below map, shrank + and Layers controls to quiet 32px borderless controls, moved observation Use my location directly below longitude and reduced attribution disclosure visual weight while keeping legally required credits accessible.
+- Regression tests cover navigation geometry, validation, persistence, API origin boundaries, map picking, the non-route disclaimer, and UI safeguards. Browser-specific visual behavior and real-world routing are not verified.
+
+## v0.2.22 — Observation form location shortcut and readiness refresh fix
+
+- Corrected a v0.2.21 startup JavaScript regression: `readiness` was requested in `Promise.all` but omitted from the destructured bindings, causing `Readiness is not defined` and a misleading server-connectivity warning.
+- Added an explicit, opt-in **Use my location** button to the shared manual observation dialog; validates a fresh browser fix, fills coordinates and accuracy without auto-saving, and handles permission failures, cancel/reopen, edits and stale results.
+- Manual observations persist browser-reported coordinate provenance and fix age in existing columns. Unsupported claims of RF sensor measurements and precise transmitter locations remain prohibited.
+- Added actual refresh-function and browser geolocation callback regression tests, backend/HTTP provenance tests and CI coverage. All previous source, local data isolation, optional maps and hardware drivers retained; no new dependency or migration.
+
+## v0.2.21 — Hardware readiness, stability and compact map controls
+
+- Added a read-only Hardware readiness checklist and private, intentionally requested JSON diagnostic export with explicit unavailable, disconnected, permission-denied, stale, unverified and not-implemented statuses. The checklist never triggers scans or probes.
+- Hardware refresh now reloads sensor diagnostics, including last user-requested scan/probe outcomes. A previous USB response cannot be presented as current after a port disappears or the probe becomes stale.
+- Improved five-inch Survey Map controls: reduced the lower-right Layers button to 44px with a familiar stacked-layer icon, and added a matching **+** button to open the manual observation dialog. It does not attach inferred device/location coordinates; tapping the map still populates chosen location coordinates.
+- Increased vertical spacing between the full-width manual observation button and the GPS-linked waypoints card.
+- Added backend and frontend regression tests; retained existing scanner, mapping, offline maps, saved evidence, reports, ESP32 firmware, radar roadmap and archived Android source. No private data migration, radio transmission or new dependency.
+
+## v0.2.20 — GPS-linked manual survey waypoints
+
+- Added an explicit, per-click browser geolocation waypoint workflow on Map, linked only to an active investigation session. Each fresh fix stores observer coordinates, accuracy in meters, browser fix time, fix age in seconds and server receipt time, optional note, and `BROWSER_REPORTED` provenance. No background geolocation watch or route tracking.
+- Added an additive `survey_waypoints` SQLite table with session linkage and idempotent migration. Existing observations, captures, local investigation data and demo state are preserved. A location waypoint is not an RF measurement, transmitter location or verified external GPS fix.
+- Saved survey waypoint points can be optionally displayed in MapLibre and the built-in offline raster/coordinate map. Waypoint visibility is off by default; no inferred travel line connects separate readings.
+- Added session-limited GeoJSON export of precise waypoints with an explicit user confirmation; local deletion requires confirmation. Export warns that precise observer locations can reveal personal routes or routines. No automatic uploads.
+- Added HTTP, validation, schema/migration and frontend contract tests; retained signal-history analysis, investigations/reports, map-area tools, Wi-Fi/ESP32 sensor modules and future radar/navigation roadmap. Real GNSS hardware and physical Firefox testing are not yet verified.
+
+## v0.2.19 — Compatible signal timelines and private CSV export
+
+- Replaced the older identifier-only signal graph on Analysis with a time-scaled historical timeline keyed to the same compatible source/device/hardware/frequency/metric identity used by the v0.2.17 comparison engine. Different RSSI dBm and NetworkManager quality % measurements are never silently merged.
+- Added all/24-hour/7-day/30-day windows anchored to the **newest saved reading** (not clock time), visible median/min/max/count and selected start/end timestamps, a recent-measurements detail table, and clear historic-data and observer-location cautions.
+- Large histories downsample **only for drawing**, retaining minima and maxima within each bucket. All matching readings continue to contribute to summary statistics and selected-series CSV export; the visible chart discloses its point count.
+- Added CSV export of the current series/window with timestamp basis, hardware identity, provenance, and session references. Precise observer GPS fields are excluded unless the user checks an explicit opt-in. Spreadsheet formula-like text is escaped. Synthetic DEMO readings are also excluded by default.
+- Added browser contract and computational tests (incl. dense data, outliers, identical timestamps, privacy, and CSV injection prevention), registered in Linux CI. No new Python packages, database migration, live RF detection, automatic network uploads or change to navigation/hardware capabilities. Existing map, offline packages, scanner, USB, investigations and archived Android remain intact.
+

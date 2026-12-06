@@ -19,7 +19,7 @@ project/
 {
   "project": "OpenRF",
   "formatVersion": 1,
-  "version": "0.2.349"
+  "version": "0.2.350"
 }
 ```
 
@@ -36,3 +36,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\projects\OpenRF\Upda
 The updater selects the most recently downloaded `OpenRF-v*.zip` in Downloads. To pick one explicitly, append `-ZipPath 'C:\path\OpenRF-v0.1.0.zip'`. To install without a GitHub push, append `-NoPush`.
 
 The installer backs up overwritten/deleted managed files to `.openrf-state/backups/`. If an install fails while copying, it restores the prior files. A GitHub push failure leaves the local commit in place; rerun `git -C 'C:\projects\OpenRF' push origin HEAD` after fixing authentication/network access.
+
+## Historical documentation layout (v0.2.350 onward)
+
+Validation records before v0.2.320 are moved into version-range folders under `docs/releases/`; use the [release validation index](docs/releases/README.md) instead of old direct file paths. Previously managed copies at the former paths are expected to be removed by the updater, after backup. Actual Windows updater deletion and rollback for this migration have not been exercised in the development environment. Unmanaged local documents are not part of this migration.
+
+The root changelog retains recent entries; six linked files preserve the older sequence. Preflight validates the history index and local Markdown destinations. Complete bundle verification checks that indexed records and archived changelog entries are present and that the bundled regional offline map remains included. Known generated caches, coverage outputs and installer artifacts are excluded from source releases; these filename rules are not a comprehensive secret scanner.

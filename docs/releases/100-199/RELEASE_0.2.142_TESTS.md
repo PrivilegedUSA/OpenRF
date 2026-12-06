@@ -4,7 +4,7 @@
 
 The Emergency tab-row click handler no longer scrolls the page to itself when activating a tab. All five tab buttons remain functional and keep their existing roles, keyboard selection, visibility, and data bindings. Programmatic tab selection also switches in place. Dashboard quick-access shortcuts still scroll to a specific requested field.
 
-Changed source files: `openrf/static/emergency-tabs.js`, `openrf/static/index.html`, `openrf/__init__.py`, `README.md`, `CHANGELOG.md`, `docs/RELEASE_0.2.142_TESTS.md`, plus version-related existing regression tests and the ZIP-root `openrf-bundle.json`.
+Changed source files: `openrf/static/emergency-tabs.js`, `openrf/static/index.html`, `openrf/__init__.py`, `README.md`, `CHANGELOG.md`, `docs/releases/100-199/RELEASE_0.2.142_TESTS.md`, plus version-related existing regression tests and the ZIP-root `openrf-bundle.json`.
 
 ## Automated testing
 

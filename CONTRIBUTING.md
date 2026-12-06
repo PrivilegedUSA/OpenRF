@@ -19,3 +19,7 @@ Register new public UI files explicitly in `openrf/static/resource-manifest.json
 ### Incremental quality checks
 
 Run the pinned developer quality launcher and branch-coverage gate described in [developer setup](docs/DEVELOPMENT.md). Keep the strict mypy and broader Ruff scope synchronized through `pyproject.toml`. New security-critical code should have explicit input/output contracts and fault-path regressions. Do not lower an existing coverage floor or suppress lint/type diagnostics just to pass CI.
+
+## Release history
+
+Add the current release record under `docs/` and a changelog entry at the top of the recent-release section. Run `python tools/check_release_history.py --write` and commit the regenerated [validation index](docs/releases/README.md). Do not rewrite or deduplicate historical changelog entries. The archive parts preserve their original order, including branch overlaps. Keep builds, coverage outputs and private data outside managed source.

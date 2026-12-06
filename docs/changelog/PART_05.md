@@ -1,0 +1,545 @@
+# Changelog archive — part 05
+
+60 original entries (v0.2.0–v0.2.173). Original order retained, including repeated version headings from merged branches. [Current changelog](../../CHANGELOG.md).
+
+## v0.2.18 — Private printable investigation reports
+
+- New Sessions report controls: choose an investigation, preview/print a self-contained HTML report, save HTML, or export structured JSON. Reports are read-only and generated from one SQLite snapshot, not from truncated browser history.
+- Reports include session metadata, saved observations with provenance and notes, zero-result captures, included source/category counts, and separate min/median/max summaries grouped by identifier, device, hardware ID, source, frequency and unit. No distance/source-location inference or invented live scan status.
+- DEMO observations and precise survey coordinates are excluded by default; explicit opt-ins and report cautions are provided. Data caps and any truncation are clearly reported. HTML output escapes all user-entered fields to prevent injected markup.
+- Added report/unit/HTTP/front-end tests and Linux CI coverage. Preserved v0.2.17 signal comparisons, saved filters, map UX, offline maps, serial/ESP32 code, archived Android source and future radar/navigation roadmap. No data migration, new package dependency or automatic upload.
+
+## v0.2.17 — Source-aware historical signal comparisons
+
+- Added an optional, collapsed comparison panel on Analysis for stored measurements: earlier/later comparison or explicitly selected investigation sessions with median, range, counts, UTC-recorded time spans and descriptive change.
+- New offline comparison engine keeps demo records opt-in and separates series by identifier, signal category, source, source device, hardware ID, frequency and unit (RSSI dBm versus NetworkManager quality %). Includes missing-value and date safeguards and cautions about observer positions, hardware identity and unverified or stale measurements.
+- Added local CSV export with baseline/follow-up labels and preserved evidence/provenance fields; escapes spreadsheet formulas and changes no existing SQLite records.
+- Served the new script through the loopback static resource allowlist and added Node regression tests to Linux CI. No dependencies, background sensing, map changes, radar or navigation implementation.
+
+## v0.2.16 — Saved observations explorer
+
+- Added source, session, age, mapped-observation and time-direction filters to the existing Saved observations screen. Search and category/demo controls remain available.
+- Investigation Records shortcuts now open an editable session filter; Clear filters resets controls without reloading.
+- Added local filtered CSV export preserving source/provenance and measurement units with spreadsheet-formula protection and a DEMO opt-in requirement. Existing full-file exports remain unchanged.
+- Expanded pure JavaScript regression tests; no database migration, new dependency, sensor activation or location tracking.
+- Preserved v0.2.15 maps, USB/ESP32 source, radar roadmap and archived Android work; running Firefox and physical sensor tests still require operator validation.
+
+## v0.2.15 — Wider overview and smooth browser location camera
+
+- The Survey Map now starts farther out so the opening camera shows much more of the continental United States before any location permission is granted.
+- Browser location recentering now uses an explicit animated duration instead of a capped fly-to that could degrade into an instant snap on large jumps.
+- The built-in raster/coordinate map starts from the same wider overview so online and offline map modes feel consistent.
+- Automatic recentering still yields to manual map movement, and reduced-motion operating-system preferences are respected.
+
+
+## v0.2.13 — Animated browser location camera
+
+- Restored MapLibre `flyTo` on successful browser geolocation so Survey Map visibly pans and zooms from the U.S. overview (or current view) instead of jumping instantly. Bounded animation and reduced-motion preference included.
+- Fixed pending geolocation during asynchronous vector style startup or raster fallback: do not initialize the map already at the target location, and do not discard a location request before the map is ready. Continue to respect user map gestures over an automatic recenter.
+- Added a smooth cancellable camera transition in the offline coordinate-grid renderer; real offline tiles and survey pins continue to render during motion. Touch drag, wheel or zoom buttons interrupt the transition. Manual location uses the same camera path.
+- Clarified that offline area management is optional tile management. Retained all v0.2.12 source, offline map plans/import, sensors, ESP32 firmware, scanner, investigations and Android archive. No storage migration or new dependency.
+- Added JavaScript behavior tests including camera readiness, motion preference, stale epoch and raster frame interpolation. Browser and physical-device testing are still pending.
+
+## v0.2.12 — Offline ZIP tile import and provider-neutral acquisition plan
+
+- Saved areas now export compact `.plan.json` descriptors (XYZ tile ranges, geographic bounds, zooms and candidate tile counts) to help obtain appropriately licensed source material elsewhere. No remote tile URL or downloading in these files.
+- Added a browser import for **user-supplied** licensed XYZ/TMS raster tile ZIP archives. Input `z/x/y.png`, JPEG or WebP (optional `tiles/` or single folder prefix) is validated, clipped to an existing saved geographic area, and converted into a new raster MBTiles package using TMS rows. Users must specify the source and visible attribution, confirm offline/derivative rights, and select the correct tile row scheme.
+- Added size, tile-count, path, CRC, symlink, duplicate-tile and mixed-format safeguards with private staging, no overwrite, no extraction into paths and no external network calls. Source files and observation SQLite data remain untouched. Unknown/partial coverage explicitly reported.
+- Added synthetic ZIP conversion tests and HTTP end-to-end tests, frontend checks, setup instructions and limitations. Existing plans, MBTiles importer, subset builder, mapping, scanner, USB firmware, radar roadmap, investigations and archived Android project retained. No SQLite migration.
+
+
+## v0.2.11 — Geographic area selection and local MBTiles subset building
+
+- Added touch-friendly two-corner map selection (MapLibre or coordinate-grid fallback), visible-viewport capture and editable bounding coordinates with zoom and tile budget validation. Observation clicks are suppressed during area selection.
+- Named area plans persist as private local JSON adjacent to maps. Users can view planned bounds, export GeoJSON, and remove plans without affecting installed maps or SQLite investigations. Planning areas does **not** download tiles.
+- New guarded server-side local raster MBTiles subset builder. It copies only licensed, already-installed source tiles overlapping a saved area; uses an explicit operator rights acknowledgement, a 10,000-tile/512 MiB payload cap, staging with no-overwrite atomic publish, source attribution retention, and zero-coverage errors. No public tile prefetching or network calls.
+- Added new area/planner/backend/HTTP tests and retained v0.2.10 map imports, ESP32 serial firmware, radar hardware roadmap, surveys and archived Android source. No database migration.
+
+
+## v0.2.10 — Offline map area manager and long-range radar planning
+
+- Browser-based local **raster MBTiles import**, bounded to 1 GiB and streamed in 1 MiB chunks. Reject invalid metadata/tiles, unsupported vector packages, unsafe names, duplicates, incomplete transfers, and symlinked map entries. Installs with atomic no-overwrite publish into private `maps/` directory.
+- Survey Map area manager now shows declared boundaries, zoom span, format, attribution, and on-disk size. **View area on map** centers the local offline renderer; explicit confirmation is required to **Remove selected map**, and the investigation SQLite database is not modified.
+- Kept existing manual copy workflow, no online area downloads or automatic map cache scraping. No imported maps placed in Git or source ZIP.
+- Added an explicit **NOT IMPLEMENTED** radar receiver entry to hardware capability and sensor registry; added [docs/RADAR_RECEIVER_ROADMAP.md] describing required future **receive-only** X/K/Ka police radar and independent LIDAR sensor plans; not implemented, no validated range or hardware performance claims.
+- Added import/HTTP/data-preservation regression tests and retained all existing Linux hardware/ESP32, mapping, and session functionality. No database migration.
+
+## v0.2.9 — Offline raster mapping foundation and raster 403 fix
+
+- Removed all requests from the built-in fallback to public `tile.openstreetmap.org` raster tiles. This avoids the reported 403 blocked tile images and respects the OSM tile usage prohibition on offline prefetching. The existing Web Mercator coordinate-grid, pan/zoom, browser location, GPS-aware map camera, saved survey pins and optional DEMO filtering remain usable without tiles.
+- Added read-only local **raster MBTiles** enumeration and XYZ-to-TMS tile serving through `/api/maps` and `/api/maps/{id}/tiles/{z}/{x}/{y}.png`. Supports prebuilt PNG/JPEG/WebP basemap archives only, scoped to `<private-data-directory>/maps/` outside Git and the updater. No network fetching, auto tile download, or source inference. Includes file/coordinate validation, symlink restrictions, format and image-signature checks, and optional overzoom at package edges.
+- Added an offline basemap chooser and refresh status on Map, plus package-specific attribution. Added optional one-time MapLibre library caching to `<private-data-directory>/assets/` with online CDN redirect when absent; **online vector tile styles still need connectivity**. No bundled basemap imagery or MapLibre binary library in this release.
+- Added `docs/OFFLINE_MAPS.md`, map licensing/privacy notes, Python MBTiles tests, API tests and JS layout checks. Database and ESP32 code unchanged. Hardware, browser field testing and internet-based MapLibre caching have not been verified here.
+
+
+
+## v0.2.8 — ESP32-S3 experimental firmware and clearer USB diagnostics
+
+- Added `firmware/esp32-s3-openrf-serial-v1/` containing a first source-only Arduino-ESP32 3.x firmware sketch. ESP32-S3 Wi-Fi STA runs a **user-triggered passive 2.4 GHz AP scan** and returns up to 32 BSSID/MHz/RSSI dBm observations using the existing `openrf.serial.v1` USB protocol. Firmware advertises WIFI only; no BLE, 5 GHz, GPS, SDR, automatic scanning or simulated live values. Device-reported RSSI is uncalibrated.
+- Firmware omits UTC capture time without GNSS/NTP clock; host labels retrieval-time-only observations with unknown measurement freshness. Explicit firmware errors are rejected as failures rather than stored as zero-result captures. No new SQLite migration.
+- Added read-only serial port group/access hints to Hardware, clearer device busy/permission/disconnect messages, and regression coverage for firmware payload validation and error states. Corrected a pre-existing Wi-Fi scan exception handling mismatch that could return HTTP 500 instead of an unavailable state; updated version expectation in API tests.
+- Retained v0.2.7 maps, NetworkManager Wi-Fi, snapshots, sessions, export, archived Android source, loopback-only API, and updater format. Python and JS tests run locally; **no firmware compilation, physical USB device, ESP32 scan, or Raspberry Pi touchscreen validation** performed.
+
+
+## v0.2.7 — USB serial sensor protocol and one-shot capture
+
+- Added `openrf.serial.v1` opt-in USB serial transport with inventoried-port allowlisting, a bounded protocol handshake, one-shot snapshots, strict payload validation, 3-second request deadlines, and explicit error states. No serial device is opened automatically. A compatible device needs custom OpenRF firmware; generic USB devices do not produce measurements.
+- Added touch-friendly hardware controls to probe one Linux-visible `ttyUSB` / `ttyACM` port or explicitly request and save a single snapshot. WSL normally needs USB passthrough before a compatible sensor appears. Probe does not capture RF data.
+- Snapshot data carry device-reported hardware ID, measurement timestamp when supplied, host retrieval time, unverified source identity, freshness/clock-skew warnings, measured MHz and/or dBm, optional browser observer coordinates, and an investigation session link. Missing measurements are rejected; zero-result snapshots remain recorded as zero results. No claimed source geolocation.
+- Additive SQLite migration preserves previous observations and survey captures; new optional fields track timestamp basis, device-reported UTC time, and hardware identity. Probed-but-unverified modules are never classified as connected verified sensors.
+- Preserved native Wi-Fi scanner, map, session history, handheld layout, and archived Android source. No ESP32 firmware, working hardware receiver, BLE/SDR/GNSS driver, automatic scans, or physical RF verification is included.
+
+
+## v0.2.6 — Real scan snapshots, session-linked surveys and sensor diagnostics
+
+- Added an explicit **Save scan snapshot** action on Map and Analysis, separate from the existing per-access-point Save buttons. Saves all not-yet-saved access points from a verified short-lived server receipt in one database transaction; handles zero-result scans without inventing signals. No background capture was enabled.
+- New session-linked survey capture history with returned/saved counts, Linux interface, UTC retrieval time, unverified freshness, optional observer coordinates, browser fix age at scan request, and observer-location source. Observation export now includes capture group ID and `signal_quality_percent` metadata. The chart can display separate NetworkManager quality (%) history without mixing it with RSSI (dBm).
+- Browser location opt-in takes a recent fix available **at scan request time** and refuses attaching a later location to an earlier scan. Browser coordinates are unverified survey positions, never inferred transmitter locations.
+- Added read-only sensor diagnostics and an in-process last-retrieval status; missing WSL radio hardware still correctly reports unavailable.
+- Automatic non-destructive SQLite migration adds a `survey_captures` table and nullable measurement/provenance columns, preserving existing observations/sessions and archived Android source. New backend/API, migration, receipt, and responsive layout tests.
+- No BLE/SDR/GPS driver, native Wi-Fi packet capture, live scan on physical hardware, source localization, or live background tracking is claimed.
+
+## v0.2.5 — Right-side field controls, dependable GPS zoom, sensor receipts
+
+- Moved the compact hamburger to the top-right, with the vertical navigation drawer sliding from the right. Retained desktop sidebar, accessibility/focus behavior, and no-horizontal-scroll small-screen layout.
+- Changed Layers & Scan to an icon-only, 52px map button anchored at the bottom-right. Map status, filters and scan operations remain in its expandable panel. Tightened map heights on handheld screens to keep the launcher visible without scrolling.
+- Repaired a timing race between browser geolocation and MapLibre style startup. A valid permission-granted fix now holds a pending camera target and applies street-level center/zoom once the vector map finishes loading (or immediately in raster fallback). User panning after the request takes precedence. The blue location marker is not stored automatically.
+- Replaced the intrusive long map-credit bar with a small, accessible **Map credits** disclosure on the map. Credits to OpenFreeMap, OpenMapTiles and OpenStreetMap remain accessible; the MapLibre logo itself is not required. No new map API key is necessary.
+- Added `openrf/sensor_connections.py` and `GET /api/sensors` for a typed, explicit driver readiness registry. NetworkManager Wi-Fi is the only actionable adapter; BLE, SDR and GNSS remain not implemented.
+- The existing one-shot Wi-Fi scan now issues a short-lived, server-owned receipt. Users can explicitly save individual AP results to local observations through `POST /api/sensors/networkmanager-wifi/save`. Only a BSSID present in the actual returned scan can be saved once per scan. Saving preserves the NetworkManager interface, retrieval UTC timestamp, frequency/channel/security, and **signal quality percentage only** — never fabricated RSSI dBm or transmitter coordinates. Optional user-approved browser survey coordinates are marked unverified receiver positions. A running investigation is linked when selected.
+- No changes to the SQLite schema or archived Android source. No scanning is possible on WSL without a compatible Linux-visible Wi-Fi interface, and stored scan results can be cached. No BLE, SDR, GNSS or physical hardware drivers were claimed as tested.
+
+## v0.2.4 — Hamburger navigation, responsive measurement cards, hardware shopping plan
+
+- Replaced compact fixed bottom navigation with a top-left hamburger that opens a vertical, touch-friendly drawer. Tap a destination, close button, outside backdrop, or Escape to close. Desktop navigation and map-first compact landing remain unchanged.
+- Compact signal and Wi-Fi measurement tables now show stacked labeled entries, avoiding horizontal table swipes and wrapping long identifiers. Hardened other panel widths for small screens.
+- Added a staged hardware shopping plan, separating minimum Raspberry Pi starter parts from optional Wi-Fi monitoring, SDR, GNSS, batteries, and specialized modules. No purchases or physical hardware tests have occurred.
+- Preserved map geolocation, map layers, scanner API, SQLite schema, investigations, exports, Linux tests, and archived Android source. No database migration.
+
+
+## v0.2.3 — Five-inch touchscreen layout and map-first wireless workspace
+
+- Responsive 5-inch portrait/landscape layout with fixed bottom navigation, touch-friendly controls, app-style map landing page and drawers, while preserving the desktop overview. Tested with browser emulation at 720×1280, 1280×720, 390×844 and 1450×900; hardware screen tests pending.
+- The Survey Map now owns a **Layers & Scan** drawer. Toggle saved geotagged survey categories (Wi-Fi, BLE, RF, cellular, infrastructure, manual); markers use per-category colors in MapLibre and raster fallback. DEMO stays hidden by default. Observer positions are explicitly distinguished from transmitter locations.
+- The existing one-shot Linux NetworkManager AP request can also be launched from the map panel. Its results remain temporary, marked as potentially cached, with no geolocation, RSSI dBm, or automatic map pins. Detailed Analysis page remains available. No background scan is activated.
+- Retained browser GPS prompt and centering behavior, SQLite schema, saved data and archived Android sources. Improved map raster notice placement and made handheld drawer stay above the bottom navigation.
+- Added responsive/filter regression checks; no live radio hardware or Pi touchscreen was available for validation.
+
+
+## v0.2.2 — Browser GPS centering and first Linux Wi-Fi survey adapter
+
+- On first opening the Survey Map, request browser geolocation (subject to browser permission) and center/zoom based on reported accuracy: 15 for ≤1 km, 13 for ≤5 km, 11 for coarser fixes. Add a separate **browser location** marker. Location is in memory only, never stored as a survey observation or transmitter position. Prevent late geolocation from overriding manual map movement; do not repeatedly prompt during navigation.
+- Fixed the **Raster fallback / Try vector map** button and preserved map center/zoom when switching map modes. Added a status line for location permission denial, timeouts and desktop/VPN accuracy limitations. Raster fallback can display a browser-location marker without external map libraries.
+- Added `openrf/drivers/wifi_nmcli.py`: an opt-in one-shot NetworkManager Wi-Fi AP survey when a compatible Linux Wi-Fi interface is visible. Read-only result display, no automatic retention, includes SSID/BSSID/channel/frequency/security and NetworkManager signal **quality %**. Time is retrieval time; entries may be cached and are not RSSI/distance/GPS. Scan may emit normal Wi-Fi probe frames. No continuous or background scanning.
+- Scanner shows a one-shot scan panel; Hardware reports whether the NetworkManager adapter prerequisites are visible. Missing Wi-Fi interfaces (normal on WSL) result in a clear error instead of fabricated signals. Rate limiting and a command timeout prevent repeated uncontrolled invocations.
+- Added Linux Wi-Fi parser and scan tests, browser geolocation/fallback regression assertions, `docs/NATIVE_WIFI_DRIVER.md`. All prior observations, SQLite schema, and archived Android files are unchanged.
+- Live Wi-Fi scan remains **hardware unverified**; no BLE/SDR/GPS scanning or automated investigations are claimed.
+
+## v0.2.1 — Map recovery, UI spacing, and hardware inventory
+
+- Fixed MapLibre 6 classic-script mismatch by pinning the compatible MapLibre GL JS 5.24.0 UMD distribution. OpenFreeMap Liberty/Dark styles remain the primary online map.
+- Added an independent in-app raster/coordinate map fallback (no JavaScript CDN dependency). It tries OSM raster street tiles online, and shows a functional coordinate grid, manual map-click observations and saved pins without them. No offline street basemap is bundled.
+- Corrected CSS grid vertical centering: headers on Overview, Map, Scanner, Discoveries, Investigations, Hardware align. Added spacing above Scanner measurement records.
+- Added read-only Linux USB descriptors, serial endpoints, network and Bluetooth interface visibility to Hardware; USB serial numbers are deliberately excluded.
+- Added regression tests for hardware inventory, map projection, CSS consistency and browser fallback behavior. No changes to SQLite schema or private records.
+
+## v0.2.0 — Linux/Raspberry Pi foundation
+
+- Replaced Android APK as the primary target with a local Linux service and browser-based UI for WSL and future Raspberry Pi use.
+- Added local SQLite survey observations, manually started/finished investigations, search/filter/delete, RSSI history visualization, CSV and GeoJSON exports, and map-based manual observation entry.
+- Added read-only Linux/WSL hardware capability inventory, a sensor driver protocol stub, explicit unsupported/unconnected RF states and opt-in synthetic DEMO data.
+- Added GitHub Linux test workflow, Windows PowerShell/Ubuntu startup scripts, and test/documentation suite.
+- Archived v0.1.6 Android source without replacing private phone data or claiming conversion of the Android Room database.
+- Removed obsolete active Android APK workflow. Existing Windows updater can still display its old APK wording.
+
+See `legacy/android-v0.1.6/CHANGELOG.md` for versions 0.1.0–0.1.6.
+## v0.2.71 — New destination without dismissing route cards (2026-11-15)
+
+- Make reopening the destination editor physically hide the previous Choose a route card while preserving the current plan if search is cancelled. Entering Choose destination on map now closes the previous route chooser immediately and clears stale route/directions state so taps can be accepted without pressing its X first.
+- Prevent stale route review from reappearing during destination picking, including pending camera comparisons and later layout callbacks; treat the map-pick workflow as exclusive until a destination is chosen or intentionally cancelled.
+- Fix a route-choice rendering crash when the camera comparison returns no alternative: the missing alternate button remains hidden instead of reading nonexistent route details. Preserve a valid main route and its complete directions.
+- Add a four-cycle regression that starts with a visible chooser, reopens search, starts map selection and taps a new destination without manually closing the chooser, plus a single-route regression. Preserve the previous three-plus-cycle tests and current map/avoidance design.
+- This is a focused UI reliability update. No new offline geocoder, camera approach warnings, external feed, hardware integration, or GPS changes; field navigation, live Valhalla and Raspberry Pi operation remain unverified.
+
+## v0.2.72 — Preserve route on search, automatic single choice, local coordinates (2026-11-15)
+
+- Keep the old road route and directions when opening Where to?, focusing the address input, typing a new draft, or arming Choose destination on map. The old route line remains visible as a non-interactive guide while waiting for a new point. Only a committed map tap, selected search suggestion, or successfully resolved Get directions attempt replaces it; cancel keeps the previous plan.
+- Automatically use a sole drivable route without opening Choose a route; retain the selectable comparison panel if two drivable alternatives are returned.
+- Recognize latitude/longitude input before external autocomplete. Stop sending a previously selected coordinate string to MapTiler when the input regains focus, avoiding a spurious HTTP 400. Preserve intentional typed-address suggestions.
+- Add regression coverage for focused coordinates, draft edits, automatic single-route selection, delayed reset, four repeated map-pick cycles, and cancellation. Existing routing, hardware, privacy and map data behavior is unchanged.
+- Tests run in Node/Python; full touch UI in Firefox, live Valhalla routing, and Raspberry Pi field operation have not been verified in this build environment.
+
+## v0.2.73 — Evidence-limited offline camera approach alerts (2026-11-15)
+
+- Add separate camera-approach preferences (ALPR, speed, red-light), persistent per-browser settings, and 0.25/0.5/1-mile route-ahead warning distances. Visual warnings default on during real GPS navigation; voice is an independent explicit opt-in.
+- Add a compact camera report banner inside the active navigation HUD and optional spoken alerts with per-camera deduplication, clustered-voice cooldowns, and turn-prompt priority. Show report provenance and clearly state that camera operational status/direction are unknown.
+- Only trigger warnings with a confirmed Valhalla road route, an accurate fix no older than five seconds, measured or defensibly inferred moving heading aligned with the route, and a point ahead along the route; never trigger for DEMO, stale/approximate GPS, wrong-way motion or off-route positions.
+- Increase the bounded local route-camera report from 24 to 256 mapped sites for longer-route alert coverage; explicitly mark truncated reports as incomplete. No external GPS requests or location history storage are introduced.
+- Add deterministic camera-report approach regression tests and server catalog coverage tests. Real-world GNSS accuracy, browser voice playback, Raspberry Pi performance and on-road alerts remain unverified pending hardware and field testing.
+
+---
+
+## v0.2.77 — Dedicated messaging workspace, unread indicator and Ham Radio page (2026-11-15)
+
+- Split the former long Radio workspace into **Radio Receiver** (RTL-SDR receive-only samples), **Messages** (Meshtastic conversations, composing, opt-in private history and explicit USB/relay settings), and **Ham Radio** (read-only imported CHIRP channel lists).
+- Add a compact Messages button in the header (including the map workspace) and sidebar with an unread count of new, genuine inbound text events. Reading Messages clears the count. Poll the existing local, read-only inbox every four seconds only after a node has been explicitly connected. No radio discovery, automatic connection, transmission, browser push notification or location logging.
+- Introduce a monotonic in-memory receive sequence for reliable unread deltas even when the bounded chat list rolls over; old saved history and submitted outgoing texts are not counted. The unread badge is session-only and resets on browser refresh. Messages and source identity remain unverified until actual hardware testing.
+- Separate USB device/relay settings and message storage into expandable panels, and keep conversation history above the compose form on small screens. CHIRP's “Copy to RTL-SDR tuner” opens the actual receiver page after pre-filling its frequency.
+- Preserve offline navigation, camera alerts, radio sample APIs, Meshtastic firmware role boundaries, existing local-data privacy and full package structure. No schema migration, new dependencies or demonstrated live RF activity. Python/JS synthetic regression suites cover receipt counting and page separation; real Pi/LoRa device behavior remains untested.
+
+## v0.2.78 — Borderless header controls and centered sidebar close (2026-11-15)
+
+- Remove the visible border/background box from header Messages and menu icons on ordinary pages. Preserve touch-friendly button targets and visible hover/focus behavior.
+- Hide the Messages header shortcut only in Map workspace to minimize distractions; the sidebar Messages entry and genuine unread count are unchanged. The map hamburger stays accessible over map imagery with a subtle borderless contrast surface.
+- Replace the sidebar menu close X text glyph with a true centered SVG cross. Remove its border/background, preserve its accessibility label and interaction.
+- No navigation, Meshtastic, radio, backend, persistence or hardware behavior changes; no database migration. UI regression coverage added. Real 5-inch device appearance remains to be checked after installing.
+
+## v0.2.79 — Centered envelope shortcut in header (2026-11-15)
+
+- Replace the Messages header chat bubble with a compact, simple envelope graphic. Retain its inbox navigation, unread badge, accessible label and behavior.
+- Give the envelope and hamburger equal 42×42-pixel borderless, invisible touch targets aligned by their centers, while the envelope artwork is 18×18 pixels and the hamburger symbol stays larger. Reduce regular-header spacing to 2 pixels.
+- Keep the messaging shortcut hidden on Map, sidebar unread badge and navigation unchanged. No RF communication, backend or database change; real device appearance remains to be checked after installation.
+
+## v0.2.80 — Conversation replies and readable message composer (2026-11-15)
+
+- Add an explicit reply-to-conversation action for observed Meshtastic node IDs; it pre-fills node and channel without transmitting anything. Unknown sender IDs cannot be auto-addressed.
+- Show a live 180-byte UTF-8 message count, including multibyte characters, and disable Send when over limit. Preserve server-side validation.
+- Avoid rebuilding unchanged chat history on four-second inbox polls and preserve a user's scroll position while reviewing older messages; stay pinned near the bottom when appropriate.
+- Preserve v0.2.79 UI, offline map assets, optional message-history semantics and explicit USB-only radio access. No automatic transmission, new dependency or firmware role changes. Live LoRa and touchscreen behavior remain unverified.
+
+## v0.2.81 — Local node directory and routing receipt states (2026-11-15)
+
+- Add a local directory of nodes actually observed in messages, plus optional user-defined nicknames persisted privately in SQLite. No node is marked online merely because it appears in the directory. Saved labels are independent of opt-in message-body history.
+- Add read-only node-list and operator-initiated nickname API endpoints, with node-ID, nickname-length and control-character validation. The five-inch Messages workspace can select a contact to address a direct message.
+- For the real Meshtastic SDK, request direct-message routing acknowledgments through its supported response callback. Separate an ACK reported by the radio from recipient read confirmation; routing errors remain explicitly unconfirmed. Broadcasts still have no individual acknowledgments. Handle callbacks racing the send response and ignore stale connection generations.
+- Preserve explicit USB connection and sending, history opt-in, normal/relay-focused radio behavior and the existing mapping tools. Fake adapter tests are not RF field tests; real SDK versions, LoRa links and device behavior require validation on actual hardware.
+
+## v0.2.82 — Read-only USB diagnostics and compact touchscreen chat (2026-11-15)
+
+- Show real Linux-side diagnostics for the optional Meshtastic SDK, reported USB serial ports and OS read/write accessibility, selected USB link and disconnected state. Do not open ports, scan for RF, invent firmware versions or imply reachability from a serial connection.
+- Add a responsive two-column Messages conversation/composer layout for a landscape 5-inch (about 800×480) screen; preserve a stacked accessible form for narrower screens and all existing connection, privacy, history, nicknames and relay controls.
+- Add regression checks for disconnected diagnostics, missing device paths and responsive markup. No new software dependency, transmit-on-startup behavior, database migration or map/navigation change.
+- Limitation: Real WSL USB passthrough, Meshtastic SDK/device compatibility, Pi-specific 5-inch appearance and actual LoRa acknowledgments remain unverified without physical hardware.
+
+## v0.2.83 — Opt-in Reticulum/LXMF LAN messaging foundation (2026-11-15)
+
+- Add an independent experimental LXMF conversation interface with public address, operator-controlled LAN enable/stop/announce, validated direct text, and a bounded session inbox. Preserve Meshtastic USB, map, navigation, camera and SDR workflows.
+- Run Reticulum only in a child process after explicit user action; terminate it on Stop and HTTP server shutdown. Private identity, configuration and LXMF runtime remain in local data outside Git and the release. The LAN AutoInterface is scoped to link-local discovery with transport and shared instance disabled; this does not provide a secret/private network.
+- Report a requested route as **not sent**, and LXMF-router-accepted traffic as **queued, not delivered**. No fabricated peer discovery, live RF data, device connections, or delivery receipts. Do not auto-enable or send when the UI loads.
+- Review the user-provided Haven MANET, RNode firmware and HF bridge repositories, record applicability, licenses and safety limitations in `docs/RETICULUM_LAN_AND_REPOSITORIES.md`; no external source or firmware is bundled into OpenRF.
+- Add dependency-free Python/JavaScript tests for idle behavior, validation, private config and UI. Real RNS/LXMF transport needs optional packages and two-device LAN verification; this release does not claim successful over-the-air messaging, 5-inch hardware appearance or Wi-Fi HaLow integration.
+
+## v0.2.84 — Optional TCP Reticulum listener and observed interface statistics (2026-11-15)
+
+- Add an explicit, off-by-default TCPServerInterface listener on local TCP port 4242 for an Android Sideband TCPClient link when LAN multicast does not reach WSL. Its config is a private, generated runtime copy; the operator's existing AutoInterface config and private LXMF identity are not modified by switching transport options.
+- Add read-only `/api/reticulum/diagnostics` and an expandable Messages panel reporting RNS's actual named interfaces, reported up/unknown states, available peer/client counters and received/sent byte counts. Absent counters display **unknown**, never invented zeroes. Announce request count and timestamp are local actions only; no claim of remote reception, route reachability or recipient delivery.
+- Retain the loopback-only OpenRF HTTP server. The separate Reticulum TCP listener only opens after explicit Enable with its checkbox selected and closes on Stop. No automatic firewall modification, listening HTTP API, internet account, data uploads, Meshtastic bridge or hardware access.
+- For newly generated Reticulum configurations, use the common `reticulum` discovery group. Existing operator-edited settings are preserved. Add API, config-safety and frontend regression tests, and Windows/Sideband test instructions in `docs/releases/000-099/RELEASE_0.2.84_TESTS.md`.
+- Limitations: no real Sideband connection, Windows Hyper-V/firewall traversal, RF hardware or LXMF delivery was verified in this build environment. Test on the user's actual WSL/Android network before considering it functional end-to-end.
+
+## v0.2.85 — Combined Meshtastic/Reticulum unread badge and text overflow fix (2026-11-15)
+
+- Reuse the existing header envelope and sidebar unread badge for the sum of genuine incoming Meshtastic and Reticulum LXMF messages, updating both the visible number and accessible label/title. No separate conflicting counter or new icon.
+- Reticulum now polls its existing read-only inbox about every five seconds while explicitly enabled, including when another page is open; never automatically starts transport, announces, sends or scans. Count changes in the worker's genuine inbound `receive_sequence`, not outgoing texts, outgoing-queue states, old inbox history or TCP bytes. Counts are session-only, cleared on opening Messages or stopping Reticulum and shown as `99+` when appropriate.
+- Add explicit word-wrapping and flex minimum-width rules for the Reticulum TCP checkbox text, interface names, and announcement details on narrow/5-inch screens, retaining original message and mapping layouts.
+- Add dynamic JavaScript tests for both inbound streams, initial history, message reading, restart behavior and responsive CSS. No Python service API, database migration, radio firmware or OS firewall changes. The live Sideband-to-OpenRF LXMF receive path was user-verified on v0.2.84, but this new header counter and 5-inch layout require field testing.
+
+## v0.2.86 — Compact teal unread badge over the header envelope (2026-11-15)
+
+- Change only badge presentation: shrink the header's unread count to a 13px teal circle overlapping the envelope's upper-right corner instead of the earlier amber counter positioned beyond the button edge. Keep the clickable 42px header button unobstructed and preserve `99+` for large totals.
+- Make the Messages navigation badge teal for visual consistency. Retain all existing v0.2.85 receive-sequence tracking, Reticulum TCP settings, privacy boundaries, and map-header behavior.
+- Add a focused CSS/markup regression test. Layout still needs confirmation at the operator's actual viewport; live LXMF message delivery and unread count were confirmed by the operator on the previous release, but the changed appearance is not field-tested.
+
+## v0.2.87 — Remove header unread counter border (2026-11-15)
+
+- Remove the dark 1px outline from the compact teal count on the header envelope; leave the fill, numeral, upper-right overlap, unread behavior and sidebar badge untouched.
+- No backend, network, identity, privacy, radio, map, routing or database changes. Add a targeted CSS regression assertion and retain the full release format. Visual appearance should be confirmed in the operator's real browser.
+
+## v0.2.88 — Separate Mesh and Reticulum message screens with one-tap reply (2026-11-15)
+
+- Expand Messages in the sidebar to independent Mesh messages (Meshtastic) and Reticulum (LXMF over LAN/TCP) pages, each containing its existing conversation, composer and settings without forcing users to scroll past the other messaging platform.
+- Incoming Reticulum messages with a validated 32-hex sender address show Reply, which fills the recipient and focuses the composer, and Copy address, which uses the clipboard or selects the address for manual copying when clipboard access is unavailable. No auto-send or address actions for sent/malformed rows.
+- Keep the total unread count on the header envelope, but only clear a channel's unread when visiting its own inbox. If just Reticulum has unread messages, clicking the envelope goes straight to Reticulum. Maintain small-screen wrapped text, a readable two-column landscape layout, and no sideways scroll.
+- Preserve explicit Enable/Stop, opt-in TCP listener on port 4242, dormant AutoInterface unless Reticulum is enabled, loopback-only HTTP service and unverified-delivery labels. No migrations, transmissions on load or OS firewall changes. JavaScript DOM regression added; actual Sideband/WSL UI needs operator testing.
+
+## v0.2.94 — Full-width Reticulum conversation threads (2026-11-17)
+
+- Replace the always-visible Reticulum dropdown/inbox/side-by-side composer with a scrollable conversation list and dedicated per-peer thread view. Sort conversations by their latest known event; include saved contacts even with no messages.
+- Open selected threads at full width on the 5-inch layout, with a single composer, Back to Conversations, copy address and Save contact actions in the header, and no repeated per-bubble Reply/Copy buttons. Keep outbound status and validated inbound signature wording unchanged.
+- Provide a New message flow for a manually entered LXMF address. Preserve unsent text separately for each thread in memory while switching peers, and transition a newly queued message into its dedicated thread. Do not persist drafts, reconnect devices, transmit on opening a thread, or infer read receipts.
+- Preserve all v0.2.93 unread badges/explicit acknowledgment and existing contacts/history APIs. Add offline DOM tests for thread navigation, ordering, scoped drafts and message controls; field touchscreen and real Sideband delivery remain unverified.
+
+## v0.2.93 — Explicit unread acknowledgment on both message pages (2026-11-17)
+
+- Count genuine inbound Meshtastic and Reticulum messages even while their own inbox is active. Never treat opening or staying on the page as proof the operator has read them.
+- Add independent **Mark all as read** controls and unread counts to both inboxes. The combined header envelope, individual header choices and sidebar badges stay visible until a deliberate acknowledgment; clearing all messages also clears their count.
+- Show the compact message-envelope control on full-screen Map only while unread counts are nonzero, so the map stays quiet otherwise.
+- Use compact SMS-like incoming/outgoing chat bubbles in both inboxes, with local-time summaries, full UTC values retained in tooltips, truthful routing/delivery detail and no made-up read receipts. Bring Meshtastic's per-peer message order in line with Reticulum: latest event first, stable on repeated polls.
+- Preserve same-tab unread persistence and immediate recheck on return, and retain previous delivery-status honesty, per-contact filters, local history, transport permissions and privacy boundaries. No schema change or automatic radio transmission.
+- Add deterministic JavaScript regressions for live messages on the open inbox, counter persistence, duplicate-poll suppression, manual acknowledgment, renewed alerts after acknowledgment, small bubble layout contracts and mesh newest-first filtering. Field UI and live radio behavior remain operator-test items.
+
+## v0.2.92 — Newest-first Reticulum inbox (2026-11-17)
+
+- Show recent LXMF texts at the top of both the full inbox and per-contact conversations. Reorder only a copy of the received event list, keeping message history and unread sequence tracking intact.
+- Keep the inbox positioned at the top on new messages; preserve scroll position while someone reads older messages and reset to the top on a deliberate conversation change or reply.
+- Reject saving an LXMF address already in Contacts, with a clear warning in both quick-save and the contact form. Existing address nicknames only change through explicit **Edit → Update contact**; Cancel edit restores add mode. The same distinction is enforced by the loopback API (409 duplicate, 404 missing edit target), using the existing SQLite address key without a schema migration.
+- Preserve v0.2.91 replies, opt-in local history, transport controls and private-data boundaries. Add repeat-render, filter, scroll-position and duplicate-contact tests. Real Sideband/RNS message ordering on the user's hardware remains to be confirmed.
+
+## v0.2.91 — Reticulum contacts, conversation filtering and private history (2026-11-17)
+
+- Add explicitly saved Reticulum contacts with short nicknames, safe local editing/removal, and an inbox filter per peer.
+- Add optional private SQLite message history, maximum 1,000 texts; only user opt-in writes message bodies, retained after Reticulum stops, with explicit clear and disabling deletion. Saved contacts remain independent of message history.
+- Give incoming validated LXMF texts and outgoing queued (not confirmed delivered) events human-readable statuses without inventing delivery receipts.
+- Improve per-interface, peer and TCP client readouts with local diagnostic counters; preserve manually controlled AutoInterface/TCP and loopback-only HTTP.
+- Add tests for private storage, de-duplication, history removal, same-origin API restrictions and UI logic; physical mesh/LXMF delivery remains user-verification work.
+
+## v0.2.90 — Header inbox chooser and reliable tab navigation (2026-11-17)
+
+- Replace the direct-message envelope jump with a two-choice dropdown for Mesh messages and Reticulum, including accessible per-channel unread totals; keep map header minimal.
+- Keep genuine inbound-only unread counts through a same-tab refresh and temporary Reticulum status transitions; clear only the inbox actually opened. Continue read-only polling on the local mesh inbox after a USB disconnect, so late receipts can be reflected without reconnecting.
+- Remember the active page in tab-scoped session storage. Default entirely new tabs to Map, and show Map above Overview in the sidebar on all screen widths.
+- Add focused front-end tests for these behaviors, preserve no-auto-connect/no-transmit guarantees and existing backend storage and API contracts. Actual RF/Sideband delivery still requires physical testing.
+
+## v0.2.89 — Independent sidebar unread counters and foreground refresh (2026-11-15)
+
+- Remove the cramped aggregate badge from the Messages parent dropdown. Place separate compact, right-aligned teal counters on its Mesh messages and Reticulum children; keep the header envelope as the total of both channels' genuine unread messages.
+- Make the unread indicators accessible via the child buttons' labels and lightly accent the Messages parent icon when it has unread messages. Preserve per-inbox read clearing and no automatic send.
+- Poll already-connected/explicitly-enabled message inboxes immediately when a backgrounded OpenRF tab regains focus or visibility. Keep existing periodic polling and in-flight guards so no auto-connect, auto-announce, unintended radio activity or redundant overlapping requests are introduced.
+- Add separate counter-layout and foreground-refresh regression tests. No backend changes or persistent data migration. Browser/Sideband behavior must still be verified in the user's actual environment.
+
+## v0.2.98 — Passive Wi-Fi HaLow (802.11ah) hardware discovery (2026-11-17)
+
+- Add Linux-only, read-only HaLow readiness endpoint and five-inch-friendly Hardware panel, with explicit refresh and an offline setup checklist plus vendor reference links. Detect known Morse Micro/Newracom sysfs network-driver names, module presence and USB product-description hints; show OS UP/carrier as unverified information, never proof of RF/IP/LXMF transport.
+- Keep the Meshtastic, RNode and Reticulum subsystems independent. Do not auto-install vendor drivers, configure regions, scan Wi-Fi, connect to APs, transmit, configure IP routes or bridge HaLow into Reticulum. No new Python/JS dependency, private data output, data migration or network startup.
+- Add deterministic Python fake-sysfs tests for missing/WSL hardware, Morse interface UP+carrier, Newracom loaded module, USB candidate privacy and GET/static endpoint; add a JavaScript passive refresh/no POST UI test. Physical HaLow hardware, Raspberry Pi OS, kernel/vendor compatibility and actual peer/forwarding remain unverified.
+
+## v0.2.99 — Opt-in Wi-Fi HaLow interface for Reticulum (2026-11-17)
+
+- Add a separate, default-off HaLow AutoInterface selector under Reticulum and a one-shot read-only readiness refresh. Select only a recognized Linux HaLow driver interface with OS UP and link-local IPv6; never assume USB descriptor, carrier, link-local IP or driver name proves RF/IP reachability.
+- On explicit Reticulum Enable and confirmation, revalidate Linux prerequisites and scope the managed AutoInterface to the selected network name in a generated **temporary** RNS config. Preserve the operator's base config and independent TCP/RNode settings; do not open a TCP listener or enable forwarding implicitly.
+- Refuse malformed device names, missing or stale host prerequisites and custom operator-managed AutoInterface device restrictions. Nothing starts on page load; no vendor driver install, Wi-Fi association, network scan, AP/router setup, privileged command, packet capture or Meshtastic↔Reticulum bridge.
+- Add Python deterministic sysfs/IPv6, validation, generated config, coexistence and HTTP rejection tests, plus JavaScript read-only selection and no hidden connection tests. Live HaLow, real multicast, Pi OS/RNS compatibility and LXMF peer delivery remain **untested**.
+
+## v0.2.102 — Opt-in local Wi-Fi hotspot + Hardware panel spacing (2026-11-17)
+
+- Add **Hardware → Field network → Local Wi-Fi hotspot** start/stop/refresh controls with generated or user-entered WPA password. Only an ordinary Linux Wi-Fi adapter with OS-reported AP support and a currently **disconnected** NetworkManager state is eligible; HaLow candidates never substitute for a phone hotspot radio. Starting requires explicit confirmation, never happens on opening Hardware, and does not interrupt a Wi-Fi connection already in use.
+- Create an OpenRF-owned NetworkManager profile with explicit WPA-PSK/RSN (WPA2), `autoconnect=no`, AP mode, shared IPv4 DHCP/NAT and disabled IPv6. NetworkManager's short `wifi hotspot` helper is deliberately avoided because some implementations can fall back to WEP. **A separate internet uplink may be shared**, as explicitly warned before Start. No automatic LAN dashboard exposure: the OpenRF HTTP/JSON API stays bound to loopback, and this is not an active HaLow/LoRa/Reticulum bridge.
+- Track only a generated profile UUID, friendly name, interface and SSID in a private outside-Git ownership file. Do not save or return the WPA passphrase in OpenRF API responses, logs or its database; NetworkManager retains the credential while the profile exists and its initial configuration passes a secret through a short-lived local process argument. Stop and normal OpenRF shutdown attempt to deactivate/delete only the verified, exactly owned profile; failed operations retain recovery state.
+- Give Mesh connections, Field network and HaLow Hardware panels 16px separation, plus inset padding and wrap-safe buttons for the new hotspot card on small screens. Add deterministic mock-NetworkManager/API/JavaScript consent, failure, password and spacing checks; physical Raspberry Pi/WSL Wi-Fi AP operation is not yet hardware-tested.
+
+## v0.2.103 — Opt-in OpenRF-to-OpenRF TCP connections + two-node lab (2026-11-17)
+
+- Extend existing **Reticulum** settings with a confirmed outbound `TCPClientInterface` targeting one numeric loopback/RFC1918 private IPv4 peer, plus a configurable local `TCPServerInterface` port (1024–65535). No external hostnames, public IP targets, automatic connection, user-supplied arbitrary RNS config, automatic forwarding, or management-API LAN exposure. The existing listener remains off by default and binds network interfaces only after user action.
+- Generate isolated, private Reticulum runtime configurations for either side of an OpenRF-to-OpenRF connection, preserving operator-managed files and separate node identities. TCP interface creation only becomes active after **Enable LAN messaging**, and the local HTTP API remains loopback-only. A configured TCP client/server is not verified link establishment or delivered LXMF.
+- Correct the opt-in ordinary Wi-Fi hotspot profile from `ipv6.method disabled` to `ipv6.method link-local` so the underlying interface can support Reticulum AutoInterface IPv6 link-local discovery. This does not prove IPv6 multicast reaches Wi-Fi clients, HaLow peer connectivity, or an existing hotspot can be changed without being restarted. WPA2-only, idle-adapter and no-autostart safeguards remain intact.
+- Add `scripts/run-two-node-lab.sh`: launches two separate, loopback-only OpenRF development consoles with distinct temporary private data and ports 8871/8872; does not automatically enable Reticulum, start radios, send traffic or erase its lab data. Operator can manually start TCP listener 4242 on A and private TCP client 127.0.0.1:4242 on B, after installing optional RNS/LXMF packages.
+- Add deterministic two-node configuration, private-address input validation, HTTP isolation, unchanged-defaults, opt-in UI and link-local compatibility tests. No Reticulum/LXMF dependencies were available in this build environment; **live encrypted LXMF message delivery remains unverified**.
+
+## v0.2.104 — Local vector map recovery + message badge alignment (2026-11-18)
+
+- Check packaged Amador/Calaveras vector MBTiles and glyphs before initializing the map; retain the full-US online overview, automatically use local vectors after a real browser fix inside its known bounding box, and return to the global style for a subsequent fix outside coverage. Save manual offline/online preference locally without retaining coordinates.
+- On a failing online vector style, attempt the installed offline vector style once before the built-in raster/coordinate map. Distinguish a synchronous browser MapLibre/WebGL startup exception from missing tiles, preserve the map view when possible, and show clear diagnostics if the vector renderer cannot start. Never mislabel vector MBTiles as raster coverage.
+- Anchor the compact header unread count to the envelope glyph and restore its proportional size on 5-inch layouts, without changing genuine message count behavior.
+- Add frontend regression tests for source selection, persistence entry points, bounded recovery, renderer messaging and badge structure. No backend schema or new mandatory dependencies. Firefox/WebGL behavior on the user's graphics driver and actual map rendering on their computer remain unverified.
+
+## v0.2.105 — Visible basemap source checks + gear-panel placement (2026-11-18)
+
+- Fix a false-success condition: `style.load` was treated as complete map success even when the OpenMapTiles source delivered **no visible map features**, causing an unexplained dark map after WebGL was restored. Verify rendered basemap features after the map becomes idle; if missing after nine seconds, attempt the installed regional vector archive when eligible or show a small, nonblocking diagnostic instead of silently hiding the map error.
+- Frame installed Amador/Calaveras coverage when starting an explicitly offline map or automatically recovering from failed worldwide tiles. This intentionally changes the default national view only in those local-region cases; a working online Auto map still opens with the wider U.S. overview.
+- Anchor the map-settings sheet above the lower-right gear using measured screen coordinates on open, resize and scroll. Clamp size and scroll tall contents within the panel, including in 800×480 landscape. Retain existing route preferences, layers, observations and message badges.
+- Add deterministic source-error recovery and gear-layout regression tests. No change to MBTiles assets, WebGL settings, drivers, database or network disclosure. Real Firefox/Intel GPU and local geographic tile drawing must still be verified by the operator.
+
+## v0.2.106 — Preserve vector renderer through GPS style changes (2026-11-18)
+
+- Fix an error-handler race reported on Firefox: the world map initially rendered, then an automatic GPS fly-to switched to Amador/Calaveras regional vector tiles; a single tile or source request error while `mapReady=false` scheduled a full raster/coordinate fallback after only 500 ms. Treat individual resource errors as recoverable, retain the MapLibre renderer, and show a non-blocking diagnostic.
+- Replace the old twelve-second silent-style fallback with a non-destructive warning if neither online nor installed regional vectors finish loading. A real synchronous WebGL/MapLibre constructor failure can still invoke the coordinate fallback. No map-source selection, map bounds, tile format or data was changed.
+- Add a regression test asserting that tile-error and style-timeout branches cannot tear down an otherwise healthy vector map. Preserve the landscape settings popup and all existing features. Physical Firefox rendering and GPS transition remain operator verification steps.
+
+## v0.2.107 — Official application branding and camera-viewport validation (2026-11-18)
+
+- Use the exact approved OpenRF brand-kit artwork in the Linux field console: dark-background wordmark in the sidebar, 32px favicon, 180px Apple touch icon, and 192/512px app icons in a local manifest; keep the 5-inch map workspace uncluttered. The standalone original brand-kit ZIP is not bundled.
+- Whitelist and serve these six local PNG files plus the manifest from the loopback HTTP server. An old `/favicon.ico` browser request now returns the official 32px PNG with `image/png` rather than a 404.
+- Reject non-geographic/world-wrapped client map bounds before calling `/api/cameras` so the nationwide overview no longer repeatedly generates HTTP 400. Inform the user that the camera layer becomes available at a narrower viewport.
+- Bump bundled Python version and release manifest. The reported blank regional MapLibre view remains an open diagnostic task; style JSON HTTP 200 alone does not verify that offline tile/glyph resources or geographic layers render.
+- No modifications to offline map data, GPU configuration, user SQLite data or network services; real Raspberry Pi/browser rendering and connected radio links remain unverified.
+
+## v0.2.108 — Offline readiness gear and selectable trip origin (2026-11-18)
+
+- Preserve the right-rail Map settings overlay, and move the existing read-only Offline navigation readiness panel beneath the bottom-right gear with the other route and provider controls. Reparent its existing DOM node (no cloned inputs, duplicate IDs, new background checks, or new external requests), and constrain its content to the existing scrolling landscape popover.
+- Add an optional map-tap starting point picker in Plan a trip. Share the proven vector/raster screen-to-coordinate path with destination picking, but write only the manual origin fields. Show a teal start marker; keep the separate red destination pin, cancel/drag safeguards, normal map panning, and browser location as the default.
+- Resolve custom typed starting addresses through the existing opt-in/local address service for both full trip planning and the quick Get directions workflow. Recalculate after any start change; never silently reuse an old route or treat straight-line previews as drivable directions. Use a fresh browser position to return to the default.
+- The reported offline regional renderer failure is not repaired in this version. Online vector rendering has been confirmed by the operator in Firefox; actual offline tile loading, decoding and source-style errors still require browser request/Console evidence. No changes to map archives, GPS measurements, user data or wireless hardware.
+
+## v0.2.109 — Main Where to? starting point and road-router diagnostics (2026-11-18)
+
+- Add a compact **From** row before the primary destination field, showing browser location by default and offering an expanded address/coordinate editor, map point picker or current-location reset. Both quick and full-trip workflows share one origin, with synchronized typed/suggested values and correctly invalidated old road routes.
+- Add **Change start** to the map-selected destination popup. When the quick origin is picked on the map, restore the main destination search with the existing destination and route-request controls intact. Maintain one-tap click/drag safeguards, teal origin pin and separate red destination pin.
+- Add a manual **Check local road router** control in the quick search. If Valhalla is unreachable on local loopback, explain that the existing Docker container must be started. No automatic Docker start, hardware changes, or third-party network calls are added.
+- Keep the existing right-hand Map settings, the bottom-right gear readiness panel, online map option, and region-limited offline map behavior unchanged. There is still no verified fix for offline regional vector rendering or a guarantee of road routing without a working local Valhalla graph.
+
+## v0.2.110 — Genuine alternatives and route-choice comparison (2026-11-18)
+
+- Reject camera-aware Valhalla alternatives whose road geometry stays substantially identical to the normal route. Use bounded distance-along-road samples so an alternative with the same physical road but different vertex density is not shown as a second choice. The main road remains selected and the service provides a clear explanation.
+- Stack two genuine route choices vertically on compact 800×480 displays. Show main/alternate miles, time and mapped camera report counts, plus a relative difference summary on the alternate (longer/shorter, slower/faster, more/fewer reported cameras). Mark incomplete catalog data rather than implying verified coverage or real-time camera operation.
+- Defensively suppress identical overlapping coordinates in the browser so a duplicate route is never drawn as an imperceptible dashed amber line beneath the selected teal route. Do not suppress distinct paths just because rounded ETA, mileage or camera counts match.
+- Preserve the previously working Where to? custom starting-point flow, right-rail map settings, offline navigation readiness location, online vector option, GPS privacy boundaries, sensor APIs, local data and map archives. No physical hardware, Valhalla Docker service or full browser layout was changed or verified.
+
+## v0.2.111 — Direction-aware camera comparison, with uncertainty (2026-11-18)
+
+- Distinguish all locally mapped camera coordinates within 120 m of the Valhalla road from *potential encounters* based on recorded camera facing and approaching travel geometry. Parse OSM 16-point compass bearings, 0–360 degree headings and clockwise ranges; check both camera-facing road position and oncoming travel heading with wide uncertainty tolerances. Never discount unknown, ambiguous, malformed or too-short/degenerate geometry direction data.
+- Preserve both proximity and directional totals in the route API (`count`, `nearby_count`, `excluded_by_direction`, `unknown_direction_count`, `direction_matched_count`) while still returning only potential-encounter sites for opt-in route alerts/exclusions. Retain the source-documented no-guarantee warning; zero estimates do not prove an unobserved road.
+- Show **0 possible encounters (1 nearby)** when source data supports it. Add direction-based explanations on the alternate card and reveal mapped lens direction in camera pin popups. Preserve user choice, normal road, distinct-alternate checks, route settings and existing sensor/privacy behavior.
+- Add backend and frontend regressions; no migration, provider change, silent camera-data download, offline vector fix, physical-camera check, or live road-trial claim.
+
+## v0.2.112 — Conservative camera-count regression fix and maximum priority (2026-11-18)
+
+- Correct v0.2.111's false-negative camera count: retain all reports near the road regardless of estimated heading. The formerly subtractive direction assessment is now annotation only (`not_direction_matched_count`) and cannot cause the normal route to say zero or suppress candidate exclusion attempts. A nearby camera can capture approaches beyond a single mapped viewing bearing; no lane or active camera state is established by map geometry.
+- Add explicit opt-in **Maximum avoidance** under the existing navigation gear, alongside Balanced. The maximum priority tries at most four differing local Valhalla exclusion sets, re-evaluates the actual road geometry, ranks by **fewest reported nearby camera points first** (then distance), and preserves the main route and user choice. No strict time/distance ceiling is used for scoring; physical route graph limits, 8 combined exclusion slots, endpoint protection, incomplete records and actual road access still limit results.
+- Retain direction annotations in the map and route details, but show total nearby locations rather than claiming inferred camera captures. The alternate-choice description identifies the relative miles, minutes and count. Opt-in priority and existing category choices persist in local browser storage.
+- Add regression tests for the reported v0.2.111 failure and aggressive-priority rankings with large detours. No Docker, imported map data, private SQLite data, live GPS or hardware changed by the release.
+
+## v0.2.113 — Start selected route and align bottom-right popups (2026-11-18)
+
+- Add a full-width **Start navigation** button within the route-choice sheet. Tapping Main or Alternate updates the planned route preview as before; the new button delegates to the existing opt-in GPS follow handler for the *selected* road. Disallow direct-line previews and repeated starts. Preserve main/alternate route calculations, camera counts, comparison data and Maximum avoidance preference.
+- Make the **×** on Choose a route discard the entire unsaved trip, including route comparison, directions, map lines, destination and temporary origin pins, and form fields. It invalidates in-flight route requests but does not remove saved destinations or stored avoidance preferences.
+- Keep the route cards and tradeoffs independently scrollable so the action button remains visible at 800×480. The selected route is clearly identified in status and the accessible button label.
+- Align bottom-right **Navigation & field readiness** gear, **Map layers** panel and map-opened **Add observation** form to one shared popup rectangle below the Where to?/hamburger row, above the bottom buttons, and left of the right-side map controls and page scrollbar. Internal scrolling and sticky close headers keep exit controls accessible. Plus still opens the consent-safe manual observation form, and the older centered form remains on non-map pages. Opening one map panel closes the others.
+- Add regression tests for route selection/start and viewport popup geometry. No change to database schema, local GPS storage, external networks, map data, Valhalla backend or sensor drivers.
+
+## v0.2.114 — Taller route chooser with scrollbar clearance (2026-11-18)
+
+- Remove the 260px route-choice height cap at the measured Directions-heading anchor; allocate up to the lower map controls with a 46px bottom reserve for the map attribution/info button and adjacent controls. Retain a maximum and browser viewport bound, and keep scroll overflow for unusually long route notes.
+- Reserve Firefox's overlay scrollbar gutter plus 7px inner padding, making the Main and Alternate cards slightly narrower without shrinking the overall navigation pop-up. Start navigation remains pinned in the chooser footer.
+- When × discards a planned route, reopen the empty Where to? editor automatically. Replace the expanded search's redundant Close search text with an accessible compact ×. Opening/closing Route preferences from a currently expanded search no longer collapses it or changes an unfinished destination/start entry.
+- Add 800×480 geometry and navigation-search regression tests. No changes to route geometry, Valhalla, camera counts, GPS permissions, selected-route behavior, private records or unrelated map menus.
+
+# OpenRF v0.2.115 — Offline Emergency Foundation
+
+- Added a dedicated emergency readiness page while retaining the map-first default.
+- Added private SQLite storage for emergency contacts, meeting points, checklist tasks and unsent SOS drafts.
+- Added opt-in local record creation, checklist completion, deletion and a server-backed readiness summary.
+- SOS drafts are explicitly local and unsent; no emergency delivery, live battery readings or GPS fix is implied.
+- Added local validation and API tests for emergency records and offline persistence.
+
+# OpenRF v0.2.116 — Offline Emergency Reference Library
+
+- Added private, searchable offline emergency text-reference records with user-entered source attribution; text is never fetched, uploaded or treated as verified.
+- Added a source-labelled reference viewer, search field, add and delete controls to the Emergency page, with text-only rendering to avoid HTML injection.
+- Added REST endpoints and SQLite storage for reference records and integration/unit tests.
+- Added a documented roadmap for in-app AM/FM broadcast radio band selection, tuning, presets and audio controls with optional receiver hardware; no broadcast tuner is yet connected or implemented.
+
+# OpenRF v0.2.117 — Offline knowledge pack import
+
+- Added downloadable OpenRF starter pack (three original CC0 planning worksheets), plus local JSON pack import and installation controls.
+- Added strict data-only pack validation (format, required metadata, entry counts and size limits) and transaction-based SQLite imports with duplicate re-import suppression.
+- Preserve existing local reference entries; pack text displays attribution and cannot execute HTML or scripts.
+- Added pack-validation and HTTP API tests. No external survival/medical publications have been bundled or downloaded.
+
+# OpenRF v0.2.118 — GPS-assisted local SOS composer
+
+- Added explicit opt-in browser geolocation to the emergency draft composer with reported accuracy, fix age, stale-data rejection, location removal and review before saving.
+- Added four selectable message types and local-only draft storage; no radio/network transmission or emergency-service contact is attempted.
+- Added server-side validation of browser-provided coordinates, accuracy, fix age and message length. Position is always labelled browser-reported and unverified.
+- Kept the Emergency reference packs, map-first default and existing communications interfaces unchanged.
+
+# OpenRF v0.2.119 — Explicit emergency radio handoff
+
+- Added manual selection of a saved SOS draft, editable outgoing text, destination and Meshtastic channel or Reticulum LXMF address.
+- Added explicit confirmation before calling the existing Meshtastic or Reticulum sender; no automatic SOS broadcast, retry or emergency-service contact.
+- Added locally retained handoff attempts that distinguish failed submission, Meshtastic submission, LXMF queueing and Reticulum path requests from **recipient delivery**, which remains unverified.
+- Enforced current transport byte limits and destination validation; Meshtastic broadcast (`^all`) is not allowed in this emergency panel.
+- Added tests using mocked manager responses; no physical two-node RF delivery verification.
+
+# OpenRF v0.2.120 — Evidence-limited routing acknowledgments and retry preparation
+
+- Correlate existing Meshtastic routing acknowledgments to manually submitted SOS attempts by packet ID, recipient, channel and full text; routing ACK is never labelled as read or human-received.
+- Display recorded transmission attempts with their status and a manual Refresh routing status control. Reticulum remains queue/route status only.
+- Add Prepare manual retry for failed/path-requested/routing-error attempts. It restores the previous text and destination but requires another explicit confirmation; no background resend.
+- Migrate private attempt storage without erasing older records and remove attempt details when a draft is deleted.
+- Run API and persistence tests using simulated radio managers; no physical radio delivery or Pi touchscreen verified.
+
+# OpenRF v0.2.121 — Durable emergency outbox and network recovery
+
+- Added a persistent, SQLite-backed offline emergency outbox for addressed Meshtastic or Reticulum messages, independent of radio availability at queue time.
+- Added operator-confirmed Send Now, Prepare Retry, Remove and Refresh actions; never send or retry automatically after reconnect or restart.
+- Interrupted sends recover to UNCERTAIN_AFTER_RESTART and require operator review, avoiding duplicate emergency transmissions after crashes.
+- Added a read-only transport readiness summary based on actual Meshtastic and Reticulum manager state, without assuming remote RF reachability or message delivery.
+- Preserved full messages and receiver addresses in private local storage and remove queued entries alongside their deleted source drafts. Warn if GPS coordinates in a saved draft may be stale.
+- Added queue lifecycle/API tests including no-auto-send guarantees, explicit send results and one-time claim checks. Hardware networking remains unverified.
+
+# OpenRF v0.2.122 — Family/team emergency coordination
+
+- Added private team directories with nicknames, direct Meshtastic node IDs or Reticulum identities, and optional Meshtastic channel.
+- Added grouped offline queueing: one separate addressed, persistent, manually sent outbox item per team member; no group RF broadcast or automatic transmission.
+- Validate every recipient before saving, limit teams to ten destinations, reject duplicates, and require all items to fit their transport byte limits before committing the batch.
+- Display and remove team members and use an existing saved SOS draft to queue copies for an entire team. Previously queued items are not rewritten when the directory changes.
+- Added SQLite/API tests for atomic group queueing, invalid destinations, duplicate members and no automatic sends. Real node delivery remains unverified.
+
+# OpenRF v0.2.124 — Reviewed radio check-in inbox
+
+- Added an explicit, user-initiated snapshot import of received Meshtastic and Reticulum/LXMF messages into an offline SQLite review inbox.
+- Suppress repeat imports, reject outgoing/demo messages, and accept Reticulum candidates only when the receiver reports a valid signature. None of these signals authenticates the named person or validates the message's claims.
+- Review each candidate by separately entering a person label and status, or discard it. Accepted entries become historical `RADIO_MESSAGE_REVIEWED` check-ins with retained transport, radio address and receiver timestamp.
+- Never import claimed remote GPS coordinates, automatically change family status, transmit, poll, alert, or infer real-time location. Physical radio testing is still pending.
+
+# OpenRF v0.2.123 — Family check-ins and reported-status map
+
+- Added quick Safe, Need Assistance, Evacuating and Check-in records with local persistence and clear self-report versus secondhand provenance.
+- Optional opt-in browser location for self-check-ins, with bounded coordinates/accuracy and 60-second freshness; no automatic sharing or continuous tracking.
+- Optional creation of a separate unsent emergency draft from a check-in, ready for later deliberate team outbox queueing.
+- Added local status board, historical timestamps, delete controls and opt-in MapLibre markers for the latest location-bearing self-reports. Markers are reported and historical, not verified live positions.
+- Added explicit GeoJSON API for locally saved location reports and tests for provenance, bounds, persistence, no-transmission status and map data.
+
+## OpenRF v0.2.131 — Private walking breadcrumbs, backtrack preview and Emergency shortcut (2026-11-19)
+
+- Added an opt-in **Map → GPS and walking trails → Walking breadcrumbs and backtrack** panel. Start requests explicit browser location permission and a fresh position before creating a record. While the browser tab stays visible, accepted position fixes append to a local SQLite track. Stop ends the browser position watch; hiding the tab automatically stops it on a best-effort basis. Browser closure, permission revocation, and server restart never silently resume location recording.
+- Records only browser-reported observer positions with UTC timestamps, source identity, age and accuracy; rejects older-than-30-second fixes, accuracy worse than 100 m, invalid values and implausible jumps. Includes minimum spacing, 5,000-point / 100-track limits, deduplication and interrupted-session recovery. No transmitter location, external GNSS hardware verification, live tracking or background Pi GPS logger is claimed.
+- Added saved-track listing, on-map trail and reversed **backtrack visual preview**, clear preview, explicit deletion and confirmed exports in precise-coordinate GeoJSON or interoperable GPX. Start/end markers distinguish recorded outward travel from the reverse display. This is historical geometry—not turn-by-turn guidance, a validated hiking route, safe passage, emergency beacon or guaranteed means of return. Map overlays depend on a working map surface.
+- Added an always-present amber Emergency triangle immediately left of the Messages envelope in non-map headers, and accessible over the map. It opens Emergency readiness in one click and **does not** create, transmit, or send an SOS. Existing Emergency functionality and sidebar navigation remain intact.
+- Added Python persistence, validation, restart, geometry and HTTP endpoint tests plus a Node browser simulation checking explicit consent, poor-fix rejection and hidden-tab stopping. No physical handset, native GPS, offline trail dataset or walking field test was available; those remain pending.
+
+## OpenRF v0.2.132 — Emergency form cleanup and private offline GPX trail library (2026-11-19)
+
+- Rearranged Emergency family check-in controls: the UNSENT-draft checkbox is now a normal side-by-side checkbox row directly under Optional note, followed by the location-status message and then the fresh-location/remove-location buttons. The save action stays underneath. No check-in, location, draft or send behavior changed.
+- Tightened Emergency radio handoff: the live UTF-8 byte counter sits immediately under Outgoing text; Save to offline outbox and Confirm and hand off to radio are left-aligned together with touch-sized buttons. Routing status/refresh and Offline outbox refresh now sit beside the associated information rather than being pushed to far right or centered in grid columns. Existing manual send, queue, confirmations, routing status and unread handling remain unchanged.
+- Added **Map → GPS and walking trails → Offline walking trails**: explicitly import locally selected GPX routes/tracks (500 kB limit), retain disconnected GPX segments, show purple reference paths on a working map, view saved trail metadata, export GeoJSON or delete imports. Trail source/creator is required for attribution. No internet downloads, inferred paths, GPS permission, radio activity, trails declared verified/safe or background network traffic.
+- Imported trail geometry is stored in a separate local SQLite database (`imported-trails.sqlite3`) with caps of 50 trails, 100 segments and 5,000 points per import. The original XML is never persisted. The existing encrypted emergency backup is intentionally limited to the main database and does not include this separate trail library. Imported references are clearly distinguished from actual browser-recorded breadcrumb history.
+- Confirmed the combined Mesh + Reticulum milestone will be released as a complete messaging experience **in a future patch**: one inbox, one outbox, unified compose and transport-aware Reply, while retaining honest delivery states and not silently bridging networks. No partial combined inbox, auto-transmission, protocol bridge or composer replacement in v0.2.132.
+- Added GPX parser validation, entity/DTD rejection, coordinate/size/point-count bounds, persistence and loopback-only HTTP tests, plus a simulated browser import/consent regression. Hardware, visual 5-inch usability, GPS data and downloaded external trail files remain unverified.
+
+## OpenRF v0.2.136 — Walking turn-list fix and Font Awesome navigation icons (2026-11-19)
+
+- **Fixed a real walking-directions regression:** Valhalla could return a valid pedestrian graph route, but the common route-sheet builder rejected any route with `is_driving_route=false` and emitted “A verified road route is required.” Walking routes now render their own turn list without being discarded as a direct-line reference. GPS follow, driving simulation, lane guidance and camera-aware features remain driving-only.
+- Replaced the handmade Drive/Walk selection glyphs with the **Font Awesome Free 6.7.2** solid `car-side` and `person-walking` icons. Removed the arrow from **Get driving directions** (also **Plan walking route**) and placed a local Font Awesome `location-arrow` on the **Start navigation** controls. No remote icon CDN or dependency; attribution/license recorded in `docs/THIRD_PARTY.md`.
+- Bumped the route-helper browser cache key so an older JS file cannot reintroduce this fault after installation. Added an end-to-end JavaScript regression for a locally returned walking route, negative guards against walking GPS follow and static icon serving checks.
+- Repaired the **shared header on every non-map page**, including Emergency, Analysis, Spectrum, Messages, Radio, and Hardware: the existing in-page heading and description are the visible title, while the top utility row no longer repeats the title. The device-local clock sits in the utility flow alongside the status/shortcut controls instead of overlapping the middle status badges. Full-screen Map's overlay header is unchanged; keyboard menu focus now targets the visible page title.
+- This fixes the client-side mistaken rejection, not an absent Valhalla container or missing pedestrian graph coverage. The user must test the actual selected route with their installed graph; no local Docker daemon or real trail/GPS access was available to verify.
+
+
+## OpenRF v0.2.171 — Opt-in SDR weather sensors and rain-rate history (2026-11-21)
+
+- Added **Wireless weather sensors · RTL-SDR** to Weather Station → Stations & Sensors. A compatible Linux-visible RTL-SDR and separately installed open-source `rtl_433` executable can decode on-demand weather broadcasts. The operator explicitly selects 433.92, 868.3 or 915 MHz and a strictly bounded 10-, 20- or 30-second **Listen** operation, with **Stop** and **Refresh status** controls. Merely visiting the page or checking status does not open the receiver; no background scan, continuous collection, RF transmission or external service is started.
+- Presents actual *decoder-reported* model/ID/channel, available normalized weather measurements, optional reported battery flag and listening-window UTC, with identity/time/accuracy marked **UNVERIFIED**. Ignores unrelated radio/remote codes and measurements lacking a distinguishable decoder-reported sensor identity. An operator must select a previously created local station and explicitly **Save this sensor**; browser-supplied measurements cannot be injected as a decoded receipt, and unsaved raw receiver output is not persisted.
+- Protects RTL-SDR index 0 from simultaneous use by OpenRF's **Radio Receiver**, **SDR spectrum capture** and new weather listener using a shared start lock and reciprocal running-state checks. Missing executable, absent/inaccessible SDR, decoding failures, timeout and early stop are reported without fabricating observations. Optional tool and hardware availability are separate from compatibility proof.
+- Extended the local SQLite weather archive with decoder provenance and **rain rate** (`rain_rate_mm_h`) distinct from interval rain (`rain_interval_mm`); rtl_433's cumulative `rain_mm` counter is deliberately *not* treated as interval rainfall. Preserves prior records via transactional v0.2.170 migration, enables multiple distinct sensors in one station/UTC second, and extends manual/WeeWX CSV input and history chart/export to the new field.
+- Added parser, bounded lifecycle, selected-save/receipt, HTTP/conflict, historical migration and JavaScript control tests. **508 Python tests and 138 JavaScript suites passed locally**, with compilation/syntax validation. Details: `docs/releases/100-199/RELEASE_0.2.171_TESTS.md`. **Live RTL-SDR weather decoding, WSL USB passthrough, station calibration and Pi touchscreen usability still require physical testing.**
+
+## OpenRF v0.2.172 — Opt-in USB/ESP32 weather bridge (2026-11-21)
+
+- Added a separate **Wired weather sensors · USB / ESP32** panel under Weather Station → Stations & Sensors. The operator explicitly **Refreshes Linux ports**, chooses one, **Probes** the `openrf.weather.serial.v1` protocol, and optionally **Reads one snapshot**. Port inventory never opens a serial device or assumes compatibility. The selected port opens only for a bounded 115200-baud handshake/snapshot and closes after the operation. No automatic pairing, network/radio transmission, sensor scan, background polling or auto-save.
+- Introduced a strict, documented, open-source **OpenRF Weather Serial v1** JSON command protocol for user-programmed USB serial weather bridges: bounded source/hardware IDs, explicit WEATHER capability, up to 16 identified sensor readings with canonical SI field names, host UTC receipt, optional firmware-reported UTC/measurement age, unverified freshness and a >120-second stale marker. The interface is not marketed as universal proprietary USB compatibility. The browser can save only a selected server-held, expiring candidate receipt; no browser-fabricated measurements are accepted as hardware readings.
+- Ensured weather probes/snapshots do not open ports claimed by **Meshtastic**, **MeshCore** or **Reticulum RNode**; the existing OpenRF USB sensor lock also prevents simultaneous serial sensor exchanges. The hardware registry reports Weather Serial support as **port visible, identity unverified**, never as a confirmed connected sensor.
+- Included **optional experimental ESP32-S3 + BME280 Arduino source** for on-demand temperature/humidity/pressure readings. Hardware wiring, Arduino-ESP32 build, Adafruit BME280 library and physical sensor accuracy are **not verified**. It does not measure wind, rain, UV, GPS or other sensor values without separate hardware/firmware work.
+- Added a transactional v0.2.171→v0.2.172 weather SQLite migration retaining existing records, new `OPENRF_SERIAL_WEATHER_REPORTED` provenance, per-reading host/device timing and freshness metadata in history/CSV. Existing Ecowitt/WeeWX, rtl_433, manual history and all other OpenRF features remain independent. Added strict mock decoder, serial-port, receipt, migration, API conflict and UI tests.
+- Reviewed the user's GitHub Actions log: **three CI failures expected stale v0.2.169 strings** in app-settings, Reticulum asset and weather script tests, while the served code was v0.2.171. These checks now derive/assert the actual backend version; a centralized JavaScript regression test checks UI cache keys against version metadata. This addresses the observed assertion mismatch, not a hardware fault. See `docs/releases/100-199/RELEASE_0.2.172_TESTS.md` for test results and remaining physical checks.
+- Bundled the project's existing **GPL-3.0-or-later** choice as a complete standard GNU GPLv3 `LICENSE` text, matching the user's prior GitHub licensing commits. Optional/third-party component licenses are separate.
+- **516 Python tests and 139 JavaScript suites passed locally**, plus Python compilation and JavaScript syntax checks. Only firmware/hardware and actual post-push GitHub Actions validation remain unverified.
+
+## OpenRF v0.2.173 — Explicit weather recording and session history (2026-11-21)
+
+- Added **Start recording / Stop recording** to the Weather Station dashboard: a user-selected Ecowitt RFC1918 gateway or a precise USB/ESP32 Weather Serial v1 sensor ID/channel, with 60, 120, 300, 600 or 900 second interval. No recording begins at startup/page load, no auto-resume after app restart, and no transmission or automatic rtl_433 SDR listening. Existing manual, imported, Ecowitt, SDR and USB on-demand actions are unchanged.
+- Added a single bounded background weather worker (max 72 hours/5,000 saved samples per session, three consecutive failure stop). Refuses an overlapping recording; uses the existing messaging/serial ownership locks for each USB snapshot. Skips stale/unknown-age/clock-skewed USB readings and identical device UTC timestamps. Gateway reports remain explicitly unverified, including freshness.
+- Added local SQLite weather recording sessions with persistent time range, source/interval, counts, error reasons and clean/interrupted/limited termination states. Migration retains existing weather readings and adds an optional per-reading `recording_session_id` included in CSV exports and accepted (as non-authoritative metadata) by CSV reimports. The session-history UI shows the last 20 records without any background hardware probe.
+- Reconfirmed the v0.2.172 fix to old v0.2.169 GitHub Actions assertion expectations; tests and frontend cache keys follow current v0.2.173 packaging. See `docs/releases/100-199/RELEASE_0.2.173_TESTS.md` for local test results and physical-verification limits.
+- **522 Python tests and 139 JavaScript suites passed locally**, including synthetic weather recorder start/stop, SQLite interruption recovery, exact USB selection, stale/duplicate suppression and MeshCore USB contention tests. Hardware and remote GitHub CI are unverified.
+

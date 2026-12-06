@@ -11,7 +11,7 @@ The operator approved this extension following the independent review of v0.2.34
 | 0P-E | 0.2.347 | Feature-specific frontend event bindings | Implementation delivered; [release evidence](RELEASE_0.2.347_TESTS.md); fresh CI pending |
 | 0P-F | 0.2.348 | Safe rendering, HTML sink audit and validated static resource manifest | Implementation delivered; [review and validation](RELEASE_0.2.348_TESTS.md); rendered browser and CI pending |
 | 0P-G | 0.2.349 | Incremental lint/type coverage and critical-module checks | Configuration and regression gates expanded; [validation record](RELEASE_0.2.349_TESTS.md); pinned-tool execution pending |
-| 0P-H | 0.2.350 | Repository hygiene, historical documentation organization and final validation | Planned |
+| 0P-H | 0.2.350 | Repository hygiene, historical documentation organization and final validation | Implementation delivered; [acceptance report](PHASE_0P_ACCEPTANCE.md); [validation record](RELEASE_0.2.350_TESTS.md); CI/operator gates pending |
 
 ## Review finding disposition
 

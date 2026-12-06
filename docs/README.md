@@ -1,6 +1,6 @@
 # OpenRF documentation index
 
-Start with the [project README](../README.md), [roadmap](../ROADMAP.md), [feature inventory](FEATURE_INVENTORY.md), and [changelog](../CHANGELOG.md). Version-specific `RELEASE_*_TESTS.md` files are historical validation records; their limitations apply to their release. Use current source and the latest record rather than treating old instructions as current.
+Start with the [project README](../README.md), [roadmap](../ROADMAP.md), [feature inventory](FEATURE_INVENTORY.md), and [changelog](../CHANGELOG.md). The [release validation index](releases/README.md) locates all version-specific `RELEASE_*_TESTS.md` records; their limitations apply to their release. Use current source and the latest record rather than treating old instructions as current.
 
 | Topic | Guides |
 |---|---|
