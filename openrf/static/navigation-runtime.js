@@ -3858,6 +3858,7 @@ function updateMap() {
   window.OpenRFPublicMesh?.vector(state.map);
   window.OpenRFCellular?.vector(state.map);
   window.OpenRFAprsMap?.vector(state.map);
+  window.OpenRFJournalMap?.vector(state.map);
 }
 function switchToRasterMap(reason) {
   closeMapFeatureInfo();
@@ -4088,6 +4089,7 @@ function startRasterMap(reason, view = null) {
       window.OpenRFPublicMesh?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFCellular?.raster(nextPins,raster,width,height,worldPixel,pixelWorld);
       window.OpenRFAprsMap?.raster(nextPins,raster,width,height,worldPixel);
+      window.OpenRFJournalMap?.raster(nextPins,raster,width,height,worldPixel);
       pins.replaceChildren(nextPins);
       renderAreaOverlay();
       renderNavigationOverlay();

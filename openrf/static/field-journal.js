@@ -7,7 +7,7 @@
   const api = (path, method, body) => OpenRFCore.jsonRequest(path, method, body, {noStore:true});
   let selected = null, dirty = false, busy = false, page = 1, generation = 0;
   let locationChange, draftLocation = null, manualPending = false, gpsPending = false, gpsGeneration = 0;
-  let filters = {q:'', category:'', tag:'', sort:'newest'};
+  let filters = {q:'', category:'', tag:'', sort:'newest', located:'', media:'', linked:''};
   const sortLabels = {newest:'newest first', oldest:'oldest first', updated:'recently edited', title_asc:'title A–Z', title_desc:'title Z–A'};
   const fields = ['title','note','category','tags'];
   const status = message => { $('status').textContent = message; };
@@ -412,19 +412,91 @@
     finally { setBusy(false); }
   });
   function applyFilters() {
-    filters = {q:$('query').value, category:$('filter-category').value, tag:$('filter-tag').value, sort:$('sort').value || 'newest'};
+    filters = {q:$('query').value, category:$('filter-category').value, tag:$('filter-tag').value, sort:$('sort').value || 'newest',located:$('filter-located').value,media:$('filter-media').value,linked:$('filter-linked').value};
     load(1);
   }
   $('filter').addEventListener('submit',event=>{event.preventDefault();applyFilters();});
   $('sort').addEventListener('change',applyFilters);
   $('filter-category').addEventListener('change',applyFilters);
+  for(const name of ['located','media','linked']) $('filter-'+name).addEventListener('change',applyFilters);
   $('reset').addEventListener('click',()=>{
     $('query').value = $('filter-category').value = $('filter-tag').value = '';
+    for(const name of ['located','media','linked']) $('filter-'+name).value='';
     $('sort').value = 'newest';
     applyFilters();
   });
   $('prev').addEventListener('click',()=>{if(page>1)load(page-1);});
   $('next').addEventListener('click',()=>load(page+1));
+  for(const name of ['location','media','links']) $('export-'+name).checked=false;
+  $('export').addEventListener('click',async()=>{
+    if(busy || $('export').disabled)return;
+    if(!window.confirm('Download an unencrypted ZIP of saved entries matching the applied filters? Unsaved edits are not included.'))return;
+    $('export').disabled=true;
+    $('export-status').textContent='Preparing local archive…';
+    try {
+      const body={filters:{...filters},include_location:!!$('export-location').checked,include_media:!!$('export-media').checked,include_links:!!$('export-links').checked};
+      const response=await OpenRFCore.request('/api/journal/export',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      if(!response.ok){const error=await response.json();throw new Error(error.error||'Export failed');}
+      const blob=await response.blob();if(blob.type!=='application/zip')throw new Error('Unexpected export response');
+      const url=URL.createObjectURL(blob),link=element('a','');link.href=url;link.download='openrf-field-journal.zip';
+      document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+      $('export-status').textContent='Archive prepared. Check your browser downloads.';
+    } catch(error) {$('export-status').textContent=error.message||'Could not export journal.';}
+    finally {$('export').disabled=false;}
+  });
+  // Separate historical layer. No automatic location reads or persisted visibility.
+  const visible=document.getElementById('journal-map-visible'), mapStatus=document.getElementById('journal-map-status');
+  const refreshButton=document.getElementById('journal-map-refresh');
+  let points=[], mapEpoch=0, markerEpoch=0, renderedEpoch=-1, renderedMap=null, markers=[], openEpoch=0;
+  function clearMarkers(){for(const marker of markers)marker.remove();markers=[];renderedMap=null;renderedEpoch=-1;}
+  function drawMap(){window.OpenRFJournalMapBridge?.redraw();}
+  async function refreshMarkers(){
+    const mine=++mapEpoch;openEpoch++;points=[];markerEpoch++;clearMarkers();drawMap();
+    refreshButton.disabled=!visible.checked;
+    if(!visible.checked){mapStatus.textContent='Off · private saved locations only.';return;}
+    mapStatus.textContent='Loading saved journal locations…';
+    try {
+      const result=await api('/api/journal/map','GET');
+      if(mine!==mapEpoch||!visible.checked)return;
+      points=result.points.filter(p=>p.location&&validCoordinates(p.location.latitude,p.location.longitude));markerEpoch++;
+      mapStatus.textContent=`${points.length} historical journal location(s)`+(result.truncated?' · newest 500 only':'')+' · not live GPS';drawMap();
+    }catch(_){if(mine===mapEpoch)mapStatus.textContent='Could not load journal locations. Refresh to retry.';}
+  }
+  async function openMarker(point){
+    if(!visible.checked || busy || !window.OpenRFJournalMapBridge?.canOpen() || !allowDiscard())return;
+    const mine=++openEpoch, before=selected, oldDirty=dirty, oldGps=gpsGeneration;
+    try{
+      const result=await api('/api/journal/entry?id='+encodeURIComponent(point.id),'GET');
+      if(mine!==openEpoch||!visible.checked||!window.OpenRFJournalMapBridge?.canOpen()||busy||selected!==before||dirty!==oldDirty||gpsGeneration!==oldGps)return;
+      edit(result.entry);window.OpenRFJournalMapBridge.open();$('title').focus();
+    }catch(_){if(mine===openEpoch)mapStatus.textContent='Entry unavailable. Refresh journal markers.';}
+  }
+  function markerButton(point){
+    const button=element('button','▤','journal-map-pin');button.type='button';
+    button.title=`${point.title} · ${point.category} · ${point.location.source==='gpsd'?'historical GPS snapshot':'manual location'}`;
+    button.setAttribute('aria-label','Open journal entry: '+point.title);
+    button.addEventListener('click',event=>{event.stopPropagation();openMarker(point);});return button;
+  }
+  window.OpenRFJournalMap={
+    vector(map){
+      if(!visible?.checked){clearMarkers();return;}
+      if(renderedMap===map&&renderedEpoch===markerEpoch)return;
+      clearMarkers();renderedMap=map;renderedEpoch=markerEpoch;
+      if(!window.maplibregl?.Marker)return;
+      for(const point of [...points].reverse())markers.push(new window.maplibregl.Marker({element:markerButton(point)}).setLngLat([point.location.longitude,point.location.latitude]).addTo(map));
+    },
+    raster(parent,raster,width,height,worldPixel){
+      clearMarkers();if(!visible?.checked)return;
+      const center=worldPixel(raster.center[0],raster.center[1],raster.zoom),size=256*2**raster.zoom;
+      for(const point of [...points].reverse()){
+        const pos=worldPixel(point.location.longitude,point.location.latitude,raster.zoom),dx=((pos[0]-center[0]+size*1.5)%size)-size/2,dy=pos[1]-center[1];
+        if(Math.abs(dx)>width/2+20||Math.abs(dy)>height/2+20)continue;
+        const pin=markerButton(point);pin.classList.add('journal-map-raster-pin');pin.style.left=`${width/2+dx}px`;pin.style.top=`${height/2+dy}px`;parent.append(pin);
+      }
+    }
+  };
+  if(visible){visible.checked=false;visible.addEventListener('change',refreshMarkers);refreshButton.addEventListener('click',refreshMarkers);
+    document.addEventListener('openrf:map-shown',()=>{if(visible.checked)refreshMarkers();});}
   document.addEventListener('openrf:field-journal-shown',()=>load(page));
   window.addEventListener('beforeunload',event=>{if(dirty || busy || gpsPending || capturePending || mediaDraft){event.preventDefault();event.returnValue='';}});
 })();

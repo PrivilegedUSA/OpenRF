@@ -11,6 +11,7 @@ import re
 import sys
 import tempfile
 import threading
+import zipfile
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -360,6 +361,24 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         press(page.locator('#journal-media-list button').first)
         page.wait_for_function("document.querySelector('#journal-media-preview img')?.naturalWidth === 1")
 
+        page.locator('#journal-filter-located').select_option('yes')
+        expect(row).to_contain_text('Synthetic journal browser test')
+        page.locator('#journal-filter-media').select_option('yes')
+        expect(row).to_contain_text('Synthetic journal browser test')
+        press(page.get_by_text('Export matching saved entries', exact=True))
+        for option in ('location', 'media', 'links'):
+            expect(page.locator('#journal-export-' + option)).not_to_be_checked()
+        page.once('dialog', lambda dialog: dialog.accept())
+        expected_journal_writes.append('/api/journal/export')
+        with page.expect_download() as download:
+            press(page.locator('#journal-export'))
+        with zipfile.ZipFile(download.value.path()) as archive:
+            assert archive.namelist() == ['journal.json']
+            exported = json.loads(archive.read('journal.json'))['entries']
+            assert len(exported) == 1 and exported[0]['title'] == 'Synthetic journal browser test'
+            assert not {'location', 'attachments', 'links'}.intersection(exported[0])
+        press(page.get_by_text('Export matching saved entries', exact=True))
+        press(page.locator('#journal-reset'))
         page.locator('#journal-sort').select_option('oldest')
         expect(page.locator('#journal-list-status')).to_contain_text('oldest first')
         page.locator('#journal-filter-tag').fill('nonmatching')

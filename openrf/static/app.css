@@ -3350,3 +3350,8 @@ body.map-workspace .topbar button {border:0!important;}
 .journal-media video,.journal-media-preview img{display:block;max-width:100%;max-height:320px;object-fit:contain;border-radius:8px;margin:8px 0}
 .journal-media-preview audio{max-width:100%;width:100%;margin:8px 0}.journal-media-preview{overflow-wrap:anywhere}
 .journal-media .journal-entry{cursor:default}.journal-media .field-context-actions{margin:8px 0}
+
+/* Historical journal locations, deliberately distinct from RF and GPS markers. */
+.journal-map-pin{width:26px;height:26px;display:grid;place-items:center;border:2px solid #f9e4ae;border-radius:5px;background:#735327;color:#fff7e4;font-size:16px;line-height:1;padding:0;cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px #0009;}
+.journal-map-raster-pin{position:absolute;transform:translate(-50%,-50%);}
+.journal-layer-dot{display:inline-block;width:12px;height:12px;border-radius:3px;background:#735327;border:1px solid #f9e4ae;}

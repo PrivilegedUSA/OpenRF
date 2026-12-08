@@ -1,20 +1,21 @@
 """Journal endpoints, using the central authenticated loopback boundary."""
 from urllib.parse import parse_qs, urlparse
-from .. import field_journal, journal_links
+from .. import field_journal, journal_links, journal_export
 from ..request_errors import RequestValidationError
 from ..router import Route
 
 
 def get_entries(self, body):
     query = parse_qs(urlparse(self.path).query, keep_blank_values=True)
-    if set(query) - {'q', 'category', 'page', 'sort', 'tag'} or any(len(v) != 1 for v in query.values()):
+    if set(query) - {'q', 'category', 'page', 'sort', 'tag', 'located', 'media', 'linked'} or any(len(v) != 1 for v in query.values()):
         raise RequestValidationError('Invalid journal query')
     page = query.get('page', ['1'])[0]
     if not page.isascii() or not page.isdecimal() or len(page) > 3:
         raise RequestValidationError('Invalid journal page')
     return self._json(200, field_journal.list_entries(self.repo, query.get('q', [''])[0],
                       query.get('category', [''])[0], int(page),
-                      sort=query.get('sort', ['newest'])[0], tag=query.get('tag', [''])[0]))
+                      sort=query.get('sort', ['newest'])[0], tag=query.get('tag', [''])[0],
+                      **{k: query.get(k, [''])[0] for k in ('located','media','linked')}))
 
 
 def post_entry(self, body):
@@ -88,7 +89,26 @@ def post_link_remove(self, body):
     return self._json(status, result)
 
 
+def get_map(self, body):
+    if urlparse(self.path).query:
+        raise RequestValidationError('Invalid journal map query')
+    return self._json(200, journal_export.map_points(self.repo))
+
+
+def get_entry(self, body):
+    result = journal_export.get_entry(self.repo, *_media_query(self, ('id',)))
+    return self._json(200, {'entry':result}) if result is not None else self._error(404, 'Journal entry not found')
+
+
+def post_export(self, body):
+    raw = journal_export.export(self.repo, body)
+    return self._send(200, raw, 'application/zip', extra_headers={'Content-Disposition':'attachment; filename="openrf-field-journal.zip"'})
+
+
 ROUTES = (
+    Route('GET', '/api/journal/map', get_map),
+    Route('GET', '/api/journal/entry', get_entry),
+    Route('POST', '/api/journal/export', post_export, requires_object=True),
     Route('GET', '/api/journal/links/candidates', get_link_candidates),
     Route('GET', '/api/journal/links', get_links),
     Route('POST', '/api/journal/links', post_link, requires_object=True),

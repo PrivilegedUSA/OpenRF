@@ -178,6 +178,8 @@ bindPickedDestinationActions();
 // Workspace function: application-shell-workspace.mjs#makeMapFeatureSnapButton
 // Workspace function: application-shell-workspace.mjs#showMapFeaturePopup
 window.OpenRFMapFeatureInfo={close:closeMapFeatureInfo,show:showMapFeaturePopup,snap:snapToMapFeature,snapButton:makeMapFeatureSnapButton,openSheet:()=>setMapSurveyOpen(true)};
+window.OpenRFJournalMapBridge={redraw:()=>updateMap(),canOpen:()=>document.body.classList.contains('map-workspace')&&!state.navPicking&&!state.areaChoosing&&!state.navAvoidPicking&&!state.navFollowId&&!state.navDemoActive,
+  open:()=>showPage('field-journal',{autoLocate:false})};
 // Journal source navigation opens the existing workspace, never starts GPS.
 window.OpenRFJournalNavigation = (kind, sourceId) => {
   const pages={weather:'weather',observation:'discoveries',investigation:'sessions',survey:'sessions',trip:'map'};

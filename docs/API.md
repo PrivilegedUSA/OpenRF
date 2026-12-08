@@ -29,6 +29,6 @@ Add or modify a route in its owning module, preserve authentication and response
 
 `GET /api/navigation/gnss` also accepts the explicit `X-OpenRF-GNSS-Consent: field-toolkit` header for a one-shot local gpsd read. Authentication and same-origin restrictions remain in force; no query parameters are accepted. `POST /api/field-toolkit/terrain` accepts only numeric `latitude` and `longitude` in geographic bounds. It samples installed HGT terrain under the terrain operation lock and returns `local_terrain` or `unavailable`, nullable `elevation_m`, tile name and provenance flags. No online lookup or persistent query record; no raw location in the URL. See [Field Toolkit](FIELD_TOOLKIT.md).
 
-## Field Journal (v0.3.7)
+## Field Journal (v0.3.8)
 
-See the [private journal API and storage contract](FIELD_JOURNAL.md). All twelve endpoints require existing administrative authentication.
+See the [private journal API and storage contract](FIELD_JOURNAL.md). All fifteen endpoints require existing administrative authentication.

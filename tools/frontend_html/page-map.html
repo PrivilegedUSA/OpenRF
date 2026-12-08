@@ -153,6 +153,9 @@
               <label><input type="checkbox" data-camera-type="RED_LIGHT"> <i class="layer-dot camera-red"></i> Red-light cameras</label>
               <label><input type="checkbox" data-camera-type="SPEED"> <i class="layer-dot camera-speed"></i> Speed cameras</label>
             </div>
+            <div class="map-layer-options"><label><input type="checkbox" id="journal-map-visible"> <i class="journal-layer-dot" aria-hidden="true"></i> Field Journal (historical locations)</label></div>
+            <p class="small muted" id="journal-map-status" role="status">Off · private saved locations only.</p>
+            <button type="button" class="btn outline" id="journal-map-refresh" disabled>Refresh journal markers</button>
             <section class="camera-map-manager" id="camera-map-manager" aria-label="Camera locations and imports">
               <strong class="camera-section-heading">Camera locations</strong>
               <p class="small muted">Community reports · not verified or necessarily operational.</p>

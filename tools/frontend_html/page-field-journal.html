@@ -68,9 +68,17 @@
                 <label for="journal-filter-category">Category<select class="field" id="journal-filter-category"><option value="">All categories</option><option>General</option><option>Radio</option><option>Travel</option><option>Weather</option><option>Emergency</option><option>Equipment</option><option>Other</option></select></label>
                 <label for="journal-filter-tag">Tag<input class="field" id="journal-filter-tag" type="search" maxlength="32" autocomplete="off" placeholder="Any tag"></label>
                 <label for="journal-sort">Sort by<select class="field" id="journal-sort"><option value="newest" selected>Newest first</option><option value="oldest">Oldest first</option><option value="updated">Recently edited</option><option value="title_asc">Title A–Z</option><option value="title_desc">Title Z–A</option></select></label>
+                <label for="journal-filter-located">Location<select class="field" id="journal-filter-located"><option value="">Any</option><option value="yes">With location</option><option value="no">Without location</option></select></label>
+                <label for="journal-filter-media">Media<select class="field" id="journal-filter-media"><option value="">Any</option><option value="yes">With attachments</option><option value="no">Without attachments</option></select></label>
+                <label for="journal-filter-linked">Linked records<select class="field" id="journal-filter-linked"><option value="">Any</option><option value="yes">With linked records</option><option value="no">Without linked records</option></select></label>
               </div>
               <div class="field-context-actions"><button class="btn outline" type="submit">Search / refresh</button><button class="btn outline" id="journal-reset" type="button">Clear filters</button></div>
             </form>
+            <details class="journal-location"><summary>Export matching saved entries</summary>
+              <p class="small muted">Exports up to 200 entries matching the applied filters, across all pages. ZIP is not encrypted. Notes, titles, tags, linked record text and original media may contain private locations or other sensitive information even when structured coordinates are excluded.</p>
+              <div class="map-layer-options"><label><input type="checkbox" id="journal-export-location"> Include structured locations</label><label><input type="checkbox" id="journal-export-media"> Include original photos / audio (may contain metadata)</label><label><input type="checkbox" id="journal-export-links"> Include linked snapshots</label></div>
+              <button class="btn outline" type="button" id="journal-export">Download journal ZIP</button><p id="journal-export-status" class="small" role="status"></p>
+            </details>
             <p id="journal-list-status" class="small" role="status">Open the journal to load your entries.</p><div id="journal-list" class="journal-list"></div>
             <div class="field-context-actions"><button class="btn outline" id="journal-prev" type="button" disabled>Previous</button><span id="journal-page" class="small">Page 1</span><button class="btn outline" id="journal-next" type="button" disabled>Next</button></div>
           </div>

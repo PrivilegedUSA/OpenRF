@@ -152,15 +152,13 @@ def entry(row):
     return result
 
 
-def list_entries(repo, query='', category='', page=1, sort='newest', tag=''):
+def _filters(query='', category='', sort='newest', tag='', located='', media='', linked=''):
     query = text(query, 'search', 120)
     tag = text(tag, 'tag filter', 32)
     if not isinstance(sort, str) or sort not in SORT_ORDERS:
         raise RequestValidationError('Unknown journal sort order')
     if category and category not in CATEGORIES:
         raise RequestValidationError('Unknown journal category')
-    if type(page) is not int or not 1 <= page <= MAX_ENTRIES // PAGE_SIZE:
-        raise RequestValidationError('Invalid journal page')
     clauses, args = [], []
     if category:
         clauses.append('category=?')
@@ -171,11 +169,28 @@ def list_entries(repo, query='', category='', page=1, sort='newest', tag=''):
     if query:
         clauses.append('instr(casefold(title || char(10) || note || char(10) || tag_text(tags)), ?) > 0')
         args.append(query.casefold())
-    where = ' WHERE ' + ' AND '.join(clauses) if clauses else ''
+    for value, expression in ((located, 'location IS NOT NULL'),
+                              (media, 'EXISTS (SELECT 1 FROM field_journal_media m WHERE m.entry_id=field_journal.id)'),
+                              (linked, 'EXISTS (SELECT 1 FROM field_journal_links l WHERE l.entry_id=field_journal.id)')):
+        if value not in ('', 'yes', 'no'):
+            raise RequestValidationError('Invalid journal presence filter')
+        if value:
+            clauses.append(expression if value == 'yes' else 'NOT (' + expression + ')')
+    return (' WHERE ' + ' AND '.join(clauses) if clauses else ''), args
+
+
+def _filter_functions(db):
+    db.create_function('casefold', 1, str.casefold, deterministic=True)
+    db.create_function('tag_text', 1, lambda value: '\n'.join(json.loads(value)), deterministic=True)
+    db.create_function('has_tag', 2, lambda value, target: int(any(t.casefold() == target for t in json.loads(value))), deterministic=True)
+
+
+def list_entries(repo, query='', category='', page=1, sort='newest', tag='', located='', media='', linked=''):
+    if type(page) is not int or not 1 <= page <= MAX_ENTRIES // PAGE_SIZE:
+        raise RequestValidationError('Invalid journal page')
+    where, args = _filters(query, category, sort, tag, located, media, linked)
     with repo._lock, repo._connect() as db:
-        db.create_function('casefold', 1, str.casefold, deterministic=True)
-        db.create_function('tag_text', 1, lambda value: '\n'.join(json.loads(value)), deterministic=True)
-        db.create_function('has_tag', 2, lambda value, target: int(any(t.casefold() == target for t in json.loads(value))), deterministic=True)
+        _filter_functions(db)
         db.execute('BEGIN')
         rows = db.execute('SELECT * FROM field_journal' + where + ' ORDER BY ' + SORT_ORDERS[sort] + ' LIMIT ? OFFSET ?',
                           (*args, PAGE_SIZE + 1, (page-1)*PAGE_SIZE)).fetchall()

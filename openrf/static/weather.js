@@ -1,4 +1,4 @@
-/* OpenRF v0.3.7 weather hub — opt-in local recording and source-tagged history. */
+/* OpenRF v0.3.8 weather hub — opt-in local recording and source-tagged history. */
 (() => {
   'use strict';
   const el = id => document.getElementById(id);
