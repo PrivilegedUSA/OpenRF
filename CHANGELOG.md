@@ -11,6 +11,10 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.9 — Authenticated browser smoke correction
+
+- Replace CSP-sensitive in-page polling with bounded runner-side evaluation and a locator property assertion for decoded journal media. Keep runtime CSP and all smoke requirements unchanged. Phase 3 remains next. See [validation](docs/RELEASE_0.3.9_TESTS.md).
+
 ## OpenRF v0.3.8 — Phase 2E Journal map integration and export
 
 - Add opt-in historical journal markers for vector and raster maps, direct saved entry opening, presence filters and a bounded read-only ZIP export with explicit location/media/link disclosure choices. No new schema or dependency. Unencrypted export may contain sensitive text or media metadata; large selections require narrower filters. See [journal guide](docs/FIELD_JOURNAL.md) and [validation](docs/RELEASE_0.3.8_TESTS.md).

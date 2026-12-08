@@ -11,10 +11,28 @@ import re
 import sys
 import tempfile
 import threading
+import time
 import zipfile
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def wait_for_condition(page, expression, *, arg=None, timeout=15000):
+    """Poll via separate DevTools evaluations, never in-document string eval.
+
+    Playwright wait_for_function may evaluate a string inside its polling
+    callback after the initial DevTools CSP exemption has ended. Keep the
+    application's strict CSP intact and do the polling in the test runner.
+    """
+    deadline = time.monotonic() + timeout / 1000
+    while True:
+        if page.evaluate(expression, arg):
+            return
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise AssertionError(f'Browser condition timed out after {timeout} ms: {expression}')
+        time.sleep(min(0.05, remaining))
 
 
 def check_map_workspace(page, choose, press, tile_responses, *, fallback):
@@ -31,7 +49,7 @@ def check_map_workspace(page, choose, press, tile_responses, *, fallback):
             expect(page.locator('#map canvas.maplibregl-canvas')).to_be_visible()
             # Read the actual application's existing map handle. A loaded style
             # or blank canvas alone is not evidence of working offline tiles.
-            page.wait_for_function("""() => {
+            wait_for_condition(page, """() => {
                 const map = window.OpenRFMapReadOnly?.();
                 const style = map?.getStyle();
                 if (!style?.metadata?.['openrf:offline'] || !map.getSource('survey-data')) return false;
@@ -46,7 +64,7 @@ def check_map_workspace(page, choose, press, tile_responses, *, fallback):
                          '#map-tool-rail [data-map-tool="offline"]', '#map .openrf-recenter-button'):
             locator = page.locator(selector)
             expect(locator).to_be_visible()
-            page.wait_for_function("""selector => {
+            wait_for_condition(page, """selector => {
                 const r = document.querySelector(selector)?.getBoundingClientRect();
                 return r && r.width > 0 && r.height > 0 && r.left >= -1 && r.top >= -1 &&
                     r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
@@ -136,7 +154,7 @@ def check_local_preferences(page, choose, press):
     expect(frame).to_have_attribute('src', 'about:blank')
     expect(frame).to_have_attribute('referrerpolicy', 'no-referrer')
     # Test browser enforcement, not just the sandbox attribute string.
-    page.wait_for_function("""() => {
+    wait_for_condition(page, """() => {
         const frame = document.querySelector('#browser-preview');
         if (!frame?.contentWindow) return false;
         try { void frame.contentWindow.document; return false; }
@@ -157,7 +175,7 @@ def check_responsive_navigation(page, choose, press):
     sidebar = page.locator('#main-sidebar')
     expect(menu).to_be_visible()
     expect(menu).to_have_attribute('aria-expanded', 'false')
-    page.wait_for_function("document.querySelector('#main-sidebar').inert")
+    wait_for_condition(page, "document.querySelector('#main-sidebar').inert")
     press(menu)
     expect(menu).to_have_attribute('aria-expanded', 'true')
     expect(page.locator('.nav-btn[data-page="overview"]')).to_be_focused()
@@ -174,13 +192,13 @@ def check_responsive_navigation(page, choose, press):
     press(radios)
     expect(page.locator('#hardware-panel-radios')).to_be_visible()
     # Require actual scrollable content rather than adding artificial spacers.
-    page.wait_for_function('document.documentElement.scrollHeight - innerHeight >= 240')
+    wait_for_condition(page, 'document.documentElement.scrollHeight - innerHeight >= 240')
     page.evaluate('window.scrollTo(0, 240)')
-    page.wait_for_function('Math.abs(scrollY - 240) <= 2')
+    wait_for_condition(page, 'Math.abs(scrollY - 240) <= 2')
     page.reload(wait_until='load')
     expect(radios).to_have_attribute('aria-selected', 'true')
     expect(page.locator('#hardware-panel-radios')).to_be_visible()
-    page.wait_for_function('Math.abs(scrollY - 240) <= 2')
+    wait_for_condition(page, 'Math.abs(scrollY - 240) <= 2')
     expect(radios).to_have_attribute('tabindex', '0')
     expect(system).to_have_attribute('tabindex', '-1')
     # Real keyboard navigation from the active sticky tab; focus must not undo reset.
@@ -188,16 +206,16 @@ def check_responsive_navigation(page, choose, press):
     expect(system).to_be_focused()
     expect(system).to_have_attribute('aria-selected', 'true')
     expect(page.locator('#hardware-panel-radios')).to_be_hidden()
-    page.wait_for_function('scrollY <= 2')
+    wait_for_condition(page, 'scrollY <= 2')
     system.press('Home')
     expect(page.locator('#hardware-tab-dashboard')).to_be_focused()
     expect(page.locator('#hardware-panel-dashboard')).to_be_visible()
-    page.wait_for_function('scrollY <= 2')
+    wait_for_condition(page, 'scrollY <= 2')
     choose('overview')
     # A wide monitor should restore the permanent sidebar, not leave an inert drawer.
     page.set_viewport_size({'width': 1600, 'height': 900})
     expect(menu).to_be_hidden()
-    page.wait_for_function("!document.querySelector('#main-sidebar').inert && !document.querySelector('.main').inert")
+    wait_for_condition(page, "!document.querySelector('#main-sidebar').inert && !document.querySelector('.main').inert")
     choose('settings')
     expect(page.locator('#app-features-refresh')).to_be_visible()
     choose('overview')
@@ -288,7 +306,7 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         expect(page.locator('#metric-observations')).to_have_text('0')
         assert page.evaluate('innerWidth === 1280 && innerHeight === 800')
         expect(page.locator('#page-crumb')).to_have_text('OVERVIEW')
-        page.wait_for_function("sessionStorage.getItem('openrf.selected-page.v1') === 'overview'")
+        wait_for_condition(page, "sessionStorage.getItem('openrf.selected-page.v1') === 'overview'")
 
         def press(locator):
             if touch:
@@ -359,7 +377,7 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         expect(page.locator('#journal-media-status')).to_contain_text('1/8 attachments')
         expect(page.locator('#journal-media-list')).to_contain_text('synthetic.png')
         press(page.locator('#journal-media-list button').first)
-        page.wait_for_function("document.querySelector('#journal-media-preview img')?.naturalWidth === 1")
+        expect(page.locator('#journal-media-preview img')).to_have_js_property('naturalWidth', 1)
 
         page.locator('#journal-filter-located').select_option('yes')
         expect(row).to_contain_text('Synthetic journal browser test')
@@ -486,7 +504,7 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
             document.head.append(node);
             node.remove();
         }''')
-        page.wait_for_function('window.__openrfTestCspBlocked === true')
+        wait_for_condition(page, 'window.__openrfTestCspBlocked === true')
         assert page.evaluate('window.__openrfTestInlineExecuted === false'), 'CSP permitted inline script'
         print(f'PASS: authenticated Chromium 1280x800 ({"touch" if touch else "fine pointer"}); navigation, reload, tabs, module status and local assets', flush=True)
     finally:
