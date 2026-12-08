@@ -8,14 +8,33 @@
               <label for="journal-category">Category</label><select class="field" id="journal-category"><option>General</option><option>Radio</option><option>Travel</option><option>Weather</option><option>Emergency</option><option>Equipment</option><option>Other</option></select>
               <label for="journal-note">Notes</label><textarea class="field" id="journal-note" rows="7" maxlength="8000" required></textarea>
               <label for="journal-tags">Tags (comma separated, up to 12)</label><input class="field" id="journal-tags" maxlength="420" autocomplete="off">
+              <fieldset class="journal-location">
+                <legend>Location (optional)</legend>
+                <p id="journal-location-status" class="small muted" role="status">No location attached.</p>
+                <div class="field-context-actions"><button class="btn outline" type="button" id="journal-gps">Read local GPS</button><button class="btn outline" type="button" id="journal-cancel-gps" hidden>Cancel GPS read</button><button class="btn outline" type="button" id="journal-location-clear">Remove location</button><button class="btn outline" type="button" id="journal-map" hidden>Open saved location on map</button></div>
+                <div class="journal-coordinate-fields">
+                  <label for="journal-latitude">Manual latitude<input class="field" id="journal-latitude" type="number" step="any" min="-90" max="90" placeholder="−90 to 90"></label>
+                  <label for="journal-longitude">Manual longitude<input class="field" id="journal-longitude" type="number" step="any" min="-180" max="180" placeholder="−180 to 180"></label>
+                </div>
+                <button class="btn outline" type="button" id="journal-manual">Attach manual coordinates</button>
+                <p class="muted small">GPS reads once on request. Manual coordinates have unknown accuracy. Attach a location, then Save entry to store it. Saved GPS fixes are historical, not live positions.</p>
+              </fieldset>
               <div class="field-context-actions"><button class="btn primary" id="journal-save" type="submit">Save entry</button><button class="btn outline" id="journal-new" type="button">New / clear</button><button class="btn outline" id="journal-delete" type="button" hidden>Delete entry</button></div>
             </form>
             <p id="journal-status" role="status" class="small">Ready. Drafts are not saved until you select Save entry.</p>
-            <p class="muted small">Entries use the device clock (UTC stored). Notes are private in the local database, not separately encrypted. No automatic GPS or attachment collection in this release.</p>
+            <p class="muted small">Entries use the device clock (UTC stored). Notes are private in the local database, not separately encrypted. Location is optional and stored only with an explicit save. No automatic GPS or attachment collection.</p>
           </div>
           <div class="panel journal-list-panel">
             <h3>Saved entries</h3>
-            <form id="journal-filter"><label for="journal-query">Search notes, titles or tags</label><input class="field" id="journal-query" type="search" maxlength="120" autocomplete="off"><label for="journal-filter-category">Category</label><select class="field" id="journal-filter-category"><option value="">All categories</option><option>General</option><option>Radio</option><option>Travel</option><option>Weather</option><option>Emergency</option><option>Equipment</option><option>Other</option></select><button class="btn outline" type="submit">Search / refresh</button></form>
+            <form id="journal-filter">
+              <div class="journal-filter-fields">
+                <label for="journal-query">Search notes, titles or tags<input class="field" id="journal-query" type="search" maxlength="120" autocomplete="off" placeholder="Search entries"></label>
+                <label for="journal-filter-category">Category<select class="field" id="journal-filter-category"><option value="">All categories</option><option>General</option><option>Radio</option><option>Travel</option><option>Weather</option><option>Emergency</option><option>Equipment</option><option>Other</option></select></label>
+                <label for="journal-filter-tag">Tag<input class="field" id="journal-filter-tag" type="search" maxlength="32" autocomplete="off" placeholder="Any tag"></label>
+                <label for="journal-sort">Sort by<select class="field" id="journal-sort"><option value="newest" selected>Newest first</option><option value="oldest">Oldest first</option><option value="updated">Recently edited</option><option value="title_asc">Title A–Z</option><option value="title_desc">Title Z–A</option></select></label>
+              </div>
+              <div class="field-context-actions"><button class="btn outline" type="submit">Search / refresh</button><button class="btn outline" id="journal-reset" type="button">Clear filters</button></div>
+            </form>
             <p id="journal-list-status" class="small" role="status">Open the journal to load your entries.</p><div id="journal-list" class="journal-list"></div>
             <div class="field-context-actions"><button class="btn outline" id="journal-prev" type="button" disabled>Previous</button><span id="journal-page" class="small">Page 1</span><button class="btn outline" id="journal-next" type="button" disabled>Next</button></div>
           </div>

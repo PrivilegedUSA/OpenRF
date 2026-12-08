@@ -11,6 +11,14 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.5 — Phase 2B Journal location integration
+
+- Add optional manual coordinates and explicit local gpsd snapshots, capture-time freshness and accuracy guards, server-authenticated unsaved snapshot tokens, additive nullable location storage, and saved-location map centering. Preserve stacked layout, newest-first sorting, revision protection and legacy text-only edits. No background GPS collection or new routes. See [journal guide](docs/FIELD_JOURNAL.md) and [validation](docs/RELEASE_0.3.5_TESTS.md).
+
+## OpenRF v0.3.4 — Field Journal layout and list controls
+
+- Stack the full-width editor above saved entries at all widths; add whole-journal sort choices, exact tag filtering and clear filters, keeping newest-created first by default. Focus the editor on saved entry selection and hide Delete until a saved entry is selected. No schema or write API changes. Phase 2B remains next. See [validation](docs/RELEASE_0.3.4_TESTS.md).
+
 ## OpenRF v0.3.3 — Phase 2A Field Journal foundation
 
 - Add a private local journal workspace with explicit note creation, editing, deletion, categories, tags, literal search and pagination. Add an additive main SQLite table, revision conflict detection, bounded authenticated routes and text-only DOM rendering. GPS, attachments, context references, map layers and export remain future Phase 2 batches. See [journal guide](docs/FIELD_JOURNAL.md) and [validation](docs/RELEASE_0.3.3_TESTS.md).

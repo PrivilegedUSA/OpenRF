@@ -3331,8 +3331,16 @@ body.map-workspace .topbar button {border:0!important;}
 .field-context-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 #field-toolkit-form .field-context-actions{grid-column:1/-1}
 
-/* Field Journal: responsive two-panel workspace, plain-text entries. */
-.journal-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+/* Field Journal: full-width stacked workspace, plain-text entries. */
+.journal-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.journal-grid>.panel{min-width:0}
+#page-field-journal [hidden]{display:none!important}
+.journal-filter-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.journal-filter-fields label{display:grid;gap:6px;min-width:0}
+#journal-filter .field-context-actions{margin:0}
+.journal-editor{scroll-margin-top:16px}
 .journal-grid form{display:grid;gap:8px}.journal-grid .field{width:100%;min-width:0;box-sizing:border-box}.journal-grid textarea{resize:vertical;min-height:120px}
 .journal-list{display:grid;gap:8px;margin:12px 0}.journal-entry{display:grid;gap:5px;text-align:left;color:inherit;background:transparent;border:1px solid var(--line,#46535a);border-radius:8px;padding:12px;width:100%;cursor:pointer;overflow-wrap:anywhere}.journal-entry:hover,.journal-entry:focus-visible{border-color:var(--accent,#16a394)}.journal-preview{white-space:pre-wrap;overflow-wrap:anywhere}.journal-grid .field-context-actions{flex-wrap:wrap}
-@media(max-width:900px){.journal-grid{grid-template-columns:minmax(0,1fr)}}
+
+
+.journal-location{min-width:0;margin:12px 0;padding:12px;border:1px solid var(--line,#46535a);border-radius:8px}.journal-location legend{font-weight:600;padding:0 6px}.journal-coordinate-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}.journal-coordinate-fields label{min-width:0}.journal-coordinate-fields .field{width:100%;box-sizing:border-box}@media(max-width:600px){.journal-coordinate-fields{grid-template-columns:minmax(0,1fr)}}

@@ -107,13 +107,17 @@ def get_gnss(self, body):
     from ..gnss import read_local_gpsd
     from urllib.parse import urlparse
     # Read only during active navigation following OR an explicit
-    # operator map-recenter or Field Toolkit tap. Never a background location service.
+    # operator map-recenter, Field Toolkit or Field Journal tap. Never a background location service.
     # Consent and loopback-origin checks prevent casual prefetch reads.
-    if self.headers.get('X-OpenRF-GNSS-Consent') not in ('navigation-follow', 'map-recenter', 'field-toolkit') or not self._allowed_origin():
+    if self.headers.get('X-OpenRF-GNSS-Consent') not in ('navigation-follow', 'map-recenter', 'field-toolkit', 'field-journal') or not self._allowed_origin():
         return self._error(403, 'Local GNSS requires explicit location consent.')
     if urlparse(self.path).query:
         return self._error(400, 'GNSS polling does not accept query parameters.')
-    return self._json(200, read_local_gpsd())
+    report = read_local_gpsd()
+    if self.headers.get('X-OpenRF-GNSS-Consent') == 'field-journal':
+        from ..field_journal import gps_capture
+        report = {**report, 'journal_capture': gps_capture(report, self.server.journal_capture_key)}
+    return self._json(200, report)
 
 
 def post_field_terrain(self, body):

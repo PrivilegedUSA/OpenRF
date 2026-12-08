@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import secrets
 import signal
 import socket
 import sys
@@ -451,6 +452,7 @@ def create_server(repository: Repository, port: int = 8765, *, require_auth: boo
     server = OpenRFHTTPServer(('127.0.0.1', port), Handler)
     try:
         server.admin_token = new_token() if require_auth else None
+        server.journal_capture_key = secrets.token_bytes(32)
         lock = restore_exclusive_lock(repository.path)
         lock.__enter__()
         server.recovery_lock = lock
