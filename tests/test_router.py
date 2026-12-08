@@ -53,7 +53,7 @@ class RouteRegistryTests(unittest.TestCase):
             '/api/cellular/coverage/downloads/trip-plan':1500000,'/api/navigation/trails/import':750000}
         for path, limit in expected.items(): self.assertEqual(ROUTER.json_limit(path),limit,path)
         self.assertEqual(ROUTER.json_limit('/api/weather/stations'),DEFAULT_JSON_LIMIT)
-        self.assertEqual(len(ROUTER.routes),289)  # v0.3.3 adds four private journal routes.
+        self.assertEqual(len(ROUTER.routes),293)  # v0.3.6 adds four private attachment routes.
 
 class RouteHTTPTests(unittest.TestCase):
     def setUp(self):

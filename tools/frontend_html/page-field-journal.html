@@ -21,6 +21,28 @@
               </fieldset>
               <div class="field-context-actions"><button class="btn primary" id="journal-save" type="submit">Save entry</button><button class="btn outline" id="journal-new" type="button">New / clear</button><button class="btn outline" id="journal-delete" type="button" hidden>Delete entry</button></div>
             </form>
+            <fieldset class="journal-location journal-media" id="journal-media-panel" hidden>
+              <legend>Media attachments</legend>
+              <p class="small muted">Attach to a saved entry. Media is private and local; attachment changes are saved immediately. Up to 4 MiB per file, 8 per entry, 32 MiB total. The existing encrypted backup has a separate 16 MiB database limit; large journals may exceed it.</p>
+              <button class="btn outline" type="button" id="journal-media-open">Load / manage attachments</button>
+              <div id="journal-media-controls" hidden>
+                <label for="journal-media-file">Choose photo or audio file</label>
+                <input class="field" type="file" id="journal-media-file" accept="image/jpeg,image/png,image/webp,audio/wav,audio/x-wav,audio/ogg,audio/webm">
+                <div class="field-context-actions">
+                  <button class="btn outline" type="button" id="journal-camera">Open camera</button>
+                  <button class="btn outline" type="button" id="journal-photo" hidden>Take photo</button>
+                  <button class="btn outline" type="button" id="journal-mic">Record voice (30 sec max)</button>
+                  <button class="btn outline" type="button" id="journal-stop-capture" hidden>Stop capture</button>
+                </div>
+                <video id="journal-camera-preview" autoplay muted playsinline hidden></video>
+                <p id="journal-media-draft" class="small muted">No file selected.</p>
+                <div class="field-context-actions"><button class="btn primary" type="button" id="journal-media-add">Attach selected file / capture</button><button class="btn outline" type="button" id="journal-media-draft-preview" disabled>Preview selection</button><button class="btn outline" type="button" id="journal-media-clear">Clear selection</button></div>
+                <p id="journal-media-status" role="status" class="small"></p>
+                <div id="journal-media-list" class="journal-list"></div>
+                <div id="journal-media-preview" class="journal-media-preview"></div>
+              </div>
+            </fieldset>
+            <p id="journal-media-hint" class="small muted">Save the entry first to attach photos or voice notes.</p>
             <p id="journal-status" role="status" class="small">Ready. Drafts are not saved until you select Save entry.</p>
             <p class="muted small">Entries use the device clock (UTC stored). Notes are private in the local database, not separately encrypted. Location is optional and stored only with an explicit save. No automatic GPS or attachment collection.</p>
           </div>

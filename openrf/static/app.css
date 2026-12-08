@@ -3344,3 +3344,9 @@ body.map-workspace .topbar button {border:0!important;}
 
 
 .journal-location{min-width:0;margin:12px 0;padding:12px;border:1px solid var(--line,#46535a);border-radius:8px}.journal-location legend{font-weight:600;padding:0 6px}.journal-coordinate-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}.journal-coordinate-fields label{min-width:0}.journal-coordinate-fields .field{width:100%;box-sizing:border-box}@media(max-width:600px){.journal-coordinate-fields{grid-template-columns:minmax(0,1fr)}}
+
+/* Journal media: no automatic playback, compact private preview. */
+.journal-media[hidden],.journal-media [hidden]{display:none!important}
+.journal-media video,.journal-media-preview img{display:block;max-width:100%;max-height:320px;object-fit:contain;border-radius:8px;margin:8px 0}
+.journal-media-preview audio{max-width:100%;width:100%;margin:8px 0}.journal-media-preview{overflow-wrap:anywhere}
+.journal-media .journal-entry{cursor:default}.journal-media .field-context-actions{margin:8px 0}

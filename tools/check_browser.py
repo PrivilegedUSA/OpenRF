@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 from pathlib import Path
@@ -345,6 +346,20 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         expect(row).to_contain_text('<img src=x onerror=alert(1)> literal note')
         expect(row.locator('img')).to_have_count(0)
         expect(row).to_contain_text('Manual coordinates: 38.25, -120.5')
+        press(page.locator('#journal-media-open'))
+        expect(page.locator('#journal-media-status')).to_contain_text('0/8 attachments')
+        fixture = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2QAAAAASUVORK5CYII=')
+        page.locator('#journal-media-file').set_input_files({'name':'synthetic.png','mimeType':'image/png','buffer':fixture})
+        expect(page.locator('#journal-media-draft')).to_contain_text('not attached yet')
+        press(page.locator('#journal-media-draft-preview'))
+        expect(page.locator('#journal-media-preview img')).to_be_visible()
+        expected_journal_writes.append('/api/journal/media')
+        press(page.locator('#journal-media-add'))
+        expect(page.locator('#journal-media-status')).to_contain_text('1/8 attachments')
+        expect(page.locator('#journal-media-list')).to_contain_text('synthetic.png')
+        press(page.locator('#journal-media-list button').first)
+        page.wait_for_function("document.querySelector('#journal-media-preview img')?.naturalWidth === 1")
+
         page.locator('#journal-sort').select_option('oldest')
         expect(page.locator('#journal-list-status')).to_contain_text('oldest first')
         page.locator('#journal-filter-tag').fill('nonmatching')
@@ -368,6 +383,12 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         press(page.locator('#journal-save'))
         expect(page.locator('#journal-location-status')).to_have_text('No location attached.')
         expect(page.locator('#journal-map')).to_be_hidden()
+        press(page.locator('#journal-media-open'))
+        expect(page.locator('#journal-media-status')).to_contain_text('1/8 attachments')
+        page.once('dialog', lambda dialog: dialog.accept())
+        expected_journal_writes.append('/api/journal/media/remove')
+        press(page.locator('#journal-media-list button').last)
+        expect(page.locator('#journal-media-status')).to_contain_text('0/8 attachments')
         page.once('dialog', lambda dialog: dialog.accept())
         expected_journal_writes.append('/api/journal/entries/delete')
         press(page.locator('#journal-delete'))

@@ -15,6 +15,8 @@
     busy = value;
     for (const key of [...fields,'save','new','delete','latitude','longitude','manual','location-clear','cancel-gps','map']) $(key).disabled = value;
     $('gps').disabled = value || gpsPending;
+    for (const key of ['media-open','media-file','camera','photo','mic','stop-capture','media-add','media-clear']) $(key).disabled = value;
+    $('media-draft-preview').disabled=value || !mediaDraft;
   }
   function describeLocation(location) {
     if (!location) return 'No location attached.';
@@ -75,9 +77,184 @@
     if(busy||gpsPending||locationChange!==undefined||manualPending||!location||!validCoordinates(location.latitude,location.longitude))return;
     if(!window.OpenRFMapFeatureInfo?.snap?.(location.longitude,location.latitude))renderLocation('Map is not ready. Try again.');
   });
-  function allowDiscard() { return !dirty || window.confirm('Discard unsaved journal changes?'); }
+  // Media changes are separate explicit transactions on a saved entry.
+  const mediaBase = '/api/journal/media', mediaMax = 4*1024*1024;
+  let mediaEpoch=0, captureEpoch=0, mediaDraft=null, stream=null, recorder=null, captureTimer=null, previewUrl=null, capturePending=false;
+  const mediaStatus = message => { $('media-status').textContent=message; };
+  function dropPreview() {
+    const audio=$('media-preview').querySelector?.('audio');
+    if(audio){audio.pause();audio.removeAttribute('src');audio.load();}
+    if(previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl=null; $('media-preview').replaceChildren();
+  }
+  function stopCapture(discard=true) {
+    if(discard) captureEpoch++;
+    if(captureTimer!==null){clearTimeout(captureTimer);captureTimer=null;}
+    const finalizing=!discard && !!recorder;
+    if(recorder && recorder.state !== 'inactive') recorder.stop();
+    recorder=null;
+    if(stream) stream.getTracks().forEach(track=>track.stop());
+    stream=null; capturePending=finalizing;
+    $('camera-preview').srcObject=null; $('camera-preview').hidden=true;
+    $('photo').hidden=true; $('stop-capture').hidden=!finalizing;
+  }
+  function setDraft(file) {
+    dropPreview();mediaDraft=file;
+    $('media-draft-preview').disabled=!file || busy;
+    $('media-draft').textContent=file?`${file.name} · ${file.size.toLocaleString()} bytes · not attached yet`:'No file selected.';
+  }
+  function resetMedia() {
+    mediaEpoch++; stopCapture(); dropPreview(); setDraft(null);
+    $('media-file').value=''; $('media-list').replaceChildren();
+    $('media-controls').hidden=true; mediaStatus('');
+  }
+  function mediaReady() {
+    if(!selected || busy || dirty || gpsPending || capturePending) {
+      mediaStatus('Save or discard note changes and finish any capture before managing attachments.'); return false;
+    }
+    return true;
+  }
+  function chooseMedia(file) {
+    if(!file) return;
+    if(!file.size || file.size>mediaMax){mediaStatus('Choose a nonempty file up to 4 MiB.');setDraft(null);return;}
+    const mime=file.type.split(';')[0].replace('audio/x-wav','audio/wav');
+    if(!['image/jpeg','image/png','image/webp','audio/wav','audio/ogg','audio/webm'].includes(mime)){mediaStatus('Unsupported format. Choose JPEG, PNG, WebP, WAV, Ogg or WebM audio.');setDraft(null);return;}
+    setDraft(file); mediaStatus('Select Attach to save this file locally.');
+  }
+  async function loadMedia() {
+    if(!selected)return;
+    const mine=++mediaEpoch, ident=selected.id;
+    dropPreview(); $('media-list').replaceChildren(); mediaStatus('Loading attachments…');
+    try {
+      const result=await api(mediaBase+'?id='+encodeURIComponent(ident),'GET');
+      if(mine!==mediaEpoch || selected?.id!==ident)return;
+      const stale=result.revision!==selected.revision;
+      mediaStatus(`${result.attachments.length}/8 attachments · ${(result.used_bytes/1048576).toFixed(2)} of 32 MiB used`+(stale?' · Entry changed; reselect it before changing attachments.':''));
+      for(const attachment of result.attachments){
+        const row=element('div','','journal-entry');
+        row.append(element('strong',attachment.name),element('span',`${attachment.mime} · ${attachment.size.toLocaleString()} bytes`,'small muted'));
+        const actions=element('div','','field-context-actions');
+        const preview=element('button','Preview','btn outline');preview.type='button';
+        const download=element('a','Download','btn outline');
+        download.href=mediaBase+'/content?id='+encodeURIComponent(ident)+'&attachment_id='+encodeURIComponent(attachment.id);
+        download.download='';
+        const remove=element('button','Remove','btn outline');remove.type='button';remove.disabled=stale;
+        preview.addEventListener('click',()=>previewMedia(ident,attachment));
+        remove.addEventListener('click',()=>removeMedia(ident,attachment.id));
+        actions.append(preview,download,remove);row.append(actions);$('media-list').append(row);
+      }
+    }catch(_){if(mine===mediaEpoch)mediaStatus('Could not load attachments. Try again.');}
+  }
+  async function previewMedia(ident,attachment){
+    if(busy || selected?.id!==ident)return;
+    const mine=++mediaEpoch;dropPreview();
+    try{
+      const response=await OpenRFCore.request(mediaBase+'/content?id='+encodeURIComponent(ident)+'&attachment_id='+encodeURIComponent(attachment.id),{cache:'no-store'});
+      if(!response.ok)throw new Error('Preview unavailable');
+      const blob=await response.blob();
+      if(mine!==mediaEpoch || selected?.id!==ident)return;
+      if(blob.type!==attachment.mime || blob.size!==attachment.size || blob.size>mediaMax)throw new Error('Unexpected preview data');
+      previewUrl=URL.createObjectURL(blob);
+      const media=element(attachment.mime.startsWith('image/')?'img':'audio','');
+      if(attachment.mime.startsWith('image/'))media.alt=attachment.name;else {media.controls=true;media.preload='none';}
+      media.src=previewUrl; $('media-preview').append(media);
+    }catch(_){if(mine===mediaEpoch)mediaStatus('Preview unavailable. Download the original file if needed.');}
+  }
+  function encodeFile(file){
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();reader.onerror=()=>reject(new Error('Could not read selected file.'));
+      reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.readAsDataURL(file);
+    });
+  }
+  async function addMedia(){
+    if(!mediaReady() || !mediaDraft)return;
+    const file=mediaDraft, ident=selected.id, revision=selected.revision;
+    setBusy(true);
+    try{
+      const mime=file.type.split(';')[0].replace('audio/x-wav','audio/wav');
+      const result=await api(mediaBase,'POST',{id:ident,revision,name:file.name,mime,data:await encodeFile(file)});
+      selected={...selected,revision:result.revision};setDraft(null);$('media-file').value='';
+      await loadMedia();await load(page);status('Attachment saved locally.');
+    }catch(error){mediaStatus(error.message || 'Could not attach file. Selection retained.');}
+    finally{setBusy(false);}
+  }
+  async function removeMedia(ident,attachment_id){
+    if(!mediaReady() || selected.id!==ident || !window.confirm('Remove this attachment? Existing backups may still contain it.'))return;
+    setBusy(true);
+    try{
+      const result=await api(mediaBase+'/remove','POST',{id:ident,revision:selected.revision,attachment_id});
+      selected={...selected,revision:result.revision};await loadMedia();await load(page);status('Attachment removed.');
+    }catch(error){mediaStatus(error.message || 'Could not remove attachment.');}
+    finally{setBusy(false);}
+  }
+  async function startCapture(kind){
+    if(!mediaReady())return;
+    stopCapture();setDraft(null);$('media-file').value='';
+    if(!navigator.mediaDevices?.getUserMedia || (kind==='audio' && typeof MediaRecorder==='undefined')){
+      mediaStatus('Browser capture is unavailable. Choose an existing file instead.');return;
+    }
+    const mine=++captureEpoch;capturePending=true;
+    $('stop-capture').hidden=false;mediaStatus('Waiting for device permission…');
+    try{
+      const opened=await navigator.mediaDevices.getUserMedia(kind==='audio'?{audio:true,video:false}:{audio:false,video:{width:{ideal:1280},height:{ideal:720}}});
+      if(mine!==captureEpoch || !selected){opened.getTracks().forEach(t=>t.stop());return;}
+      stream=opened;
+      if(kind==='photo'){
+        $('camera-preview').srcObject=stream;$('camera-preview').hidden=false;$('photo').hidden=false;
+        mediaStatus('Camera active. Take photo or stop capture.');
+        captureTimer=setTimeout(()=>{stopCapture();mediaStatus('Camera timed out.');},30000);return;
+      }
+      const mime=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t));
+      if(!mime)throw new Error('No supported recording format');
+      const active=new MediaRecorder(stream,{mimeType:mime,audioBitsPerSecond:64000});recorder=active;
+      const chunks=[];let size=0, overflow=false;
+      active.ondataavailable=e=>{if(mine!==captureEpoch)return;size+=e.data.size;if(size>mediaMax){overflow=true;stopCapture();mediaStatus('Recording exceeded 4 MiB.');}else chunks.push(e.data);};
+      active.onerror=()=>{if(mine===captureEpoch){stopCapture();mediaStatus('Recording failed.');}};
+      active.onstop=()=>{
+        if(mine!==captureEpoch||overflow)return;
+        const type=active.mimeType.split(';')[0];stopCapture();
+        chooseMedia(new File(chunks,'voice-'+Date.now()+(type==='audio/ogg'?'.ogg':'.webm'),{type}));
+      };
+      active.start(500);mediaStatus('Recording voice locally. Stop to review and attach.');
+      captureTimer=setTimeout(()=>{if(mine===captureEpoch && recorder===active)stopCapture(false);},30000);
+    }catch(_){if(mine===captureEpoch){stopCapture();mediaStatus('Capture unavailable or permission denied. Choose an existing file instead.');}}
+  }
+  $('media-open').addEventListener('click',()=>{if(mediaReady()){$('media-controls').hidden=false;loadMedia();}});
+  $('media-file').addEventListener('change',()=>{if(!busy){stopCapture();setDraft(null);chooseMedia($('media-file').files?.[0]);}});
+  $('media-clear').addEventListener('click',()=>{if(!busy){stopCapture();setDraft(null);$('media-file').value='';mediaStatus('Selection cleared.');}});
+  $('media-add').addEventListener('click',addMedia);
+  $('media-draft-preview').addEventListener('click',()=>{
+    if(busy || !mediaDraft)return;
+    mediaEpoch++;dropPreview();previewUrl=URL.createObjectURL(mediaDraft);
+    const image=mediaDraft.type.startsWith('image/'), media=element(image?'img':'audio','');
+    if(image)media.alt=mediaDraft.name;else {media.controls=true;media.preload='none';}
+    media.src=previewUrl;$('media-preview').append(media);
+  });
+  $('camera').addEventListener('click',()=>startCapture('photo'));
+  $('mic').addEventListener('click',()=>startCapture('audio'));
+  $('stop-capture').addEventListener('click',()=>{if(!busy){if(recorder){stopCapture(false);}else{stopCapture();mediaStatus('Capture canceled.');}}});
+  $('photo').addEventListener('click',()=>{
+    const video=$('camera-preview');if(busy||!stream||!video.videoWidth||!video.videoHeight)return;
+    const mine=captureEpoch, canvas=document.createElement('canvas');
+    const scale=Math.min(1,1280/video.videoWidth,960/video.videoHeight);
+    canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+    const context=canvas.getContext('2d');if(!context)return;
+    context.drawImage(video,0,0,canvas.width,canvas.height);
+    canvas.toBlob(blob=>{if(mine!==captureEpoch)return;stopCapture();if(blob)chooseMedia(new File([blob],'photo-'+Date.now()+'.jpg',{type:'image/jpeg'}));else mediaStatus('Photo capture failed.');},'image/jpeg',0.85);
+  });
+  // Workspace transitions and tab hiding release hardware immediately; a late
+  // permission result is invalidated by the capture generation.
+  if(typeof MutationObserver!=='undefined'){
+    const workspace=document.getElementById('page-field-journal');
+    new MutationObserver(()=>{if(!workspace.classList.contains('active')){mediaEpoch++;stopCapture();dropPreview();}}).observe(workspace,{attributes:true,attributeFilter:['class']});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden){mediaEpoch++;stopCapture();dropPreview();}});
+    window.addEventListener('pagehide',()=>{mediaEpoch++;stopCapture();dropPreview();});
+  }
+  function allowDiscard() { return !(dirty || mediaDraft || capturePending) || window.confirm('Discard unsaved journal changes or media selection?'); }
   function edit(entry) {
+    resetMedia();
     selected = entry;
+    $('media-panel').hidden = !entry; $('media-hint').hidden = !!entry;
     cancelGps(); clearManual(); locationChange = undefined; draftLocation = entry?.location || null; renderLocation();
     $('title').value = entry?.title || '';
     $('note').value = entry?.note || '';
@@ -131,6 +308,7 @@
   $('form').addEventListener('submit',async event=>{
     event.preventDefault();
     if (busy) return;
+    if (capturePending || mediaDraft) {status('Attach or clear the selected media, or stop capture, before saving.');return;}
     if (gpsPending || manualPending) {status('Finish or cancel the GPS read, or attach manual coordinates before saving.');return;}
     const body = {title:$('title').value,note:$('note').value,category:$('category').value,tags:$('tags').value.split(',').map(t=>t.trim()).filter(Boolean)};
     if (locationChange !== undefined) body.location = locationChange;
@@ -169,5 +347,5 @@
   $('prev').addEventListener('click',()=>{if(page>1)load(page-1);});
   $('next').addEventListener('click',()=>load(page+1));
   document.addEventListener('openrf:field-journal-shown',()=>load(page));
-  window.addEventListener('beforeunload',event=>{if(dirty || busy || gpsPending){event.preventDefault();event.returnValue='';}});
+  window.addEventListener('beforeunload',event=>{if(dirty || busy || gpsPending || capturePending || mediaDraft){event.preventDefault();event.returnValue='';}});
 })();

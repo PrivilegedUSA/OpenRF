@@ -11,6 +11,10 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.6 — Phase 2C Journal media attachments
+
+- Add explicit local photo and audio attachments for saved journal entries, bounded SQLite BLOB storage, metadata listing, authenticated original downloads, safe previews, revision-checked add/remove and cascade deletion. Browser camera and microphone capture are opt-in and staged until explicit attachment; physical-device testing pending. Existing database backup limit remains 16 MiB; large media collections can exceed it. See [journal guide](docs/FIELD_JOURNAL.md) and [validation](docs/RELEASE_0.3.6_TESTS.md).
+
 ## OpenRF v0.3.5 — Phase 2B Journal location integration
 
 - Add optional manual coordinates and explicit local gpsd snapshots, capture-time freshness and accuracy guards, server-authenticated unsaved snapshot tokens, additive nullable location storage, and saved-location map centering. Preserve stacked layout, newest-first sorting, revision protection and legacy text-only edits. No background GPS collection or new routes. See [journal guide](docs/FIELD_JOURNAL.md) and [validation](docs/RELEASE_0.3.5_TESTS.md).

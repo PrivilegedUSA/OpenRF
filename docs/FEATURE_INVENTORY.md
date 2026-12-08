@@ -15,7 +15,7 @@ This inventory describes the software present in v0.2.330, not independently ver
 | Surveillance | Local inventory, optional camera preview, motion, recording and scheduling | Requires compatible devices and native tools; use authorized cameras; physical validation separate |
 | Weather Station | Manual and compatible gateway/serial/receiver readings, saved sessions | Report source and age; no sensor implied by dashboard presence |
 | Field Toolkit | Offline radio, power, navigation and outdoors calculators; explicit local GNSS, device clock and HGT point lookup (1B) | Estimates; supported GPSd receiver and imported HGT required; compass unsupported |
-| Field Journal | Local text entries, categories, tags, search, revision-checked editing and deletion (2A) | Main private SQLite database, not separately encrypted; GPS, attachments and export planned |
+| Field Journal | Local text entries, GPS/manual location, bounded photo/audio attachments (2A–2C) | Main private SQLite database, not separately encrypted; physical capture pending, export planned |
 | Web Browser | Restricted preview, tabs/bookmarks, optional native desktop shell | Not a general unrestricted browsing engine; native Electron validation remains open |
 | App Settings | Preferences and feature configuration | Local/session storage is explicit; not a single export of all data |
 

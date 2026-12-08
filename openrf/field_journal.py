@@ -28,6 +28,12 @@ def init(db):
     if 'location' not in {row['name'] for row in db.execute('PRAGMA table_info(field_journal)')}:
         db.execute('ALTER TABLE field_journal ADD COLUMN location TEXT')
     db.execute('CREATE INDEX IF NOT EXISTS idx_field_journal_category ON field_journal(category, id DESC)')
+    db.execute('''CREATE TABLE IF NOT EXISTS field_journal_media (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        entry_id INTEGER NOT NULL REFERENCES field_journal(id) ON DELETE CASCADE,
+        name TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL CHECK(size > 0),
+        created_at_utc TEXT NOT NULL, data BLOB NOT NULL CHECK(length(data)=size))''')
+    db.execute('CREATE INDEX IF NOT EXISTS idx_field_journal_media_entry ON field_journal_media(entry_id,id)')
 
 
 def text(value, name, limit, required=False):
@@ -211,3 +217,112 @@ def change(repo, body, *, delete=False, capture_key=None):
         db.execute('''UPDATE field_journal SET title=?,note=?,category=?,tags=?,updated_at_utc=?,location=?,revision=revision+1
                       WHERE id=?''', (*values, now_iso(), location if 'location' in body else current['location'], ident))
         return 200, {'entry': entry(db.execute('SELECT * FROM field_journal WHERE id=?', (ident,)).fetchone())}
+
+
+# Bound decoded bytes as well as JSON wire size. BLOBs share the journal's
+# transaction and foreign-key lifecycle; they are not filesystem paths.
+MAX_MEDIA_BYTES = 4 * 1024 * 1024
+MAX_MEDIA_TOTAL = 32 * 1024 * 1024
+MAX_MEDIA_PER_ENTRY = 8
+MEDIA_TYPES = {
+    'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp',
+    'audio/wav': 'wav', 'audio/ogg': 'ogg', 'audio/webm': 'webm',
+}
+_MEDIA_COLUMNS = 'id,entry_id,name,mime,size,created_at_utc'
+
+
+def _media_signature(mime, raw):
+    # Container signatures are a cheap format gate, not decoder validation.
+    if mime == 'image/jpeg':
+        return raw.startswith(b'\xff\xd8\xff') and raw.endswith(b'\xff\xd9')
+    if mime == 'image/png':
+        return raw.startswith(b'\x89PNG\r\n\x1a\n') and raw.endswith(b'IEND\xaeB`\x82')
+    if mime == 'image/webp':
+        return raw[:4] == b'RIFF' and raw[8:12] == b'WEBP' and len(raw) >= 20
+    if mime == 'audio/wav':
+        return raw[:4] == b'RIFF' and raw[8:12] == b'WAVE' and len(raw) >= 44
+    if mime == 'audio/ogg':
+        return raw.startswith(b'OggS') and (b'OpusHead' in raw[:512] or b'\x01vorbis' in raw[:512])
+    if mime == 'audio/webm':
+        return raw.startswith(b'\x1a\x45\xdf\xa3') and b'webm' in raw[:128] and (b'A_OPUS' in raw[:65536] or b'A_VORBIS' in raw[:65536])
+    return False
+
+
+def _media_current(db, ident, revision=None):
+    current = db.execute('SELECT revision FROM field_journal WHERE id=?', (ident,)).fetchone()
+    if current is None:
+        return 404, {'error': 'Journal entry not found'}
+    if revision is not None and current['revision'] != revision:
+        return 409, {'error': 'Entry changed. Reload before editing attachments.'}
+    return None
+
+
+def media_list(repo, ident):
+    ident = positive(ident, 'entry ID')
+    with repo._lock, repo._connect() as db:
+        db.execute('BEGIN')
+        failure = _media_current(db, ident)
+        if failure:
+            return failure
+        rows = db.execute('SELECT '+_MEDIA_COLUMNS+' FROM field_journal_media WHERE entry_id=? ORDER BY id DESC', (ident,)).fetchall()
+        total = db.execute('SELECT COALESCE(SUM(size),0) FROM field_journal_media').fetchone()[0]
+        revision = db.execute('SELECT revision FROM field_journal WHERE id=?', (ident,)).fetchone()[0]
+        return 200, {'attachments': [dict(row) for row in rows], 'revision': revision,
+                     'used_bytes': total, 'limit_bytes': MAX_MEDIA_TOTAL}
+
+
+def media_add(repo, body):
+    if set(body) != {'id','revision','name','mime','data'}:
+        raise RequestValidationError('Invalid attachment fields')
+    ident, revision = positive(body['id'], 'entry ID'), positive(body['revision'], 'revision')
+    name = text(body['name'], 'attachment name', 120, True)
+    if any(ord(c) < 32 or ord(c) == 127 for c in name) or '/' in name or '\\' in name:
+        raise RequestValidationError('Invalid attachment name')
+    mime = body['mime']
+    if not isinstance(mime, str) or mime not in MEDIA_TYPES:
+        raise RequestValidationError('Unsupported photo or audio format')
+    encoded = body['data']
+    if not isinstance(encoded, str) or len(encoded) > 4*((MAX_MEDIA_BYTES+2)//3):
+        raise RequestValidationError('Attachment exceeds 4 MiB')
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+    except (ValueError, TypeError):
+        raise RequestValidationError('Invalid attachment encoding') from None
+    if not 0 < len(raw) <= MAX_MEDIA_BYTES or not _media_signature(mime, raw):
+        raise RequestValidationError('Invalid or unsupported attachment data (4 MiB maximum)')
+    with repo._lock, repo._connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        failure = _media_current(db, ident, revision)
+        if failure:
+            return failure
+        count = db.execute('SELECT COUNT(*) FROM field_journal_media WHERE entry_id=?', (ident,)).fetchone()[0]
+        total = db.execute('SELECT COALESCE(SUM(size),0) FROM field_journal_media').fetchone()[0]
+        if count >= MAX_MEDIA_PER_ENTRY or total + len(raw) > MAX_MEDIA_TOTAL:
+            raise RequestValidationError('Journal attachment storage limit reached')
+        timestamp = now_iso()
+        media_id = db.execute('INSERT INTO field_journal_media(entry_id,name,mime,size,created_at_utc,data) VALUES(?,?,?,?,?,?)',
+                              (ident,name,mime,len(raw),timestamp,raw)).lastrowid
+        db.execute('UPDATE field_journal SET revision=revision+1,updated_at_utc=? WHERE id=?', (timestamp,ident))
+        return 201, {'attachment': dict(db.execute('SELECT '+_MEDIA_COLUMNS+' FROM field_journal_media WHERE id=?', (media_id,)).fetchone()), 'revision':revision+1}
+
+
+def media_read(repo, ident, media_id):
+    ident, media_id = positive(ident, 'entry ID'), positive(media_id, 'attachment ID')
+    with repo._lock, repo._connect() as db:
+        row = db.execute('SELECT mime,data FROM field_journal_media WHERE entry_id=? AND id=?', (ident,media_id)).fetchone()
+        return (row['mime'], row['data']) if row is not None else None
+
+
+def media_remove(repo, body):
+    if set(body) != {'id','revision','attachment_id'}:
+        raise RequestValidationError('Invalid attachment removal fields')
+    ident, revision, media_id = (positive(body[k], k) for k in ('id','revision','attachment_id'))
+    with repo._lock, repo._connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        failure = _media_current(db, ident, revision)
+        if failure:
+            return failure
+        if not db.execute('DELETE FROM field_journal_media WHERE entry_id=? AND id=?', (ident,media_id)).rowcount:
+            return 404, {'error':'Journal attachment not found'}
+        db.execute('UPDATE field_journal SET revision=revision+1,updated_at_utc=? WHERE id=?', (now_iso(),ident))
+        return 200, {'deleted':True,'revision':revision+1}

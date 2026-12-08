@@ -31,8 +31,42 @@ def post_delete(self, body):
     return self._json(status, result)
 
 
+def _media_query(self, names):
+    query = parse_qs(urlparse(self.path).query, keep_blank_values=True)
+    if set(query) != set(names) or any(len(v) != 1 or not v[0].isascii() or not v[0].isdecimal() or len(v[0]) > 16 for v in query.values()):
+        raise RequestValidationError('Invalid attachment query')
+    return [field_journal.positive(int(query[name][0]), name) for name in names]
+
+
+def get_media(self, body):
+    status, result = field_journal.media_list(self.repo, *_media_query(self, ('id',)))
+    return self._json(status, result)
+
+
+def get_media_content(self, body):
+    result = field_journal.media_read(self.repo, *_media_query(self, ('id','attachment_id')))
+    if result is None:
+        return self._error(404, 'Journal attachment not found')
+    mime, raw = result
+    return self._send(200, raw, mime, extra_headers={'Content-Disposition': 'attachment; filename="journal-media.'+field_journal.MEDIA_TYPES[mime]+'"'})
+
+
+def post_media(self, body):
+    status, result = field_journal.media_add(self.repo, body)
+    return self._json(status, result)
+
+
+def post_media_remove(self, body):
+    status, result = field_journal.media_remove(self.repo, body)
+    return self._json(status, result)
+
+
 ROUTES = (
     Route('GET', '/api/journal/entries', get_entries),
+    Route('GET', '/api/journal/media', get_media),
+    Route('GET', '/api/journal/media/content', get_media_content),
+    Route('POST', '/api/journal/media', post_media, requires_object=True),
+    Route('POST', '/api/journal/media/remove', post_media_remove, requires_object=True),
     Route('POST', '/api/journal/entries', post_entry, requires_object=True),
     Route('POST', '/api/journal/entries/update', post_update, requires_object=True),
     Route('POST', '/api/journal/entries/delete', post_delete, requires_object=True),
