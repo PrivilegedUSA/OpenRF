@@ -17,6 +17,8 @@
     $('gps').disabled = value || gpsPending;
     for (const key of ['media-open','media-file','camera','photo','mic','stop-capture','media-add','media-clear']) $(key).disabled = value;
     $('media-draft-preview').disabled=value || !mediaDraft;
+    for(const key of ['links-open','link-kind','link-search']) $(key).disabled=value;
+    $('link-older').disabled=value || !linkCursor;
   }
   function describeLocation(location) {
     if (!location) return 'No location attached.';
@@ -250,10 +252,87 @@
     document.addEventListener('visibilitychange',()=>{if(document.hidden){mediaEpoch++;stopCapture();dropPreview();}});
     window.addEventListener('pagehide',()=>{mediaEpoch++;stopCapture();dropPreview();});
   }
+  // Explicit historical references, never live sensor requests.
+  const linksBase='/api/journal/links';
+  const linkKinds={weather:'Weather reading',observation:'RF observation',investigation:'Investigation',survey:'Survey capture',trip:'Recorded trip'};
+  const linkUnits={temperature_c:'°C',humidity_pct:'%',pressure_hpa:'hPa',wind_speed_mps:'m/s',wind_gust_mps:'m/s',wind_direction_deg:'°',rain_interval_mm:'mm',rain_rate_mm_h:'mm/h',solar_wm2:'W/m²',frequency_mhz:'MHz',rssi_dbm:'dBm',signal_quality_percent:'% (not RSSI)',accuracy_m:'m',measurement_age_seconds:'s',fix_age_seconds:'s'};
+  let linksEpoch=0, candidateEpoch=0, linkCursor=null;
+  function resetCandidates(){candidateEpoch++;linkCursor=null;$('link-older').disabled=true;$('link-candidates').replaceChildren();$('link-candidate-status').textContent='Choose a record type and browse saved records.';}
+  function resetLinks(){linksEpoch++;resetCandidates();$('links-list').replaceChildren();$('links-controls').hidden=true;$('links-status').textContent='';}
+  function linkStatus(message){$('links-status').textContent=message;}
+  function recordCard(kind, snapshot){
+    const row=element('div','','journal-entry');
+    row.append(element('strong',`${linkKinds[kind]} #${snapshot.id} · ${snapshot.label}`));
+    const details=element('details','');details.append(element('summary','Historical record details'));
+    for(const [key,value] of Object.entries(snapshot)){
+      if(key==='id'||key==='label'||value===null)continue;
+      details.append(element('p',`${key.replaceAll('_',' ')}: ${value}${linkUnits[key]?' '+linkUnits[key]:''}`,'small muted'));
+    }
+    if((kind==='observation'||kind==='survey')&&snapshot.latitude!==null&&snapshot.longitude!==null)details.append(element('p','Coordinates are recorded observer positions, not transmitter locations.','small muted'));
+    const when=snapshot.observed_at_utc||snapshot.observed_at||snapshot.retrieved_at_utc||snapshot.started_at||snapshot.started_utc;
+    const source=snapshot.source_kind||snapshot.source||snapshot.freshness||snapshot.status||snapshot.state||'';
+    row.append(element('span',`${when||'Timestamp unavailable'} · ${source}`,'small muted'),details);
+    return row;
+  }
+  async function loadLinks(){
+    if(!selected)return;
+    const mine=++linksEpoch,ident=selected.id;
+    $('links-list').replaceChildren();linkStatus('Loading linked records…');
+    try{
+      const result=await api(linksBase+'?id='+encodeURIComponent(ident),'GET');
+      if(mine!==linksEpoch||selected?.id!==ident)return;
+      const stale=result.revision!==selected.revision;
+      linkStatus(`${result.links.length}/${result.limit} linked snapshots`+(stale?' · Entry changed; reselect it before editing links.':''));
+      for(const link of result.links){
+        const row=recordCard(link.kind,link.snapshot);
+        row.append(element('span',`Attached ${link.attached_at_utc} · ${link.source_state==='matches'?'Source summary matches':link.source_state==='changed'?'Source changed; snapshot retained':'Source missing; snapshot retained'}`,'small muted'));
+        const actions=element('div','','field-context-actions');
+        const open=element('button','Open source workspace','btn outline');open.type='button';open.disabled=link.source_state==='missing';
+        open.addEventListener('click',()=>{if(!busy && window.OpenRFJournalNavigation)window.OpenRFJournalNavigation(link.kind,link.source_state==='matches'?link.source_id:null);});
+        const remove=element('button','Remove link','btn outline');remove.type='button';remove.disabled=stale;
+        remove.addEventListener('click',()=>{if(!busy && selected?.id===ident && window.confirm('Remove this journal snapshot? The original record is not deleted.'))mutateLink('/remove',{link_id:link.id});});
+        actions.append(open,remove);row.append(actions);$('links-list').append(row);
+      }
+    }catch(_){if(mine===linksEpoch)linkStatus('Could not load linked records. Try again.');}
+  }
+  async function browseLinks(older=false){
+    if(busy||!selected)return;
+    const kind=$('link-kind').value||'weather',ident=selected.id,before=older?linkCursor:null;
+    if(older&&!before)return;
+    const mine=++candidateEpoch;linkCursor=null;$('link-older').disabled=true;$('link-candidates').replaceChildren();
+    $('link-candidate-status').textContent='Loading saved records…';
+    try{
+      const query=new URLSearchParams({kind});if(before)query.set('before',String(before));
+      const result=await api(linksBase+'/candidates?'+query.toString(),'GET');
+      if(mine!==candidateEpoch||selected?.id!==ident)return;
+      linkCursor=result.next_before;$('link-older').disabled=busy||!linkCursor;
+      $('link-candidate-status').textContent=result.records.length?`${result.records.length} records · newest stored IDs first`:'No saved records of this type.';
+      for(const record of result.records){
+        const row=recordCard(kind,record.snapshot),button=element('button','Attach snapshot','btn outline');button.type='button';
+        button.addEventListener('click',()=>{if(!busy&&mine===candidateEpoch&&selected?.id===ident)mutateLink('',{kind,source_id:record.snapshot.id,fingerprint:record.fingerprint});});
+        row.append(button);$('link-candidates').append(row);
+      }
+    }catch(_){if(mine===candidateEpoch)$('link-candidate-status').textContent='Could not browse saved records. Try again.';}
+  }
+  async function mutateLink(suffix, fields){
+    if(busy||!selected)return;
+    if(dirty||gpsPending||manualPending||mediaDraft||capturePending){linkStatus('Save or discard note/location edits and finish media selection before changing links.');return;}
+    setBusy(true);
+    try{
+      const result=await api(linksBase+suffix,'POST',{id:selected.id,revision:selected.revision,...fields});
+      selected={...selected,revision:result.revision};await loadLinks();await load(page);status(suffix?'Journal link removed.':'Historical snapshot saved locally.');
+    }catch(error){linkStatus(error.message||'Could not change link.');}
+    finally{setBusy(false);}
+  }
+  $('links-open').addEventListener('click',()=>{if(!busy&&selected){$('links-controls').hidden=false;loadLinks();}});
+  $('link-kind').addEventListener('change',resetCandidates);
+  $('link-search').addEventListener('click',()=>browseLinks());
+  $('link-older').addEventListener('click',()=>browseLinks(true));
   function allowDiscard() { return !(dirty || mediaDraft || capturePending) || window.confirm('Discard unsaved journal changes or media selection?'); }
   function edit(entry) {
-    resetMedia();
+    resetMedia(); resetLinks();
     selected = entry;
+    $('links-panel').hidden=!entry; $('links-hint').hidden=!!entry;
     $('media-panel').hidden = !entry; $('media-hint').hidden = !!entry;
     cancelGps(); clearManual(); locationChange = undefined; draftLocation = entry?.location || null; renderLocation();
     $('title').value = entry?.title || '';

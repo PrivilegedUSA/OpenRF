@@ -178,6 +178,22 @@ bindPickedDestinationActions();
 // Workspace function: application-shell-workspace.mjs#makeMapFeatureSnapButton
 // Workspace function: application-shell-workspace.mjs#showMapFeaturePopup
 window.OpenRFMapFeatureInfo={close:closeMapFeatureInfo,show:showMapFeaturePopup,snap:snapToMapFeature,snapButton:makeMapFeatureSnapButton,openSheet:()=>setMapSurveyOpen(true)};
+// Journal source navigation opens the existing workspace, never starts GPS.
+window.OpenRFJournalNavigation = (kind, sourceId) => {
+  const pages={weather:'weather',observation:'discoveries',investigation:'sessions',survey:'sessions',trip:'map'};
+  if(!Object.hasOwn(pages,kind))return;
+  showPage(pages[kind],{autoLocate:false});
+  // Focus a matching row only if it is already rendered by the workspace.
+  if(Number.isSafeInteger(sourceId)&&sourceId>0){
+    const selectors={observation:`#discoveries-list [data-delete="${sourceId}"]`,investigation:`#session-list [data-session-report="${sourceId}"]`};
+    const match=selectors[kind]&&document.querySelector(selectors[kind]);
+    match?.closest?.('article')?.scrollIntoView({block:'center'});
+  }
+  if(kind==='trip'){
+    setMapSurveyOpen(true);
+    const panel=document.getElementById('map-breadcrumbs-panel');if(panel)panel.open=true;
+  }
+};
 // Workspace function: application-shell-workspace.mjs#showPage
 
 // Workspace function: application-shell-workspace.mjs#refresh

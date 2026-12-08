@@ -11,6 +11,10 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.7 — Phase 2D Journal application integration
+
+- Add explicit historical snapshots of saved weather readings, RF observations, investigations, survey captures and recorded breadcrumb trips. Browse bounded pages, retain source provenance and units, reject changed selection and stale entry revisions, retain a snapshot if its source is changed/deleted, and open relevant source workspaces without starting live collection. Private additive SQLite table, cascade deletion, bounded snapshot count and four authenticated endpoints. See [journal guide](docs/FIELD_JOURNAL.md) and [validation](docs/RELEASE_0.3.7_TESTS.md).
+
 ## OpenRF v0.3.6 — Phase 2C Journal media attachments
 
 - Add explicit local photo and audio attachments for saved journal entries, bounded SQLite BLOB storage, metadata listing, authenticated original downloads, safe previews, revision-checked add/remove and cascade deletion. Browser camera and microphone capture are opt-in and staged until explicit attachment; physical-device testing pending. Existing database backup limit remains 16 MiB; large media collections can exceed it. See [journal guide](docs/FIELD_JOURNAL.md) and [validation](docs/RELEASE_0.3.6_TESTS.md).

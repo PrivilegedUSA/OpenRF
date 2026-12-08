@@ -1,6 +1,6 @@
 """Journal endpoints, using the central authenticated loopback boundary."""
 from urllib.parse import parse_qs, urlparse
-from .. import field_journal
+from .. import field_journal, journal_links
 from ..request_errors import RequestValidationError
 from ..router import Route
 
@@ -61,7 +61,38 @@ def post_media_remove(self, body):
     return self._json(status, result)
 
 
+def get_link_candidates(self, body):
+    query = parse_qs(urlparse(self.path).query, keep_blank_values=True)
+    if 'kind' not in query or set(query) - {'kind','before'} or any(len(v) != 1 for v in query.values()):
+        raise RequestValidationError('Invalid record query')
+    before = query.get('before', [None])[0]
+    if before is not None:
+        if not before.isascii() or not before.isdecimal() or len(before) > 16:
+            raise RequestValidationError('Invalid record cursor')
+        before = int(before)
+    return self._json(200, journal_links.candidates(self.repo, query['kind'][0], before))
+
+
+def get_links(self, body):
+    status, result = journal_links.list_links(self.repo, *_media_query(self, ('id',)))
+    return self._json(status, result)
+
+
+def post_link(self, body):
+    status, result = journal_links.add(self.repo, body)
+    return self._json(status, result)
+
+
+def post_link_remove(self, body):
+    status, result = journal_links.remove(self.repo, body)
+    return self._json(status, result)
+
+
 ROUTES = (
+    Route('GET', '/api/journal/links/candidates', get_link_candidates),
+    Route('GET', '/api/journal/links', get_links),
+    Route('POST', '/api/journal/links', post_link, requires_object=True),
+    Route('POST', '/api/journal/links/remove', post_link_remove, requires_object=True),
     Route('GET', '/api/journal/entries', get_entries),
     Route('GET', '/api/journal/media', get_media),
     Route('GET', '/api/journal/media/content', get_media_content),

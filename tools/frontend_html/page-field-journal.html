@@ -43,6 +43,20 @@
               </div>
             </fieldset>
             <p id="journal-media-hint" class="small muted">Save the entry first to attach photos or voice notes.</p>
+            <fieldset class="journal-location" id="journal-links-panel" hidden>
+              <legend>Linked field records</legend>
+              <p class="small muted">Attach a historical snapshot of an existing local record. No new sensor read, recording, route or download is started. Save note edits first; link changes are saved immediately.</p>
+              <button class="btn outline" type="button" id="journal-links-open">Load / manage linked records</button>
+              <div id="journal-links-controls" hidden>
+                <p class="small" id="journal-links-status" role="status"></p>
+                <div class="journal-list" id="journal-links-list"></div>
+                <label for="journal-link-kind">Record type<select class="field" id="journal-link-kind"><option value="weather">Weather readings</option><option value="observation">RF observations</option><option value="investigation">Investigations</option><option value="survey">Survey captures</option><option value="trip">Recorded walking / driving trips</option></select></label>
+                <div class="field-context-actions"><button class="btn outline" type="button" id="journal-link-search">Browse saved records</button><button class="btn outline" type="button" id="journal-link-older" disabled>Older records</button></div>
+                <p class="small muted" id="journal-link-candidate-status" role="status"></p>
+                <div class="journal-list" id="journal-link-candidates"></div>
+              </div>
+            </fieldset>
+            <p id="journal-links-hint" class="small muted">Save the entry first to link weather, RF, investigations, surveys or recorded trips.</p>
             <p id="journal-status" role="status" class="small">Ready. Drafts are not saved until you select Save entry.</p>
             <p class="muted small">Entries use the device clock (UTC stored). Notes are private in the local database, not separately encrypted. Location is optional and stored only with an explicit save. No automatic GPS or attachment collection.</p>
           </div>

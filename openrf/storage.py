@@ -219,6 +219,8 @@ class Repository:
             from . import camera_catalog, chirp_channels, ham_operating, ham_aprs_plan
             from . import field_journal
             field_journal.init(db)
+            from . import journal_links
+            journal_links.init(db)
             camera_catalog.init(db)
             chirp_channels.init(db)
             ham_operating.init(db)
