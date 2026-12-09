@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('openrf/static/index.html','utf8');
+for(const id of ['form','status','results','panel'])assert(html.includes(`id="radio-terrain-${id}"`));
+class El{constructor(tag){this.tag=tag;this.children=[];this.listeners={};this.attrs={};}append(...n){this.children.push(...n)}replaceChildren(...n){this.children=n}setAttribute(k,v){this.attrs[k]=v}addEventListener(k,f){this.listeners[k]=f}fire(k){return this.listeners[k]({preventDefault(){}})}}
+const ids=Object.fromEntries(['form','status','results'].map(k=>['radio-terrain-'+k,new El(k)]));
+const values={startLat:'38',startLon:'-121',endLat:'38.1',endLon:'-120.9',count:'3'};
+ids['radio-terrain-form'].elements={namedItem:k=>({value:values[k],checkValidity:()=>true})};
+const requests=[];let resolve;
+vm.runInNewContext(fs.readFileSync('openrf/static/field-toolkit.js','utf8'),{document:{getElementById:k=>ids[k],createElement:t=>new El(t),createElementNS:(_,t)=>new El(t)},window:{OpenRFCore:{requestJSON:(path,opts)=>{requests.push([path,JSON.parse(opts.body)]);return new Promise(r=>resolve=r)}}}});
+const r={distance_m:1000,spacing_m:500,available_points:2,sample_count:3,source:'Fixture',min_elevation_m:1,max_elevation_m:3,status:'partial',samples:[{distance_m:0,elevation_m:1},{distance_m:500,elevation_m:null},{distance_m:1000,elevation_m:3}]};
+(async()=>{const form=ids['radio-terrain-form'],status=ids['radio-terrain-status'],results=ids['radio-terrain-results'];assert.equal(requests.length,0);let pending=form.fire('submit');assert.deepEqual(requests[0],['/api/field-toolkit/radio-terrain-profile',{start:[-121,38],end:[-120.9,38.1],sample_count:3}]);resolve(r);await pending;assert.match(status.textContent,/Partial/);const svg=results.children.find(e=>e.tag==='svg');const path=svg.children.at(-1);assert.equal((path.attrs.d.match(/M/g)||[]).length,2);assert.equal((path.attrs.d.match(/L/g)||[]).length,0);pending=form.fire('submit');form.fire('input');resolve(r);await pending;assert.equal(results.children.length,0);assert.match(status.textContent,/Inputs changed/);form.fire('reset');assert.match(status.textContent,/No profile/);console.log('PASS radio terrain explicit requests, profile gaps and stale response guard');})().catch(e=>{console.error(e);process.exitCode=1});

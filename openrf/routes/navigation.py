@@ -144,6 +144,17 @@ def post_field_terrain(self, body):
     })
 
 
+def post_radio_terrain_profile(self, body):
+    from ..radio_propagation import path_points, terrain_profile
+    distance, points = path_points(body)
+    if not self.server.terrain_lock.acquire(blocking=False):
+        return self._error(409, 'Another local terrain operation is in progress.')
+    try:
+        return self._json(200, terrain_profile(self.server.terrain_directory, distance, points))
+    finally:
+        self.server.terrain_lock.release()
+
+
 def get_routing_status(self, body):
     from ..routing import local_status
     return self._json(200, local_status())
@@ -267,6 +278,7 @@ ROUTES = (
     Route('GET', '/api/navigation/breadcrumbs/.*', get_breadcrumb, pattern=True),
     Route('GET', '/api/navigation/gnss', get_gnss),
     Route('POST', '/api/field-toolkit/terrain', post_field_terrain, requires_object=True),
+    Route('POST', '/api/field-toolkit/radio-terrain-profile', post_radio_terrain_profile, requires_object=True),
     Route('GET', '/api/navigation/routing/status', get_routing_status),
     Route('GET', '/api/navigation/offline-readiness', get_offline_readiness),
     Route('GET', '/api/navigation/geocode', get_geocode),

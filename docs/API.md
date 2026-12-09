@@ -44,3 +44,7 @@ See the [private journal API and storage contract](FIELD_JOURNAL.md). All fiftee
 ### Network Toolkit history (Phase 3D)
 
 `POST /api/network/inventory` explicitly saves a fresh passive snapshot; existing diagnostic and wireless POSTs accept optional boolean `save_history`. `GET /api/network/history` lists private saved reports, and `POST /api/network/history/remove` deletes explicitly confirmed selections. See the [Network Toolkit history contract](NETWORK_TOOLKIT.md) for bounds, filters, consent, comparisons and privacy. No background probes.
+
+### Local radio path terrain (6A)
+
+Authenticated `POST /api/field-toolkit/radio-terrain-profile` accepts exactly `start`, `end` (longitude, latitude pairs) and integer `sample_count` (2–501). Path length 1 m–500 km; local HGT only; no persistence or online activity. Missing samples are null; no clearance or signal prediction. See [Radio Propagation](RADIO_PROPAGATION.md).

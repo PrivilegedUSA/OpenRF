@@ -53,7 +53,7 @@ class RouteRegistryTests(unittest.TestCase):
             '/api/cellular/coverage/downloads/trip-plan':1500000,'/api/navigation/trails/import':750000}
         for path, limit in expected.items(): self.assertEqual(ROUTER.json_limit(path),limit,path)
         self.assertEqual(ROUTER.json_limit('/api/weather/stations'),DEFAULT_JSON_LIMIT)
-        self.assertEqual(len(ROUTER.routes),335)  # v0.3.24 adds offline regional presets.
+        self.assertEqual(len(ROUTER.routes),336)  # v0.3.31 adds radio terrain profiles.
 
 class RouteHTTPTests(unittest.TestCase):
     def setUp(self):

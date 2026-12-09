@@ -25,5 +25,6 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 
 - [Network Toolkit](NETWORK_TOOLKIT.md): passive local interfaces, IP addresses, routes and resolver inventory; Phase 3 plan.
 
+- [Radio Propagation](RADIO_PROPAGATION.md): local radio-path terrain sampling and Phase 6 roadmap.
 - [Offline Area Manager](OFFLINE_AREA_MANAGER.md): regional pack planning, offline US state/county presets, metadata comparison and Phase 5 roadmap.
 - [Map Intelligence](MAP_INTELLIGENCE.md): offline reference layers, amateur repeaters and Phase 4 plan.

@@ -3388,3 +3388,11 @@ body.map-workspace .topbar button {border:0!important;}
 .intelligence-inventory-rows{display:grid;gap:8px;margin:8px 0;}
 .intelligence-inventory-row{border-top:1px solid var(--border, #8885);padding-top:8px;overflow-wrap:anywhere;}
 .intelligence-inventory-row p{font-size:.82rem;margin:4px 0;}
+
+/* Phase 6A: touch-friendly manual endpoints and responsive terrain graph. */
+#radio-terrain-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+#radio-terrain-form label{display:grid;gap:6px;min-width:0}
+#radio-terrain-form .field{width:100%;min-width:0}
+#radio-terrain-form .field-context-actions{grid-column:1/-1}
+#radio-terrain-panel summary{cursor:pointer;font-weight:600}
+@media(max-width:480px){#radio-terrain-form{grid-template-columns:1fr}}

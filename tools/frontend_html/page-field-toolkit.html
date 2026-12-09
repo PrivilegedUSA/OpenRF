@@ -13,4 +13,19 @@
           <form id="field-toolkit-form"></form><div id="field-toolkit-results" aria-live="polite"></div>
           <p class="muted small" id="field-toolkit-note"></p>
         </div><p class="muted small">Inputs are retained only in this page session. GPS and terrain access require an explicit action and use the local OpenRF server only. No automatic location access, internet lookup or location recording.</p>
+        <details class="panel" id="radio-terrain-panel">
+          <summary>Radio propagation — terrain profile</summary>
+          <p class="muted small">Plan a point-to-point radio path using installed HGT terrain. Enter two locations manually. No network request outside OpenRF, GPS read, or saved history. This is not line-of-sight or measured RF coverage.</p>
+          <form id="radio-terrain-form">
+            <label>Start latitude <input class="field" name="startLat" type="number" min="-89.999999" max="89.999999" step="any" required></label>
+            <label>Start longitude <input class="field" name="startLon" type="number" min="-179.999999" max="179.999999" step="any" required></label>
+            <label>End latitude <input class="field" name="endLat" type="number" min="-89.999999" max="89.999999" step="any" required></label>
+            <label>End longitude <input class="field" name="endLon" type="number" min="-179.999999" max="179.999999" step="any" required></label>
+            <label>Sample count (2–501) <input class="field" name="count" type="number" min="2" max="501" step="1" value="101" required></label>
+            <div class="field-context-actions"><button class="btn primary" type="submit">Build local terrain profile</button><button class="btn outline" type="reset">Clear</button></div>
+          </form>
+          <p class="small" id="radio-terrain-status" role="status">No profile requested.</p>
+          <div id="radio-terrain-results"></div>
+          <p class="muted small">Import HGT tiles in the offline map tools. Missing or void samples remain gaps; even complete samples can miss ridges between points. Buildings, vegetation, Earth curvature and antenna heights are not modeled here. Maximum path: 500 km.</p>
+        </details>
       </section>

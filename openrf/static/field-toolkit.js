@@ -60,3 +60,48 @@ $('selector').addEventListener('change',()=>selectTool(tools.find(t=>t.id===$('s
 $('form').addEventListener('submit',e=>{e.preventDefault();calculate();});$('form').addEventListener('input',invalidate);
 open(window.OpenRFWorkspaceTabs?.restore('field-toolkit',keys,'radio')||'radio');
 })();
+
+/* Phase 6A: explicit local point-to-point terrain sampling. */
+(()=>{'use strict';
+const $=id=>document.getElementById('radio-terrain-'+id), form=$('form');
+if(!form)return;
+let revision=0;
+const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
+function clear(message){revision++;$('results').replaceChildren();$('status').textContent=message;}
+function draw(r){
+  const result=$('results');result.replaceChildren();
+  result.append(node('p',`${(r.distance_m/1000).toFixed(3)} km · sample spacing ${r.spacing_m.toFixed(1)} m · ${r.available_points}/${r.sample_count} valid terrain samples.`));
+  result.append(node('p',r.source+' — modeled ground elevation, not RF measurement.'));
+  if(!r.available_points)return;
+  const low=r.min_elevation_m, high=r.max_elevation_m, pad=Math.max(1,(high-low)*0.05);
+  const ns='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(ns,'svg');
+  const attr=(e,a)=>{for(const [k,v] of Object.entries(a))e.setAttribute(k,String(v));return e;};
+  attr(svg,{viewBox:'0 0 600 200',width:'100%',role:'img','aria-label':'Modeled terrain profile; missing samples are gaps'});
+  const x=p=>50+530*p.distance_m/r.distance_m, y=p=>165-140*(p.elevation_m-low+pad)/(high-low+2*pad);
+  const add=(tag,a,text)=>{const e=attr(document.createElementNS(ns,tag),a);if(text!==undefined)e.textContent=text;svg.append(e);};
+  add('path',{d:'M50 15V165H580',stroke:'currentColor',fill:'none',opacity:0.5});
+  add('text',{x:48,y:y({elevation_m:high})+4,fill:'currentColor','font-size':10,'text-anchor':'end'},`${high}`);
+  if(high!==low)add('text',{x:48,y:y({elevation_m:low})+4,fill:'currentColor','font-size':10,'text-anchor':'end'},`${low}`);
+  add('text',{x:2,y:12,fill:'currentColor','font-size':10},'m');
+  add('text',{x:50,y:187,fill:'currentColor','font-size':12},'0 km');
+  add('text',{x:580,y:187,fill:'currentColor','font-size':12,'text-anchor':'end'},`${(r.distance_m/1000).toFixed(3)} km`);
+  let d='',previous=false;
+  for(const p of r.samples){if(!Number.isFinite(p.elevation_m)){previous=false;continue;}d+=`${previous?'L':'M'}${x(p).toFixed(2)} ${y(p).toFixed(2)} `;previous=true;add('circle',{cx:x(p),cy:y(p),r:1.7,fill:'#149e91'});}
+  add('path',{d,stroke:'#149e91','stroke-width':2,fill:'none'});result.append(svg);
+  const ends=[r.samples[0],r.samples[r.samples.length-1]].map(p=>p.elevation_m===null?'Unavailable':`${p.elevation_m} m`);
+  result.append(node('p',`Start ground: ${ends[0]} · End ground: ${ends[1]} · Sampled range: ${low}–${high} m.`));
+}
+form.addEventListener('input',()=>clear('Inputs changed — build a new profile.'));
+form.addEventListener('reset',()=>clear('No profile requested.'));
+form.addEventListener('submit',async e=>{
+  e.preventDefault();clear('Reading local HGT terrain…');const mine=revision;
+  try{
+    const read=name=>{const f=form.elements.namedItem(name);if(!f.value.trim()||!f.checkValidity())throw Error('Enter valid endpoint coordinates and sample count.');return Number(f.value);};
+    const body={start:[read('startLon'),read('startLat')],end:[read('endLon'),read('endLat')],sample_count:read('count')};
+    const r=await window.OpenRFCore.requestJSON('/api/field-toolkit/radio-terrain-profile',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(mine!==revision)return;
+    draw(r);$('status').textContent=r.status==='complete_samples'?'All requested sample points available — not a coverage or clearance verdict.':r.status==='partial'?'Partial terrain samples — gaps are unknown.':'No valid terrain samples. Import HGT tiles covering the path.';
+  }catch(err){if(mine===revision){$('results').replaceChildren();$('status').textContent=err.message||'Local terrain unavailable.';}}
+});
+})();

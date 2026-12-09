@@ -11,6 +11,10 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.31 — Phase 6A Local radio terrain profiles
+
+- Add bounded spherical great-circle HGT sampling, explicit manual endpoints, a gap-aware chart and unverified source attribution. No online, GPS, saved profile or RF verdict. See [Radio Propagation](docs/RADIO_PROPAGATION.md) and [validation](docs/RELEASE_0.3.31_TESTS.md).
+
 ## OpenRF v0.3.30 — Browser smoke fixture guard correction
 
 - Queue the three explicit Network Toolkit fixture POSTs (inventory save, selected history deletion and authorized loopback ping) with exact JSON checks in the browser-only guard. Preserve one-shot journal fixture authorization, external blocking, production authentication and CSP. No Phase 6 changes. See [validation](docs/RELEASE_0.3.30_TESTS.md).
