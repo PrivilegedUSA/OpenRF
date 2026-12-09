@@ -11,6 +11,10 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.30 — Browser smoke fixture guard correction
+
+- Queue the three explicit Network Toolkit fixture POSTs (inventory save, selected history deletion and authorized loopback ping) with exact JSON checks in the browser-only guard. Preserve one-shot journal fixture authorization, external blocking, production authentication and CSP. No Phase 6 changes. See [validation](docs/RELEASE_0.3.30_TESTS.md).
+
 ## OpenRF v0.3.29 — Phase 5G Regional offline readiness inventory
 
 - Add explicit selected-area local readiness inventory covering raster metadata, vector assets, loopback routing status, nominal terrain cells and reference snapshot freshness. Preserve separate raster verification; no overall readiness or geographic coverage certification. See [Offline Area Manager](docs/OFFLINE_AREA_MANAGER.md) and [validation](docs/RELEASE_0.3.29_TESTS.md).

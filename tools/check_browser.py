@@ -166,7 +166,37 @@ def check_local_preferences(page, choose, press):
     print('PASS: blank browser tab preference survives refresh; opaque preview DOM access denied', flush=True)
 
 
-def check_responsive_navigation(page, choose, press):
+def guard_fixture_request(route, base, expected_posts, blocked):
+    """Block external traffic and unqueued mutations; consume each expected POST once."""
+    request = route.request
+    target = urlsplit(request.url)
+    if f'{target.scheme}://{target.netloc}' != base:
+        route.abort()
+        return
+    if request.method in ('GET', 'HEAD'):
+        route.continue_()
+        return
+    if request.method == 'POST' and expected_posts and not target.query:
+        path, body = expected_posts[0]
+        if target.path == path:
+            # Existing journal fixtures are path-scoped (including binary media).
+            # Network fixtures additionally require exact JSON, including types.
+            matches = body is None
+            if not matches:
+                try:
+                    matches = (json.dumps(request.post_data_json, sort_keys=True)
+                               == json.dumps(body, sort_keys=True))
+                except (ValueError, TypeError):
+                    matches = False
+            if matches:
+                expected_posts.pop(0)
+                route.continue_()
+                return
+    blocked.append(request.method + ' ' + target.path)
+    route.abort()
+
+
+def check_responsive_navigation(page, choose, press, expect_post):
     """Exercise the actual sticky tab bar and responsive drawer with real content."""
     from playwright.sync_api import expect
 
@@ -200,11 +230,16 @@ def check_responsive_navigation(page, choose, press):
     expect(page.locator('#network-inventory-results .field-network-row')).to_have_count(0)
     expect(page.locator('#network-inventory-save')).not_to_be_checked()
     page.locator('#network-inventory-save').check()
+    expect_post('/api/network/inventory', {'save_history': True})
     press(page.locator('#network-inventory-refresh'))
     expect(page.locator('#network-inventory-status')).to_contain_text('Saved locally.', timeout=15000)
     expect(page.locator('#network-inventory-save')).not_to_be_checked()
     press(page.locator('#network-history-load'))
     expect(page.locator('#network-history-results')).to_contain_text('inventory')
+    record = page.locator('#network-history-results .field-network-row > strong').first.inner_text()
+    match = re.fullmatch(r'#(\d+) · inventory · .+', record)
+    assert match, 'Expected disposable inventory record'
+    expect_post('/api/network/history/remove', {'id': int(match[1]), 'confirmed': True})
     page.once('dialog', lambda dialog: dialog.accept())
     press(page.locator('#network-history-results button').first)
     expect(page.locator('#network-history-status')).to_contain_text('0/200 saved')
@@ -213,6 +248,7 @@ def check_responsive_navigation(page, choose, press):
     expect(page.locator('#network-diagnostic-status')).to_contain_text('Authorize')
     page.locator('#network-diagnostic-target').fill('127.0.0.1')
     page.locator('#network-diagnostic-consent').check()
+    expect_post('/api/network/diagnostic', {'kind': 'ping', 'target': '127.0.0.1', 'authorized': True})
     press(page.locator('#network-diagnostic-run'))
     expect(page.locator('#network-diagnostic-status')).to_contain_text('Internet not verified.', timeout=15000)
     expect(page.locator('#network-diagnostic-results')).to_contain_text('127.0.0.1')
@@ -273,22 +309,14 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
     errors, failures, blocked, tile_responses = [], [], [], []
     map_requests, console_diagnostics = [], []
     try:
-        # Real same-origin reads; narrowly allow only each explicit journal fixture write.
-        expected_journal_writes = []
+        # Real same-origin reads; allow only individually queued fixture POSTs.
+        expected_posts = []
+
+        def expect_post(path, body=None):
+            expected_posts.append((path, body))
+
         def route_request(route):
-            request = route.request
-            target = urlsplit(request.url)
-            if f'{target.scheme}://{target.netloc}' != base:
-                route.abort()
-            elif (request.method == 'POST' and expected_journal_writes
-                  and target.path == expected_journal_writes[0] and not target.query):
-                expected_journal_writes.pop(0)
-                route.continue_()
-            elif request.method not in ('GET', 'HEAD'):
-                blocked.append(request.method + ' ' + target.path)
-                route.abort()
-            else:
-                route.continue_()
+            guard_fixture_request(route, base, expected_posts, blocked)
         context.route('**/*', route_request)
         page = context.new_page()
         page.on('pageerror', lambda error: errors.append(str(error)))
@@ -386,7 +414,7 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         page.locator('#journal-longitude').fill('-120.5')
         press(page.locator('#journal-manual'))
         expect(page.locator('#journal-location-status')).to_contain_text('accuracy unknown')
-        expected_journal_writes.append('/api/journal/entries')
+        expect_post('/api/journal/entries')
         press(page.locator('#journal-save'))
         expect(page.locator('#journal-status')).to_have_text('Entry saved locally.')
         row = page.locator('#journal-list .journal-entry').first
@@ -400,7 +428,7 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         expect(page.locator('#journal-media-draft')).to_contain_text('not attached yet')
         press(page.locator('#journal-media-draft-preview'))
         expect(page.locator('#journal-media-preview img')).to_be_visible()
-        expected_journal_writes.append('/api/journal/media')
+        expect_post('/api/journal/media')
         press(page.locator('#journal-media-add'))
         expect(page.locator('#journal-media-status')).to_contain_text('1/8 attachments')
         expect(page.locator('#journal-media-list')).to_contain_text('synthetic.png')
@@ -415,7 +443,7 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         for option in ('location', 'media', 'links'):
             expect(page.locator('#journal-export-' + option)).not_to_be_checked()
         page.once('dialog', lambda dialog: dialog.accept())
-        expected_journal_writes.append('/api/journal/export')
+        expect_post('/api/journal/export')
         with page.expect_download() as download:
             press(page.locator('#journal-export'))
         with zipfile.ZipFile(download.value.path()) as archive:
@@ -444,21 +472,21 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         choose('field-journal')
         press(page.locator('#journal-list .journal-entry').first)
         press(page.locator('#journal-location-clear'))
-        expected_journal_writes.append('/api/journal/entries/update')
+        expect_post('/api/journal/entries/update')
         press(page.locator('#journal-save'))
         expect(page.locator('#journal-location-status')).to_have_text('No location attached.')
         expect(page.locator('#journal-map')).to_be_hidden()
         press(page.locator('#journal-media-open'))
         expect(page.locator('#journal-media-status')).to_contain_text('1/8 attachments')
         page.once('dialog', lambda dialog: dialog.accept())
-        expected_journal_writes.append('/api/journal/media/remove')
+        expect_post('/api/journal/media/remove')
         press(page.locator('#journal-media-list button').last)
         expect(page.locator('#journal-media-status')).to_contain_text('0/8 attachments')
         press(page.locator('#journal-links-open'))
         expect(page.locator('#journal-links-status')).to_contain_text('0/12 linked snapshots')
         press(page.locator('#journal-link-search'))
         expect(page.locator('#journal-link-candidates .journal-entry').first).to_contain_text('Synthetic browser station')
-        expected_journal_writes.append('/api/journal/links')
+        expect_post('/api/journal/links')
         press(page.locator('#journal-link-candidates button').first)
         expect(page.locator('#journal-links-status')).to_contain_text('1/12 linked snapshots')
         expect(page.locator('#journal-links-list')).to_contain_text('Source summary matches')
@@ -469,11 +497,11 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         press(page.locator('#journal-links-open'))
         expect(page.locator('#journal-links-status')).to_contain_text('1/12 linked snapshots')
         page.once('dialog', lambda dialog: dialog.accept())
-        expected_journal_writes.append('/api/journal/links/remove')
+        expect_post('/api/journal/links/remove')
         press(page.locator('#journal-links-list button').last)
         expect(page.locator('#journal-links-status')).to_contain_text('0/12 linked snapshots')
         page.once('dialog', lambda dialog: dialog.accept())
-        expected_journal_writes.append('/api/journal/entries/delete')
+        expect_post('/api/journal/entries/delete')
         press(page.locator('#journal-delete'))
         expect(page.locator('#journal-status')).to_have_text('Entry deleted.')
         expect(page.locator('#journal-list-status')).to_have_text('No matching entries.')
@@ -508,13 +536,13 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
             raise
         check_local_preferences(page, choose, press)
         if not touch:
-            check_responsive_navigation(page, choose, press)
+            check_responsive_navigation(page, choose, press, expect_post)
         expect(page.locator('#metric-observations')).to_have_text('0')
         assert page.evaluate("fetch('/api/observations').then(r => r.json()).then(data => data.observations.length)") == 0
         page.wait_for_timeout(750)
         assert not errors, f'Uncaught browser exceptions: {errors}'
         assert not failures, f'Local HTTP failures: {failures}'
-        assert not expected_journal_writes, 'Expected explicit journal fixture writes did not occur'
+        assert not expected_posts, 'Expected explicit fixture POSTs did not occur'
         assert not blocked, f'Unexpected mutation requests: {blocked}'
         assert not workers and not context.service_workers, f'Unexpected service workers: {workers}'
         assert page.evaluate('navigator.serviceWorker.getRegistrations().then(items => items.length)') == 0
