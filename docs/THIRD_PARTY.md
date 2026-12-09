@@ -41,3 +41,5 @@ OpenFreeMap's vector styles and OpenMapTiles/OpenStreetMap underlying geographic
 - **DeFlock / FlockHopper** (https://deflock.org/ and https://github.com/flockhopper3/deflock-data) use the same OSM tags. Their older national snapshot endpoint (`https://data.dontgetflocked.com/cameras.geojson.gz`) was used in v0.2.54 but is **not downloaded in v0.2.55**; v0.2.54 may have failed its bounded-size check when the national file grew.
 - Red-light and speed camera categories are manual-data foundations only; no third-party red-light or speed datasets are bundled.
 - **CHIRP** (https://chirpmyradio.com/) is independently installed software for downloading/configuring compatible radio channels; OpenRF reads its exported CSV files only, and does not bundle or invoke CHIRP or write to a radio.
+
+- Offline area region presets: derived from the existing Basemap basemap-data 2.0.0 UScounties.shp historical NAD83 dataset. Approximate envelopes only; see [Offline Area Manager](OFFLINE_AREA_MANAGER.md) and retained [MIT](licenses/trip-boundaries-MIT.txt) and [LGPL](licenses/trip-boundaries-LGPL.txt) notices.

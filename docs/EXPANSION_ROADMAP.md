@@ -1,6 +1,6 @@
 # OpenRF expansion roadmap (December 4, 2026)
 
-This is an additional roadmap, not a replacement for previous emergency, coverage, radio or hardware plans. Planned work is not implemented until tested and documented. Vehicle diagnostics and global operating-mode switching are deferred by user preference.
+This is an additional roadmap, not a replacement for previous emergency, coverage, radio or hardware plans. Planned work is not implemented until tested and documented. Global operating-mode switching is deferred by user preference. Vehicle diagnostics is now planned as an OpenAutoDiag integration; authorized garage/gate control is also planned. See the December 9 additions in [the current roadmap](../ROADMAP.md).
 
 0. **Architecture, Security & Stability:** pause expansion after Field Toolkit 1A; see [Phase 0 roadmap](PHASE_0_ROADMAP.md). Resume remaining feature development after stability gates.
 

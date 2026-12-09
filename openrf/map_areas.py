@@ -119,12 +119,16 @@ def get_area(folder, area_id):
     return result
 
 
-def save_area(folder, name, bounds, minzoom, maxzoom, lock: threading.Lock):
+def save_area(folder, name, bounds, minzoom, maxzoom, lock: threading.Lock, *, preset_id=None):
     if not isinstance(name, str) or not 1 <= len(name.strip()) <= 80 or any(ord(c) < 32 for c in name):
         raise AreaError('Area name must be 1–80 visible characters')
     bounds = _valid_bounds(bounds)
     lo, hi = _valid_zooms(minzoom, maxzoom)
     count = estimate(bounds, lo, hi)
+    provenance = None
+    if preset_id is not None:
+        from .area_region_presets import preset_provenance
+        provenance = preset_provenance(preset_id, bounds)
     if count > MAX_DERIVED_TILES:
         raise AreaError(f'Area needs more than {MAX_DERIVED_TILES:,} candidate tiles. Choose a smaller region or fewer zoom levels')
     if not lock.acquire(blocking=False):
@@ -136,6 +140,8 @@ def save_area(folder, name, bounds, minzoom, maxzoom, lock: threading.Lock):
         new = {'id': secrets.token_hex(8), 'name': name.strip(), 'bounds': bounds,
                'minzoom': lo, 'maxzoom': hi, 'candidate_tiles': count,
                'created_at_utc': datetime.now(timezone.utc).isoformat(timespec='seconds')}
+        if provenance is not None:
+            new['region_preset'] = provenance
         _write(folder, plans + [new])
         return new
     finally:
@@ -158,6 +164,7 @@ def area_geojson(plan):
     return {'type': 'FeatureCollection', 'features': [{
         'type': 'Feature', 'properties': {'name': plan['name'], 'openrf_area_id': plan['id'],
                                         'minzoom': plan['minzoom'], 'maxzoom': plan['maxzoom'],
+                                        **({'region_preset': plan['region_preset']} if 'region_preset' in plan else {}),
                                         'note': 'User-planned map area; not a transmitter position or an RF observation'},
         'geometry': {'type': 'Polygon', 'coordinates': [[[w, s], [e, s], [e, n], [w, n], [w, s]]]}
     }]}
@@ -182,6 +189,7 @@ def area_tile_manifest(plan):
             'scheme': 'XYZ', 'minzoom': lo, 'maxzoom': hi,
             'candidate_tile_slots': sum(z['candidate_tiles'] for z in zooms),
             'tile_ranges': zooms, 'provider': None, 'tile_urls': None,
+            **({'region_preset': plan['region_preset']} if 'region_preset' in plan else {}),
             'warning': 'NOT a map or proof of coverage. No tile requests made. Obtain tiles only from a provider permitting offline use and archive creation. Acknowledgement does not grant rights.'}
 
 

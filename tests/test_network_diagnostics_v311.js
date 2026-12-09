@@ -1,0 +1,21 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const ids=['panel','kind','target','consent','run','clear','status','results'].map(i=>'network-diagnostic-'+i);
+const node=()=>({children:[],textContent:'',value:'',checked:false,disabled:false,listeners:{},append(...items){this.children.push(...items);},replaceChildren(...items){this.children=items;},addEventListener(type,fn){this.listeners[type]=fn;}});
+const nodes=Object.fromEntries(ids.map(id=>[id,node()]));
+const el=id=>nodes['network-diagnostic-'+id];
+const html=fs.readFileSync('openrf/static/index.html','utf8');for(const id of ids)assert(html.includes(`id="${id}"`));
+let pending=[],requests=[];el('kind').value='ping';
+vm.runInNewContext(fs.readFileSync('openrf/static/network_diagnostics.js','utf8'),{document:{getElementById:id=>nodes[id],createElement:node},OpenRFCore:{request:(path,options)=>{requests.push([path,options]);return new Promise(resolve=>pending.push(resolve));}}});
+const report={kind:'ACTIVE_NETWORK_DIAGNOSTIC',history_saved:false,internet_verified:false,status:'reply_observed',target:'<img>',packets_sent:4,packets_received:3,packet_loss_percent:25,latency_ms:{min:1,average:2,max:3}};
+(async()=>{
+ assert.equal(requests.length,0);await el('run').listeners.click();assert.equal(requests.length,0);
+ el('target').value='127.0.0.1';el('consent').checked=true;el('target').listeners.input();assert.equal(el('consent').checked,false);
+ el('consent').checked=true;let work=el('run').listeners.click();assert.equal(el('consent').checked,false);assert.equal(el('run').disabled,true);await el('run').listeners.click();assert.equal(requests.length,1);
+ assert.deepEqual(JSON.parse(requests[0][1].body),{kind:'ping',authorized:true,target:'127.0.0.1'});assert.equal(requests[0][0],'/api/network/diagnostic');
+ el('clear').listeners.click();pending.shift()({ok:true,json:async()=>report});await work;assert.equal(el('results').children.length,0);
+ el('consent').checked=true;work=el('run').listeners.click();pending.shift()({ok:true,json:async()=>report});await work;assert.equal(el('results').children[0].children[1].textContent,'<img>');assert(el('results').children[1].children[1].textContent.includes('25%'));assert(el('status').textContent.includes('Internet not verified'));
+ el('kind').value='gateway';el('kind').listeners.change();assert.equal(el('target').disabled,true);assert.equal(el('consent').checked,false);
+ el('consent').checked=true;work=el('run').listeners.click();assert.deepEqual(JSON.parse(requests[2][1].body),{kind:'gateway',authorized:true});pending.shift()({ok:false,status:409,json:async()=>({})});await work;assert(el('status').textContent.includes('Another diagnostic'));
+ console.log('PASS: explicit diagnostics, bounded UI, cancellation and safe rendering');
+})().catch(err=>{console.error(err);process.exitCode=1;});

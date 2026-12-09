@@ -1,0 +1,7 @@
+# OpenRF v0.3.25 — Phase 5C validation
+
+Read-only raster size scenarios and actual map filesystem available-space snapshot, integrated into the existing authenticated area report. Changed `openrf/offline_area_manager.py`, `openrf/static/events-offline.mjs`, generated frontend, map HTML fragment, focused storage tests, event regression expectations and version/roadmap documentation. No new runtime dependencies, database migrations or routes. No actual acquisition, complete regional pack sizing, staging estimates or guaranteed fit.
+
+Reproduce with `bash tools/test-openrf-linux.sh`, `python3 tools/check_python_package.py` and `python3 tools/build_release_zip.py --verify /path/to/OpenRF-v0.3.25.zip`. Native hardware, real region data, rendered browser, Windows install and GitHub CI are not verified.
+
+Completed release checks: 34 focused Python tests passed (storage calculations and failure handling, area manager, region presets, map areas and router); all 247 JavaScript suites passed, including storage display, unknown capacity and delayed response isolation; 437 Python source files passed source checks; generated HTML/runtime, release identifiers, API inventory, documentation links, shell and JavaScript syntax passed. Installed wheel smoke passed with 305 package files verified byte-for-byte, authenticated local startup, offline assets, credential rotation, reduced profile and shutdown. No source files removed compared with v0.3.24. Full Python regression started; final result not confirmed at packaging time.

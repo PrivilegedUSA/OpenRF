@@ -221,6 +221,8 @@ class Repository:
             field_journal.init(db)
             from . import journal_links
             journal_links.init(db)
+            from . import network_history
+            network_history.init(db)
             camera_catalog.init(db)
             chirp_channels.init(db)
             ham_operating.init(db)

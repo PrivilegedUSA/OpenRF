@@ -11,6 +11,86 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.29 — Phase 5G Regional offline readiness inventory
+
+- Add explicit selected-area local readiness inventory covering raster metadata, vector assets, loopback routing status, nominal terrain cells and reference snapshot freshness. Preserve separate raster verification; no overall readiness or geographic coverage certification. See [Offline Area Manager](docs/OFFLINE_AREA_MANAGER.md) and [validation](docs/RELEASE_0.3.29_TESTS.md).
+
+## OpenRF v0.3.28 — Phase 5F Validated regional raster updates
+
+- Explicitly upload a licensed raster MBTiles candidate for a saved area and existing map, check the staged database and every requested tile slot before publishing under a distinct versioned name, and retain the original unchanged. Select the candidate manually; rollback by reselecting the original. No automated provider updates, freshness certification, in-place replacement or other dataset updates. See [Offline Area Manager](docs/OFFLINE_AREA_MANAGER.md) and [validation](docs/RELEASE_0.3.28_TESTS.md).
+
+## OpenRF v0.3.27 — Phase 5E Selected raster integrity and coverage checks
+
+- Explicitly verify a single installed raster MBTiles package against the selected saved area, with bounded SQLite quick_check and unique XYZ/TMS slot header/size checks. Report missing, invalid, duplicate and serving-zoom-excluded slots independently; report incomplete work without claiming coverage. No full image decoding, provider verification, checksum comparison or other dataset verification. See [Offline Area Manager](docs/OFFLINE_AREA_MANAGER.md) and [validation](docs/RELEASE_0.3.27_TESTS.md).
+
+## OpenRF v0.3.26 — Phase 5D Resumable USGS area acquisition
+
+- Extend the existing explicitly approved USGS area download with one persistent private SQLite checkpoint, per-tile commits, missing-tile retries, pause and explicit discard. Publish only after all requested slots are saved; preserve installed packages. Existing direct helper retains legacy behavior. See [Offline Area Manager](docs/OFFLINE_AREA_MANAGER.md) and [validation](docs/RELEASE_0.3.26_TESTS.md).
+
+## OpenRF v0.3.25 — Phase 5C Raster storage planning
+
+- Extend the authenticated selected-area report with three explicit raster size scenarios, 25% illustrative package overhead, a 64 MiB reserve and a read-only available-space check on the actual map directory filesystem. Unknown free space remains unknown. No space reservation, acquisition or all-dataset capacity guarantee. See [Offline Area Manager](docs/OFFLINE_AREA_MANAGER.md) and [validation](docs/RELEASE_0.3.25_TESTS.md).
+
+## OpenRF v0.3.24 — Phase 5B Offline state and county region presets
+
+- Add a bundled offline directory of approximate historical state and county envelopes, including separate longitude parts for Alaska dateline regions. Populate editable area drafts with bounded default zooms; preserve source provenance for unchanged bounds in saved plans and exports. No downloads or coverage verification. See [Offline Area Manager](docs/OFFLINE_AREA_MANAGER.md) and [validation](docs/RELEASE_0.3.24_TESTS.md).
+
+## OpenRF v0.3.23 — Phase 5A Offline Area Manager foundation
+
+- Reuse saved geographic plans and raster MBTiles inspection; add an authenticated read-only selected-area report comparing declared bounds and zoom ranges, candidate tile slots, local sizes and attribution. No coverage verification, new downloads or pack creation. See [Offline Area Manager](docs/OFFLINE_AREA_MANAGER.md) and [validation](docs/RELEASE_0.3.23_TESTS.md).
+
+## OpenRF v0.3.22 — Phase 4I Saved data, provenance and offline readiness
+
+- Add a read-only local inventory across all 13 Map Intelligence layers, distinguishing missing, saved empty, populated and unavailable snapshots with source dates, import dates, age and warning policies. Refresh after imports; no live provider checks or coverage/basemap verification. Regional snapshot implementation scope complete; automatic acquisition and field testing deferred. See [Map Intelligence](docs/MAP_INTELLIGENCE.md) and [validation](docs/RELEASE_0.3.22_TESTS.md).
+
+## OpenRF v0.3.21 — Phase 4H Hiking trails and terrain elevation
+
+- Add independent offline trail line and reported elevation point snapshots, source metadata and 90-day warnings, vector/raster overlays, and guidance to existing GPX, HGT and route elevation tools. No automatic downloads, route changes or verified height/access. See [Map Intelligence](docs/MAP_INTELLIGENCE.md) and [validation](docs/RELEASE_0.3.21_TESTS.md).
+
+## OpenRF v0.3.20 — Phase 4G Hospitals and emergency shelters
+
+- Add independent offline hospital and shelter point snapshots, source-reported facility details and 90-day hospital / 24-hour shelter warnings, vector and raster overlays. No current availability verification. Record authorized garage/gate control and OpenAutoDiag integration as future work. See [Map Intelligence](docs/MAP_INTELLIGENCE.md) and [validation](docs/RELEASE_0.3.20_TESTS.md).
+
+## OpenRF v0.3.19 — Phase 4F Road closures
+
+- Add independent regional offline road closure and restriction snapshots, point and line geometry, reported authority, reason, direction and schedule, 24-hour age warnings and vector/raster rendering. No live feeds or routing changes. See [Map Intelligence](docs/MAP_INTELLIGENCE.md) and [validation](docs/RELEASE_0.3.19_TESTS.md).
+
+## OpenRF v0.3.18 — Phase 4E Water sources
+
+- Add opt-in regional offline water-source points, source-reported drinking/nonpotable/unknown categories, water type, seasonality and access metadata, 30-day age warnings, and separate vector/raster colors. No verified water quality, availability or automatic data acquisition. See [Map Intelligence](docs/MAP_INTELLIGENCE.md) and [validation](docs/RELEASE_0.3.18_TESTS.md).
+
+## OpenRF v0.3.17 — Phase 4D Public lands and campgrounds
+
+- Add opt-in regional public land polygons and campground points, reported management/designation/type/access fields, independent atomic GeoJSON caches, 90-day age warnings and vector/raster rendering. No automatic feeds, verified access or campsite availability. See [Map Intelligence](docs/MAP_INTELLIGENCE.md) and [validation](docs/RELEASE_0.3.17_TESTS.md).
+
+## OpenRF v0.3.16 — Phase 4C Earthquake and flood snapshots
+
+- Add independent regional earthquake event points and flood polygons with distinct categories, optional earthquake magnitude/depth/event timestamps, cached source warnings and both renderers. No automatic feeds or live alerts. See [Map Intelligence](docs/MAP_INTELLIGENCE.md) and [validation](docs/RELEASE_0.3.16_TESTS.md).
+
+## OpenRF v0.3.15 — Phase 4B Wildfire and evacuation snapshots
+
+- Add separate opt-in regional wildfire incident/perimeter and evacuation polygon layers, bounded atomic GeoJSON imports, source timestamps, source-age warnings and offline cache display on both map renderers. No live emergency feeds, automatic downloads or routing changes. See [Map Intelligence](docs/MAP_INTELLIGENCE.md) and [validation](docs/RELEASE_0.3.15_TESTS.md).
+
+## OpenRF v0.3.14 — Phase 4A Map Intelligence and repeaters
+
+- Add opt-in regional repeater CSV import, atomic local reference snapshot, source-date freshness and attribution, and reported-location markers on both map renderers. No automatic downloads, live status or radio control. See [Map Intelligence](docs/MAP_INTELLIGENCE.md) and [validation](docs/RELEASE_0.3.14_TESTS.md).
+
+## OpenRF v0.3.13 — Phase 3D Network history and integration
+
+- Add one-shot opt-in local persistence for server-generated inventory, ping, gateway, hostname resolution, aggregate Wi-Fi scans and driver busy-time reports. Search, type filter, newest/oldest sorting, page-local comparable historical charts, individual deletion and explicit age-based cleanup. Additive private database table; no automatic network activity or history collection. See [Network Toolkit](docs/NETWORK_TOOLKIT.md) and [validation](docs/RELEASE_0.3.13_TESTS.md).
+
+## OpenRF v0.3.12 — Phase 3C Wireless channel analysis
+
+- Add authorized aggregate Wi-Fi channel charts, nominal 2.4 GHz overlap hints, and optional `iw` current-channel busy-time deltas. Reuse scan driver and lock; no raw AP identifiers, persistence or invented utilization. See [Network Toolkit](docs/NETWORK_TOOLKIT.md) and [validation](docs/RELEASE_0.3.12_TESTS.md).
+
+## OpenRF v0.3.11 — Phase 3B Connectivity diagnostics
+
+- Add one-shot authorized numeric IP ping, IPv4 default gateway check and system hostname resolution with bounded subprocesses, single concurrent run, structured measurements and explicit failure states. No automatic probes, internet reachability claims, history or configuration changes. See [Network Toolkit](docs/NETWORK_TOOLKIT.md) and [validation](docs/RELEASE_0.3.11_TESTS.md).
+
+## OpenRF v0.3.10 — Phase 3A Network Toolkit foundation
+
+- Add explicit read-only local network inventory for Linux-visible interfaces, IPv4/IPv6 addresses, main-table default routes, configured DNS resolvers and WSL hints. No packets, network configuration changes, history or new mandatory dependencies. See [Network Toolkit](docs/NETWORK_TOOLKIT.md) and [validation](docs/RELEASE_0.3.10_TESTS.md).
+
 ## OpenRF v0.3.9 — Authenticated browser smoke correction
 
 - Replace CSP-sensitive in-page polling with bounded runner-side evaluation and a locator property assertion for decoded journal media. Keep runtime CSP and all smoke requirements unchanged. Phase 3 remains next. See [validation](docs/RELEASE_0.3.9_TESTS.md).

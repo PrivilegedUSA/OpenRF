@@ -206,6 +206,12 @@ function refreshAreaBuildSources() {
 // Source function: renderSavedArea
 function renderSavedArea() {
   const p=state.selectedArea;
+  const packCheck=$('area-pack-check');
+  if(packCheck){
+    packCheck.disabled=!p;
+    $('area-pack-results').replaceChildren();
+    $('area-pack-status').textContent=p?'Area selected. Check local package metadata.':'Select a saved area first.';
+  }
   $('area-saved-view').disabled=!p;
   $('area-saved-remove').disabled=!p;
   $('area-build').disabled=!p;
@@ -219,6 +225,7 @@ function renderSavedArea() {
     exportLink.href=`/api/maps/areas/${p.id}.geojson`;
     exportLink.setAttribute('aria-disabled','false');exportLink.removeAttribute('tabindex');
     $('area-saved-detail').textContent=`${p.name}: ${p.bounds.map(v=>v.toFixed(4)).join(', ')} · zoom ${p.minzoom}–${p.maxzoom} · up to ${p.candidate_tiles.toLocaleString()} tile slots (not guaranteed data).`;
+    if(p.region_preset)$('area-saved-detail').textContent+=` Preset: ${p.region_preset.name}, ${p.region_preset.state} · ${p.region_preset.source}. Approximate rectangle.`;
     if(p.candidate_tiles>96)$('area-topo-status').textContent=`This plan has ${p.candidate_tiles.toLocaleString()} tile slots. Create a smaller plan with 96 or fewer to enable the USGS download.`;
   } else {
     tilePlanLink.removeAttribute('href');tilePlanLink.setAttribute('aria-disabled','true');tilePlanLink.tabIndex=-1;
@@ -243,6 +250,7 @@ async function pollTopoDownload(){
   const job=response.download||{state:'idle'};
   const busy=job.state==='running';
   $('area-topo-cancel').disabled=!busy;
+  $('area-topo-discard').disabled=busy||!job.checkpoint;
   $('area-topo-start').disabled=busy||!state.selectedArea||state.selectedArea.candidate_tiles>96;
   if(busy){
     $('area-topo-status').textContent=`Downloading ${job.map_id}.mbtiles from USGS: ${job.downloaded}/${job.candidate_tiles} tiles saved, ${job.missing} missing. You may leave this panel open.`;
@@ -260,8 +268,13 @@ async function pollTopoDownload(){
       $('offline-map-select').value=result.map.id;
       $('offline-map-select').dispatchEvent(new Event('change'));
     }
+  }else if(job.checkpoint){
+    const c=job.checkpoint;
+    $('area-topo-status').textContent=c.state==='saved'?`Saved checkpoint: ${c.downloaded}/${c.candidate_tiles} tiles for ${c.map_id}. Select saved area ID ${c.area_id} and use the same filename to resume, or discard saved progress. ${job.error||''}`:'Saved checkpoint unavailable; explicitly discard it before retrying.';
   }else if(job.state==='failed'||job.state==='cancelled'){
     $('area-topo-status').textContent=`${job.state==='failed'?'Topographic download failed':'Download cancelled'}: ${job.error||'No offline package installed'}`;
+  }else{
+    $('area-topo-status').textContent='Select a saved area to prepare offline topography.';
   }
 }
 // Source function: refreshTerrainTiles
@@ -3859,6 +3872,7 @@ function updateMap() {
   window.OpenRFCellular?.vector(state.map);
   window.OpenRFAprsMap?.vector(state.map);
   window.OpenRFJournalMap?.vector(state.map);
+  window.OpenRFMapIntelligence?.vector(state.map);
 }
 function switchToRasterMap(reason) {
   closeMapFeatureInfo();
@@ -4090,6 +4104,7 @@ function startRasterMap(reason, view = null) {
       window.OpenRFCellular?.raster(nextPins,raster,width,height,worldPixel,pixelWorld);
       window.OpenRFAprsMap?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFJournalMap?.raster(nextPins,raster,width,height,worldPixel);
+      window.OpenRFMapIntelligence?.raster(nextPins,raster,width,height,worldPixel);
       pins.replaceChildren(nextPins);
       renderAreaOverlay();
       renderNavigationOverlay();
@@ -4754,7 +4769,7 @@ function bindTopoDownloadControls(){
 $('area-topo-start').addEventListener('click',()=>runAction(async()=>{
   const p=state.selectedArea,mapId=$('area-topo-name').value.trim();
   if(!p||p.candidate_tiles>96)throw Error('Select a saved area with no more than 96 tiles.');
-  if(!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(mapId)||mapId.endsWith('.'))throw Error('Choose a new safe local topo filename.');
+  if(!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(mapId)||mapId.endsWith('.'))throw Error('Choose a safe local topo filename (same name to resume).');
   if(!$('area-topo-confirm').checked)throw Error('Check the box to explicitly approve the USGS network download.');
   if(!confirm(`Download up to ${p.candidate_tiles} USGS topographic tiles for ${p.name}? USGS receives requested map tile coordinates. Package stays on your device.`))return;
   await api('/api/maps/topographic/start','POST',{area_id:p.id,map_id:mapId,confirm_network:true});
@@ -4764,7 +4779,12 @@ $('area-topo-start').addEventListener('click',()=>runAction(async()=>{
 }));
 $('area-topo-cancel').addEventListener('click',()=>runAction(async()=>{
   await api('/api/maps/topographic/cancel','POST',{});
-  $('area-topo-status').textContent='Cancelling download after the current tile; no incomplete package will be published.';
+  $('area-topo-status').textContent='Pausing after the current tile; saved progress is retained. No incomplete package will be published.';
+}));
+$('area-topo-discard').addEventListener('click',()=>runAction(async()=>{
+  if(!confirm('Discard the saved USGS download checkpoint? Installed maps will not be removed.'))return;
+  await api('/api/maps/topographic/cancel','POST',{discard_checkpoint:true});
+  await pollTopoDownload();
 }));
 pollTopoDownload().catch(()=>{});
 // Event source end: bindTopoDownloadControls
@@ -4806,6 +4826,43 @@ $('area-hgt-remove').addEventListener('click',()=>runAction(async()=>{
   await refreshTerrainTiles();
 }));
 refreshTerrainTiles().catch(err=>{$('area-hgt-status').textContent=`Terrain inventory unavailable: ${err.message}`;});
+// Presets only populate the editable draft. The usual explicit Save action is required.
+const presetLoad=$('area-preset-load');
+let presetCatalog=null, appliedPreset=null;
+if(presetLoad){
+  const stateSelect=$('area-preset-state'),regionSelect=$('area-preset-region'),apply=$('area-preset-apply'),status=$('area-preset-status');
+  const regions=()=>presetCatalog?.states.find(s=>s.id===stateSelect.value)?.regions||[];
+  presetLoad.addEventListener('click',()=>runAction(async()=>{
+    presetLoad.disabled=true;
+    try{
+      const data=await api('/api/maps/region-presets');
+      if(data.schema_version!==1||!Array.isArray(data.states))throw Error('Invalid preset directory');
+      presetCatalog=data;
+      stateSelect.replaceChildren(new Option('Select state',''));
+      for(const s of data.states)stateSelect.add(new Option(s.name,s.id));
+      stateSelect.disabled=false;stateSelect.value='';
+      regionSelect.replaceChildren(new Option('Select region',''));regionSelect.disabled=true;apply.disabled=true;
+      status.textContent=`${data.source}. ${data.notice}`;
+    }catch(_){status.textContent='Bundled region presets unavailable. Manual planning remains available.';}
+    finally{presetLoad.disabled=false;}
+  }));
+  stateSelect.addEventListener('change',()=>{
+    const rows=regions();regionSelect.replaceChildren(new Option('Select region',''));
+    for(const r of rows)regionSelect.add(new Option(r.name,r.id));
+    regionSelect.value='';regionSelect.disabled=!rows.length;apply.disabled=true;
+  });
+  regionSelect.addEventListener('change',()=>{apply.disabled=!regions().some(r=>r.id===regionSelect.value);});
+  apply.addEventListener('click',()=>{
+    const r=regions().find(r=>r.id===regionSelect.value);if(!r)return;
+    cancelAreaChoosing();
+    $('area-plan-name').value=r.name;
+    $('area-plan-minzoom').value=r.minzoom;$('area-plan-maxzoom').value=r.maxzoom;
+    areaFormBounds(r.bounds);
+    appliedPreset=r;
+    status.textContent=`Draft: ${r.name}. ${presetCatalog.source}. Approximate rectangle; zooms chosen within the planning limit. Edit as needed, then save. No downloads.`;
+    areaModeStatus('Preset bounds loaded; review and save the draft.');
+  });
+}
 $('area-plan-choose').addEventListener('click',()=>{
   if (!state.map && !state.rasterMap) startMap();
   if (state.navPicking) {state.navPicking=false;syncDestinationPickMode();}
@@ -4830,7 +4887,8 @@ $('area-plan-save').addEventListener('click',()=>runAction(async()=>{
   const bounds=draftNumbers();if (!bounds) throw Error('Enter valid west/south/east/north bounds first.');
   const name=$('area-plan-name').value.trim();
   const minzoom=Number($('area-plan-minzoom').value),maxzoom=Number($('area-plan-maxzoom').value);
-  const response=await api('/api/maps/areas','POST',{name,bounds,minzoom,maxzoom});
+  const preset_id=appliedPreset&&bounds.every((v,i)=>v===appliedPreset.bounds[i])?appliedPreset.id:undefined;
+  const response=await api('/api/maps/areas','POST',{name,bounds,minzoom,maxzoom,...(preset_id?{preset_id}:{})});
   await refreshAreaPlans(response.area.id);
   $('area-plan-selection-status').textContent=`Saved ${response.area.name} locally. No tiles downloaded.`;
   flash('Saved geographic map plan locally; no map download or RF observation was made.');
@@ -4839,6 +4897,7 @@ $('area-saved-select').addEventListener('change',event=>{
   state.selectedArea=state.areaPlans.find(a=>a.id===event.target.value)||null;
   if(state.selectedArea) {
     const p=state.selectedArea;areaFormBounds(p.bounds);
+    appliedPreset=p.region_preset?{id:p.region_preset.id,bounds:p.bounds}:null;
     $('area-plan-minzoom').value=p.minzoom;$('area-plan-maxzoom').value=p.maxzoom;$('area-plan-name').value=p.name;
     updateAreaEstimate();
     $('area-build-name').value=p.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,65)||`region-${p.id}`;
@@ -4846,6 +4905,88 @@ $('area-saved-select').addEventListener('change',event=>{
   }
   renderSavedArea();
 });
+const packCheck=$('area-pack-check');
+let packRevision=0;
+if(packCheck) packCheck.addEventListener('click',()=>runAction(async()=>{
+  const plan=state.selectedArea;
+  if(!plan)return;
+  const revision=++packRevision;
+  const current=()=>state.selectedArea===plan&&revision===packRevision;
+  const status=$('area-pack-status'),results=$('area-pack-results');
+  packCheck.disabled=true;results.replaceChildren();
+  status.textContent='Checking local raster package metadata and storage…';
+  try{
+    const data=await api('/api/maps/area-manager?area_id='+encodeURIComponent(plan.id));
+    if(!current())return;
+    if(data.kind!=='OFFLINE_AREA_PACK_PLAN'||data.area?.area_id!==plan.id||data.tile_coverage_verified!==false||!Array.isArray(data.raster_packages))throw Error('Unexpected area report');
+    const row=(heading,description)=>{
+      const node=document.createElement('div');node.className='map-offline-row';
+      const title=document.createElement('strong'),detail=document.createElement('span');
+      title.textContent=heading;detail.textContent=description;node.append(title,detail);results.append(node);return node;
+    };
+    row(data.area.title,`${data.area.candidate_tile_slots.toLocaleString()} candidate tile slots · zoom ${data.area.minzoom}–${data.area.maxzoom} · plan only`);
+    const label={contains:'contains requested range',overlap:'partial overlap',outside:'outside requested range',unknown:'not declared'};
+    for(const map of data.raster_packages){
+      const node=row(map.name,`Bounds: ${label[map.declared_geography]||'unknown'} · Zoom: ${label[map.declared_zoom]||'unknown'} · ${(map.size_bytes/1048576).toFixed(1)} MiB · ${map.attribution||'Attribution not supplied'}`);
+      if(!map.id)continue;
+      const verify=document.createElement('button'),detail=document.createElement('span');
+      verify.type='button';verify.className='btn outline';verify.textContent='Verify saved tiles';
+      detail.setAttribute('role','status');detail.setAttribute('aria-live','polite');
+      verify.addEventListener('click',()=>runAction(async()=>{
+        if(!current())return;
+        verify.disabled=true;detail.textContent='Checking local SQLite structure and selected tile headers…';
+        try{
+          const v=await api('/api/maps/area-manager?area_id='+encodeURIComponent(plan.id)+'&map_id='+encodeURIComponent(map.id));
+          if(!current())return;
+          if(v.kind!=='OFFLINE_RASTER_VERIFICATION'||v.area_id!==plan.id||v.map_id!==map.id)throw Error('Unexpected verification report');
+          const db={quick_check_passed:'SQLite quick_check passed',failed:'SQLite quick_check failed',unavailable:'Database unavailable',not_checked:'Database check incomplete'};
+          const reason={active_or_unrecovered_database:'Active or unrecovered SQLite database',database_size_limit:'Package exceeds 1 GiB verification limit',area_limit:'Area exceeds tile limit',work_limit:'Verification work limit reached',sqlite_quick_check_failed:'SQLite structure check failed',unsupported_raster_metadata:'Unsupported raster metadata',invalid_coordinates:'Invalid tile coordinates',changed_or_timed_out:'Package changed or check timed out',unreadable_database:'Package unreadable'};
+          detail.textContent=v.coverage_status==='all_slots_header_checked'||v.coverage_status==='incomplete'?`${db[v.database_check]||'Unknown'} · ${v.usable_tiles}/${v.candidate_tiles} unique slots passed header/size checks · ${v.missing_tiles} missing · ${v.invalid_tiles} invalid · ${v.duplicate_slots} duplicate · ${v.zoom_excluded_tiles} outside serving zooms. No image decoding or provider verification.`:`${db[v.database_check]||'Unknown'} · coverage not checked: ${reason[v.reason]||'Unknown reason'}.`;
+        }catch(error){if(current())detail.textContent='Local verification unavailable. Retry when other map operations finish.';}
+        finally{if(current())verify.disabled=false;}
+      }));
+      node.append(verify,detail);
+    }
+    if(!data.raster_packages.length)row('Raster packages','No readable installed raster packages found.');
+    const storage=data.storage_plan;
+    if(storage?.scope==='new_single_raster_package'){
+      const size=bytes=>Number.isFinite(bytes)?`${(bytes/1048576).toLocaleString(undefined,{maximumFractionDigits:2})} MiB`:'unknown';
+      row('Map storage filesystem',`Available: ${size(storage.free_bytes)} / total: ${size(storage.total_bytes)}. Snapshot only; space is not reserved.`);
+      const states={fits_estimate:'Fits illustrative estimate',below_estimate:'Below illustrative estimate',unknown:'Available space unknown'};
+      for(const scenario of storage.scenarios||[])row(`Assumed ${scenario.assumed_tile_kib} KiB per tile`,`${size(scenario.estimated_package_bytes)} estimated package · ${size(scenario.planning_required_bytes)} planning space · ${states[scenario.space_status]||'Unknown'}`);
+      row('Storage assumptions',`One new raster package, every candidate slot, ${storage.package_overhead_percent}% overhead and ${size(storage.reserve_bytes)} reserve. Existing files remain. Not a size bound or guarantee; staging and other datasets are not estimated.`);
+    }
+    const readiness=row('Regional offline readiness','Check vector assets, local routing, nominal HGT terrain cells and reference snapshot freshness. Raster verification remains separate.');
+    const check=document.createElement('button'), details=document.createElement('div');
+    check.type='button';check.className='btn outline';check.textContent='Check offline readiness';
+    details.setAttribute('role','status');details.setAttribute('aria-live','polite');
+    check.addEventListener('click',()=>runAction(async()=>{
+      if(!current())return;
+      check.disabled=true;details.textContent='Checking local inventories and loopback routing…';
+      try{
+        const r=await api('/api/maps/area-manager?area_id='+encodeURIComponent(plan.id)+'&readiness=1');
+        if(!current())return;
+        if(r.kind!=='OFFLINE_AREA_READINESS'||r.area_id!==plan.id||r.overall_readiness_verified!==false||!Array.isArray(r.reference_layers))throw Error('Unexpected readiness report');
+        details.textContent='';details.replaceChildren();
+        const line=(title,value)=>{const item=document.createElement('p');item.textContent=`${title}: ${value}`;details.append(item);};
+        line('Raster',`${r.raster.package_count} readable package(s), ${r.raster.declared_match_count} declared match(es). Use Verify saved tiles; coverage not checked here.`);
+        line('Vector',r.vector.state==='assets_reported'?'Local archive and basic fonts reported available; region not verified.':'Local vector assets unavailable or incomplete.');
+        line('Routing',r.routing.state==='reachable'?'Local Valhalla responds; route coverage not verified.':'Local Valhalla unavailable.');
+        const t=r.terrain;
+        line('Terrain',Number.isInteger(t.expected_cells)?`${t.present_cells}/${t.expected_cells} nominal HGT cells present; ${t.missing_cells} missing. Samples, voids and seams not checked.`:'Terrain inventory unavailable.');
+        const states={saved:'saved',saved_empty:'saved empty',missing:'missing',unavailable:'unavailable'};
+        if(!r.reference_layers.length)line('Reference snapshots','Inventory unavailable.');
+        for(const ref of r.reference_layers)line(ref.label,`${states[ref.state]||'unknown'} · ${ref.freshness||'unknown'} freshness · ${ref.source||'source not supplied'} · ${ref.source_timestamp||ref.source_date||'date unknown'}. Regional coverage not verified.`);
+        line('Checked',r.checked_at_utc);line('Limitations',r.notice);
+      }catch(error){if(current()){details.replaceChildren();details.textContent='Local readiness report unavailable. Retry later.';}}
+      finally{if(current())check.disabled=false;}
+    }));
+    readiness.append(check,details);
+    status.textContent=`${data.declared_match_count} declared raster match(es) · checked ${data.checked_at_utc}. No tile coverage or integrity verified by this metadata report; use Verify saved tiles on a package. No pack created.`;
+  }catch(error){
+    if(current()){results.replaceChildren();status.textContent='Local area report unavailable. Check the saved area and retry.';}
+  }finally{if(current())packCheck.disabled=false;}
+}));
 $('area-saved-view').addEventListener('click',()=>{
   if(state.selectedArea) {areaFormBounds(state.selectedArea.bounds);focusAreaBounds(state.selectedArea.bounds);}
 });
@@ -4965,6 +5106,27 @@ $('offline-map-import').addEventListener('click', () => runAction(async () => {
     $('offline-map-operation').textContent = `Import failed: ${err.message}. The previous maps were preserved.`;
     throw err;
   } finally { button.disabled = false; }
+}));
+const updateButton=$('area-update-import');
+if(updateButton)updateButton.addEventListener('click',()=>runAction(async()=>{
+  const plan=state.selectedArea,previous=state.offlineMap,file=$('area-update-file').files?.[0];
+  const status=$('area-update-status');
+  if(!plan||!previous||!file)throw Error('Select a saved area, existing offline raster basemap and candidate file.');
+  const match=/^([A-Za-z0-9][A-Za-z0-9_.-]{0,127})\.mbtiles$/i.exec(file.name);
+  if(!match||match[1].endsWith('.')||match[1].toLowerCase()===previous.id.toLowerCase())throw Error('Use a new, distinct versioned .mbtiles filename.');
+  if(file.size<100||file.size>1073741824)throw Error('File must be between 100 bytes and 1 GiB.');
+  if(!confirm(`Validate ${file.name} for ${plan.name} and install alongside ${previous.id}.mbtiles? The original will remain. No external network requests.`))return;
+  updateButton.disabled=true;status.textContent='Uploading to private staging and checking selected-area tiles…';
+  try{
+    const response=await OpenRFCore.request('/api/maps/import',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-OpenRF-Map-Id':match[1],'X-OpenRF-Update-Area':plan.id,'X-OpenRF-Previous-Map':previous.id},body:file});
+    if(!response.ok)throw Error('Candidate rejected or storage unavailable.');
+    const result=await response.json();
+    if(result.original_preserved!==true||result.previous_map_id!==previous.id||result.map?.id!==match[1]||result.verification?.coverage_status!=='all_slots_header_checked')throw Error('Unexpected update result.');
+    status.textContent=`Installed ${result.map.id}.mbtiles; all ${result.verification.candidate_tiles} selected slots passed header/size checks. Original ${previous.id}.mbtiles retained. Select the new package in Offline basemap to try it; select the original to roll back. No source freshness or image decoding verified.`;
+    $('area-update-file').value='';
+    try{await refreshOfflineMaps();}catch(error){status.textContent+=' Refresh the map list manually.';}
+  }catch(error){status.textContent='Update not confirmed. Original map is not overwritten by this workflow. Refresh the map list before retrying.';throw error;}
+  finally{updateButton.disabled=false;}
 }));
 // Event source end: bindOfflineMapFileControls
 }
@@ -6109,6 +6271,7 @@ function closeHeaderMessageMenu(returnFocus = false){
 // Source function: closeMapFeatureInfo
 function closeMapFeatureInfo() {
   window.OpenRFPublicMesh?.close();
+  window.OpenRFMapIntelligence?.close();
   window.OpenRFCellular?.close();
   const popup=state.mapFeaturePopup;
   state.mapFeaturePopup=null;

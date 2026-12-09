@@ -13,6 +13,19 @@ from typing import Callable, Iterable, Mapping
 DEFAULT_JSON_LIMIT = 16384
 # Legacy and migrated JSON endpoints retain their original byte ceilings.
 JSON_LIMITS: Mapping[str, int] = MappingProxyType({
+    '/api/maps/intelligence/elevation-points/import': 4 * 1024 * 1024,
+    '/api/maps/intelligence/hiking-trails/import': 4 * 1024 * 1024,
+    '/api/maps/intelligence/hospitals/import': 4 * 1024 * 1024,
+    '/api/maps/intelligence/emergency-shelters/import': 4 * 1024 * 1024,
+    '/api/maps/intelligence/road-closures/import': 4 * 1024 * 1024,
+    '/api/maps/intelligence/water-sources/import': 4 * 1024 * 1024,
+    '/api/maps/intelligence/public-lands/import': 4 * 1024 * 1024,
+    '/api/maps/intelligence/campgrounds/import': 4 * 1024 * 1024,
+    '/api/maps/intelligence/wildfires/import': 4 * 1024 * 1024,
+    '/api/maps/intelligence/earthquakes/import': 4 * 1024 * 1024,
+    '/api/maps/intelligence/floods/import': 4 * 1024 * 1024,
+    '/api/maps/intelligence/evacuation/import': 4 * 1024 * 1024,
+    '/api/maps/intelligence/repeaters/import': 2 * 1024 * 1024,
     '/api/journal/media': 6 * 1024 * 1024,
     '/api/journal/entries': 128 * 1024,
     '/api/journal/entries/update': 128 * 1024,

@@ -18,20 +18,20 @@ const expected={
     "lines": 19
   },
   "bindTopoDownloadControls": {
-    "sha256": "e9060c911c3928780f7d8d0ae6dbe12ed249e29c1793b6aded8b921f67e89778",
-    "lines": 16
+    "sha256": "d330edde4a2e2007faaca95ff27e1906548bc2c7153d7ed6f20abcc6cec1e72b",
+    "lines": 21
   },
   "bindTerrainAndAreaControls": {
-    "sha256": "cc460fdb48fb42df355e43ef4838b5d3d1a850044c10219db539b1f5a267fafc",
-    "lines": 105
+    "sha256": "765e672d33876b20db92a430b6a25035963374544d5151820d5b9769edee02aa",
+    "lines": 226
   },
   "bindAreaImportControls": {
     "sha256": "a8315f637c69ec7d25fc95890dd60c93be00b0ea1a07e94e08c2fb7a863e27b8",
     "lines": 37
   },
   "bindOfflineMapFileControls": {
-    "sha256": "f707483b0b34003be258df22d890c92cf233faccb360f8ff6df84551d06e2b2b",
-    "lines": 42
+    "sha256": "ab0b89bb07a68229da83a074a408959eaa60ad9b3057e48d7cc5b1218d41f31f",
+    "lines": 63
   },
   "bindNavigationLayout": {
     "sha256": "b239342df9936afa3fcb2b2692591404d9fa738a2e55a63a647a8ff2906b60e0",

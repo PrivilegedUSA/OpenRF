@@ -226,6 +226,7 @@ function closeHeaderMessageMenu(returnFocus = false){
 // Source function: closeMapFeatureInfo
 function closeMapFeatureInfo() {
   window.OpenRFPublicMesh?.close();
+  window.OpenRFMapIntelligence?.close();
   window.OpenRFCellular?.close();
   const popup=state.mapFeaturePopup;
   state.mapFeaturePopup=null;

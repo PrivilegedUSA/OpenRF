@@ -3355,3 +3355,36 @@ body.map-workspace .topbar button {border:0!important;}
 .journal-map-pin{width:26px;height:26px;display:grid;place-items:center;border:2px solid #f9e4ae;border-radius:5px;background:#735327;color:#fff7e4;font-size:16px;line-height:1;padding:0;cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px #0009;}
 .journal-map-raster-pin{position:absolute;transform:translate(-50%,-50%);}
 .journal-layer-dot{display:inline-block;width:12px;height:12px;border-radius:3px;background:#735327;border:1px solid #f9e4ae;}
+
+/* Local network history: wrap private structured snapshots on small displays. */
+.network-history-detail { min-width: 0; max-width: 100%; }
+.network-history-detail pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+#network-history-comparison progress { width: 100%; }
+
+/* Reported amateur repeater reference markers, distinct from live RF. */
+.intelligence-pin{width:25px;height:25px;border:1px solid #d8f3ff;background:#1760a0;color:#fff;border-radius:50%;font-weight:700;cursor:pointer;pointer-events:auto;padding:0;box-shadow:0 1px 4px #0008;}
+.intelligence-raster-pin{position:absolute;transform:translate(-50%,-50%);}
+.intelligence-layer-dot{display:inline-block;width:12px;height:12px;background:#1760a0;border:1px solid #d8f3ff;border-radius:50%;}
+#intelligence-status{overflow-wrap:anywhere;}
+.hazard-dot{display:inline-block;width:12px;height:12px;border-radius:3px;background:#f97316;}
+.hazard-dot.evac{background:#e52e61;}
+.hazard-dot.quake{background:#a855f7;}
+.hazard-dot.flood{background:#0891b2;}
+.hazard-dot.land{background:#4d9d54;}
+.hazard-dot.camp{background:#b77932;}
+.hazard-dot.water{background:#2563eb;}
+.hazard-dot.road{background:#dc2626;}
+.hazard-dot.hospital{background:#db2777;}
+.hazard-dot.shelter{background:#0d9488;}
+.hazard-status,.hazard-features{overflow-wrap:anywhere;}
+.hazard-features{max-height:240px;overflow:auto;}
+.hazard-raster{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+#hazard-map-warning{position:absolute;z-index:4;bottom:38px;left:12px;max-width:min(520px,calc(100% - 85px));padding:7px 10px;background:#301d15ee;color:#fff;border:1px solid #f97316;font-size:11px;pointer-events:none;}
+#hazard-map-warning[hidden]{display:none;}
+
+.hazard-dot.trail{background:#a16207;}
+.hazard-dot.elevation{background:#475569;}
+
+.intelligence-inventory-rows{display:grid;gap:8px;margin:8px 0;}
+.intelligence-inventory-row{border-top:1px solid var(--border, #8885);padding-top:8px;overflow-wrap:anywhere;}
+.intelligence-inventory-row p{font-size:.82rem;margin:4px 0;}

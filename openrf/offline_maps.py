@@ -76,6 +76,8 @@ def _inspect_map(path: Path, map_id: str) -> dict:
     maxzoom = _int_field(metadata, 'maxzoom', 18)
     if minzoom > maxzoom:
         raise MapNotFound('Invalid MBTiles zoom range')
+    zoom_range_declared = (_int_field(metadata, 'minzoom', -1) != -1 and
+                           _int_field(metadata, 'maxzoom', -1) != -1)
     bounds = None
     try:
         points = [float(x) for x in metadata.get('bounds', '').split(',')]
@@ -114,6 +116,7 @@ def _inspect_map(path: Path, map_id: str) -> dict:
     # No absolute file system path, private location, or untrusted attribution HTML.
     return {'id': map_id, 'name': str(metadata.get('name') or map_id)[:120],
             'format': fmt, 'minzoom': minzoom, 'maxzoom': maxzoom,
+            'zoom_range_declared': zoom_range_declared,
             'bounds': bounds, 'attribution': str(metadata.get('attribution') or '')[:240],
             'size_bytes': path.stat().st_size,
             'package_kind': package_kind, 'source_label': source_label,
@@ -132,7 +135,7 @@ def _image_matches_format(raw: bytes, fmt: str) -> bool:
             fmt == 'webp' and raw.startswith(b'RIFF') and raw[8:12] == b'WEBP')
 
 
-def import_map(folder: Path, map_id: str, source, length: int, lock: threading.Lock) -> dict:
+def import_map(folder: Path, map_id: str, source, length: int, lock: threading.Lock, *, validate_staged=None) -> dict:
     """Atomic bounded upload of a user-supplied raster MBTiles. No external downloads.
 
     A server-generated hidden staging file is verified before being linked into
@@ -162,6 +165,8 @@ def import_map(folder: Path, map_id: str, source, length: int, lock: threading.L
                     remaining -= len(chunk)
                 out.flush()
                 os.fsync(out.fileno())
+            if validate_staged is not None:
+                validate_staged(staging)
             _inspect_map(staging, map_id)
             # Atomic no-overwrite publish. Prevent a concurrent/other process
             # from silently replacing an existing user map package.

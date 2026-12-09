@@ -16,7 +16,9 @@ assert(css.includes('.field-network-row')&&css.includes('.map-offline-row'));
 assert(server.includes("'/api/network/field-readiness'"));
 assert(server.includes("'/api/navigation/offline-readiness'"));
 for(const file of [network,offline]){
-  assert(!file.includes('innerHTML')&&!file.includes("'POST'"));
+  assert(!file.includes('innerHTML'));
+  // Original topology and offline readiness remain read-only. Phase 3D may save an explicitly selected inventory.
+  assert(!file.split('/* Phase 3A:')[0].includes("'POST'"));
   assert(!file.includes('geolocation')&&!file.includes('getCurrentPosition'));
 }
 function node(tag){return {tag,children:[],className:'',textContent:'',disabled:false,value:'',listeners:{},

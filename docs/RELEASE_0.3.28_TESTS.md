@@ -1,0 +1,7 @@
+# OpenRF v0.3.28 — Phase 5F validation
+
+Changed `openrf/regional_raster_update.py`, raster import/verification helpers, map route handler, map event source and HTML fragment/generated frontend, focused Python and JavaScript tests, and release/roadmap documentation. Reproduce using `bash tools/test-openrf-linux.sh`, `python3 tools/check_python_package.py`, and `python3 tools/build_release_zip.py --verify /path/to/OpenRF-v0.3.28.zip`. No new API route, runtime dependency or database migration. Tests use synthetic local files. No external provider downloads or in-place updates. Garage/gate opener and OpenAutoDiag remain planned.
+
+Validation results recorded below.
+
+Completed: 43 focused Python tests passed (new update, raster verification/import, area planning, area manager, storage, router). All 249 JavaScript suites passed, including explicit consent, no automatic map switch, rollback guidance and failure handling. 442 Python sources compiled and passed best-effort Python 3.11 grammar checks; generated HTML/runtime, version, API inventory and 959 local documentation links passed. Shell and JavaScript syntax passed. Installed-wheel smoke passed (307 package files verified byte-for-byte; authenticated loopback server, default/reduced profiles, offline assets, credential rotation and shutdown). Full Python regression started, final result not yet confirmed. Real regional data, actual device/external-drive storage, browser rendering, Windows installation, power-loss recovery and GitHub CI remain unverified.

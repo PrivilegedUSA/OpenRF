@@ -22,3 +22,8 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 - [v0.3.0 foundation milestone](RELEASE_0.3.0_TESTS.md): scoped acceptance, current release checks and next development phase.
 
 - [Field Journal](FIELD_JOURNAL.md): local notes, categories, tags, private API and Phase 2 plan.
+
+- [Network Toolkit](NETWORK_TOOLKIT.md): passive local interfaces, IP addresses, routes and resolver inventory; Phase 3 plan.
+
+- [Offline Area Manager](OFFLINE_AREA_MANAGER.md): regional pack planning, offline US state/county presets, metadata comparison and Phase 5 roadmap.
+- [Map Intelligence](MAP_INTELLIGENCE.md): offline reference layers, amateur repeaters and Phase 4 plan.

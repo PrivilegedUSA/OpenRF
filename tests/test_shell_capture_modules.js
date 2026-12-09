@@ -79,8 +79,8 @@ const inventory={
   },
   "closeMapFeatureInfo": {
     "file": "application-shell-workspace.mjs",
-    "sha256": "f84ee44bf271c66b372b5156b0e5914582ec18dfc74ed5e7ce858cc22ba03aae",
-    "lines": 14
+    "sha256": "0d000f44e0ab1b3f547cfe23e4b14bbc104bcb7bb9fa17e1910727ad8a5c3517",
+    "lines": 15
   },
   "validMapFeatureLocation": {
     "file": "application-shell-workspace.mjs",

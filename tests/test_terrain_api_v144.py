@@ -48,6 +48,18 @@ class TerrainApiTests(unittest.TestCase):
         self.assertEqual(self.call('POST','/api/navigation/elevation-profile',{'points':points,'allow_online':'true'})[0],422)
         self.assertFalse((Path(self.temp.name)/'maps'/'.openrf-route-elevation.json').exists())
 
+    def test_checkpoint_discard_requires_explicit_boolean(self):
+        from openrf.topographic_download import CHECKPOINT_NAME
+        stage = self.server.map_directory / CHECKPOINT_NAME
+        stage.parent.mkdir(parents=True, exist_ok=True)
+        stage.write_bytes(b'corrupt synthetic checkpoint')
+        self.assertEqual(self.call('GET','/api/maps/topographic/status')[1]['download']['checkpoint']['state'], 'unavailable')
+        for body in ({'discard_checkpoint':False}, {'discard_checkpoint':1}, {'discard_checkpoint':True,'other':True}):
+            self.assertEqual(self.call('POST','/api/maps/topographic/cancel',body)[0],400)
+            self.assertTrue(stage.exists())
+        self.assertEqual(self.call('POST','/api/maps/topographic/cancel',{'discard_checkpoint':True})[0],200)
+        self.assertFalse(stage.exists())
+
     def test_topo_status_and_network_permission_gate(self):
         code,data=self.call('GET','/api/maps')
         self.assertEqual(code,200)

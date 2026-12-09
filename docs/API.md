@@ -32,3 +32,15 @@ Add or modify a route in its owning module, preserve authentication and response
 ## Field Journal (v0.3.8)
 
 See the [private journal API and storage contract](FIELD_JOURNAL.md). All fifteen endpoints require existing administrative authentication.
+
+### Network Toolkit (Phase 3A)
+
+`GET /api/network/inventory` returns a passive Linux namespace snapshot (no query options; authenticated, no-store). See [Network Toolkit](NETWORK_TOOLKIT.md) for fields and limitations.
+
+`POST /api/network/wireless-channels` runs one authorized aggregate scan or optional driver counter delta. See [Network Toolkit](NETWORK_TOOLKIT.md).
+
+`POST /api/network/diagnostic` runs one explicitly authorized bounded ping, IPv4 gateway or system resolver diagnostic. See [Network Toolkit](NETWORK_TOOLKIT.md) for fields, consent and limitations.
+
+### Network Toolkit history (Phase 3D)
+
+`POST /api/network/inventory` explicitly saves a fresh passive snapshot; existing diagnostic and wireless POSTs accept optional boolean `save_history`. `GET /api/network/history` lists private saved reports, and `POST /api/network/history/remove` deletes explicitly confirmed selections. See the [Network Toolkit history contract](NETWORK_TOOLKIT.md) for bounds, filters, consent, comparisons and privacy. No background probes.

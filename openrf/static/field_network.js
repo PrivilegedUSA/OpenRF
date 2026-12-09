@@ -57,3 +57,45 @@
   el('field-network-refresh').addEventListener('click',inspect);
   el('field-network-mode').addEventListener('change',show);
 })();
+
+/* Phase 3A: explicit local network inventory; no background collection. */
+(()=>{
+  const el=id=>document.getElementById(id);
+  if(!el('network-inventory-panel'))return;
+  const refresh=el('network-inventory-refresh'),status=el('network-inventory-status'),results=el('network-inventory-results');
+  const save=el('network-inventory-save');if(save)save.checked=false;
+  let generation=0;
+  function row(title,detail){
+    const box=document.createElement('div');box.className='field-network-row';
+    const heading=document.createElement('strong');heading.textContent=title;
+    const text=document.createElement('span');text.textContent=detail;
+    box.append(heading,text);results.append(box);
+  }
+  function display(data){
+    results.replaceChildren();
+    row('Interfaces',`${data.inventory_status} · address query: ${data.address_status}${data.interface_limit_reached?' · limited inventory':''}`);
+    for(const item of data.interfaces){
+      const addresses=item.address_reported?(item.addresses.map(a=>`${a.address}/${a.prefix_length}`).join(', ')||'No address reported'):'Address information unavailable';
+      row(`${item.name} · ${item.kind}`,`OS state: ${item.operstate} · carrier: ${item.carrier===true?'reported up':item.carrier===false?'reported down':'unknown'} · ${addresses}${item.address_limit_reached?' · address list limited':''}`);
+    }
+    row('Default routes',`IPv4: ${data.route_status['4']} · IPv6: ${data.route_status['6']} · main routing table only`);
+    for(const route of data.default_routes)row(`IPv${route.family} · ${route.interface}`,`${route.gateway||'On-link / no gateway reported'} · metric: ${route.metric??'not reported'}`);
+    row('Configured DNS resolver addresses',`${data.resolver_status} · ${data.resolver_addresses.join(', ')||'None reported'} · may be a local stub; not a DNS test`);
+  }
+  refresh.addEventListener('click',async()=>{
+    const current=++generation;refresh.disabled=true;results.replaceChildren();status.textContent='Reading local Linux network configuration…';
+    try{
+      const wanted=save?.checked===true;if(save)save.checked=false;
+      const options=wanted?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({save_history:true}),cache:'no-store'}:{cache:'no-store'};
+      const response=await OpenRFCore.request('/api/network/inventory',options);
+      if(!response.ok)throw Error('Inventory unavailable');
+      const data=await response.json();
+      if(current!==generation)return;
+      if(data.kind!=='PASSIVE_NETWORK_SNAPSHOT'||data.read_only!==true||data.external_requests!==false||data.connectivity_verified!==false)throw Error('Unexpected report');
+      display(data);
+      status.textContent=`${data.observed_at_utc} · ${data.platform==='wsl_hint'?'WSL Linux namespace':data.platform==='linux_namespace'?'Linux namespace':'Platform unknown'} · connectivity not tested.${data.history_saved?' Saved locally.':data.history_status?' History not saved: '+data.history_status+'.':''}`;
+    }catch(error){if(current===generation){results.replaceChildren();status.textContent='Local inventory unavailable. No configuration changed.';}}
+    finally{if(current===generation)refresh.disabled=false;}
+  });
+  el('network-inventory-clear').addEventListener('click',()=>{generation++;if(save)save.checked=false;refresh.disabled=false;results.replaceChildren();status.textContent='Report cleared. Saved history is separate.';});
+})();

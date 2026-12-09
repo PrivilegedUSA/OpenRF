@@ -198,6 +198,12 @@ function refreshAreaBuildSources() {
 // Source function: renderSavedArea
 function renderSavedArea() {
   const p=state.selectedArea;
+  const packCheck=$('area-pack-check');
+  if(packCheck){
+    packCheck.disabled=!p;
+    $('area-pack-results').replaceChildren();
+    $('area-pack-status').textContent=p?'Area selected. Check local package metadata.':'Select a saved area first.';
+  }
   $('area-saved-view').disabled=!p;
   $('area-saved-remove').disabled=!p;
   $('area-build').disabled=!p;
@@ -211,6 +217,7 @@ function renderSavedArea() {
     exportLink.href=`/api/maps/areas/${p.id}.geojson`;
     exportLink.setAttribute('aria-disabled','false');exportLink.removeAttribute('tabindex');
     $('area-saved-detail').textContent=`${p.name}: ${p.bounds.map(v=>v.toFixed(4)).join(', ')} · zoom ${p.minzoom}–${p.maxzoom} · up to ${p.candidate_tiles.toLocaleString()} tile slots (not guaranteed data).`;
+    if(p.region_preset)$('area-saved-detail').textContent+=` Preset: ${p.region_preset.name}, ${p.region_preset.state} · ${p.region_preset.source}. Approximate rectangle.`;
     if(p.candidate_tiles>96)$('area-topo-status').textContent=`This plan has ${p.candidate_tiles.toLocaleString()} tile slots. Create a smaller plan with 96 or fewer to enable the USGS download.`;
   } else {
     tilePlanLink.removeAttribute('href');tilePlanLink.setAttribute('aria-disabled','true');tilePlanLink.tabIndex=-1;
@@ -235,6 +242,7 @@ async function pollTopoDownload(){
   const job=response.download||{state:'idle'};
   const busy=job.state==='running';
   $('area-topo-cancel').disabled=!busy;
+  $('area-topo-discard').disabled=busy||!job.checkpoint;
   $('area-topo-start').disabled=busy||!state.selectedArea||state.selectedArea.candidate_tiles>96;
   if(busy){
     $('area-topo-status').textContent=`Downloading ${job.map_id}.mbtiles from USGS: ${job.downloaded}/${job.candidate_tiles} tiles saved, ${job.missing} missing. You may leave this panel open.`;
@@ -252,8 +260,13 @@ async function pollTopoDownload(){
       $('offline-map-select').value=result.map.id;
       $('offline-map-select').dispatchEvent(new Event('change'));
     }
+  }else if(job.checkpoint){
+    const c=job.checkpoint;
+    $('area-topo-status').textContent=c.state==='saved'?`Saved checkpoint: ${c.downloaded}/${c.candidate_tiles} tiles for ${c.map_id}. Select saved area ID ${c.area_id} and use the same filename to resume, or discard saved progress. ${job.error||''}`:'Saved checkpoint unavailable; explicitly discard it before retrying.';
   }else if(job.state==='failed'||job.state==='cancelled'){
     $('area-topo-status').textContent=`${job.state==='failed'?'Topographic download failed':'Download cancelled'}: ${job.error||'No offline package installed'}`;
+  }else{
+    $('area-topo-status').textContent='Select a saved area to prepare offline topography.';
   }
 }
 // Source function: refreshTerrainTiles

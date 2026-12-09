@@ -31,6 +31,45 @@
       <section class="panel field-network-panel" id="field-network-panel" aria-label="Field network and gateway planning">
         <div class="panel-title"><h3>Field network · gateway foundation</h3><span class="pill">LOCAL HOTSPOT · OPT-IN</span></div>
         <p class="small muted">OpenRF can now request a password-protected local hotspot using a compatible, disconnected ordinary Linux Wi-Fi adapter. HaLow long-range networking and Reticulum transport remain separate. Inspecting the network is passive; hotspot activation requires your explicit action.</p>
+        <section aria-label="Network Toolkit local inventory" class="field-hotspot-box" id="network-inventory-panel">
+          <h4>Network Toolkit · local connection inventory</h4>
+          <p class="small muted">Inspect Linux-visible interfaces, local IP addresses, default routes and configured resolver addresses. No network packets, scans or configuration changes. WSL shows its Linux network namespace, not necessarily the Windows host. Results may contain private network information; history is off unless selected.</p>
+          <label><input type="checkbox" autocomplete="off" id="network-inventory-save"> Save this inventory locally (includes private addresses).</label>
+          <div class="button-line"><button type="button" class="btn outline" id="network-inventory-refresh">Inspect local connections</button><button type="button" class="btn outline" id="network-inventory-clear">Clear report</button></div>
+          <p class="small muted" id="network-inventory-status" role="status" aria-live="polite">Not inspected yet.</p>
+          <div class="field-network-rows" id="network-inventory-results"></div>
+        </section>
+        <section aria-label="Network Toolkit connectivity diagnostics" class="field-hotspot-box" id="network-diagnostic-panel">
+          <h3>Connectivity diagnostics</h3>
+          <p class="small muted">One test at a time. Ping sends up to four ICMP requests to one IP; hostname resolution uses the Linux system resolver and may contact configured DNS services. Only test destinations you are authorized to use.</p>
+          <label for="network-diagnostic-kind">Test</label><select id="network-diagnostic-kind"><option value="ping">Ping one IP address</option><option value="gateway">IPv4 default gateway</option><option value="dns">Hostname resolution (DNS / system resolver)</option></select>
+          <label for="network-diagnostic-target">Destination (IP address or hostname)</label><input id="network-diagnostic-target" type="text" maxlength="254" autocomplete="off" spellcheck="false" placeholder="Enter one IP address">
+          <label><input type="checkbox" id="network-diagnostic-consent"> I authorize this one network test.</label>
+          <label><input type="checkbox" autocomplete="off" id="network-diagnostic-save"> Save this diagnostic locally (includes destination and results).</label>
+          <div class="button-line"><button type="button" class="btn outline" id="network-diagnostic-run">Run diagnostic</button><button type="button" class="btn outline" id="network-diagnostic-clear">Clear result</button></div>
+          <p class="small muted" id="network-diagnostic-status" role="status" aria-live="polite">Not tested yet.</p><div class="field-network-rows" id="network-diagnostic-results"></div>
+        </section>
+        <section class="field-hotspot-box" id="wireless-channel-panel" aria-label="Wireless channel analysis">
+          <h3>Wireless channel analysis</h3>
+          <p class="small muted">One authorized scan of the first Linux-visible Wi-Fi adapter, or a separate local driver counter sample. Scan results can be cached. Access point counts and 2.4 GHz center overlap are not measured interference or utilization. WSL may expose no Wi-Fi adapter.</p>
+          <label for="wireless-channel-mode">Measurement</label><select id="wireless-channel-mode"><option value="scan">Access point channel distribution</option><option value="utilization">Current channel busy-time counters (iw)</option></select>
+          <label><input type="checkbox" id="wireless-channel-consent"> I authorize this one wireless measurement.</label>
+          <label><input type="checkbox" autocomplete="off" id="wireless-channel-save"> Save this wireless snapshot locally (aggregate results).</label>
+          <div class="button-line"><button type="button" class="btn outline" id="wireless-channel-run">Measure channels</button><button type="button" class="btn outline" id="wireless-channel-clear">Clear result</button></div>
+          <p class="small muted" id="wireless-channel-status" role="status" aria-live="polite">Not measured yet.</p><div class="field-network-rows" id="wireless-channel-results"></div>
+        </section>
+        <section class="field-hotspot-box" id="network-history-panel" aria-label="Private network history">
+          <h3>Network history</h3>
+          <p class="small muted">Saved snapshots only; never starts a scan or diagnostic. Records may contain private addresses and hostnames. Up to 200 entries; no automatic deletion. Deletion does not remove backups or guarantee physical erasure. A previously authorized in-flight save may finish after deletion.</p>
+          <label for="network-history-kind">Type</label><select id="network-history-kind"><option value="">All types</option><option value="inventory">Connection inventory</option><option value="ping">Ping</option><option value="gateway">Gateway</option><option value="dns">Hostname resolution</option><option value="scan">Wi-Fi AP distribution</option><option value="utilization">Driver busy time</option></select>
+          <label for="network-history-query">Search saved reports</label><input id="network-history-query" type="search" maxlength="120" autocomplete="off" placeholder="Destination, interface, status…">
+          <label for="network-history-sort">Sort</label><select id="network-history-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
+          <div class="button-line"><button type="button" class="btn outline" id="network-history-load">Search / refresh history</button><button type="button" class="btn outline" id="network-history-prev" disabled>Previous</button><button type="button" class="btn outline" id="network-history-next" disabled>Next</button></div>
+          <p class="small muted" id="network-history-status" role="status" aria-live="polite">History not loaded.</p>
+          <div id="network-history-comparison" class="field-network-rows"></div><div id="network-history-results" class="field-network-rows"></div>
+          <label for="network-history-retention">Delete saved history</label><select id="network-history-retention"><option value="7">Older than 7 days</option><option value="30">Older than 30 days</option><option value="90">Older than 90 days</option><option value="all">All history</option></select>
+          <button type="button" class="btn danger-outline" id="network-history-prune">Delete selected history</button>
+        </section>
         <div class="field-network-controls">
           <label for="field-network-mode">Explore network role</label>
           <select id="field-network-mode" class="field"><option value="two_radio_gateway">Two-radio gateway</option><option value="local_wifi_hotspot">Local Wi-Fi hotspot</option><option value="halow_access_point">HaLow access point</option><option value="halow_station">Join HaLow network</option><option value="reticulum_transport">Reticulum transport</option></select>

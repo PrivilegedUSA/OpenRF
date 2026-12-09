@@ -35,11 +35,19 @@ def get_maps_trips_status(self, body, path):
     return self._json(200, {'download': self.server.trip_map_jobs.status()})
 
 
+def get_area_region_presets(self, body):
+    from ..area_region_presets import region_catalog
+    if urlparse(self.path).query:
+        return self._error(400, 'Region presets accept no query parameters')
+    return self._json(200, region_catalog())
+
+
 def post_maps_areas(self, body, path):
-    if set(body) - {'name', 'bounds', 'minzoom', 'maxzoom'}:
+    if set(body) - {'name', 'bounds', 'minzoom', 'maxzoom', 'preset_id'}:
         raise RequestValidationError('Unexpected map area fields')
     created = save_area(self.server.map_directory, body.get('name'), body.get('bounds'),
-                        body.get('minzoom'), body.get('maxzoom'), self.server.map_lock)
+                        body.get('minzoom'), body.get('maxzoom'), self.server.map_lock,
+                        preset_id=body.get('preset_id'))
     return self._json(201, {'area': created})
 
 
@@ -58,8 +66,13 @@ def post_maps_topographic_start(self, body, path):
 def post_maps_topographic_cancel(self, body, path):
     if self.server.topo_jobs is None:
         return self._error(503, 'Optional service unavailable: topo_jobs', 'feature_unavailable')
+    if body == {'discard_checkpoint': True} and body['discard_checkpoint'] is True:
+        try:
+            return self._json(200, {'download': self.server.topo_jobs.discard()})
+        except (MapBusy, OSError) as exc:
+            return self._error(409, 'Unable to discard checkpoint while busy or storage is unavailable')
     if body:
-        raise RequestValidationError('Cancellation accepts no fields')
+        raise RequestValidationError('Cancellation accepts no fields; explicit discard requires discard_checkpoint=true')
     return self._json(200, {'download': self.server.topo_jobs.cancel()})
 
 
@@ -200,6 +213,40 @@ def get_maps_inventory(self, body):
                             'trip_download_enabled': self.server.trip_map_jobs is not None})
 
 
+def get_area_manager(self, body):
+    from urllib.parse import parse_qs
+    from ..offline_area_manager import area_pack_report, checked_area_manifest
+    from ..offline_maps import MAP_ID
+    from ..raster_verification import verify_raster_area
+    try:
+        query = parse_qs(urlparse(self.path).query, strict_parsing=True, keep_blank_values=True, max_num_fields=2)
+        if set(query) not in ({'area_id'}, {'area_id', 'map_id'}, {'area_id', 'readiness'}) or any(len(v) != 1 or not v[0] for v in query.values()):
+            raise ValueError('Expected one area_id and optional map_id')
+        if 'readiness' in query and query['readiness'] != ['1']:
+            raise ValueError('Invalid readiness option')
+        map_id = query.get('map_id', [None])[0]
+        if map_id is not None and (not MAP_ID.fullmatch(map_id) or map_id.endswith('.')):
+            raise ValueError('Invalid map identifier')
+    except ValueError:
+        return self._error(400, 'Provide one saved area_id and optional map_id or readiness=1')
+    try:
+        if 'readiness' in query:
+            from ..area_readiness import area_readiness
+            return self._json(200, area_readiness(self.server.map_directory, self.server.terrain_directory, query['area_id'][0]))
+        if map_id is None:
+            return self._json(200, area_pack_report(self.server.map_directory, query['area_id'][0]))
+        if not self.server.map_lock.acquire(blocking=False):
+            return self._error(409, 'Another map operation is in progress')
+        try:
+            area = checked_area_manifest(self.server.map_directory, query['area_id'][0])
+            report = verify_raster_area(self.server.map_directory, area, map_id)
+        finally:
+            self.server.map_lock.release()
+        return self._json(200, report)
+    except AreaError as exc:
+        return self._error(409, str(exc))
+
+
 def get_maps_catalog(self, body):
     from ..map_areas import AreaError
     from ..offline_maps import available_maps
@@ -336,6 +383,16 @@ def post_map_import(self, body):
         return self._error(413, 'Upload must be between 100 bytes and 1 GiB')
     map_id = self.headers.get('X-OpenRF-Map-Id', '')
     try:
+        area_headers = self.headers.get_all('X-OpenRF-Update-Area') or []
+        previous_headers = self.headers.get_all('X-OpenRF-Previous-Map') or []
+        if area_headers or previous_headers:
+            from ..regional_raster_update import import_regional_update
+            if (len(area_headers) != 1 or len(previous_headers) != 1 or
+                    not area_headers[0] or not previous_headers[0] or urlparse(self.path).query):
+                raise RequestValidationError('Regional update requires one saved area and one previous map')
+            updated = import_regional_update(self.server.map_directory, area_headers[0],
+                previous_headers[0], map_id, self.rfile, declared, self.server.map_lock)
+            return self._json(201, updated)
         installed = import_map(self.server.map_directory, map_id,
                                self.rfile, declared, self.server.map_lock)
         return self._json(201, {'map': installed})
@@ -345,7 +402,7 @@ def post_map_import(self, body):
     except MapBusy as exc:
         self.close_connection = True
         return self._error(409, str(exc))
-    except (MapNotFound, RequestValidationError) as exc:
+    except (MapNotFound, RequestValidationError, AreaError) as exc:
         self.close_connection = True
         return self._error(400, str(exc))
     except OSError:
@@ -365,7 +422,91 @@ def post_area_build(self, body, route_match):
         body.get('rights_confirmed'), self.server.map_lock)
     return self._json(201, built)
 
+def get_map_intelligence(self, body):
+    from ..map_intelligence import snapshot
+    if urlparse(self.path).query:
+        raise RequestValidationError('Reference directory accepts no query')
+    try:
+        return self._json(200, snapshot(self.server.map_directory))
+    except (OSError, ValueError, KeyError, TypeError):
+        return self._error(503, 'Local reference directory unavailable; original file preserved')
+
+
+def post_map_intelligence(self, body):
+    from ..map_intelligence import replace
+    if urlparse(self.path).query:
+        raise RequestValidationError('Reference import accepts no query')
+    if not self.server.map_lock.acquire(blocking=False):
+        return self._error(409, 'Map storage is busy; retry when the current operation finishes')
+    try:
+        result = replace(self.server.map_directory, body)
+        return self._json(200, result)
+    except OSError:
+        return self._error(503, 'Local reference directory storage unavailable')
+    finally:
+        self.server.map_lock.release()
+
+
+def get_hazard(self, body, layer):
+    from ..map_hazards import snapshot
+    if urlparse(self.path).query:
+        raise RequestValidationError('Map snapshot accepts no query')
+    try:
+        return self._json(200, snapshot(self.server.map_directory, layer))
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError):
+        return self._error(503, 'Local map snapshot unavailable; original file preserved')
+
+
+def post_hazard(self, body, layer):
+    from ..map_hazards import replace
+    if urlparse(self.path).query:
+        raise RequestValidationError('Map snapshot import accepts no query')
+    if not self.server.map_lock.acquire(blocking=False):
+        return self._error(409, 'Map storage is busy')
+    try:
+        return self._json(200, replace(self.server.map_directory, layer, body))
+    except OSError:
+        return self._error(503, 'Local map snapshot storage unavailable')
+    finally:
+        self.server.map_lock.release()
+
+
+def get_intelligence_status(self, body):
+    from ..map_intelligence_status import inventory
+    if urlparse(self.path).query:
+        raise RequestValidationError('Map inventory accepts no query')
+    return self._json(200, inventory(self.server.map_directory))
+
+
 ROUTES = (
+    Route('GET', '/api/maps/intelligence/status', get_intelligence_status),
+    Route('GET', '/api/maps/intelligence/elevation-points', partial(get_hazard, layer='elevation-points')),
+    Route('POST', '/api/maps/intelligence/elevation-points/import', partial(post_hazard, layer='elevation-points'), requires_object=True),
+    Route('GET', '/api/maps/intelligence/hiking-trails', partial(get_hazard, layer='hiking-trails')),
+    Route('POST', '/api/maps/intelligence/hiking-trails/import', partial(post_hazard, layer='hiking-trails'), requires_object=True),
+    Route('GET', '/api/maps/intelligence/emergency-shelters', partial(get_hazard, layer='emergency-shelters')),
+    Route('POST', '/api/maps/intelligence/emergency-shelters/import', partial(post_hazard, layer='emergency-shelters'), requires_object=True),
+    Route('GET', '/api/maps/intelligence/hospitals', partial(get_hazard, layer='hospitals')),
+    Route('POST', '/api/maps/intelligence/hospitals/import', partial(post_hazard, layer='hospitals'), requires_object=True),
+    Route('GET', '/api/maps/intelligence/road-closures', partial(get_hazard, layer='road-closures')),
+    Route('POST', '/api/maps/intelligence/road-closures/import', partial(post_hazard, layer='road-closures'), requires_object=True),
+    Route('GET', '/api/maps/intelligence/water-sources', partial(get_hazard, layer='water-sources')),
+    Route('POST', '/api/maps/intelligence/water-sources/import', partial(post_hazard, layer='water-sources'), requires_object=True),
+    Route('GET', '/api/maps/intelligence/public-lands', partial(get_hazard, layer='public-lands')),
+    Route('POST', '/api/maps/intelligence/public-lands/import', partial(post_hazard, layer='public-lands'), requires_object=True),
+    Route('GET', '/api/maps/intelligence/campgrounds', partial(get_hazard, layer='campgrounds')),
+    Route('POST', '/api/maps/intelligence/campgrounds/import', partial(post_hazard, layer='campgrounds'), requires_object=True),
+    Route('GET', '/api/maps/intelligence/earthquakes', partial(get_hazard, layer='earthquakes')),
+    Route('POST', '/api/maps/intelligence/earthquakes/import', partial(post_hazard, layer='earthquakes'), requires_object=True),
+    Route('GET', '/api/maps/intelligence/floods', partial(get_hazard, layer='floods')),
+    Route('POST', '/api/maps/intelligence/floods/import', partial(post_hazard, layer='floods'), requires_object=True),
+    Route('GET', '/api/maps/intelligence/wildfires', partial(get_hazard, layer='wildfires')),
+    Route('POST', '/api/maps/intelligence/wildfires/import', partial(post_hazard, layer='wildfires'), requires_object=True),
+    Route('GET', '/api/maps/intelligence/evacuation', partial(get_hazard, layer='evacuation')),
+    Route('POST', '/api/maps/intelligence/evacuation/import', partial(post_hazard, layer='evacuation'), requires_object=True),
+
+    Route('GET', '/api/maps/intelligence/repeaters', get_map_intelligence),
+    Route('POST', '/api/maps/intelligence/repeaters/import', post_map_intelligence, requires_object=True),
     Route('GET', '/api/maps/areas', partial(get_maps_areas, path='/api/maps/areas')),
     Route('GET', '/api/maps/topographic/status', partial(get_maps_topographic_status, path='/api/maps/topographic/status')),
     Route('GET', '/api/maps/trips/status', partial(get_maps_trips_status, path='/api/maps/trips/status')),
@@ -387,6 +528,8 @@ ROUTES = (
     Route('GET', '/api/maps/areas/.*\\.plan\\.json', get_area_plan, pattern=True),
     Route('GET', '/api/maps', get_maps_inventory),
     Route('GET', '/api/maps/catalog', get_maps_catalog),
+    Route('GET', '/api/maps/area-manager', get_area_manager),
+    Route('GET', '/api/maps/region-presets', get_area_region_presets),
     Route('GET', '/api/terrain/tiles', get_terrain_tiles),
     Route('GET', '/api/maps/(?:.*/)?tiles/.*', get_raster_tile, pattern=True),
     Route('POST', '/api/terrain/import', post_terrain_import, stage="early"),

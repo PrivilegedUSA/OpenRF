@@ -57,6 +57,8 @@
   "/static/field-toolkit.js": "field-toolkit.js",
   "/static/field_hotspot.js": "field_hotspot.js",
   "/static/field_network.js": "field_network.js",
+  "/static/network_diagnostics.js": "network_diagnostics.js",
+  "/static/wireless_channels.js": "wireless_channels.js",
   "/static/frontend-core.js": "frontend-core.js",
   "/static/ham-aprs.js": "ham-aprs.js",
   "/static/ham-audio.js": "ham-audio.js",
@@ -122,5 +124,7 @@
   "/static/weather.js": "weather.js",
   "/static/wifi-quick.js": "wifi-quick.js",
   "/static/wifi_halow.js": "wifi_halow.js",
-  "/static/wireless-results.mjs": "wireless-results.mjs"
+  "/static/wireless-results.mjs": "wireless-results.mjs",
+  "/static/network_history.js": "network_history.js",
+  "/static/map-intelligence.js": "map-intelligence.js"
 }
