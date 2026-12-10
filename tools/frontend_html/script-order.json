@@ -261,6 +261,10 @@
       "mode": "classic-defer"
     },
     {
+      "path": "/static/satellite-readiness.js",
+      "mode": "classic-defer"
+    },
+    {
       "path": "/static/field_network.js",
       "mode": "classic-defer"
     },
@@ -278,6 +282,22 @@
     },
     {
       "path": "/static/field_hotspot.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/thermal.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/hazard.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/power-monitor.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/remote-profiles.js",
       "mode": "classic-defer"
     },
     {

@@ -23,6 +23,7 @@ Reviewed against the source declarations for v0.2.332. This is a classification 
 | serial | pyserial |
 | radio-bluetooth | benlink |
 | encrypted-backup | cryptography |
+| personal-vault | cryptography (experimental encrypted vault; disposable data only pending recovery and review) |
 | coverage-compiler | pyshp, pyproj, shapely |
 | packaging | build>=1.2, setuptools>=77 |
 

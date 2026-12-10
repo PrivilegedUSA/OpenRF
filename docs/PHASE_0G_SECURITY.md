@@ -199,3 +199,9 @@ remain outstanding. No existing services are exposed by this patch.
 ## v0.2.341 final private HTTP review
 
 All private exact route declarations and one resolving witness per parameterized declaration are checked for credential and cross-site denial before dispatch. Static alias rejection and parser diagnostic redaction tests are included. Request logs retain known API domain, method and numeric status, but unrecognized paths/methods are generalized and default HTTP parser error text is no longer logged. This does not establish exhaustive endpoint fuzzing or sanitization of all crash diagnostics. The native Kiwix, Electron and OS limitations above remain; see [completion assessment](PHASE_0_COMPLETION.md).
+
+## Phase 9A separate vault boundary
+
+See [Personal Vault](PERSONAL_VAULT.md) for its threat model and internal encryption foundation. The current private dashboard, SQLite database, logs and guest sharing are not made encrypted by this work. No vault route or data storage is exposed in 9A.
+
+Phase 12H enrollment receipts are local unencrypted controller-reported metadata, not authenticated pairing or control authority. The private read-only adapter accepts only inventoried USB ports, bounded strict responses, and a fresh transaction nonce. No RF code or credential import, pairing or transmit commands. Profile revision is checked again before committing, and local removal does not revoke enrollment on equipment.

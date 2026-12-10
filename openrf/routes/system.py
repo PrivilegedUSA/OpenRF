@@ -1,8 +1,10 @@
-"""Read-only service health and device readiness endpoints."""
+"""Local device profile and read-only service readiness endpoints."""
 from urllib.parse import urlparse
 from .. import __version__
 from ..device_survival import report, power_status, storage_status
 from ..router import Route
+from .. import device_profile, device_peers, device_messages, device_sync, device_sensors, device_diagnostics
+from ..request_errors import RequestValidationError
 from ..optional_features import service_running
 
 def health(self, body):
@@ -30,7 +32,63 @@ def features(self, body):
     return self._json(200, {'features': self.server.optional_features.snapshot(),
                            'scope': 'startup initialization; not hardware readiness'})
 
+def get_profile(self, body):
+    if urlparse(self.path).query:
+        raise RequestValidationError('Device profile accepts no query parameters')
+    return self._json(200, device_profile.listing(self.repo))
+
+
+def post_profile(self, body):
+    if urlparse(self.path).query:
+        raise RequestValidationError('Device profile accepts no query parameters')
+    return self._json(200, device_profile.change(self.repo, body))
+
+
+def get_peers(self, body):
+    if urlparse(self.path).query:
+        raise RequestValidationError('Peer registry accepts no query parameters')
+    return self._json(200, device_peers.listing(self.repo))
+
+
+def post_peers(self, body):
+    if urlparse(self.path).query:
+        raise RequestValidationError('Peer registry accepts no query parameters')
+    return self._json(200, device_peers.change(self.repo, body))
+
+
+def post_peer_text(self, body):
+    if urlparse(self.path).query:
+        raise RequestValidationError("Peer text accepts no query parameters")
+    return self._json(200, device_messages.operate(self.repo, body))
+
+
+def post_peer_journal(self, body):
+    if urlparse(self.path).query:
+        raise RequestValidationError("Peer journal accepts no query parameters")
+    return self._json(200, device_sync.operate(self.repo, body))
+
+
+def post_peer_sensor(self, body):
+    if urlparse(self.path).query:
+        raise RequestValidationError("Peer sensor accepts no query parameters")
+    return self._json(200, device_sensors.operate(self.repo, body))
+
+
+def get_ecosystem_diagnostics(self, body):
+    if urlparse(self.path).query:
+        raise RequestValidationError('Ecosystem diagnostics accepts no query parameters')
+    return self._json(200, device_diagnostics.snapshot(self.repo))
+
+
 ROUTES = (
+    Route('GET', '/api/device/ecosystem-diagnostics', get_ecosystem_diagnostics),
+    Route('POST', '/api/device/peer-sensor', post_peer_sensor, requires_object=True),
+    Route('POST', '/api/device/peer-journal', post_peer_journal, requires_object=True),
+    Route('POST', '/api/device/peer-text', post_peer_text, requires_object=True),
+    Route('GET', '/api/device/peers', get_peers),
+    Route('POST', '/api/device/peers', post_peers, requires_object=True),
+    Route('GET', '/api/device/profile', get_profile),
+    Route('POST', '/api/device/profile', post_profile, requires_object=True),
     Route('GET', '/api/device/features', features),
     Route('GET', '/api/health', health),
     Route('GET', '/api/emergency/device-readiness', readiness),

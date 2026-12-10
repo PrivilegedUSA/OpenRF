@@ -2477,6 +2477,28 @@ function downloadHardwareReadiness() {
 
 function renderHardwareManager() {
   const report = state.hardwareManager;
+  const expansionSummary = $('expansion-driver-summary');
+  const expansionEntries = $('expansion-driver-entries');
+  if (expansionSummary && expansionEntries) {
+    const expansion = report?.expansion;
+    expansionEntries.innerHTML = '';
+    if (expansion?.kind === 'OPENRF_EXPANSION_DRIVER_INVENTORY' && expansion.schema_version === 1 &&
+        expansion.metadata_only === true && expansion.hardware_probed === false && expansion.control_authorized === false &&
+        Array.isArray(expansion.entries) && expansion.entries.length <= 32 && expansion.entries.every(entry =>
+          entry && typeof entry.title === 'string' && typeof entry.state === 'string' &&
+          typeof entry.evidence === 'string' && typeof entry.requirements === 'string' &&
+          typeof entry.implemented === 'boolean' && entry.hardware_verified === false && entry.control_authorized === false)) {
+      expansionSummary.textContent = `${expansion.entries.filter(entry => entry.implemented).length} existing adapter implementations · ${expansion.entries.filter(entry => !entry.implemented).length} planned capabilities. Hardware, service state and calibration not verified. No control permission granted.`;
+      expansionEntries.innerHTML = expansion.entries.map(entry => globalThis.OpenRFCore.html`
+        <div class="hardware-manager-row">
+          <div class="hardware-manager-heading"><strong>${entry.title}</strong><span class="pill">${entry.implemented ? 'Adapter code exists' : 'Planned only'}</span></div>
+          <p>${entry.state.replaceAll('_', ' ')} · ${entry.evidence}</p>
+          <div class="tiny"><strong>Requires:</strong> ${entry.requirements}</div>
+        </div>`).join('');
+    } else {
+      expansionSummary.textContent = 'Expansion inventory unavailable. Refresh hardware to retry; no control permission granted.';
+    }
+  }
   const summary = $('hardware-manager-summary');
   const entries = $('hardware-manager-entries');
   if (!report || !Array.isArray(report.entries)) {

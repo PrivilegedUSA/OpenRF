@@ -700,6 +700,44 @@
       await Promise.all([refreshDiagnostics(),refreshHistory()]);}
     catch(error){note(error.message,true);}
   }
+  function pocketNote(message,error=false){
+    const label=el('reticulum-pocket-status');
+    label.textContent=message;label.classList.toggle('error',error);
+  }
+  function clearPocketReview(clearAddress=false){
+    el('reticulum-pocket-consent').checked=false;
+    if(clearAddress)el('reticulum-pocket-address').value='';
+    el('reticulum-pocket-evidence').textContent='';
+    pocketNote('No address reviewed. Pocket identity and live reachability are not verified.');
+  }
+  function pocketReview(open=false){
+    const consent=el('reticulum-pocket-consent');
+    const address=threadAddress(el('reticulum-pocket-address').value.trim());
+    el('reticulum-pocket-evidence').textContent='';
+    if(!address||!consent.checked){pocketNote('Enter a 32-character LXMF address and confirm the comparison first.',true);return;}
+    consent.checked=false;
+    const own=threadAddress(el('reticulum-address').value);
+    if(own===address){pocketNote('This is the currently reported local LXMF address, not a remote device.',true);return;}
+    const counts={received:0,delivered:0,queued:0,failed:0};
+    for(const row of state.messages){
+      if(threadAddress(row?.destination)!==address||typeof row.text!=='string'||!row.text||row.attachment)continue;
+      if(row.direction==='IN'&&row.status==='RECEIVED_VALID_SIGNATURE')counts.received++;
+      else if(row.direction==='OUT'){
+        if(row.status==='DELIVERED_LXMF')counts.delivered++;
+        else if(row.status==='QUEUED_WITH_LXMF_NOT_DELIVERED')counts.queued++;
+        else if(row.status==='FAILED_LXMF')counts.failed++;
+      }
+    }
+    el('reticulum-pocket-evidence').textContent=`Loaded text records for ${address}: ${counts.received} signature-validated incoming · ${counts.delivered} LXMF delivery receipts · ${counts.queued} queued without receipt · ${counts.failed} failed. Snapshot only (may include saved history or omit older records). No Pocket identity, live connectivity or human acknowledgment verified.`;
+    if(!open){pocketNote('Local record review only. Nothing sent.');return;}
+    if(state.busy||state.attachment||voicePending||voiceRecorder||
+        (state.activeThread==='new'&&(el('reticulum-recipient').value||el('reticulum-text').value))){
+      pocketNote('Finish the current new message, attachment, recording or operation before opening another conversation.',true);return;
+    }
+    if(state.activeThread!==address)openThread(address);
+    el('reticulum-text').focus();
+    pocketNote('Conversation opened. Existing draft preserved. Use the normal Send action when ready; nothing sent by this panel.');
+  }
   async function refreshRNodeReadiness(){
     const label=el('reticulum-rnode-readiness');
     label.textContent='Reading Linux USB endpoints…';
@@ -858,6 +896,10 @@
   el('reticulum-voice-discard').addEventListener('click',()=>{
     clearAttachment();voiceMessage('Voice recording discarded. Microphone off. Nothing was sent.');
   });
+  el('reticulum-pocket-address')?.addEventListener('input',()=>clearPocketReview());
+  el('reticulum-pocket-clear')?.addEventListener('click',()=>clearPocketReview(true));
+  el('reticulum-pocket-review')?.addEventListener('click',()=>pocketReview());
+  el('reticulum-pocket-open')?.addEventListener('click',()=>pocketReview(true));
   el('reticulum-new-thread').addEventListener('click',()=>{
     openThread(null);el('reticulum-recipient').focus();
   });

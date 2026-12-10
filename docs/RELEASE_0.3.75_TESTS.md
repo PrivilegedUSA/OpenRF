@@ -1,0 +1,11 @@
+# OpenRF v0.3.75 — Phase 12A
+
+Baseline v0.3.74. Add typed built-in expansion driver descriptors and metadata-only report to existing hardware manager. Three existing weather adapters, ten planned entries. No dynamic loading, new device I/O or permission grant. Existing inventory adds passive rtl_433 executable lookup. No new API route, database migration or mandatory dependency.
+
+Changed: `openrf/drivers/expansion.py`, `openrf/hardware.py`, `openrf/hardware_manager.py`, `openrf/static/hardware-workspace.mjs`, `tools/frontend_html/page-hardware.html`, generated frontend assets, `tests/test_expansion_drivers_v375.py`, `tests/test_expansion_drivers_v375.js`, release metadata and docs.
+
+Manual smoke: launch OpenRF; Hardware → Dashboard → Expansion driver inventory. Refresh hardware; compare visible/missing/unknown prerequisites; ensure planned entries never imply hardware presence or control. Existing weather interfaces remain separate. Unplugging a candidate changes inventory on refresh, not live status. WSL USB passthrough and native physical testing remain necessary.
+
+Initial validation: 28 Python tests and new JavaScript rendering test passed. No physical hardware or rendered-browser validation.
+
+Final validation: 112 focused Python tests passed (hardware manager, hardware inventory, weather adapters, optional hardware, router, authentication, request boundaries and release history, including four new expansion tests). Initial JavaScript run stopped on the existing count-based markup sink tripwire; reviewed the two new sinks (constant empty string and escaped `OpenRFCore.html` template), extended the existing security regression with hostile expansion fields using the actual helper, and updated its reviewed count. All 280 JavaScript suites passed on rerun. 513 Python sources compile; generated HTML/runtime, release identifiers, 365-route API inventory and release-history checks passed. Installed wheel verified 337 packaged files byte-for-byte and authenticated startup/shutdown. No full Python regression, pinned lint/type checks, rendered-browser testing, independent audit, physical hardware, Windows/WSL installation or GitHub Actions verification. The metadata registry is not a runtime plugin loader, calibration check or proof of hardware operation.

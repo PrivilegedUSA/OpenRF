@@ -1,4 +1,4 @@
-/* OpenRF v0.3.31 weather hub — opt-in local recording and source-tagged history. */
+/* OpenRF v0.3.88 weather hub — opt-in local recording and source-tagged history. */
 (() => {
   'use strict';
   const el = id => document.getElementById(id);
@@ -38,6 +38,9 @@
     rain_rate_mm_h:{title:'Rain rate',unit:'in/hr',convert:toInches},
     pressure_hpa:{title:'Pressure',unit:'hPa',convert:v=>v},
     uv_index:{title:'UV index',unit:'',convert:v=>v},
+    pm25_ug_m3:{title:'PM2.5',unit:'µg/m³',convert:v=>v},
+    pm10_ug_m3:{title:'PM10',unit:'µg/m³',convert:v=>v},
+    co2_ppm:{title:'CO₂',unit:'ppm',convert:v=>v},
   };
   function setTab(name,focus=false) {
     if (!groups.includes(name)) return;
@@ -227,7 +230,7 @@
     const epoch=++state.overviewEpoch;
     if(!state.selected){
       state.latest=null;
-      for(const id of ['temperature','wind','humidity','rain']){
+      for(const id of ['temperature','wind','humidity','rain','pressure','pm25','pm10','co2']){
         el(`weather-${id}`).textContent='—';el(`weather-${id}-meta`).textContent='No recorded value';
       }
       el('weather-last-update').textContent='—';
@@ -239,7 +242,7 @@
     const reading=result.readings.at(-1);state.latest=reading||null;
     el('weather-last-update').textContent=reading?`${stamp(reading.observed_at_utc)} UTC`:'—';
     if(!reading){
-      for(const id of ['temperature','wind','humidity','rain']){
+      for(const id of ['temperature','wind','humidity','rain','pressure','pm25','pm10','co2']){
         el(`weather-${id}`).textContent='—';el(`weather-${id}-meta`).textContent='No recorded value';
       }
       renderAlerts();
@@ -249,6 +252,10 @@
     updateMetric('weather-wind',reading.wind_speed_mps,toMph,'mph',reading);
     updateMetric('weather-humidity',reading.humidity_pct,v=>v,'%',reading);
     updateMetric('weather-rain',reading.rain_interval_mm,toInches,'in',reading);
+    updateMetric('weather-pressure',reading.pressure_hpa,v=>v,'hPa',reading);
+    updateMetric('weather-pm25',reading.pm25_ug_m3,v=>v,'µg/m³',reading);
+    updateMetric('weather-pm10',reading.pm10_ug_m3,v=>v,'µg/m³',reading);
+    updateMetric('weather-co2',reading.co2_ppm,v=>v,'ppm',reading);
     renderAlerts();
   }
   async function refresh() {
@@ -539,6 +546,10 @@
       const measurements={
         temperature_c:optionalValue('weather-manual-temp',f=>(f-32)*5/9),
         humidity_pct:optionalValue('weather-manual-humidity',v=>v),
+        pressure_hpa:optionalValue('weather-manual-pressure',v=>v),
+        pm25_ug_m3:optionalValue('weather-manual-pm25',v=>v),
+        pm10_ug_m3:optionalValue('weather-manual-pm10',v=>v),
+        co2_ppm:optionalValue('weather-manual-co2',v=>v),
         wind_speed_mps:optionalValue('weather-manual-wind',v=>v/2.2369362921),
         wind_gust_mps:optionalValue('weather-manual-gust',v=>v/2.2369362921),
         wind_direction_deg:optionalValue('weather-manual-direction',v=>v),
@@ -576,7 +587,7 @@
     }catch(error){status(error.message,true);}finally{button.disabled=false;}
   });
   el('weather-csv-example').addEventListener('click',()=>{
-    const header='observed_at_utc,temperature_c,humidity_pct,pressure_hpa,wind_speed_mps,wind_gust_mps,wind_direction_deg,rain_interval_mm,rain_rate_mm_h,uv_index,solar_wm2\r\n';
+    const header='observed_at_utc,temperature_c,humidity_pct,pressure_hpa,wind_speed_mps,wind_gust_mps,wind_direction_deg,rain_interval_mm,rain_rate_mm_h,uv_index,solar_wm2,pm25_ug_m3,pm10_ug_m3,co2_ppm\r\n';
     const blob=new Blob([header],{type:'text/csv;charset=utf-8'});
     const url=URL.createObjectURL(blob), link=document.createElement('a');
     link.href=url;link.download='openrf-weather-template.csv';link.click();
@@ -621,7 +632,7 @@
   }
   function renderTable() {
     const table=el('weather-history-rows');table.replaceChildren();
-    if(!state.readings.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='No saved readings for the selected time period.';tr.append(td);table.append(tr);return;}
+    if(!state.readings.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=10;td.textContent='No saved readings for the selected time period.';tr.append(td);table.append(tr);return;}
     for(const row of state.readings.slice(-60).reverse()){
       const tr=document.createElement('tr');
       const origin=row.source_kind==='ECOWITT_GATEWAY_REPORTED'
@@ -632,7 +643,9 @@
         ? `USB WEATHER REPORTED · ${row.freshness||'UNKNOWN_AGE'} · UNVERIFIED · ${row.source_device||'unknown bridge'}` : row.source_kind;
       const parts=[`${stamp(row.observed_at_utc)} UTC`,origin,
         format(metricValue(row,'temperature_c'),1,' °F'),format(metricValue(row,'wind_speed_mps'),1,' mph'),
-        format(row.humidity_pct,1,' %'),format(metricValue(row,'rain_interval_mm'),2,' in')];
+        format(row.humidity_pct,1,' %'),format(metricValue(row,'rain_interval_mm'),2,' in'),
+        format(row.pressure_hpa,1,' hPa'),format(row.pm25_ug_m3,1,' µg/m³'),
+        format(row.pm10_ug_m3,1,' µg/m³'),format(row.co2_ppm,1,' ppm')];
       for(const part of parts){const td=document.createElement('td');td.textContent=part;tr.append(td);}
       table.append(tr);
     }

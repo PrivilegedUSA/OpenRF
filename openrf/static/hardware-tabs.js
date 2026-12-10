@@ -1,12 +1,13 @@
 /* v0.2.174: UI-only grouping; never probes, connects, or starts a driver. */
 (() => {
   'use strict';
-  const names=['dashboard','radios','sensors','system'];
+  const names=['dashboard','radios','sensors','remotes','system'];
   const contents={
     dashboard:['hardware-manager-panel','hardware-cards','wifi-driver-status'],
-    radios:['mesh-connections-panel','field-network-panel','halow-panel'],
-    sensors:['hardware-inventory-panel','sensor-registry-panel','usb-sensor-panel'],
-    system:['hardware-readiness-panel','hardware-environment-panel'],
+    radios:['mesh-connections-panel','satellite-readiness-panel','field-network-panel','halow-panel'],
+    sensors:['hardware-inventory-panel','sensor-registry-panel','usb-sensor-panel','thermal-panel','hazard-panel','power-monitor-panel'],
+    remotes:['remote-profiles-panel'],
+  system:['hardware-readiness-panel','hardware-environment-panel'],
   };
   const parent=document.getElementById('page-hardware');
   const bar=document.getElementById('hardware-tabs');

@@ -8,8 +8,9 @@ const css=fs.readFileSync('openrf/static/app.css','utf8');
 const js=fs.readFileSync('openrf/static/hardware-tabs.js','utf8');
 const groups={
   dashboard:['hardware-manager-panel','hardware-cards','wifi-driver-status'],
-  radios:['mesh-connections-panel','field-network-panel','halow-panel'],
-  sensors:['hardware-inventory-panel','sensor-registry-panel','usb-sensor-panel'],
+  radios:['mesh-connections-panel','satellite-readiness-panel','field-network-panel','halow-panel'],
+  sensors:['hardware-inventory-panel','sensor-registry-panel','usb-sensor-panel','thermal-panel','hazard-panel','power-monitor-panel'],
+  remotes:['remote-profiles-panel'],
   system:['hardware-readiness-panel','hardware-environment-panel'],
 };
 const names=Object.keys(groups);

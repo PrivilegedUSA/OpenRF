@@ -100,7 +100,7 @@ async function fetchMock(path,options={}){
       received_at_utc:'2026-11-21T12:04:00Z',candidates:[{
         candidate_id:'fixture-sensor',sensor_id:'anemometer',model:'FIXTURE WIND',channel:'A',
         freshness:'STALE_DEVICE_REPORTED',measurement_age_seconds:180,saved:false,
-        measurements:{wind_speed_mps:12,wind_gust_mps:14}}]}});
+        measurements:{wind_speed_mps:12,wind_gust_mps:14,pm25_ug_m3:9.5}}]}});
   }
   if(path==='/api/weather/serial/save'){
     assert.deepEqual(Object.keys(body).sort(),['candidate_id','run_id','station_id']);
@@ -165,6 +165,9 @@ async function test(){
   get('weather-manual-wind').value='10';
   get('weather-manual-humidity').value='0';
   get('weather-manual-rain').value='0.2';
+  get('weather-manual-pressure').value='1010';
+  get('weather-manual-pm25').value='0';
+  get('weather-manual-co2').value='420';
   await get('weather-manual-form').events.submit({preventDefault(){},currentTarget:get('weather-manual-form')});
   const manual=calls.find(call=>call.path==='/api/weather/readings/manual');
   assert(manual,'Manual reading must use explicit POST');
@@ -172,6 +175,12 @@ async function test(){
   assert(Math.abs(measurements.temperature_c-20)<0.00001);
   assert(Math.abs(measurements.wind_speed_mps-4.4704)<0.01);
   assert.equal(measurements.humidity_pct,0);
+  assert.equal(measurements.pm25_ug_m3,0);
+  assert.equal(measurements.pm10_ug_m3,null);
+  assert.equal(measurements.co2_ppm,420);
+  assert.equal(get('weather-pm25').textContent,'0.0 µg/m³');
+  assert.equal(get('weather-pm10').textContent,'—');
+  assert.equal(get('weather-co2').textContent,'420.0 ppm');
   assert(Math.abs(measurements.rain_interval_mm-5.08)<0.00001);
   assert.equal(get('weather-reading-count').textContent,'1');
   assert(get('weather-dashboard-status').textContent.includes('No physical weather receiver'));
@@ -259,6 +268,7 @@ async function test(){
   const serial=get('weather-serial-results').children[0];
   assert(serial.children[0].children[0].textContent.includes('FIXTURE WIND'));
   assert(serial.children[0].children[1].textContent.includes('STALE_DEVICE_REPORTED'));
+  assert(serial.children[0].children[1].textContent.includes('PM2.5: 9.5 µg/m³'));
   await serial.children[1].events.click();
   assert.equal(calls.filter(call=>call.path==='/api/weather/serial/save').length,1);
   assert(get('weather-serial-status').textContent.includes('No ongoing connection'));

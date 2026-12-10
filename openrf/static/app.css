@@ -2231,7 +2231,7 @@ body.map-workspace .topbar .messages-header-button{width:42px;height:42px}
 #page-emergency .emergency-tabs,#page-hardware .hardware-tabs,#page-hamradio .ham-tabs,#page-weather .weather-tabs,#page-surveillance .surveillance-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
   gap:8px;padding:0;margin:0 0 16px;position:sticky;top:4px;z-index:45;
   background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none}
-#page-hardware .hardware-tabs{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1120px}
+#page-hardware .hardware-tabs{grid-template-columns:repeat(5,minmax(0,1fr));max-width:1120px}
 #page-weather .weather-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
 #page-emergency .emergency-tabs>button,#page-hardware .hardware-tabs>button,#page-hamradio .ham-tabs>button,#page-weather .weather-tabs>button,#page-surveillance .surveillance-tabs>button{display:flex;align-items:center;justify-content:center;
   gap:8px;min-width:0;min-height:54px;padding:8px 7px;color:#a7c9d3;
@@ -3396,3 +3396,6 @@ body.map-workspace .topbar button {border:0!important;}
 #radio-terrain-form .field-context-actions{grid-column:1/-1}
 #radio-terrain-panel summary{cursor:pointer;font-weight:600}
 @media(max-width:480px){#radio-terrain-form{grid-template-columns:1fr}}
+
+/* Native grid, nearest-neighbor display; no fabricated interpolation. */
+.thermal-canvas{display:block;width:100%;max-width:640px;height:auto;image-rendering:pixelated;cursor:crosshair;margin:12px 0;background:#555}

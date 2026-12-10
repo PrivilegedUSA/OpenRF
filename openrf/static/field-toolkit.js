@@ -12,6 +12,7 @@ const tools=[
 {id:'dbm',title:'RF power conversion',desc:'Convert between dBm, milliwatts and watts.',fields:[n('p','Power',20),s('mode','Unit','dBm',['dBm','mW','W'])],run:v=>{const r=C.dbm(v.p,v.mode);return [out('dBm',r.dbm,'dBm'),out('Milliwatts',r.mw,'mW'),out('Watts',r.watts,'W')]},note:'This converts absolute power, not antenna gain (dBi) or relative loss (dB).'},
 {id:'battery',title:'Battery runtime',desc:'Estimate runtime from nominal pack voltage, capacity and average load.',fields:[n('v','Nominal pack voltage (V)',12),n('a','Pack capacity (Ah)',10),n('w','Average device load (W)',8),n('u','Usable capacity (%)',80),n('e','Conversion efficiency (%)',90)],run:v=>{const r=C.battery(v.v,v.a,v.w,v.u,v.e);return [out('Nominal energy',r.nominal,'Wh'),out('Usable delivered energy',r.delivered,'Wh'),out('Estimated runtime',r.hours,'hours'),out('Estimated runtime',r.hours/24,'days')]},note:'Use whole-pack rated capacity, not the sum of series cell capacities. Real runtime varies with temperature, load, battery condition, BMS limits and converter efficiency.'},
 {id:'solar',title:'Solar charging',desc:'Estimate daily harvest and the time to replace energy while powering a daily load.',fields:[n('w','Panel rating (W)',30),n('s','Peak sun hours per day',4),n('e','Overall system efficiency (%)',75),n('l','Daily load (Wh)',30),n('c','Energy to replace (Wh)',100)],run:v=>{const r=C.solar(v.w,v.s,v.e,v.l,v.c);return [out('Estimated daily harvest',r.daily,'Wh'),out('Daily energy surplus',r.net,'Wh'),out('Days to replace energy',r.days===null?'No net charging':r.days,'')]},note:'Peak sun hours are equivalent full-power sunlight, not daylight duration. Weather, shading, battery charging limits and conversion losses affect actual output. Not a charger or battery safety design.'},
+{id:'relay-power',title:'Relay node power planner',desc:'Model a continuous relay load plus additional active load, no-sun battery reserve and daily solar energy. Defaults are illustrative, not device readings.',fields:[n('base','Continuous load (W)',5),n('extra','Additional active load (W)',3),n('duty','Active time (%)',25),n('v','Nominal pack voltage (V)',12),n('ah','Pack capacity (Ah)',20),n('usable','Usable capacity (%)',80),n('conv','Battery-to-load efficiency (%)',90),n('panel','Solar panel rating (W; 0 = none)',60),n('sun','Peak sun hours per day',4),n('harvest','Solar-to-load overall efficiency (%)',75),n('days','Target no-sun reserve (days)',2)],run:v=>{const r=C.relayPower(v.base,v.extra,v.duty,v.v,v.ah,v.usable,v.conv,v.panel,v.sun,v.harvest,v.days);return [out('Average modeled load',r.average,'W'),out('Peak modeled load (both loads)',r.peak,'W'),out('Daily load energy',r.daily,'Wh'),out('Usable battery energy at load',r.delivered,'Wh'),out('Estimated no-sun runtime',r.noSunHours,'hours'),out('Estimated daily solar energy at load',r.dailySolar,'Wh'),out('Daily energy balance',r.balance,'Wh'),out('No-sun reserve target',r.reserveEnergy,'Wh'),out('Reserve assessment',r.reserveMet?'Meets modeled reserve':'Below modeled reserve'),out('Nominal battery for target reserve',r.requiredNominal,'Wh'),out('Nominal capacity for target reserve',r.requiredAh,'Ah'),out('Daily-energy break-even panel rating',r.breakEvenPanel===null?'Undefined — zero sun':r.breakEvenPanel,r.breakEvenPanel===null?'':'W')]},note:'Planning only — not battery telemetry, a charge controller, a wiring design or a deployment guarantee. Use measured load at the regulated device bus, including all radios and peripherals; solar efficiency includes the entire solar-to-load path. Average daily balance ignores storage timing, charging limits, weather, temperature, aging and startup peaks. Break-even is not a recommended panel size. No automatic power or network changes.'},
 {id:'ohm',title:'Electrical / Ohm’s law',desc:'Solve voltage, current, resistance and power for a positive DC resistive load.',fields:[s('mode','Known quantities','VI',['VI','VR','IR','PV','PI','PR']),n('a','First value (see pair)',12),n('b','Second value (see pair)',2)],run:v=>{const r=C.ohm(v.a,v.b,v.mode);return [out('Voltage',r.v,'V'),out('Current',r.i,'A'),out('Resistance',r.r,'Ω'),out('Power',r.p,'W')]},note:'V = volts, I = amperes, R = ohms, P = watts. Example: VI means first value is voltage and second is current. Ideal resistive DC calculation, not a fuse, wiring or electrical safety rating.'},
 {id:'coords',title:'Decimal to DMS',desc:'Convert decimal degrees to degrees, minutes and seconds.',fields:[n('lat','Latitude (−90 to 90)',38.35),n('lon','Longitude (−180 to 180)',-120.65)],run:v=>[out('Latitude',C.dms(v.lat,'lat')),out('Longitude',C.dms(v.lon,'lon'))],note:'Illustrative or manually entered coordinates unless you explicitly copy a fresh GPS snapshot. Datum is unchanged by format conversion.'},
 {id:'decimal',title:'DMS to decimal',desc:'Convert a coordinate with hemisphere into signed decimal degrees.',fields:[n('d','Degrees',120),n('m','Minutes',39),n('s','Seconds',0),s('h','Hemisphere','W',['N','S','E','W'])],run:v=>[out('Decimal degrees',C.decimal(v.d,v.m,v.s,v.h),'°')],note:'South and west produce negative values. Convert latitude and longitude separately. Datum is unchanged.'},
@@ -24,7 +25,7 @@ const tools=[
 {id:'compass',title:'Bearing reference',desc:'Convert a true bearing to magnetic bearing using manually entered magnetic declination.',fields:[n('bearing','True bearing (°)',90),n('declination','Declination (° east positive)',0)],run:v=>{const r=C.compass(v.bearing,v.declination);return [out('True bearing',r.trueBearing,'°'),out('Magnetic bearing',r.magnetic,'°'),out('Reciprocal true bearing',r.reciprocal,'°')]},note:'Not a live compass. Enter a trustworthy local declination. A future hardware driver must supply a calibrated heading.'}
 ];
 
-const groups={radio:['antenna','frequency','link','dbm'],power:['battery','solar','ohm'],navigation:['coords','decimal','distance','slope','terrain'],outdoors:['sun','moon','compass']};
+const groups={radio:['antenna','frequency','link','dbm'],power:['battery','solar','relay-power','ohm'],navigation:['coords','decimal','distance','slope','terrain'],outdoors:['sun','moon','compass']};
 const keys=Object.keys(groups), $=id=>document.getElementById('field-toolkit-'+id);
 if(!$('form'))return;
 let active=null,group=null,revision=0,gpsRequest=0,fix=null,expiryTimer=null;const remembered={},choice={};
@@ -61,23 +62,119 @@ $('form').addEventListener('submit',e=>{e.preventDefault();calculate();});$('for
 open(window.OpenRFWorkspaceTabs?.restore('field-toolkit',keys,'radio')||'radio');
 })();
 
-/* Phase 6A: explicit local point-to-point terrain sampling. */
+/* Phase 6A–C: explicit local terrain sampling and modeled clearance. */
 (()=>{'use strict';
 const $=id=>document.getElementById('radio-terrain-'+id), form=$('form');
 if(!form)return;
-let revision=0;
+let revision=0, snapshot=null;
+const review=$('review'), measurement=$('measurement');
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
-function clear(message){revision++;$('results').replaceChildren();$('status').textContent=message;}
+function clear(message){revision++;snapshot=null;$('results').replaceChildren();$('status').textContent=message;
+  if(review){review.hidden=true;measurement.reset();$('comparison').textContent='';$('export-status').textContent='';}
+}
+function showReview(body,result){
+  if(!review)return;
+  snapshot={format:'openrf-propagation-report',format_version:1,model_revision:'0.3.35',
+    generated_at_utc:new Date().toISOString(),classification:'MODELED — not measured RF',request:body,result};
+  review.hidden=false;measurement.hidden=!result.link_budget||result.kind==='modeled_coverage_samples';
+}
+function comparison(){
+  if(!snapshot||measurement.hidden)return null;
+  const f=key=>measurement.elements.namedItem(key), raw=f('received').value.trim(),
+    time=f('observed').value.trim(), receiver=f('receiver').value.trim(),
+    uncertainty=f('uncertainty').value.trim();
+  const started=raw||time||receiver||uncertainty||f('matched').checked;
+  if(!started)return null;
+  const power=Number(raw), error=uncertainty===''?null:Number(uncertainty);
+  if(!raw||!Number.isFinite(power)||power< -200||power>100||!receiver||receiver.length>160||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(time)||!Number.isFinite(Date.parse(time))||
+      new Date(time).toISOString().replace('.000Z','Z')!==time||Date.parse(time)>Date.now()||
+      (error!==null&&(!Number.isFinite(error)||error<0||error>100))||!f('matched').checked)
+    throw Error('Enter reported received power, a valid past UTC timestamp, receiver/method, optional uncertainty and confirm matching link conditions.');
+  const b=snapshot.result.link_budget;
+  const residual=predicted=>Number.isFinite(predicted)?power-predicted:null;
+  return {classification:'operator_reported_unverified',observed_at_utc:time,receiver_method:receiver,
+    reported_received_dbm:power,reported_uncertainty_db:error,matching_conditions_attested:true,
+    reference_residual_db:b.reference_status==='modeled_reference'?residual(b.reference_received_dbm):null,
+    single_edge_residual_db:b.edge_status==='modeled_samples'?residual(b.single_edge_received_dbm):null};
+}
+function comparisonText(c){
+  if(!c)return 'No measurement entered.';
+  const fmt=v=>v===null?'Unavailable':`${v>=0?'+':''}${v.toFixed(2)} dB`;
+  return `Operator-reported, unverified · observed minus modeled: free-space ${fmt(c.reference_residual_db)} · single-edge ${fmt(c.single_edge_residual_db)}. Not model calibration or connectivity verification.`;
+}
+if(review){
+  measurement.addEventListener('input',()=>{$('comparison').textContent='Measurement changed — compare again.';$('export-status').textContent='';});
+  measurement.addEventListener('submit',e=>{e.preventDefault();try{$('comparison').textContent=comparisonText(comparison());}catch(err){$('comparison').textContent=err.message;}});
+  $('export').addEventListener('click',()=>{
+    if(!snapshot)return;
+    try{
+      const c=comparison();
+      if(!confirm('Export this private report? It contains exact link coordinates, model assumptions and any operator-reported measurement. Keep it out of Git and share only intentionally.'))return;
+      const report={...snapshot,measurement:c};
+      const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json;charset=utf-8'}));
+      const a=document.createElement('a');a.href=url;a.download='openrf-propagation-report.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      $('export-status').textContent='Private JSON download requested.';
+    }catch(err){$('export-status').textContent=err.message||'Export unavailable.';}
+  });
+}
+function drawCoverage(r){
+  const result=$('results');result.replaceChildren();
+  const labels={at_or_above_sensitivity:'At or above assumed sensitivity',below_sensitivity:'Below assumed sensitivity',unknown:'Unknown / outside model'};
+  const colors={at_or_above_sensitivity:'#149e91',below_sensitivity:'#dc2626',unknown:'#64748b'};
+  result.append(node('h3','Modeled coverage samples — not measured RF'),node('p',`${(r.radius_m/1000).toFixed(2)} km radius · ${r.points.length} independent receiver locations · ${r.source}.`));
+  for(const [key,label] of Object.entries(labels))result.append(node('p',`${label}: ${r.counts[key]} points`));
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+  const add=(tag,a,text,parent=svg)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(a))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=text;parent.append(e);return e;};
+  for(const [k,v] of Object.entries({viewBox:'0 0 360 360',width:'100%',role:'img','aria-label':'North-up radial diagram of discrete modeled receiver points, no continuous coverage'}))svg.setAttribute(k,v);
+  for(let i=1;i<=r.rings;i++)add('circle',{cx:180,cy:180,r:140*i/r.rings,fill:'none',stroke:'currentColor',opacity:.25,'stroke-dasharray':'3 5'});
+  for(const [label,x,y] of [['N',180,22],['E',338,184],['S',180,346],['W',22,184]])add('text',{x,y,fill:'currentColor','text-anchor':'middle','font-size':12},label);
+  add('circle',{cx:180,cy:180,r:5,fill:'currentColor'});
+  for(const p of r.points){const a=p.bearing_deg*Math.PI/180,rad=140*p.ring/r.rings,x=180+rad*Math.sin(a),y=180-rad*Math.cos(a),color=colors[p.status]||colors.unknown;
+    const marker=p.status==='unknown'?add('rect',{x:x-4,y:y-4,width:8,height:8,fill:'none',stroke:color,'stroke-width':2}):p.status==='below_sensitivity'?add('path',{d:`M${x-4} ${y-4}L${x+4} ${y+4}M${x+4} ${y-4}L${x-4} ${y+4}`,stroke:color,'stroke-width':2}):add('circle',{cx:x,cy:y,r:4,fill:color});
+    add('title',{},`${p.bearing_deg}° · ${(p.distance_m/1000).toFixed(2)} km · ${labels[p.status]} · ${Number.isFinite(p.margin_db)?p.margin_db.toFixed(2)+' dB':'unknown margin'}`,marker);
+  }
+  result.append(svg,node('p','Teal circles: at/above assumed sensitivity · red crosses: below · gray squares: unknown. Center: transmitter. Dashed circles mark distance only, not coverage boundaries.'));
+  const details=node('details');details.append(node('summary','Receiver coordinates and modeled margins'));
+  for(const p of r.points)details.append(node('p',`${p.bearing_deg}° · ${(p.distance_m/1000).toFixed(2)} km · ${p.latitude.toFixed(5)}, ${p.longitude.toFixed(5)} · ${labels[p.status]} · ${Number.isFinite(p.margin_db)?p.margin_db.toFixed(2)+' dB':'unknown margin'} · ${p.available_points}/${p.sample_count} terrain samples · ${p.edge_status}`));
+  result.append(details,node('p','Independent single-edge estimates using entered assumptions. No interpolation, area percentage, basemap, actual measurements or connectivity guarantee. Buildings, vegetation, multiple obstacles and interference are not modeled.'));
+}
 function draw(r){
   const result=$('results');result.replaceChildren();
   result.append(node('p',`${(r.distance_m/1000).toFixed(3)} km · sample spacing ${r.spacing_m.toFixed(1)} m · ${r.available_points}/${r.sample_count} valid terrain samples.`));
   result.append(node('p',r.source+' — modeled ground elevation, not RF measurement.'));
+  const los=r.line_of_sight;
+  if(los){
+    const verdict={clear_samples:'Clear at sampled interior points only',obstructed_samples:'Obstruction at sampled interior points',unknown:'Unknown — insufficient terrain'}[los.status]||'Unknown';
+    result.append(node('p',`${verdict} · ${los.available_interior_samples}/${los.interior_sample_count} interior terrain samples · effective Earth radius k=${los.effective_earth_radius_factor.toFixed(3)}.`));
+    if(los.minimum_interior_clearance){const m=los.minimum_interior_clearance;result.append(node('p',`Minimum known interior clearance: ${m.clearance_m.toFixed(3)} m at ${(m.distance_m/1000).toFixed(3)} km · ${los.obstructed_interior_samples} touching or blocked samples.`));}
+    result.append(node('p','Approximate curvature model; assumed refraction is not measured. Missing samples, buildings, vegetation and variable refraction are not resolved. No connectivity guarantee.'));
+  }
+  const fresnel=r.fresnel;
+  if(fresnel){
+    const verdict={meets_target_samples:'60% clearance target met at sampled interior points only',below_target_samples:'Below 60% clearance target at sampled interior points',unknown:'Fresnel clearance unknown — insufficient terrain'}[fresnel.status]||'Unknown';
+    result.append(node('p',`${verdict} · ${fresnel.frequency_mhz} MHz · midpoint first-zone radius ${fresnel.midpoint_radius_m.toFixed(2)} m · ${fresnel.available_interior_samples}/${fresnel.interior_sample_count} evaluated interior samples.`));
+    if(fresnel.minimum_interior_margin){const m=fresnel.minimum_interior_margin;result.append(node('p',`Minimum known margin to 60% boundary: ${m.margin_m.toFixed(2)} m at ${(m.distance_m/1000).toFixed(3)} km · ${fresnel.below_target_interior_samples} samples below target.`));}
+    result.append(node('p','First-zone approximation; 60% is a planning target, not a link guarantee. Fresnel clearance is not itself a loss calculation.'));
+  }
+  const budget=r.link_budget;
+  if(budget){
+    const fmt=n=>Number.isFinite(n)?n.toFixed(2):'Unknown';
+    result.append(node('h3','Modeled link budget — not measured RF'));
+    result.append(node('p',`EIRP ${fmt(budget.eirp_dbm)} dBm · free-space reference loss ${fmt(budget.free_space_path_loss_db)} dB · received ${fmt(budget.reference_received_dbm)} dBm · margin ${fmt(budget.reference_margin_db)} dB (includes entered additional losses).`));
+    if(budget.reference_status==='outside_approximation')result.append(node('p','Free-space reference outside short-distance screening limit; numerical illustration only.'));
+    if(budget.edge_status==='modeled_samples')result.append(node('p',`Illustrative dominant single-edge scenario: ${fmt(budget.single_edge_loss_db)} dB extra diffraction loss · path loss ${fmt(budget.single_edge_path_loss_db)} dB · received ${fmt(budget.single_edge_received_dbm)} dBm · margin ${fmt(budget.single_edge_margin_db)} dB · dominant sample at ${(budget.dominant_sample.distance_m/1000).toFixed(3)} km.`));
+    else result.append(node('p',budget.edge_status==='unknown_terrain'?'Single-edge scenario unknown — incomplete terrain.':'Single-edge scenario unavailable — outside approximation screening limits.'));
+    result.append(node('p','Sensitivity and losses are entered assumptions. No multi-edge, clutter, interference, fading, antenna pattern or actual radio measurement. Positive margin does not guarantee communication or lawful transmit power.'));
+  }
   if(!r.available_points)return;
-  const low=r.min_elevation_m, high=r.max_elevation_m, pad=Math.max(1,(high-low)*0.05);
+  const plot=r.samples.map(p=>({...p,elevation_m:los?p.adjusted_elevation_m:p.elevation_m}));
+  const heights=plot.flatMap(p=>[p.elevation_m,p.ray_elevation_m,p.fresnel_target_lower_m]).filter(Number.isFinite);
+  const low=Math.min(...heights), high=Math.max(...heights), pad=Math.max(1,(high-low)*0.05);
   const ns='http://www.w3.org/2000/svg';
   const svg=document.createElementNS(ns,'svg');
   const attr=(e,a)=>{for(const [k,v] of Object.entries(a))e.setAttribute(k,String(v));return e;};
-  attr(svg,{viewBox:'0 0 600 200',width:'100%',role:'img','aria-label':'Modeled terrain profile; missing samples are gaps'});
+  attr(svg,{viewBox:'0 0 600 200',width:'100%',role:'img','aria-label':los?'Curvature-adjusted terrain and modeled antenna ray; missing terrain samples are gaps':'Modeled terrain profile; missing samples are gaps'});
   const x=p=>50+530*p.distance_m/r.distance_m, y=p=>165-140*(p.elevation_m-low+pad)/(high-low+2*pad);
   const add=(tag,a,text)=>{const e=attr(document.createElementNS(ns,tag),a);if(text!==undefined)e.textContent=text;svg.append(e);};
   add('path',{d:'M50 15V165H580',stroke:'currentColor',fill:'none',opacity:0.5});
@@ -87,21 +184,44 @@ function draw(r){
   add('text',{x:50,y:187,fill:'currentColor','font-size':12},'0 km');
   add('text',{x:580,y:187,fill:'currentColor','font-size':12,'text-anchor':'end'},`${(r.distance_m/1000).toFixed(3)} km`);
   let d='',previous=false;
-  for(const p of r.samples){if(!Number.isFinite(p.elevation_m)){previous=false;continue;}d+=`${previous?'L':'M'}${x(p).toFixed(2)} ${y(p).toFixed(2)} `;previous=true;add('circle',{cx:x(p),cy:y(p),r:1.7,fill:'#149e91'});}
-  add('path',{d,stroke:'#149e91','stroke-width':2,fill:'none'});result.append(svg);
+  for(const p of plot){if(!Number.isFinite(p.elevation_m)){previous=false;continue;}d+=`${previous?'L':'M'}${x(p).toFixed(2)} ${y(p).toFixed(2)} `;previous=true;add('circle',{cx:x(p),cy:y(p),r:1.7,fill:'#149e91'});}
+  add('path',{d,stroke:'#149e91','stroke-width':2,fill:'none'});
+  if(los&&Number.isFinite(los.start_antenna_elevation_m)&&Number.isFinite(los.end_antenna_elevation_m)){
+    add('path',{d:`M50 ${y({elevation_m:los.start_antenna_elevation_m})} L580 ${y({elevation_m:los.end_antenna_elevation_m})}`,stroke:'#d97706','stroke-width':2,'stroke-dasharray':'6 4',fill:'none'});
+    if(fresnel){
+      let boundary='',previous=false;
+      for(const p of plot){if(!Number.isFinite(p.fresnel_target_lower_m)){previous=false;continue;}boundary+=`${previous?'L':'M'}${x(p).toFixed(2)} ${y({elevation_m:p.fresnel_target_lower_m}).toFixed(2)} `;previous=true;}
+      add('path',{d:boundary,stroke:'#8b5cf6','stroke-width':2,'stroke-dasharray':'3 3',fill:'none'});
+      for(const p of plot)if(Number.isFinite(p.fresnel_margin_m)&&p.fresnel_margin_m<0&&p.distance_m>0&&p.distance_m<r.distance_m)add('circle',{cx:x(p),cy:y(p),r:4,stroke:'#8b5cf6',fill:'none'});
+    }
+    for(const p of plot)if(Number.isFinite(p.clearance_m)&&p.clearance_m<=0&&p.distance_m>0&&p.distance_m<r.distance_m)add('circle',{cx:x(p),cy:y(p),r:3,fill:'#dc2626'});
+  }
+  result.append(svg);
+  if(los)result.append(node('p','Teal: curvature-adjusted terrain · dashed amber: modeled antenna ray (when endpoints known) · red: sampled interior obstruction.'));
+
+  if(fresnel)result.append(node('p','Dashed purple: lower 60% first-zone boundary · purple rings: sampled terrain below clearance target.'));
   const ends=[r.samples[0],r.samples[r.samples.length-1]].map(p=>p.elevation_m===null?'Unavailable':`${p.elevation_m} m`);
-  result.append(node('p',`Start ground: ${ends[0]} · End ground: ${ends[1]} · Sampled range: ${low}–${high} m.`));
+  result.append(node('p',`Start ground: ${ends[0]} · End ground: ${ends[1]} · Sampled ground range: ${r.min_elevation_m}–${r.max_elevation_m} m.`));
 }
 form.addEventListener('input',()=>clear('Inputs changed — build a new profile.'));
-form.addEventListener('reset',()=>clear('No profile requested.'));
+const budgetFields={tx_power_dbm:'txPower',tx_gain_dbi:'txGain',rx_gain_dbi:'rxGain',tx_loss_db:'txLoss',rx_loss_db:'rxLoss',extra_loss_db:'extraLoss',sensitivity_dbm:'sensitivity'};
+function toggleInputs(model){for(const name of ['startHeight','endHeight'])form.elements.namedItem(name).disabled=model==='terrain';form.elements.namedItem('frequency').disabled=!/^(fresnel|budget|coverage)_/.test(model);for(const name of Object.values(budgetFields))form.elements.namedItem(name).disabled=!/^(budget|coverage)_/.test(model);const fields=$('budget-fields');if(fields)fields.hidden=!/^(budget|coverage)_/.test(model);}
+form.addEventListener('change',()=>toggleInputs(form.elements.namedItem('model').value));
+form.addEventListener('reset',()=>{toggleInputs('terrain');clear('No profile requested.');});
 form.addEventListener('submit',async e=>{
   e.preventDefault();clear('Reading local HGT terrain…');const mine=revision;
   try{
-    const read=name=>{const f=form.elements.namedItem(name);if(!f.value.trim()||!f.checkValidity())throw Error('Enter valid endpoint coordinates and sample count.');return Number(f.value);};
+    const read=name=>{const f=form.elements.namedItem(name);if(!f.value.trim()||!f.checkValidity())throw Error('Enter valid coordinates, sample count, antenna heights, frequency and link budget inputs.');return Number(f.value);};
     const body={start:[read('startLon'),read('startLat')],end:[read('endLon'),read('endLat')],sample_count:read('count')};
+    const model=form.elements.namedItem('model').value;
+    if(model!=='terrain')body.line_of_sight={start_height_m:read('startHeight'),end_height_m:read('endHeight'),earth_model:model.replace(/^(fresnel|budget|coverage)_/,'')};
+    if(/^(fresnel|budget|coverage)_/.test(model))body.line_of_sight.fresnel={frequency_mhz:read('frequency')};
+    if(/^(budget|coverage)_/.test(model))body.line_of_sight.link_budget=Object.fromEntries(Object.entries(budgetFields).map(([key,name])=>[key,read(name)]));
+    if(model.startsWith('coverage_'))body.coverage=true;
     const r=await window.OpenRFCore.requestJSON('/api/field-toolkit/radio-terrain-profile',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(mine!==revision)return;
-    draw(r);$('status').textContent=r.status==='complete_samples'?'All requested sample points available — not a coverage or clearance verdict.':r.status==='partial'?'Partial terrain samples — gaps are unknown.':'No valid terrain samples. Import HGT tiles covering the path.';
+    if(r.kind==='modeled_coverage_samples'){drawCoverage(r);showReview(body,r);$('status').textContent='Modeled receiver samples — not measured coverage.';return;}
+    draw(r);showReview(body,r);$('status').textContent=r.status==='complete_samples'?'All requested sample points available — not a connectivity guarantee.':r.status==='partial'?'Partial terrain samples — gaps are unknown.':'No valid terrain samples. Import HGT tiles covering the path.';
   }catch(err){if(mine===revision){$('results').replaceChildren();$('status').textContent=err.message||'Local terrain unavailable.';}}
 });
 })();

@@ -14,18 +14,47 @@
           <p class="muted small" id="field-toolkit-note"></p>
         </div><p class="muted small">Inputs are retained only in this page session. GPS and terrain access require an explicit action and use the local OpenRF server only. No automatic location access, internet lookup or location recording.</p>
         <details class="panel" id="radio-terrain-panel">
-          <summary>Radio propagation — terrain profile</summary>
-          <p class="muted small">Plan a point-to-point radio path using installed HGT terrain. Enter two locations manually. No network request outside OpenRF, GPS read, or saved history. This is not line-of-sight or measured RF coverage.</p>
+          <summary>Radio propagation — terrain profile, line of sight, Fresnel clearance, link budget &amp; coverage samples</summary>
+          <p class="muted small">Plan a point-to-point radio path using installed HGT terrain. Enter two locations manually. No network request outside OpenRF, GPS read, or automatic saved history. Explicit private report export is available after analysis. Coverage modes use Start as transmitter and End only to set radius (1–50 km); choose 3–101 samples per path (try 21 initially). Results are 36 discrete modeled receiver points, not a continuous coverage area. Optional sampled line-of-sight model; never measured RF coverage.</p>
           <form id="radio-terrain-form">
             <label>Start latitude <input class="field" name="startLat" type="number" min="-89.999999" max="89.999999" step="any" required></label>
             <label>Start longitude <input class="field" name="startLon" type="number" min="-179.999999" max="179.999999" step="any" required></label>
             <label>End latitude <input class="field" name="endLat" type="number" min="-89.999999" max="89.999999" step="any" required></label>
             <label>End longitude <input class="field" name="endLon" type="number" min="-179.999999" max="179.999999" step="any" required></label>
             <label>Sample count (2–501) <input class="field" name="count" type="number" min="2" max="501" step="1" value="101" required></label>
-            <div class="field-context-actions"><button class="btn primary" type="submit">Build local terrain profile</button><button class="btn outline" type="reset">Clear</button></div>
+            <label>Analysis <select class="field" name="model"><option value="terrain">Terrain only</option><option value="geometric">Line of sight — geometric Earth (k=1)</option><option value="standard_refraction">Line of sight — assumed standard refraction (k=4/3)</option><option value="fresnel_geometric">Fresnel clearance — geometric Earth (k=1)</option><option value="fresnel_standard_refraction">Fresnel clearance — assumed standard refraction (k=4/3)</option><option value="budget_geometric">Link budget — geometric Earth (k=1)</option><option value="budget_standard_refraction">Link budget — assumed standard refraction (k=4/3)</option><option value="coverage_geometric">Coverage samples — geometric Earth (k=1)</option><option value="coverage_standard_refraction">Coverage samples — assumed standard refraction (k=4/3)</option></select></label>
+            <label>Start antenna height above ground (m) <input class="field" name="startHeight" type="number" min="0" max="1000" step="any" value="2" required disabled></label>
+            <label>End antenna height above ground (m) <input class="field" name="endHeight" type="number" min="0" max="1000" step="any" value="2" required disabled></label>
+            <label>Radio frequency (MHz; Fresnel, link and coverage modes) <input class="field" name="frequency" type="number" min="0.1" max="100000" step="any" value="915" required disabled></label>
+            <fieldset id="radio-terrain-budget-fields" hidden><legend>Link budget assumptions</legend>
+            <label>TX power (dBm) <input class="field" name="txPower" type="number" min="-100" max="100" step="any" value="20" required disabled></label>
+            <label>TX antenna gain (dBi) <input class="field" name="txGain" type="number" min="-50" max="80" step="any" value="2" required disabled></label>
+            <label>RX antenna gain (dBi) <input class="field" name="rxGain" type="number" min="-50" max="80" step="any" value="2" required disabled></label>
+            <label>TX system loss (dB) <input class="field" name="txLoss" type="number" min="0" max="100" step="any" value="1" required disabled></label>
+            <label>RX system loss (dB) <input class="field" name="rxLoss" type="number" min="0" max="100" step="any" value="1" required disabled></label>
+            <label>Additional assumed losses (dB) <input class="field" name="extraLoss" type="number" min="0" max="200" step="any" value="0" required disabled></label>
+            <label>Receiver sensitivity (dBm) <input class="field" name="sensitivity" type="number" min="-200" max="0" step="any" value="-120" required disabled></label>
+            </fieldset>
+            <div class="field-context-actions"><button class="btn primary" type="submit">Analyze local radio path</button><button class="btn outline" type="reset">Clear</button></div>
           </form>
           <p class="small" id="radio-terrain-status" role="status">No profile requested.</p>
           <div id="radio-terrain-results"></div>
-          <p class="muted small">Import HGT tiles in the offline map tools. Missing or void samples remain gaps; even complete samples can miss ridges between points. Buildings, vegetation, Earth curvature and antenna heights are not modeled here. Maximum path: 500 km.</p>
+          <div id="radio-terrain-review" hidden>
+            <h3>Private propagation report &amp; measurement comparison</h3>
+            <p class="small muted">The result is a model, not a receiver reading. Export includes exact coordinates and assumptions; keep the file private. No automatic recording or upload.</p>
+            <form id="radio-terrain-measurement" hidden>
+              <p class="small muted">Optional: enter a real received-power reading from the same authorized point-to-point link, at the receiver input reference plane. Do not enter SNR, percentage bars or a guessed RSSI. Device-reported power may be uncalibrated.</p>
+              <label>Reported received power (dBm) <input class="field" name="received" type="number" min="-200" max="100" step="any"></label>
+              <label>Measurement time (UTC, YYYY-MM-DDTHH:MM:SSZ) <input class="field" name="observed" type="text" maxlength="20" placeholder="2026-12-09T12:00:00Z"></label>
+              <label>Receiver / measurement method <input class="field" name="receiver" type="text" maxlength="160"></label>
+              <label>Reported uncertainty (dB, optional) <input class="field" name="uncertainty" type="number" min="0" max="100" step="any"></label>
+              <label><input name="matched" type="checkbox"> I confirm the frequency, endpoints, antenna heights, equipment and link assumptions match this reading.</label>
+              <button class="btn outline" type="submit">Compare reported measurement</button>
+            </form>
+            <p id="radio-terrain-comparison" role="status" class="small"></p>
+            <button class="btn outline" id="radio-terrain-export" type="button">Export private JSON report</button>
+            <p id="radio-terrain-export-status" role="status" class="small"></p>
+          </div>
+          <p class="muted small">Import HGT tiles in the offline map tools. Missing or void samples remain gaps; even complete samples can miss ridges between points. Line-of-sight mode uses approximate Earth curvature and entered antenna heights (minimum 3 samples); Fresnel mode compares terrain with 60% of the first zone radius. Link mode adds a free-space reference and an illustrative single-edge loss scenario where applicable. No buildings, vegetation, multiple-edge diffraction, fading or variable refraction model. Entered power is not a hardware setting or legal authorization. Maximum path: 500 km.</p>
         </details>
       </section>

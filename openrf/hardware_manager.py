@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from .drivers.expansion import expansion_report
+
 
 PROBE_FRESH_SECONDS = 300
 
@@ -155,5 +157,6 @@ def manager_report(hardware: dict, *, last_probe: dict | None = None,
             'linux_bluetooth_controllers_visible': len(hardware.get('bluetooth_adapters') or []),
         },
         'entries': entries,
+        'expansion': expansion_report(hardware),
         'limitations': 'Inventory, prior probes and tool presence do not establish a live receiver, RF measurement, target location or direction.',
     }

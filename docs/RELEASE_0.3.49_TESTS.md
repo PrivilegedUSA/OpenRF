@@ -1,0 +1,7 @@
+# OpenRF v0.3.49 — Phase 8C
+
+Baseline v0.3.48. Private local inbox for operator notices and explicitly requested simulated rule delivery tests. Additive table, two private routes, no mandatory dependencies. No live rules, scheduler, OS alerts or hardware actions. See [Phase 8 guide](AUTOMATION.md).
+
+Changed: `openrf/automation_notifications.py`, `openrf/storage.py`, `openrf/routes/automation.py`, `openrf/static/app-settings.js`, `tools/frontend_html/page-settings.html`, generated HTML, release identifiers, `tests/test_automation_notifications_v349.py`, `tests/test_automation_notifications_v349.js`, `tests/test_router.py`, changelog, roadmap, README and documentation indexes.
+
+Validation: 68 focused Python tests passed (13 automation tests, including 5 new inbox tests; router, storage, upgrade, app settings, weather alerts, request boundary and authentication groups). All 258 JavaScript suites passed, including explicit delivery, safe text, acknowledgment and deletion. All 468 Python sources compiled; generated HTML, release identifiers, API inventory and release history passed. Installed-wheel smoke passed (315 package files verified byte-for-byte, authenticated startup, default and reduced CLI profiles). Full Python regression was not run. Rendered-browser testing, physical hardware, Windows installation, GitHub CI, live-source adapters and automatic delivery remain unverified or deferred. Reproduce with `python -m unittest discover -s tests -p test_automation_notifications_v349.py` and `node tests/test_automation_notifications_v349.js`.

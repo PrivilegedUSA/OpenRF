@@ -29,6 +29,14 @@ FIELDS = {
     'uv_index': (0, 25),
     'solar_wm2': (0, 1800),
 }
+# Freeze the original peer-envelope field set; do not change signed v1 payloads.
+LEGACY_WEATHER_FIELDS = tuple(FIELDS)
+AIR_QUALITY_FIELDS = {
+    'pm25_ug_m3': (0, 100000),
+    'pm10_ug_m3': (0, 100000),
+    'co2_ppm': (0, 1000000),
+}
+FIELDS.update(AIR_QUALITY_FIELDS)
 CSV_FIELDS = ('observed_at_utc', *FIELDS)
 MAX_IMPORT_BYTES = 160_000
 MAX_IMPORT_ROWS = 500
@@ -249,6 +257,11 @@ class WeatherStore:
                 db.execute('ALTER TABLE weather_readings ADD COLUMN recording_session_id INTEGER')
             db.execute('''CREATE INDEX IF NOT EXISTS idx_weather_recording_readings
                           ON weather_readings(recording_session_id)''')
+            # v0.3.76: append nullable environmental fields after legacy migrations.
+            existing_columns = {row['name'] for row in db.execute('PRAGMA table_info(weather_readings)')}
+            for field in AIR_QUALITY_FIELDS:
+                if field not in existing_columns:
+                    db.execute(f'ALTER TABLE weather_readings ADD COLUMN {field} REAL')
             # Opt-in, per-station display preferences only. No collection,
             # background notifications or scheduled tasks are started here.
             db.execute('''CREATE TABLE IF NOT EXISTS weather_alert_settings (

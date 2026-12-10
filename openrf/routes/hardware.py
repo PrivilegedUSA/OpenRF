@@ -9,6 +9,93 @@ def inventory(self, body):
     return self._json(200, status_report())
 
 
+def satellite_readiness(self, body):
+    from urllib.parse import urlparse
+    from ..satellite import readiness_report
+    if urlparse(self.path).query:
+        return self._error(400, 'Satellite readiness accepts no query parameters')
+    return self._json(200, readiness_report())
+
+
+def satellite_predict(self, body):
+    from urllib.parse import urlparse
+    from ..satellite_orbit import predict, OrbitUnavailable
+    if urlparse(self.path).query:
+        return self._error(400, 'Satellite prediction accepts no query parameters')
+    try:
+        return self._json(200, predict(body))
+    except OrbitUnavailable as exc:
+        return self._error(503, str(exc))
+
+
+def satellite_passes(self, body):
+    from urllib.parse import urlparse
+    from ..satellite_passes import predict_passes
+    from ..satellite_orbit import OrbitUnavailable
+    if urlparse(self.path).query:
+        return self._error(400, 'Satellite passes accepts no query parameters')
+    try:
+        return self._json(200, predict_passes(body))
+    except OrbitUnavailable as exc:
+        return self._error(503, str(exc))
+
+
+def digital_telemetry_preview(self, body):
+    from urllib.parse import urlparse
+    from ..digital_telemetry import preview
+    if urlparse(self.path).query:
+        return self._error(400, 'Digital telemetry preview accepts no query parameters')
+    return self._json(200, preview(body))
+
+
+def satellite_text_preview(self, body):
+    from urllib.parse import urlparse
+    from ..satellite_text import preview
+    if urlparse(self.path).query:
+        return self._error(400, 'Satellite text preview accepts no query parameters')
+    return self._json(200, preview(body))
+
+
+def satellite_checkin_preview(self, body):
+    from urllib.parse import urlparse
+    from ..satellite_checkin import preview
+    if urlparse(self.path).query:
+        return self._error(400, 'Satellite check-in preview accepts no query parameters')
+    return self._json(200, preview(body))
+
+
+def satellite_gateway_review(self, body):
+    from urllib.parse import urlparse
+    from ..satellite_gateway import candidates, validate_request
+    from ..reticulum_lan import ReticulumError
+    if urlparse(self.path).query:
+        return self._error(400, 'Gateway review accepts no query parameters')
+    validate_request(body)
+    manager = self.server.reticulum_manager
+    if manager is None:
+        return self._error(503, 'Local LXMF inbox unavailable')
+    try:
+        return self._json(200, candidates(manager.messages()))
+    except ReticulumError as exc:
+        return self._error(exc.status, str(exc), exc.code)
+
+
+def satellite_cost_preview(self, body):
+    from urllib.parse import urlparse
+    from ..satellite_cost import preview
+    if urlparse(self.path).query:
+        return self._error(400, 'Satellite cost preview accepts no query parameters')
+    return self._json(200, preview(body))
+
+
+def satellite_outbox(self, body):
+    from urllib.parse import urlparse
+    from ..satellite_queue import listing, change
+    if urlparse(self.path).query:
+        return self._error(400, 'Satellite outbox accepts no query parameters')
+    return self._json(200, listing(self.repo) if self.command == 'GET' else change(self.repo, body))
+
+
 def manager(self, body):
     from ..hardware_manager import manager_report
     from ..hardware import status_report
@@ -26,7 +113,7 @@ def network_readiness(self, body):
     from urllib.parse import urlparse
     if urlparse(self.path).query:
         return self._error(400, 'Field network inspection accepts no query parameters')
-    return self._json(200, field_network_readiness_report())
+    return self._json(200, field_network_readiness_report(inspect_relay_roles=True))
 
 
 def wifi_status_route(self, body):
@@ -89,6 +176,79 @@ def diagnostics(self, body):
            'port_details': hardware['serial_port_details'], 'last_probe': self.server.serial_last_probe, 'port_diagnostics': serial_port_diagnostics()},
         'hardware_is_measurement': False,
     })
+
+
+def thermal_frame(self, body):
+    from urllib.parse import urlparse
+    from ..thermal_serial import parse_frame, query_thermal_port
+    from ..serial_access import safe_serial_query
+    from ..weather_serial import WeatherSerialError
+    from ..drivers.serial_openrf import SerialSensorError
+    path = urlparse(self.path)
+    if path.query or body.get('confirm') is not True:
+        raise RequestValidationError('Explicit authorization required; query parameters are not accepted.')
+    if path.path.endswith('/preview'):
+        if set(body) != {'confirm', 'frame'}:
+            raise RequestValidationError('Choose exactly one historical frame.')
+        return self._json(200, parse_frame(body['frame']))
+    if set(body) != {'confirm', 'port'} or not isinstance(body['port'], str):
+        raise RequestValidationError('Choose exactly one authorized USB serial port.')
+    try:
+        frame = safe_serial_query(self.server, body['port'], lambda ports: query_thermal_port(body['port'], ports))
+    except WeatherSerialError as exc:
+        return self._error(exc.status, str(exc), exc.code)
+    except SerialSensorError as exc:
+        return self._error(409, str(exc), exc.code)
+    return self._json(200, frame)
+
+
+def hazard_snapshot(self, body):
+    from urllib.parse import urlparse
+    from ..hazard_serial import KINDS, parse_snapshot, query_hazard_port
+    from ..serial_access import safe_serial_query
+    from ..weather_serial import WeatherSerialError
+    from ..drivers.serial_openrf import SerialSensorError
+    path = urlparse(self.path)
+    if path.query or body.get('confirm') is not True:
+        raise RequestValidationError('Explicit authorization required; query parameters are not accepted.')
+    if path.path.endswith('/preview'):
+        if set(body) != {'confirm', 'snapshot'}:
+            raise RequestValidationError('Choose exactly one historical snapshot.')
+        return self._json(200, parse_snapshot(body['snapshot']))
+    if set(body) != {'confirm', 'port', 'kind'} or not isinstance(body['port'], str) or body['kind'] not in KINDS:
+        raise RequestValidationError('Choose one authorized USB serial port and sensor kind.')
+    try:
+        snapshot = safe_serial_query(self.server, body['port'], lambda ports: query_hazard_port(body['port'], ports, body['kind']))
+    except WeatherSerialError as exc:
+        return self._error(exc.status, str(exc), exc.code)
+    except SerialSensorError as exc:
+        return self._error(409, str(exc), exc.code)
+    return self._json(200, snapshot)
+
+
+def power_snapshot(self, body):
+    from urllib.parse import urlparse
+    from ..power_serial import parse_snapshot, query_power_port
+    from ..serial_access import safe_serial_query
+    from ..weather_serial import WeatherSerialError
+    from ..drivers.serial_openrf import SerialSensorError
+    path = urlparse(self.path)
+    reserve = body.get('reserve_percent')
+    if path.query or body.get('confirm') is not True or type(reserve) is not int or not 0 <= reserve <= 100:
+        raise RequestValidationError('Explicit authorization and a whole reserve percentage (0–100) required; no query parameters.')
+    if path.path.endswith('/preview'):
+        if set(body) != {'confirm', 'snapshot', 'reserve_percent'}:
+            raise RequestValidationError('Choose exactly one historical snapshot and planning reserve.')
+        return self._json(200, parse_snapshot(body['snapshot'], reserve_percent=reserve))
+    if set(body) != {'confirm', 'port', 'reserve_percent'} or not isinstance(body['port'], str):
+        raise RequestValidationError('Choose one authorized USB serial port and planning reserve.')
+    try:
+        snapshot = safe_serial_query(self.server, body['port'], lambda ports: query_power_port(body['port'], ports, reserve_percent=reserve))
+    except WeatherSerialError as exc:
+        return self._error(exc.status, str(exc), exc.code)
+    except SerialSensorError as exc:
+        return self._error(409, str(exc), exc.code)
+    return self._json(200, snapshot)
 
 
 def weather_serial_ports(self, body):
@@ -283,9 +443,157 @@ def wifi_save(self, body):
     return self._json(201, self.server.scan_receipts.take(body.get('scan_id'), body.get('bssid'), save))
 
 
+def remote_profiles(self, body):
+    from urllib.parse import urlparse
+    from ..remote_profiles import listing, change
+    if urlparse(self.path).query:
+        raise RequestValidationError('Remote profiles accept no query parameters.')
+    return self._json(200, listing(self.repo) if self.command == 'GET' else change(self.repo, body))
+
+
+def hardware_validation(self, body):
+    from urllib.parse import urlparse
+    from ..hardware_validation import listing, change
+    if urlparse(self.path).query:
+        raise RequestValidationError('Hardware validation accepts no query parameters.')
+    return self._json(200, listing(self.repo) if self.command == 'GET' else change(self.repo, body))
+
+
+def remote_layouts(self, body):
+    from urllib.parse import urlparse
+    from ..remote_layouts import listing, change
+    if urlparse(self.path).query:
+        raise RequestValidationError('Remote layouts accept no query parameters.')
+    return self._json(200, listing(self.repo) if self.command == 'GET' else change(self.repo, body))
+
+
+def ir_remote(self, body):
+    from urllib.parse import urlparse
+    from ..ir_remote import listing, change
+    from ..weather_serial import WeatherSerialError
+    from ..drivers.serial_openrf import SerialSensorError
+    if urlparse(self.path).query:
+        raise RequestValidationError('IR remote accepts no query parameters.')
+    try:
+        return self._json(200, listing(self.repo) if self.command == 'GET' else change(self.repo, self.server, body))
+    except WeatherSerialError as exc:
+        return self._error(exc.status, str(exc), exc.code)
+    except SerialSensorError as exc:
+        return self._error(409, str(exc) + ' No automatic retry; verify appliance state before retrying.', exc.code)
+
+
+def subghz_pairing(self, body):
+    from urllib.parse import urlparse
+    from ..subghz_pairing import listing, change
+    from ..weather_serial import WeatherSerialError
+    from ..drivers.serial_openrf import SerialSensorError
+    if urlparse(self.path).query:
+        raise RequestValidationError('Sub-GHz enrollment accepts no query parameters.')
+    try:
+        return self._json(200, listing(self.repo) if self.command == 'GET' else change(self.repo, self.server, body))
+    except WeatherSerialError as exc:
+        return self._error(exc.status, str(exc), exc.code)
+    except SerialSensorError as exc:
+        return self._error(409, str(exc), exc.code)
+
+
+def garage_status(self, body):
+    from urllib.parse import urlparse
+    from ..garage_gate import listing, read
+    from ..weather_serial import WeatherSerialError
+    from ..drivers.serial_openrf import SerialSensorError
+    if urlparse(self.path).query:
+        raise RequestValidationError('Garage status accepts no query parameters.')
+    try:
+        return self._json(200, listing(self.repo) if self.command == 'GET' else read(self.repo, self.server, body))
+    except WeatherSerialError as exc:
+        return self._error(exc.status, str(exc), exc.code)
+    except SerialSensorError as exc:
+        return self._error(409, str(exc), exc.code)
+
+
+def wireless_remote(self, body):
+    from urllib.parse import urlparse
+    from ..wireless_remote import listing, operate
+    from ..weather_serial import WeatherSerialError
+    from ..drivers.serial_openrf import SerialSensorError
+    if urlparse(self.path).query:
+        raise RequestValidationError('Wireless remote accepts no query parameters.')
+    try:
+        return self._json(200, listing(self.repo) if self.command == 'GET' else operate(self.repo, self.server, body))
+    except WeatherSerialError as exc:
+        return self._error(exc.status, str(exc), exc.code)
+    except SerialSensorError as exc:
+        return self._error(409, str(exc) + ' No automatic retry; check the lamp before retrying.', exc.code)
+
+
+def smart_home(self, body):
+    from urllib.parse import urlparse
+    from ..smart_home import listing, operate
+    from ..weather_serial import WeatherSerialError
+    from ..drivers.serial_openrf import SerialSensorError
+    if urlparse(self.path).query:
+        raise RequestValidationError('Smart home accepts no query parameters.')
+    try:
+        return self._json(200, listing(self.repo) if self.command == 'GET' else operate(self.repo, self.server, body))
+    except WeatherSerialError as exc:
+        return self._error(exc.status, str(exc), exc.code)
+    except SerialSensorError as exc:
+        return self._error(409, str(exc) + ' No automatic retry; check the lamp before retrying.', exc.code)
+
+
+def external_controller(self, body):
+    from urllib.parse import urlparse
+    from ..external_controller import listing, operate
+    from ..weather_serial import WeatherSerialError
+    from ..drivers.serial_openrf import SerialSensorError
+    if urlparse(self.path).query:
+        raise RequestValidationError('External controller accepts no query parameters.')
+    try:
+        return self._json(200, listing(self.repo) if self.command == 'GET' else operate(self.repo, self.server, body))
+    except WeatherSerialError as exc:
+        return self._error(exc.status, str(exc), exc.code)
+    except SerialSensorError as exc:
+        return self._error(409, str(exc) + ' No automatic retry; check the indicator before retrying.', exc.code)
+
+
 ROUTES = (
+    Route('GET', '/api/hardware/validation', hardware_validation),
+    Route('POST', '/api/hardware/validation', hardware_validation, requires_object=True),
+    Route('GET', '/api/hardware/external-controller', external_controller),
+    Route('POST', '/api/hardware/external-controller', external_controller, requires_object=True),
+    Route('GET', '/api/hardware/smart-home', smart_home),
+    Route('POST', '/api/hardware/smart-home', smart_home, requires_object=True),
+    Route('GET', '/api/hardware/wireless-remote', wireless_remote),
+    Route('POST', '/api/hardware/wireless-remote', wireless_remote, requires_object=True),
+    Route('GET', '/api/hardware/garage-status', garage_status),
+    Route('POST', '/api/hardware/garage-status', garage_status, requires_object=True),
+    Route('GET', '/api/hardware/subghz-enrollment', subghz_pairing),
+    Route('POST', '/api/hardware/subghz-enrollment', subghz_pairing, requires_object=True),
+    Route('GET', '/api/hardware/ir-remote', ir_remote),
+    Route('POST', '/api/hardware/ir-remote', ir_remote, requires_object=True),
+    Route('GET', '/api/hardware/remote-layouts', remote_layouts),
+    Route('POST', '/api/hardware/remote-layouts', remote_layouts, requires_object=True),
+    Route('GET', '/api/hardware/remote-profiles', remote_profiles),
+    Route('POST', '/api/hardware/remote-profiles', remote_profiles, requires_object=True),
     Route('GET', '/api/hardware', inventory),
     Route('GET', '/api/hardware/manager', manager),
+    Route('POST', '/api/hardware/power/preview', power_snapshot, requires_object=True),
+    Route('POST', '/api/hardware/power/read', power_snapshot, requires_object=True),
+    Route('POST', '/api/hardware/hazard/preview', hazard_snapshot, requires_object=True),
+    Route('POST', '/api/hardware/hazard/read', hazard_snapshot, requires_object=True),
+    Route('POST', '/api/hardware/thermal/preview', thermal_frame, requires_object=True),
+    Route('POST', '/api/hardware/thermal/read', thermal_frame, requires_object=True),
+    Route('GET', '/api/satellite/readiness', satellite_readiness),
+    Route('POST', '/api/satellite/predict', satellite_predict, requires_object=True),
+    Route('POST', '/api/satellite/passes', satellite_passes, requires_object=True),
+    Route('POST', '/api/satellite/digital-preview', digital_telemetry_preview, requires_object=True),
+    Route('POST', '/api/satellite/text-preview', satellite_text_preview, requires_object=True),
+    Route('POST', '/api/satellite/checkin-preview', satellite_checkin_preview, requires_object=True),
+    Route('POST', '/api/satellite/gateway-review', satellite_gateway_review, requires_object=True),
+    Route('POST', '/api/satellite/cost-preview', satellite_cost_preview, requires_object=True),
+    Route('GET', '/api/satellite/outbox', satellite_outbox),
+    Route('POST', '/api/satellite/outbox', satellite_outbox, requires_object=True),
     Route('GET', '/api/wifi-halow/status', halow_status),
     Route('GET', '/api/network/field-readiness', network_readiness),
     Route('GET', '/api/network/wifi/status', wifi_status_route),

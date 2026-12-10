@@ -1,0 +1,8 @@
+# OpenRF v0.3.54 — Phase 9B
+
+Baseline v0.3.53. Encrypted empty-container setup, verify/lock, fixed five-minute verification, process-local attempt cooldown, no overwrites or content access. See [vault design](PERSONAL_VAULT.md).
+
+Changed: `openrf/personal_vault.py`, `openrf/routes/vault.py`, router/server, `tools/frontend_html/page-settings.html`, generated HTML and release identifiers, `openrf/static/app-settings.js`, new Python and JavaScript tests, route count and optional-crypto CI, README, roadmap, changelog, API guide and validation index.
+
+Validation: 7 new Python storage/session/API tests and 6 prior cryptographic tests passed with the optional backend installed; 51 additional focused Python tests passed (18 router, 13 local authentication, 1 version, 3 release history, 16 emergency), 64 total. All 260 JavaScript suites passed, including the new vault confirmation/field clearing/status/expiry test. All 477 Python sources compiled with best-effort Python 3.11 grammar checks; generated HTML, API inventory, version and documentation index checks passed. Installed-wheel smoke passed with 319 package files verified byte-for-byte, authenticated loopback startup and default/reduced CLI lifecycle under stdlib-only imports. No full Python regression, rendered-browser test, native ARM/Pi performance, Windows filesystem testing, independent security review, power-loss recovery test or GitHub Actions verification. No personal content enabled; verification stores no passphrase or retained decryption key. Reproduce with `python -m unittest discover -s tests -p test_personal_vault_v354.py -v` and `node tests/test_personal_vault_v354.js`.
+

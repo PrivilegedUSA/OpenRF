@@ -3,12 +3,29 @@
         <button class="hardware-tab" type="button" id="hardware-tab-dashboard" role="tab" aria-selected="true" aria-controls="hardware-panel-dashboard" tabindex="0">Dashboard</button>
         <button class="hardware-tab" type="button" id="hardware-tab-radios" role="tab" aria-selected="false" aria-controls="hardware-panel-radios" tabindex="-1">Radios &amp; Networks</button>
         <button class="hardware-tab" type="button" id="hardware-tab-sensors" role="tab" aria-selected="false" aria-controls="hardware-panel-sensors" tabindex="-1">USB &amp; Sensors</button>
+        <button class="hardware-tab" type="button" id="hardware-tab-remotes" role="tab" aria-selected="false" aria-controls="hardware-panel-remotes" tabindex="-1">Remotes</button>
         <button class="hardware-tab" type="button" id="hardware-tab-system" role="tab" aria-selected="false" aria-controls="hardware-panel-system" tabindex="-1">System</button>
       </div>
       <section class="panel hardware-manager" id="hardware-manager-panel" aria-label="Unified read-only device status">
         <div class="panel-title"><h3>Connection overview</h3><span class="pill">READ-ONLY · NO LIVE RF CLAIMS</span></div>
         <p class="muted small" id="hardware-manager-summary" role="status" aria-live="polite">Checking Linux hardware prerequisites…</p>
         <div id="hardware-manager-entries" class="hardware-manager-entries"><div class="empty">No inventory retrieved yet.</div></div>
+        <h4>Expansion driver inventory</h4>
+        <p class="small muted" id="expansion-driver-summary" role="status" aria-live="polite">No expansion inventory retrieved yet. No devices opened by this registry.</p>
+        <div id="expansion-driver-entries" class="hardware-manager-entries"></div>
+        <h4>Hardware safety &amp; validation register</h4>
+        <p class="small muted">Local operator evidence only. A reported pass does not verify hardware, calibrate readings, authorize control or establish safety. Do not enter credentials or private identifiers. Use qualified personnel and manufacturer-approved procedures.</p>
+        <button class="btn outline" type="button" id="hw-validation-refresh">Refresh checklist</button>
+        <p class="small" id="hw-validation-summary">No records loaded.</p>
+        <label for="hw-validation-check">Validation check</label><select class="field" id="hw-validation-check"><option value="">Refresh checklist first</option></select>
+        <p class="small muted" id="hw-validation-guidance"></p>
+        <label for="hw-validation-outcome">Operator-reported result</label><select class="field" id="hw-validation-outcome"><option value="pending">Pending</option><option value="blocked">Blocked</option><option value="failed">Failed</option><option value="operator_reported_pass">Operator-reported pass (unverified)</option></select>
+        <label for="hw-validation-hardware">Hardware model / firmware</label><input class="field" id="hw-validation-hardware" maxlength="120">
+        <label for="hw-validation-reference">Calibration or test evidence reference</label><input class="field" id="hw-validation-reference" maxlength="160">
+        <label for="hw-validation-notes">Test conditions / results / blocker</label><textarea class="field" id="hw-validation-notes" maxlength="500" rows="3"></textarea>
+        <label><input type="checkbox" id="hw-validation-consent" autocomplete="off"> Confirm local record only; no hardware action.</label>
+        <button class="btn outline" type="button" id="hw-validation-save" disabled>Save record</button>
+        <p class="small" id="hw-validation-status" role="status" aria-live="polite">No test performed.</p>
       </section>
       <section class="panel mesh-connections-panel" id="mesh-connections-panel" aria-label="Mesh radio connection management">
         <div class="panel-title"><h3>Mesh radio connections</h3><span class="pill">LOCAL STATUS · NO RF SCAN</span></div>
@@ -27,6 +44,90 @@
           <button id="mesh-connections-stop-reticulum" type="button" class="btn danger-outline" disabled>Stop Reticulum</button>
         </div>
         <p class="small muted">Disconnect/Stop affect the local services only, and require confirmation. They do not change firmware roles or erase contacts or opted-in message history. HaLow has its own separate passive readiness panel below.</p>
+      </section>
+      <section class="panel" id="satellite-readiness-panel" aria-label="Satellite and digital radio readiness">
+        <div class="panel-title"><h3>Satellite &amp; Digital Radio</h3><span class="pill">FOUNDATION · NO TRANSMISSION</span></div>
+        <p class="small muted">Inspect Linux-visible USB serial endpoints and planned capabilities. A visible port does not identify a satellite modem or establish an active service. No serial port is opened, no provider is contacted, and no message or SOS can be sent here.</p>
+        <div class="button-line"><button class="btn outline" type="button" id="satellite-readiness-refresh">Inspect satellite readiness</button><button class="btn outline" type="button" id="satellite-readiness-clear">Clear report</button></div>
+        <p class="small muted" id="satellite-readiness-status" role="status" aria-live="polite">Not inspected yet.</p>
+        <div id="satellite-readiness-results" class="field-network-rows"></div>
+        <section class="field-hotspot-box" aria-label="Offline satellite position prediction">
+          <h4>Offline orbital position · modeled only</h4>
+          <p class="small muted">Paste two exact TLE lines from your local data, enter the source and a UTC time within seven days of the element epoch. Requires optional sgp4. No network lookup, saving, or live tracking. Approximate geocentric subpoint is not a surveyed location or a pass prediction.</p>
+          <label for="satellite-orbit-line1">TLE line 1</label><input id="satellite-orbit-line1" class="field" maxlength="69" spellcheck="false" autocomplete="off">
+          <label for="satellite-orbit-line2">TLE line 2</label><input id="satellite-orbit-line2" class="field" maxlength="69" spellcheck="false" autocomplete="off">
+          <label for="satellite-orbit-source">Source / provenance</label><input id="satellite-orbit-source" class="field" maxlength="120">
+          <label for="satellite-orbit-at">Prediction UTC (YYYY-MM-DDTHH:MM:SSZ)</label><input id="satellite-orbit-at" class="field" maxlength="20" placeholder="YYYY-MM-DDTHH:MM:SSZ">
+          <div class="button-line"><button class="btn outline" type="button" id="satellite-orbit-now">Use current UTC</button><button class="btn outline" type="button" id="satellite-orbit-predict">Calculate position</button><button class="btn outline" type="button" id="satellite-orbit-clear">Clear prediction</button></div>
+          <p class="small muted" id="satellite-orbit-status" role="status" aria-live="polite">No modeled position calculated.</p><div id="satellite-orbit-results" class="field-network-rows"></div>
+        </section>
+        <section class="field-hotspot-box" aria-label="Offline satellite pass schedule">
+          <h4>Offline pass schedule · modeled only</h4>
+          <p class="small muted">Uses the TLE, source and UTC start entered above. Enter an observer location manually (WGS84 ellipsoid height, not measured GPS). Samples every 30 seconds; short passes can be missed. No terrain, refraction, illumination, RF coverage or actual visibility guarantee. No saved location or automatic alerts.</p>
+          <label for="satellite-pass-lat">Observer latitude (degrees)</label><input id="satellite-pass-lat" type="number" class="field" min="-90" max="90" step="any" autocomplete="off">
+          <label for="satellite-pass-lon">Observer longitude (degrees east)</label><input id="satellite-pass-lon" type="number" class="field" min="-180" max="180" step="any" autocomplete="off">
+          <label for="satellite-pass-alt">Observer height above WGS84 ellipsoid (m)</label><input id="satellite-pass-alt" type="number" class="field" min="-500" max="10000" step="any" autocomplete="off">
+          <label for="satellite-pass-hours">Window (whole hours)</label><input id="satellite-pass-hours" type="number" class="field" min="1" max="24" step="1" value="6">
+          <label for="satellite-pass-min">Minimum geometric elevation (degrees)</label><input id="satellite-pass-min" type="number" class="field" min="0" max="90" step="any" value="10">
+          <div class="button-line"><button class="btn outline" type="button" id="satellite-pass-predict">Calculate sampled passes</button><button class="btn outline" type="button" id="satellite-pass-clear">Clear schedule and observer</button></div>
+          <p class="small muted" id="satellite-pass-status" role="status" aria-live="polite">No modeled schedule calculated. Alerts unavailable.</p><div id="satellite-pass-results" class="field-network-rows"></div>
+        </section>
+        <section class="field-hotspot-box" aria-label="Historical digital telemetry preview">
+          <h4>Digital radio · weather decoder import</h4>
+          <p class="small muted">Paste up to 20 JSON lines (4096 ASCII characters) previously decoded by rtl_433 from your own or authorized weather sensors. Temperature and relative humidity only. No capture, raw RF decoding, device identifiers, measured timestamps, saved readings or alerts. Historical and unverified.</p>
+          <label for="satellite-digital-text">Decoder output (JSON lines)</label><textarea id="satellite-digital-text" class="field" rows="5" maxlength="4096" spellcheck="false" autocomplete="off"></textarea>
+          <label><input type="checkbox" id="satellite-digital-consent" autocomplete="off"> I am authorized to use these weather sensor readings.</label>
+          <div class="button-line"><button class="btn outline" type="button" id="satellite-digital-preview">Preview historical readings</button><button class="btn outline" type="button" id="satellite-digital-clear">Clear input and report</button></div>
+          <p class="small muted" id="satellite-digital-status" role="status" aria-live="polite">No historical readings imported.</p><div id="satellite-digital-results" class="field-network-rows"></div>
+        </section>
+        <section class="field-hotspot-box" aria-label="Satellite text codec test">
+          <h4>Two-way satellite text · offline test codec</h4>
+          <p class="small muted">Candidate RockBLOCK 9602/9603 Iridium SBD profile: 340 outgoing / 270 incoming payload bytes, including UTF-8 multibyte characters. Use disposable test data only. Prepare an outgoing binary buffer or decode a complete incoming binary test frame (hex, including length and checksum). Not a live modem, SMS service, encryption, delivery confirmation or monitored SOS. No data is queued or sent.</p>
+          <label for="satellite-text-outbound">Outgoing test text</label><textarea id="satellite-text-outbound" class="field" rows="3" maxlength="340" spellcheck="false" autocomplete="off"></textarea>
+          <label for="satellite-text-inbound">Incoming test frame (hex)</label><textarea id="satellite-text-inbound" class="field" rows="3" maxlength="548" spellcheck="false" autocomplete="off"></textarea>
+          <label><input type="checkbox" id="satellite-text-consent" autocomplete="off"> I confirm this is disposable test input, not a real send or receive request.</label>
+          <div class="button-line"><button class="btn outline" type="button" id="satellite-text-prepare">Prepare outgoing test</button><button class="btn outline" type="button" id="satellite-text-decode">Decode incoming test</button><button class="btn outline" type="button" id="satellite-text-clear">Clear inputs and report</button></div>
+          <p class="small muted" id="satellite-text-status" role="status" aria-live="polite">No test preview. Transmission unavailable.</p><div id="satellite-text-results" class="field-network-rows"></div>
+        </section>
+        <section class="field-hotspot-box" aria-label="Satellite location check-in">
+          <h4>Satellite GPS check-in · preview only</h4>
+          <p class="small muted">Explicit one-time local gpsd lookup or manual coordinates. No background tracking or automatic send. Review the exact message before copying it into the unencrypted outbox.</p>
+          <label for="satellite-checkin-source">Location source</label><select class="field" id="satellite-checkin-source"><option value="manual">Manual coordinates (not GPS verified)</option><option value="gpsd">Local gpsd receiver (fresh fix required)</option></select>
+          <label for="satellite-checkin-lat">Manual latitude (degrees)</label><input class="field" type="number" min="-90" max="90" step="any" id="satellite-checkin-lat" autocomplete="off">
+          <label for="satellite-checkin-lon">Manual longitude (degrees east)</label><input class="field" type="number" min="-180" max="180" step="any" id="satellite-checkin-lon" autocomplete="off">
+          <label><input type="checkbox" id="satellite-checkin-consent" autocomplete="off"> I authorize a one-time location preview. Nothing is sent or saved.</label>
+          <div class="button-line"><button type="button" class="btn outline" id="satellite-checkin-preview">Preview check-in</button><button type="button" class="btn outline" id="satellite-checkin-copy" disabled>Copy preview into draft</button><button type="button" class="btn outline" id="satellite-checkin-clear">Clear preview and inputs</button></div>
+          <p class="small muted" id="satellite-checkin-status" role="status" aria-live="polite">No location requested.</p><pre class="small" id="satellite-checkin-result"></pre>
+        </section>
+        <section class="field-hotspot-box" aria-label="Satellite mesh gateway handoff">
+          <h4>Mesh / Pocket gateway · manual LXMF handoff</h4>
+          <p class="small muted">Review received Reticulum/LXMF text from your authorized contacts, including compatible Pocket peers if connected separately. Only signature-validated incoming text without attachments that fits the satellite profile is listed. A signature is not proof of Pocket identity or permission to share. No automatic forwarding, recipient pairing, or live satellite transport.</p>
+          <label><input type="checkbox" id="satellite-gateway-consent" autocomplete="off"> I authorize local review of received messages. Only copy text I have permission to share.</label>
+          <div class="button-line"><button class="btn outline" type="button" id="satellite-gateway-load">Review eligible LXMF messages</button><button class="btn outline" type="button" id="satellite-gateway-clear">Clear review</button></div>
+          <p class="small muted" id="satellite-gateway-status" role="status" aria-live="polite">No inbox reviewed. Nothing forwarded.</p><div class="field-network-rows" id="satellite-gateway-results"></div>
+        </section>
+        <section class="field-hotspot-box" aria-label="Local satellite outbox">
+          <h4>Satellite outbox · local drafts only</h4>
+          <p class="small muted">Saved as unencrypted text in the local OpenRF database, not the personal vault. Use non-sensitive drafts only. Nothing is transmitted or automatically retried. No recipient or delivery is verified.</p>
+          <label for="satellite-queue-text">Draft text (340 UTF-8 bytes maximum)</label><textarea id="satellite-queue-text" class="field" rows="3" maxlength="340" spellcheck="false" autocomplete="off"></textarea>
+          <label><input type="checkbox" id="satellite-queue-consent" autocomplete="off"> I confirm the next change is local only; drafts are not encrypted.</label>
+          <div class="button-line"><button class="btn outline" type="button" id="satellite-queue-add">Queue local draft</button><button class="btn outline" type="button" id="satellite-queue-refresh">Load saved drafts</button><button class="btn outline" type="button" id="satellite-queue-clear">Clear view only</button></div>
+          <p class="small muted" id="satellite-queue-status" role="status" aria-live="polite">Outbox not loaded. Transmission unavailable.</p><div id="satellite-queue-results" class="field-network-rows"></div>
+        </section>
+        <section class="field-hotspot-box" aria-label="Satellite service cost scenario and safety">
+          <h4>Satellite service planning · transmission disabled</h4>
+          <p class="small muted">Use Inspect satellite readiness above for passive Linux device metadata. Before any future send, independently verify modem identity and firmware, service and coverage, recipient authorization, billing terms and delivery. None is verified by this calculator. No live modem sessions, retries or monitored SOS.</p>
+          <p class="small muted">Offline USD scenario for one billing period of your choice. Enter your own fixed costs (including taxes and other charges) and assumed all-in charge per potentially billable attempt. Include failed attempts, inbound checks and retries if billable. Rates and billing rules are not looked up; actual charges may be higher. Zero is an assumption, not proof of free service.</p>
+          <label for="satellite-cost-fixed_cents">Fixed charges (USD cents)</label><input class="field" id="satellite-cost-fixed_cents" type="number" min="0" max="100000000" step="1" autocomplete="off">
+          <label for="satellite-cost-attempt_cents">Assumed cost per billable attempt (USD cents)</label><input class="field" id="satellite-cost-attempt_cents" type="number" min="0" max="100000000" step="1" autocomplete="off">
+          <label for="satellite-cost-planned_attempts">Planned billable attempts</label><input class="field" id="satellite-cost-planned_attempts" type="number" min="0" max="10000" step="1" autocomplete="off">
+          <label for="satellite-cost-extra_attempts">Additional potentially billable attempts</label><input class="field" id="satellite-cost-extra_attempts" type="number" min="0" max="10000" step="1" autocomplete="off">
+          <label for="satellite-cost-budget_cents">Scenario budget (USD cents)</label><input class="field" id="satellite-cost-budget_cents" type="number" min="0" max="100000000" step="1" autocomplete="off">
+          <label><input type="checkbox" id="satellite-cost-consent" autocomplete="off"> I confirm these are hypothetical assumptions, not a service quote or permission to send.</label>
+          <div class="button-line"><button type="button" class="btn outline" id="satellite-cost-preview">Calculate offline scenario</button><button type="button" class="btn outline" id="satellite-cost-clear">Clear assumptions</button></div>
+          <p class="small muted" id="satellite-cost-status" role="status" aria-live="polite">No scenario calculated. Transmission unavailable.</p><div id="satellite-cost-results" class="field-network-rows"></div>
+        </section>
+        <p class="small muted">Before future messaging: select compatible hardware and service, confirm coverage and plan costs, test delivery independently, and authorize each send. Ordinary satellite messages are not monitored emergency SOS.</p>
       </section>
       <section class="panel field-network-panel" id="field-network-panel" aria-label="Field network and gateway planning">
         <div class="panel-title"><h3>Field network · gateway foundation</h3><span class="pill">LOCAL HOTSPOT · OPT-IN</span></div>
@@ -72,15 +173,16 @@
         </section>
         <div class="field-network-controls">
           <label for="field-network-mode">Explore network role</label>
-          <select id="field-network-mode" class="field"><option value="two_radio_gateway">Two-radio gateway</option><option value="local_wifi_hotspot">Local Wi-Fi hotspot</option><option value="halow_access_point">HaLow access point</option><option value="halow_station">Join HaLow network</option><option value="reticulum_transport">Reticulum transport</option></select>
+          <select id="field-network-mode" class="field"><option value="two_radio_gateway">Two-radio gateway</option><option value="wifi_relay">Wi-Fi repeater / relay</option><option value="wifi_mesh">802.11s Wi-Fi mesh</option><option value="local_wifi_hotspot">Local Wi-Fi hotspot</option><option value="halow_access_point">HaLow access point</option><option value="halow_station">Join HaLow network</option><option value="reticulum_transport">Reticulum transport</option></select>
           <button class="btn outline" type="button" id="field-network-refresh">Inspect Linux network capability</button>
         </div>
-        <p id="field-network-status" class="small muted" role="status" aria-live="polite">Choose Inspect to see Linux-visible interfaces. No network changes occur.</p>
+        <p id="field-network-status" class="small muted" role="status" aria-live="polite">Choose Inspect to see Linux-visible interfaces, local mesh peer counts and HaLow station association hints. No network changes occur.</p>
         <div id="field-network-mode-detail" class="field-network-rows"></div>
         <div id="field-network-interfaces" class="field-network-rows"></div>
+        <div class="field-hotspot-box"><h4>Optional battery / solar relay deployment</h4><p class="small muted">Use Field Toolkit → Power → Relay node power planner to estimate continuous and active loads, no-sun reserve and daily solar balance. Enter measured load values when available. No power telemetry or automatic shutdown is provided; native relay operation, enclosure, charging and power-loss recovery require separate physical validation.</p></div>
         <div class="field-hotspot-box" aria-label="Opt-in ordinary Wi-Fi hotspot">
           <h4>Local Wi-Fi hotspot <span class="pill">ORDINARY WI-FI · NOT HALOW</span></h4>
-          <p class="small muted">For phones and nearby devices. Uses NetworkManager with WPA2 protection, DHCP and local network sharing. <strong>A separate internet connection may also be shared by NetworkManager.</strong> OpenRF's private HTTP API stays on localhost, so joined phones cannot open its dashboard yet. Starting requires an idle AP-capable adapter; it will not disconnect your existing Wi-Fi.</p>
+          <p class="small muted">For phones and nearby devices. Uses NetworkManager with WPA2 protection, DHCP and local network sharing. <strong>A separate internet connection may also be shared by NetworkManager.</strong> OpenRF's private HTTP API stays on localhost, so joined phones cannot open its dashboard yet. Starting requires an idle AP-capable adapter. Refresh shows a read-only NetworkManager snapshot; Start rechecks the adapter, but cannot reserve it against other processes.</p>
           <div class="field-hotspot-form">
             <label for="field-hotspot-interface">Linux Wi-Fi adapter</label>
             <select id="field-hotspot-interface" class="field" disabled><option value="">Inspecting available adapters…</option></select>
@@ -97,7 +199,7 @@
             <button id="field-hotspot-refresh" type="button" class="btn outline">Refresh status</button>
           </div>
           <p id="field-hotspot-status" class="small muted" role="status" aria-live="polite">Open Hardware to inspect hotspot support. No network changes occur automatically.</p>
-          <p class="small muted">The Wi-Fi key is stored temporarily in the NetworkManager connection profile while the hotspot runs, then deleted by Stop. It is not saved in OpenRF's database, logs or browser storage. Closing OpenRF normally attempts to stop its hotspot. Actual hardware and operating-system permission support remain unverified.</p>
+          <p class="small muted">NetworkManager retains the Wi-Fi key in its connection profile until successful removal. The key is also passed to the local nmcli process during setup; privileged local processes may inspect it. It is not saved in OpenRF's database, logs or browser storage. Closing OpenRF normally attempts to stop its hotspot. Actual hardware and operating-system permission support remain unverified.</p>
         </div>
         <p class="small muted">For long-range links, a separate supported HaLow radio remains necessary. AP/station combinations, range, power draw, country settings and hardware routing require physical Raspberry Pi testing.</p>
       </section>
@@ -127,6 +229,137 @@
         <p class="muted small">Read-only checks of Linux inventory and previous user-started probes. A visible port does not prove that a receiver can collect measurements. Export contains no USB serial numbers, Wi-Fi network IDs, or GPS locations.</p>
         <p class="muted small" id="hardware-readiness-updated" role="status" aria-live="polite">Checking available devices…</p>
         <div id="hardware-readiness-items" class="hardware-readiness-items"><div class="empty">Readiness has not been checked yet.</div></div>
+      </section>
+      <section class="panel" id="thermal-panel" aria-label="Thermal imaging">
+        <div class="panel-title"><h3>Thermal imaging</h3><span class="pill">ONE FRAME · UNVERIFIED</span></div>
+        <p class="small muted">Read one frame from an authorized OpenRF Thermal Serial v1 bridge, or preview a compatible historical JSON frame. Ordinary IR/night-vision cameras do not measure temperature. No live stream, automatic recording or calibrated safety measurement.</p>
+        <label for="thermal-port">Linux USB serial candidate</label><select class="field" id="thermal-port"><option value="">Refresh ports first</option></select>
+        <label><input type="checkbox" id="thermal-consent" autocomplete="off"> I authorize this local sensor read or historical frame preview.</label>
+        <div class="button-line"><button class="btn outline" type="button" id="thermal-ports">Refresh ports</button><button class="btn outline" type="button" id="thermal-read">Read one frame</button></div>
+        <label for="thermal-file">Historical frame (.json, max 32 KiB)</label><input type="file" class="field" id="thermal-file" accept=".json,application/json">
+        <div class="button-line"><button class="btn outline" type="button" id="thermal-preview">Preview file</button><button class="btn outline" type="button" id="thermal-clear">Clear</button></div>
+        <p class="small muted" id="thermal-status" role="status" aria-live="polite">No frame loaded.</p>
+        <div id="thermal-view" hidden><p id="thermal-summary" class="small"></p><label for="thermal-palette">Palette</label><select class="field" id="thermal-palette"><option value="heat">Heat</option><option value="gray">Grayscale</option></select>
+        <canvas id="thermal-canvas" class="thermal-canvas" width="1" height="1" aria-label="Thermal grid; use coordinate controls to inspect individual pixels"></canvas>
+        <p class="small muted" id="thermal-scale"></p><div class="button-line"><label for="thermal-x">Column (0-based)</label><input class="field" id="thermal-x" type="number" min="0" step="1" value="0"><label for="thermal-y">Row (0-based)</label><input class="field" id="thermal-y" type="number" min="0" step="1" value="0"></div><p id="thermal-pixel" role="status" class="small"></p></div>
+      </section>
+      <section class="panel" id="remote-profiles-panel" aria-label="Universal remote profiles">
+        <div class="panel-title"><h3>Universal remote profiles</h3><span class="pill">PLANNING ONLY · NO CONTROL</span></div>
+        <p class="small muted">Plan owned or authorized devices. Profiles are unpaired and saved locally without encryption. This profile editor cannot send commands. Editing a profile clears its learned IR buttons or local sub-GHz enrollment receipt. Do not enter passwords, codes, keys or device addresses.</p>
+        <label for="remote-profile-name">Device name</label><input class="field" id="remote-profile-name" maxlength="80" autocomplete="off">
+        <label for="remote-profile-driver">Device template</label><select class="field" id="remote-profile-driver"><option value="">Load profiles first</option></select>
+        <label for="remote-profile-notes">Non-sensitive notes (optional)</label><input class="field" id="remote-profile-notes" maxlength="240" autocomplete="off">
+        <p class="small muted" id="remote-profile-actions"></p>
+        <label><input type="checkbox" id="remote-profile-consent" autocomplete="off"> I confirm this is authorized equipment and approve a local-only profile change.</label>
+        <div class="button-line"><button class="btn outline" type="button" id="remote-profile-save">Save profile</button><button class="btn outline" type="button" id="remote-profile-cancel">New / clear form</button><button class="btn outline" type="button" id="remote-profile-refresh">Refresh profiles</button></div>
+        <p class="small muted" id="remote-profile-status" role="status" aria-live="polite">Load profiles to begin. No device operation.</p>
+        <h4>Saved profiles</h4><div id="remote-profile-results"></div>
+        <div class="field-hotspot-box" aria-label="Custom remote layouts">
+          <h4>Custom remote layouts</h4><span class="pill">LOCAL PREVIEW · NO CONTROL</span>
+          <p class="small muted">Find a saved device and arrange, rename or hide its planned buttons. Preview tiles are not controls. Saving a layout does not change device pairing or authorization. Editing the underlying profile resets its layout. Switching devices or refreshing discards unsaved layout changes. Do not enter secrets.</p>
+          <label for="remote-layout-search">Find device</label><input class="field" id="remote-layout-search" maxlength="80" autocomplete="off" placeholder="Name or template">
+          <label for="remote-layout-profile">Device profile</label><select class="field" id="remote-layout-profile"><option value="">Refresh layouts first</option></select>
+          <div id="remote-layout-editor"></div>
+          <h4>Layout preview (not interactive)</h4><div id="remote-layout-preview" class="button-line"></div>
+          <label><input type="checkbox" id="remote-layout-consent" autocomplete="off"> Approve this local layout change for authorized equipment.</label>
+          <div class="button-line"><button class="btn outline" type="button" id="remote-layout-refresh">Refresh layouts</button><button class="btn outline" type="button" id="remote-layout-save" disabled>Save layout</button><button class="btn outline" type="button" id="remote-layout-reset" disabled>Restore default layout</button></div>
+          <p id="remote-layout-status" class="small" role="status" aria-live="polite">Refresh layouts after changing device profiles.</p>
+        </div>
+        <div class="field-hotspot-box" aria-label="Infrared remote learning">
+          <h4>Infrared remote learning &amp; control</h4><span class="pill">EXPERIMENTAL · NEC ONLY</span>
+          <p class="small muted">For owned or authorized consumer TVs, audio equipment and similar appliances only. Requires compatible OpenRF IR Serial v1 hardware and firmware (not supplied). No access controls, safety equipment, raw pulse replay or automatic sends. Bridge reports are not proof of appliance response.</p>
+          <label for="ir-control-profile">IR device profile</label><select class="field" id="ir-control-profile"><option value="">Refresh IR setup first</option></select>
+          <label for="ir-control-port">Compatible USB serial bridge</label><select class="field" id="ir-control-port"><option value="">Refresh IR setup first</option></select>
+          <label for="ir-control-action">Button</label><select class="field" id="ir-control-action"></select>
+          <p id="ir-control-binding" class="small muted">No binding loaded.</p>
+          <label><input type="checkbox" id="ir-control-consent" autocomplete="off"> I authorize this single operation on the selected consumer device.</label>
+          <div class="button-line"><button class="btn outline" type="button" id="ir-control-refresh">Refresh IR setup</button><button class="btn outline" type="button" id="ir-control-learn" disabled>Learn button</button><button class="btn outline" type="button" id="ir-control-send" disabled>Send once</button><button class="btn outline" type="button" id="ir-control-forget" disabled>Forget button</button></div>
+          <p id="ir-control-status" class="small" role="status" aria-live="polite">No operation performed. Refresh after creating or editing a profile.</p>
+        </div>
+        <div class="field-hotspot-box" aria-label="Sub-GHz enrollment">
+          <h4>Authorized sub-GHz enrollment</h4><span class="pill">EXPERIMENTAL · READ ONLY</span>
+          <p class="small muted">Complete the manufacturer’s documented pairing procedure on your own non-access consumer equipment first. Select a compatible enrollment controller to record its reported pairing locally. No pairing commands, RF capture, replay or transmission. No garage, gate, lock, alarm or safety equipment. Controller firmware not supplied; pairing and identity are unverified.</p>
+          <label for="subghz-profile">Sub-GHz device profile</label><select class="field" id="subghz-profile"><option value="">Refresh enrollment setup first</option></select>
+          <label for="subghz-port">Compatible USB enrollment controller</label><select class="field" id="subghz-port"><option value="">Refresh enrollment setup first</option></select>
+          <p id="subghz-receipt" class="small muted">No receipt loaded.</p>
+          <label><input type="checkbox" id="subghz-consent" autocomplete="off"> I authorize this single local operation on owned or authorized non-access equipment.</label>
+          <div class="button-line"><button class="btn outline" type="button" id="subghz-refresh">Refresh enrollment setup</button><button class="btn outline" type="button" id="subghz-record" disabled>Record reported enrollment</button><button class="btn outline" type="button" id="subghz-forget" disabled>Forget local receipt</button></div>
+          <p id="subghz-status" class="small" role="status" aria-live="polite">No operation performed. Forgetting a local receipt does not unpair equipment.</p>
+        </div>
+        <div class="field-hotspot-box" aria-label="Garage and gate status">
+          <h4>Garage &amp; gate controller</h4><span class="pill">EXPERIMENTAL · READ ONLY</span>
+          <p class="small muted">Only for owned or authorized equipment. Controller-reported status is not proof of position, identity or safety. No open, close, stop, pairing or unattended operation; use the manufacturer controls and safety systems. Firmware not supplied.</p>
+          <label for="garage-status-profile">Garage or gate profile</label><select class="field" id="garage-status-profile"><option value="">Refresh setup first</option></select>
+          <label for="garage-status-port">Compatible USB status controller</label><select class="field" id="garage-status-port"><option value="">Refresh setup first</option></select>
+          <label><input type="checkbox" id="garage-status-consent" autocomplete="off"> I authorize this single status read on the selected equipment.</label>
+          <div class="button-line"><button class="btn outline" type="button" id="garage-status-refresh">Refresh setup</button><button class="btn outline" type="button" id="garage-status-read" disabled>Read status once</button><button class="btn outline" type="button" id="garage-status-clear">Clear</button></div>
+          <p id="garage-status-result" class="small muted">No snapshot loaded.</p>
+          <p id="garage-status-status" class="small" role="status" aria-live="polite">Motion controls unavailable.</p>
+        </div>
+        <div class="field-hotspot-box" aria-label="Local wireless lamp control">
+          <h4>Wi-Fi &amp; Bluetooth lamp control</h4><span class="pill">EXPERIMENTAL · BRIDGE REQUIRED</span>
+          <p class="small muted">Owned or authorized consumer lamps only. A compatible USB bridge with its own authenticated device integration must already be configured. No discovery, credentials, locks, heaters, safety equipment or automatic commands. Controller reports are not proof of lamp state.</p>
+          <label for="wireless-remote-profile">Local wireless profile</label><select class="field" id="wireless-remote-profile"><option value="">Refresh setup first</option></select>
+          <label for="wireless-remote-port">Compatible USB bridge</label><select class="field" id="wireless-remote-port"><option value="">Refresh setup first</option></select>
+          <label for="wireless-remote-transport">Configured transport</label><select class="field" id="wireless-remote-transport"><option value="">Select transport</option><option value="wifi">Wi-Fi</option><option value="ble">Bluetooth LE</option></select>
+          <label for="wireless-remote-hardware">Configured bridge ID (non-secret)</label><input class="field" id="wireless-remote-hardware" maxlength="64" autocomplete="off" spellcheck="false">
+          <label for="wireless-remote-device">Configured lamp ID (non-secret)</label><input class="field" id="wireless-remote-device" maxlength="64" autocomplete="off" spellcheck="false">
+          <label for="wireless-remote-operation">Operation</label><select class="field" id="wireless-remote-operation"><option value="">Select operation</option><option value="status">Read status</option><option value="on">Turn on</option><option value="off">Turn off</option></select>
+          <label><input type="checkbox" id="wireless-remote-consent" autocomplete="off"> I authorize the selected single operation on my configured lamp.</label>
+          <div class="button-line"><button class="btn outline" type="button" id="wireless-remote-refresh">Refresh setup</button><button class="btn outline" type="button" id="wireless-remote-run" disabled>Run once</button><button class="btn outline" type="button" id="wireless-remote-clear">Clear</button></div>
+          <p id="wireless-remote-result" class="small muted">No result loaded.</p><p id="wireless-remote-status" class="small" role="status" aria-live="polite">No operation performed.</p>
+        </div>
+        <div class="field-hotspot-box" aria-label="Smart home lamp control">
+          <h4>Smart home lamp control</h4><span class="pill">EXPERIMENTAL · BRIDGE REQUIRED</span>
+          <p class="small muted">Owned or authorized consumer lamps only. A compatible USB bridge must already be configured with its own authenticated gateway or device adapter. No native Zigbee, Z-Wave, Matter or Home Assistant client is supplied. No discovery, credentials, locks, heaters, safety equipment or automatic commands. Controller reports are not proof of lamp state.</p>
+          <label for="smart-home-profile">Smart home profile</label><select class="field" id="smart-home-profile"><option value="">Refresh setup first</option></select>
+          <label for="smart-home-port">Compatible USB bridge</label><select class="field" id="smart-home-port"><option value="">Refresh setup first</option></select>
+          <label for="smart-home-transport">Configured transport</label><select class="field" id="smart-home-transport"><option value="">Select transport</option><option value="zigbee">Zigbee</option><option value="zwave">Z-Wave</option><option value="matter">Matter</option><option value="home_assistant">Home Assistant</option></select>
+          <label for="smart-home-hardware">Configured bridge ID (non-secret)</label><input class="field" id="smart-home-hardware" maxlength="64" autocomplete="off" spellcheck="false">
+          <label for="smart-home-device">Configured lamp ID (non-secret)</label><input class="field" id="smart-home-device" maxlength="64" autocomplete="off" spellcheck="false">
+          <label for="smart-home-operation">Operation</label><select class="field" id="smart-home-operation"><option value="">Select operation</option><option value="status">Read status</option><option value="on">Turn on</option><option value="off">Turn off</option></select>
+          <label><input type="checkbox" id="smart-home-consent" autocomplete="off"> I authorize the selected single operation on my configured lamp.</label>
+          <div class="button-line"><button class="btn outline" type="button" id="smart-home-refresh">Refresh setup</button><button class="btn outline" type="button" id="smart-home-run" disabled>Run once</button><button class="btn outline" type="button" id="smart-home-clear">Clear</button></div>
+          <p id="smart-home-result" class="small muted">No result loaded.</p><p id="smart-home-status" class="small" role="status" aria-live="polite">No operation performed.</p>
+        </div>
+        <div class="field-hotspot-box" aria-label="External indicator controller">
+          <h4>External indicator controller</h4><span class="pill">EXPERIMENTAL · BRIDGE REQUIRED</span>
+          <p class="small muted">Owned low-voltage indicator lights only. Requires a preconfigured USB bridge with a dedicated shared key and authorized ESP32, LoRa or wired adapter. No generic relay, GPIO, motor, access or safety controls. Bridge authentication does not verify physical state or downstream authentication. Key is not saved by OpenRF; enter it for each operation.</p>
+          <label for="external-controller-profile">External controller profile</label><select class="field" id="external-controller-profile"><option value="">Refresh setup first</option></select>
+          <label for="external-controller-port">Compatible USB bridge</label><select class="field" id="external-controller-port"><option value="">Refresh setup first</option></select>
+          <label for="external-controller-transport">Configured transport</label><select class="field" id="external-controller-transport"><option value="">Select transport</option><option value="esp32">ESP32</option><option value="lora">LoRa</option><option value="wired">Wired</option></select>
+          <label for="external-controller-hardware">Configured bridge ID (non-secret)</label><input class="field" id="external-controller-hardware" maxlength="64" autocomplete="off" spellcheck="false">
+          <label for="external-controller-device">Configured indicator ID (non-secret)</label><input class="field" id="external-controller-device" maxlength="64" autocomplete="off" spellcheck="false">
+          <label for="external-controller-key">Dedicated bridge key (64 hex characters)</label><input class="field" type="password" id="external-controller-key" maxlength="64" autocomplete="off" spellcheck="false">
+          <label for="external-controller-operation">Operation</label><select class="field" id="external-controller-operation"><option value="">Select operation</option><option value="status">Read status</option><option value="on">Turn on</option><option value="off">Turn off</option></select>
+          <label><input type="checkbox" id="external-controller-consent" autocomplete="off"> I authorize the selected single operation on my configured low-voltage indicator.</label>
+          <div class="button-line"><button class="btn outline" type="button" id="external-controller-refresh">Refresh setup</button><button class="btn outline" type="button" id="external-controller-run" disabled>Run once</button><button class="btn outline" type="button" id="external-controller-clear">Clear</button></div>
+          <p id="external-controller-result" class="small muted">No result loaded.</p><p id="external-controller-status" class="small" role="status" aria-live="polite">No operation performed.</p>
+        </div>
+      </section>
+      <section class="panel" id="power-monitor-panel" aria-label="Battery and USB power monitor">
+        <div class="panel-title"><h3>Battery, solar &amp; USB power</h3><span class="pill">EXPERIMENTAL · READ ONLY</span></div>
+        <p class="small muted">Requires compatible OpenRF Power Serial v1 telemetry firmware. No charging or output controls, USB PD negotiation, protection or shutdown are implemented. Use a protected power controller independent of this application.</p>
+        <label for="power-monitor-reserve">Planning reserve (%) — not enforced</label><input class="field" id="power-monitor-reserve" type="number" min="0" max="100" step="1" value="20">
+        <label for="power-monitor-port">Linux USB serial candidate</label><select class="field" id="power-monitor-port"><option value="">Refresh ports first</option></select>
+        <label><input type="checkbox" id="power-monitor-consent" autocomplete="off"> I authorize this local telemetry read or historical snapshot preview.</label>
+        <div class="button-line"><button class="btn outline" type="button" id="power-monitor-ports">Refresh ports</button><button class="btn outline" type="button" id="power-monitor-read">Read one snapshot</button></div>
+        <label for="power-monitor-file">Historical snapshot (.json, max 8 KiB)</label><input class="field" type="file" id="power-monitor-file" accept=".json,application/json">
+        <div class="button-line"><button class="btn outline" type="button" id="power-monitor-preview">Preview file</button><button class="btn outline" type="button" id="power-monitor-clear">Clear</button></div>
+        <p class="small muted" id="power-monitor-status" role="status" aria-live="polite">No snapshot loaded.</p>
+        <div id="power-monitor-view" hidden><p class="small" id="power-monitor-summary"></p><div id="power-monitor-values"></div><p id="power-monitor-estimates"></p><p class="small muted" id="power-monitor-quality"></p></div>
+      </section>
+      <section class="panel" id="hazard-panel" aria-label="Lightning and radiation sensors">
+        <div class="panel-title"><h3>Lightning &amp; radiation sensors</h3><span class="pill">EXPERIMENTAL · SNAPSHOT ONLY</span></div>
+        <p class="small muted">Requires a compatible OpenRF Hazard Serial v1 bridge. Not a lightning warning, radiation dosimeter or safety system. No event, zero counts or unavailable data never establishes safety. Follow official warnings and use appropriate certified equipment.</p>
+        <label for="hazard-kind">Sensor kind for USB read</label><select class="field" id="hazard-kind"><option value="lightning">Lightning</option><option value="radiation">Radiation</option></select>
+        <label for="hazard-port">Linux USB serial candidate</label><select class="field" id="hazard-port"><option value="">Refresh ports first</option></select>
+        <label><input type="checkbox" id="hazard-consent" autocomplete="off"> I authorize this local sensor read or historical snapshot preview.</label>
+        <div class="button-line"><button class="btn outline" type="button" id="hazard-ports">Refresh ports</button><button class="btn outline" type="button" id="hazard-read">Read one snapshot</button></div>
+        <label for="hazard-file">Historical snapshot (.json, max 8 KiB)</label><input class="field" type="file" id="hazard-file" accept=".json,application/json">
+        <div class="button-line"><button class="btn outline" type="button" id="hazard-preview">Preview file</button><button class="btn outline" type="button" id="hazard-clear">Clear</button></div>
+        <p class="small muted" id="hazard-status" role="status" aria-live="polite">No snapshot loaded.</p>
+        <div id="hazard-view" hidden><p class="small" id="hazard-summary"></p><p id="hazard-values"></p><p class="small muted" id="hazard-quality"></p></div>
       </section>
       <div class="panel usb-sensor-panel" id="usb-sensor-panel"><div class="panel-title"><h3>External USB sensor · OpenRF Serial v1</h3><span class="pill">USER-STARTED ONLY</span></div>
         <p class="muted small">A Linux USB serial port is not automatically an RF scanner. Only a controller running compatible OpenRF Serial v1 firmware can respond. Probe sends a short USB command but makes <strong>no RF observation</strong>. Capture explicitly requests one snapshot and saves real device-reported records locally, with hardware identity and clock accuracy clearly marked unverified.</p>

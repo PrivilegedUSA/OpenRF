@@ -1,9 +1,8 @@
-"""Explicit, temporary, read-only LAN sharing. No access to OpenRF API or state."""
+"""Explicit temporary LAN sharing; optional bounded session board. No private API access."""
 from __future__ import annotations
 from .request_errors import RequestValidationError
 import base64
 import hmac
-import html
 import io
 import logging
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,8 +16,10 @@ import subprocess
 import threading
 import time
 from contextlib import ExitStack, closing, contextmanager
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urlsplit, parse_qs
 from .survival_guest_zim import GuestZim
+from .survival_guest_portal import render_portal
+from .survival_guest_board import GuestBoard, MAX_BODY, clean_text
 from .survival_kiwix import guest_kiwix_enabled
 from .survival_qr import connection_qr
 from . import survival_tls
@@ -184,20 +185,20 @@ class GuestHandler(BaseHTTPRequestHandler):
 
     def parse_request(self):
         result = super().parse_request()
-        # The deadline reader is used only for the request line and headers.
-        # No guest endpoint reads a body or allows a second request.
+        # The deadline reader also bounds the optional small board POST body.
+        # No guest endpoint allows a second request.
         self.close_connection = True
         self.request.settimeout(10)
         return result
 
     def log_message(self,*args):pass # No guest access logs or credentials.
-    def headers_for(self,status,size,mime,extra=()):
+    def headers_for(self,status,size,mime,extra=(),*,referrer="no-referrer"):
         self.response_started=True
         self.send_response(status)
-        for k,v in [('Content-Type',mime),('Content-Length',str(size)),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','no-referrer'),('Cross-Origin-Resource-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"),('Connection','close'),*extra]:self.send_header(k,v)
+        for k,v in [('Content-Type',mime),('Content-Length',str(size)),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy',referrer),('Cross-Origin-Resource-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"),('Connection','close'),*extra]:self.send_header(k,v)
         self.end_headers();self.close_connection=True
-    def reply(self,status,body,extra=(),mime='text/plain; charset=utf-8'):
-        self.headers_for(status,len(body),mime,extra);self.wfile.write(body)
+    def reply(self,status,body,extra=(),mime='text/plain; charset=utf-8',*,referrer='no-referrer'):
+        self.headers_for(status,len(body),mime,extra,referrer=referrer);self.wfile.write(body)
     def authorize(self):
         s = self.server.session
         hosts = self.headers.get_all('Host', [])
@@ -236,9 +237,13 @@ class GuestHandler(BaseHTTPRequestHandler):
             if not self.authorize():
                 return
             if self.path=='/':
-                links=''.join(f'<li><a href="/file/{i}">{html.escape(Path(f["file"]).name)}</a> ({f["size"]:,} bytes)'+(f' — <a href="/read/{i}">Read text</a>' if f['format'] in ('text','html') else '')+(f' — <a href="/zim/{i}">Browse archive</a>' if f['format']=='zim' and guest_kiwix_enabled() else '')+'</li>' for i,f in enumerate(s.files))
-                page='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenRF Shared Library</title><style>body{font:17px system-ui;margin:24px;max-width:760px}li{margin:16px 0;overflow-wrap:anywhere}</style><h1>OpenRF Shared Library</h1><p>Read selected text documents or save files to your device. '+('Browse selected ZIM archives using the host’s optional Kiwix service, or save originals. ' if guest_kiwix_enabled() else 'Native ZIM browsing is disabled by the host security policy; original files remain available. ')+('This connection uses TLS with a temporary self-signed certificate.' if s.scheme=='https' else 'This temporary local connection is not encrypted.')+'</p><ul>'+links+'</ul></html>'
-                return self.reply(200,page.encode(),mime='text/html; charset=utf-8')
+                page = render_portal(s.files, https=s.scheme == 'https',
+                                     zim_enabled=guest_kiwix_enabled(),
+                                     remaining_seconds=max(0, int(s.deadline-s.clock())), board=s.board)
+                if not self.check_available():
+                    return
+                return self.reply(200, page, mime='text/html; charset=utf-8',
+                                  referrer='same-origin' if s.board is not None else 'no-referrer')
             import re
             browse=re.fullmatch(r'/zim/([0-9]{1,2})',urlsplit(self.path).path)
             if browse and int(browse[1])<len(s.files) and s.files[int(browse[1])]['format']=='zim':
@@ -319,8 +324,41 @@ class GuestHandler(BaseHTTPRequestHandler):
             return self.reply(200, (text + ('\n[Preview truncated]' if truncated else '')).encode())
 
     def do_POST(self):
-        if self.authorize():
-            self.reply(405, b'Read-only service')
+        if not self.authorize():
+            return
+        s = self.server.session
+        if self.path != '/messages' or s.board is None:
+            return self.reply(405, b'Read-only service')
+        if self.headers.get_all('Origin', []) != [s.origin]:
+            return self.reply(403, b'Forbidden')
+        lengths = self.headers.get_all('Content-Length', [])
+        if (self.headers.get_all('Transfer-Encoding', []) or len(lengths) != 1
+                or not lengths[0].isascii() or not lengths[0].isdigit() or len(lengths[0]) > 5
+                or not 0 < int(lengths[0]) <= MAX_BODY
+                or self.headers.get_all('Content-Type', []) != ['application/x-www-form-urlencoded']):
+            return self.reply(400, b'Invalid message request')
+        try:
+            raw = self.rfile.read(int(lengths[0]))
+            if len(raw) != int(lengths[0]):
+                return self.reply(400, b'Incomplete message')
+            data = parse_qs(raw.decode('ascii'), keep_blank_values=True, strict_parsing=True,
+                            max_num_fields=2, errors='strict')
+            if set(data) != {'token', 'message'} or any(len(v) != 1 for v in data.values()):
+                return self.reply(400, b'Invalid message fields')
+            if not hmac.compare_digest(data['token'][0].encode('utf-8'), s.board.token.encode('ascii')):
+                return self.reply(403, b'Forbidden')
+            if not self.check_available():
+                return
+            result = s.board.add(data['message'][0], s)
+        except (ValueError, UnicodeError, OSError):
+            return self.reply(400, b'Invalid message')
+        if result == 303:
+            return self.reply(303, b'Message posted', [('Location', '/#bulletins')])
+        if result == 429:
+            return self.reply(429, b'Board full or posting too quickly; return to the portal', [('Retry-After', '1')])
+        if result == 403:
+            return self.reply(403, b'Guest posting is disabled by the host')
+        return self.reply(410, b'Sharing ended')
 
 def session_clock():
     """Select a suspend-aware clock for this session, without mixing epochs."""
@@ -348,7 +386,8 @@ def session_clock():
 
 
 class Session:
-    def __init__(self,library,address,files,minutes,transport):
+    def __init__(self,library,address,files,minutes,transport,board=None):
+        self.board=board
         self.scheme=transport;self.fingerprint=None;context=None
         if transport=="https":context,self.fingerprint=survival_tls.session_context(address)
         self.library=library;self.files=files;self.root=files[0]['root'];self.identity=files[0]['identity'];self.clock=session_clock();self.deadline=self.clock()+minutes*60
@@ -455,6 +494,7 @@ class Session:
                 except (OSError, subprocess.TimeoutExpired):
                     # Retain reader ownership and retry from the monitor.
                     return False
+                if self.board is not None:self.board.clear()
                 self.complete=True
         # The monitor may itself be stopping the session. Never join it under
         # stop_lock, which it may need to finish, or join an unstarted thread.
@@ -468,13 +508,20 @@ class Session:
         if state == 'paused':
             return {'state': 'paused', 'remaining_seconds': max(0, int(self.deadline-self.clock())), 'file_count': len(self.files)}
         if state != 'running':return {'state':'stopped'}
-        return {'state':'running','url':self.origin+'/', 'transport':self.scheme, 'certificate_sha256':self.fingerprint,'username':'openrf','password':self.password,'qr_png':self.qr,'remaining_seconds':max(0,int(self.deadline-self.clock())), 'file_count':len(self.files)}
+        return {'state':'running','url':self.origin+'/', 'transport':self.scheme, 'certificate_sha256':self.fingerprint,'username':'openrf','password':self.password,'qr_png':self.qr,'remaining_seconds':max(0,int(self.deadline-self.clock())), 'file_count':len(self.files), **({'board':self.board.snapshot()} if self.board is not None else {})}
 
 class Sharing:
     def __init__(self,library):self.library=library;self.lock=threading.RLock();self.session=None;self.closed=False
     def status(self):
         with self.lock:return {**(self.session.status() if self.session else {'state':'stopped'}),'addresses':local_addresses(),'https_available':survival_tls.available()}
-    def start(self,address,files,minutes,transport="https",*,confirm_cleartext=False):
+    def start(self,address,files,minutes,transport="https",*,confirm_cleartext=False,enable_board=False,bulletin="",allow_posts=True):
+        if type(enable_board) is not bool:
+            raise RequestValidationError('Board consent must be a boolean')
+        if type(allow_posts) is not bool or (not enable_board and not allow_posts):
+            raise RequestValidationError('Posting permission requires an enabled board and a boolean')
+        bulletin = clean_text(bulletin, empty=True)
+        if (enable_board and transport != 'https') or (bulletin and not enable_board):
+            raise RequestValidationError('Enable the board explicitly and use HTTPS')
         if transport not in ("http","https"):raise RequestValidationError("Choose HTTP or HTTPS")
         if type(confirm_cleartext) is not bool:raise RequestValidationError('Cleartext confirmation must be a boolean')
         if transport == 'http' and confirm_cleartext is not True:
@@ -487,7 +534,7 @@ class Sharing:
             if self.stop()['state'] != 'stopped':raise RequestValidationError('Previous sharing session is still stopping; retry shortly')
             with self.library.lock:
                 selected=selections(self.library,files)
-                self.session=Session(self.library,address,selected,minutes,transport)
+                self.session=Session(self.library,address,selected,minutes,transport,GuestBoard(bulletin, allow_posts) if enable_board else None)
             # Publish ownership before launching threads. If startup only
             # partly succeeds, an incomplete cleanup remains retryable.
             try:
@@ -496,6 +543,14 @@ class Sharing:
                 self.stop()
                 raise
             return self.session.status()
+    def moderate(self, session_id, action, value=None):
+        with self.lock:
+            session = self.session
+            if (session is None or session.board is None or session.validity() != 'running'):
+                raise RequestValidationError('No available board session; refresh status')
+            session.board.moderate(session, session_id, action, value)
+            return session.status()
+
     def stop(self):
         with self.lock:
             if self.session:

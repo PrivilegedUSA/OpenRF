@@ -1,0 +1,7 @@
+# OpenRF v0.3.47 — Phase 8A
+
+Baseline v0.3.46. Private automation rules and synthetic matching only; see [Phase 8 guide](AUTOMATION.md). Additive `automation_rules` table; existing records unchanged. No new mandatory dependencies or automatic actions.
+
+Changed: `openrf/automation.py`, `openrf/routes/automation.py`, `openrf/storage.py`, `openrf/server.py`, `openrf/static/app-settings.js`, `tools/frontend_html/page-settings.html`, generated HTML and version markers, `tests/test_automation_v347.py`, `tests/test_automation_v347.js`, router count test, API inventory, roadmap, README, changelog and documentation index.
+
+Validation: 50 focused Python tests passed (including 4 new rule tests and router, storage, authentication, upgrade, request-boundary, settings and weather alert regression groups); all 256 JavaScript suites passed, including the new handler test. Persistence, additive migration, disabled defaults, strict validation, bounds, simulation and authenticated HTTP checked. All 465 Python sources compiled; generated HTML, release identifiers, API inventory (341 routes) and release history passed. Installed-wheel smoke passed including 314 package files verified byte-for-byte, authenticated startup and reduced profile. Full Python regression was not run. Rendered browser, live sensor integration (not implemented), native hardware, Windows installation and GitHub CI remain unverified. Reproduce new tests with `python -m unittest discover -s tests -p test_automation_v347.py` and `node tests/test_automation_v347.js`.

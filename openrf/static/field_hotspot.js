@@ -21,10 +21,11 @@
     node.value=value;node.textContent=label;
     return node;
   };
+  const idleNames=()=> (current?.adapter_preflight||[]).filter(item=>item.state==='idle_candidate').map(item=>item.interface);
   const setButtons=()=>{
     const tracked=current?.managed_profile_present===true;
     adapter.disabled=busy||tracked||!(current?.eligible_idle_status_not_verified||[]).length;
-    start.disabled=busy||tracked||!current?.network_manager_available||!adapter.value;
+    start.disabled=busy||tracked||!current?.network_manager_available||!idleNames().includes(adapter.value);
     stop.disabled=busy||!tracked;
     refresh.disabled=busy;
     generate.disabled=busy||tracked;
@@ -36,23 +37,27 @@
     current=data;
     const supported=Array.isArray(data.eligible_idle_status_not_verified)?data.eligible_idle_status_not_verified:[];
     const selected=adapter.value||lastAdapter;
+    const readiness=new Map((data.adapter_preflight||[]).map(item=>[item.interface,item.state]));
+    const labels={idle_candidate:'disconnected — candidate',busy_or_transitioning:'busy or transitioning',unavailable:'unavailable',unmanaged:'unmanaged',unknown:'status unknown'};
     adapter.replaceChildren(option('','Select an AP-capable adapter'));
     for(const name of supported){
-      if(typeof name==='string')adapter.append(option(name,name));
+      if(typeof name==='string')adapter.append(option(name,`${name} (${labels[readiness.get(name)]||labels.unknown})`));
     }
     if(data.interface && !supported.includes(data.interface))adapter.append(option(data.interface,`${data.interface} (tracked)`));
-    adapter.value=data.interface||(supported.includes(selected)?selected:(supported[0]||''));
+    adapter.value=data.interface||(supported.includes(selected)?selected:(idleNames()[0]||supported[0]||''));
     lastAdapter=adapter.value;
     if(data.managed_profile_present){
       message(data.active_on_adapter?
         `ACTIVE: ${data.ssid} on ${data.interface}. The OpenRF HTTP dashboard is still localhost-only. NetworkManager may share an existing internet connection.`:
-        `ATTENTION: an OpenRF-owned profile is recorded on ${data.interface} but the adapter is not verified active. Press Stop to safely remove the tracked profile.`);
+        `ATTENTION: a tracked profile on ${data.interface} is not verified active (${({profile_missing:'profile missing',owned_not_active:'owned profile inactive',ownership_mismatch:'ownership mismatch',ownership_unknown:'ownership unknown',adapter_unknown:'adapter state unknown'})[data.profile_status]||'unknown'}). Stop rechecks ownership before removal.`);
     }else if(!data.network_manager_available){
       message('NetworkManager is unavailable on this Linux host. WSL may not expose your Windows Wi-Fi adapter. Nothing was changed.');
     }else if(!supported.length){
       message('No Linux-visible ordinary Wi-Fi adapter with OS-reported AP support. A HaLow adapter alone is not enough. Nothing was changed.');
+    }else if(!idleNames().length){
+      message('AP capability reported, but no adapter is confirmed disconnected by NetworkManager. Refresh after an adapter becomes idle. No hotspot was started.');
     }else{
-      message('Compatible AP capability was reported by Linux, but NetworkManager idle status and physical hotspot support still require a Start test. No network is active.');
+      message('Disconnected AP-capable adapter reported. Start rechecks adapter state; physical AP operation and guest connectivity are not verified.');
     }
     setButtons();
   }
@@ -84,7 +89,7 @@
     const network=ssid.value;
     const secret=password.value;
     if(starting){
-      if(!selected){message('Choose an AP-capable Linux Wi-Fi adapter.');return;}
+      if(!idleNames().includes(selected)){message('Choose a disconnected AP-capable Linux Wi-Fi adapter and refresh if needed.');return;}
       if(!/^[A-Za-z0-9 _.-]{1,32}$/.test(network)||network.trim()!==network){message('Use a network name of 1–32 letters, numbers, spaces, dots or dashes.');return;}
       if(secret.length<12||secret.length>63||Array.from(secret).some(c=>c.charCodeAt(0)<32||c.charCodeAt(0)>126)){
         message('Enter a WPA password of 12–63 printable ASCII characters.');return;

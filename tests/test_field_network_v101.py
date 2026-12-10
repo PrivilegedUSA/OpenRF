@@ -113,7 +113,7 @@ class FoundationTests(unittest.TestCase):
                     self.assertEqual(get('/api/navigation/offline-readiness')[0],200)
                     self.assertEqual(get('/api/network/field-readiness?enable=yes')[0],400)
                     self.assertEqual(get('/api/navigation/offline-readiness?location=1')[0],400)
-                    field.assert_called_once();offline.assert_called_once();route.assert_called_once()
+                    field.assert_called_once_with(inspect_relay_roles=True);offline.assert_called_once();route.assert_called_once()
                 for path in ('/static/field_network.js','/static/offline_readiness.js'):
                     c=HTTPConnection('127.0.0.1',server.server_address[1],timeout=4)
                     c.request('GET',path)

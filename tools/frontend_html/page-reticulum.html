@@ -153,6 +153,17 @@
           </details>
           <div class="mesh-inbox-header"><h4>Reticulum messages</h4><span class="small muted" id="reticulum-storage-label">Current session · last 100</span></div>
           <div class="button-line message-read-actions"><button type="button" class="btn mini outline" id="reticulum-mark-read" disabled>Mark all as read</button><span id="reticulum-inbox-unread" class="small muted" role="status">No unread Reticulum messages</span></div>
+          <details class="reticulum-diagnostics" id="reticulum-pocket-panel">
+            <summary>OpenRF Pocket · LXMF interoperability check</summary>
+            <p class="small muted">Use with your own or authorized Pocket or other compatible LXMF device. Compare its full LXMF destination address directly with its operator. The ecosystem installation UUID is not an LXMF address. This panel does not discover, pair, save contacts, enable a radio or send a message.</p>
+            <label for="reticulum-pocket-address">Other device's LXMF address (32 hex characters)</label>
+            <input id="reticulum-pocket-address" class="field" maxlength="32" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Paste the checked LXMF address">
+            <label><input id="reticulum-pocket-consent" type="checkbox"> I compared the full address with the authorized device/operator</label>
+            <div class="button-line"><button id="reticulum-pocket-review" type="button" class="btn outline">Review loaded message evidence</button><button id="reticulum-pocket-open" type="button" class="btn primary">Open conversation</button><button id="reticulum-pocket-clear" type="button" class="btn outline">Clear review</button></div>
+            <p id="reticulum-pocket-status" class="small muted" role="status" aria-live="polite">No address reviewed. Pocket identity and live reachability are not verified.</p>
+            <p id="reticulum-pocket-evidence" class="small muted" aria-live="polite"></p>
+            <p class="small muted">On both devices explicitly enable compatible Reticulum interfaces when ready. Share OpenRF's own LXMF address from Dashboard, send a disposable test message using the normal composer, then inspect the LXMF receipt and ask the other operator to reply. A receipt is not proof a person read a message. Review counts only cover currently loaded records, possibly historical, not a live link test.</p>
+          </details>
           <div class="reticulum-thread-browser" id="reticulum-thread-browser">
             <div class="reticulum-thread-list-heading"><h4>Conversations</h4><button id="reticulum-new-thread" type="button" class="btn mini primary">+ New message</button></div>
             <div id="reticulum-thread-list" class="reticulum-thread-list" aria-label="Reticulum conversations"><p class="small muted">No conversations yet. Start a new message or save a contact.</p></div>

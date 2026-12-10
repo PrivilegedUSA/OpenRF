@@ -12,7 +12,7 @@ import uuid
 import zipfile
 import xml.etree.ElementTree as ET
 from urllib.parse import unquote, urlsplit
-from .survival_library import FORMATS, utc, document_revision
+from .survival_library import FORMATS, DOWNLOAD_ONLY, utc, document_revision
 
 MAX_IMPORT = 256 * 1024**2
 MAX_TEXT = 2 * 1024**2
@@ -129,6 +129,7 @@ def epub(stream,chapter):
 def preview(library,relative,chapter=0,revision=None):
     with indexed(library,relative,revision) as (stream,row,_):
         fmt=row['format']
+        if fmt in DOWNLOAD_ONLY:raise RequestValidationError('Transfer file is download-only; use a compatible reader')
         if fmt=='epub':return epub(stream,chapter)
         if fmt in ('text','html'):
             raw=stream.read(MAX_TEXT+1);truncated=len(raw)>MAX_TEXT;raw=raw[:MAX_TEXT]

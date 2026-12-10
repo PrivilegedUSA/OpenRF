@@ -36,6 +36,9 @@ from .routes import sdr as sdr_routes
 from .routes import network as network_routes
 from .routes import library as library_routes
 from .routes import journal as journal_routes
+from .routes import automation as automation_routes
+from .routes import vault as vault_routes
+from .vault_records import strict_json as strict_vault_json
 from .serial_access import safe_weather_serial_query
 from .offline_maps import MapExists, MapBusy
 from .map_areas import AreaError
@@ -81,7 +84,7 @@ from .surveillance_schedules import SurveillanceSchedules
 STATIC_DIR = Path(__file__).resolve().parent / 'static'
 DEFAULT_DB = Path.home() / '.local' / 'share' / 'openrf' / 'openrf.sqlite3'
 ROUTER = Router((*weather_routes.ROUTES, *system_routes.ROUTES,
-    *emergency_routes.ROUTES, *navigation_routes.ROUTES, *cameras_routes.ROUTES, *radio_routes.ROUTES, *maps_routes.ROUTES, *survey_routes.ROUTES, *cellular_routes.ROUTES, *mesh_routes.ROUTES, *bluetooth_routes.ROUTES, *sdr_routes.ROUTES, *network_routes.ROUTES, *surveillance_routes.ROUTES, *hardware_routes.ROUTES, *deletion_routes.ROUTES, *library_routes.ROUTES, *journal_routes.ROUTES))
+    *emergency_routes.ROUTES, *navigation_routes.ROUTES, *cameras_routes.ROUTES, *radio_routes.ROUTES, *maps_routes.ROUTES, *survey_routes.ROUTES, *cellular_routes.ROUTES, *mesh_routes.ROUTES, *bluetooth_routes.ROUTES, *sdr_routes.ROUTES, *network_routes.ROUTES, *surveillance_routes.ROUTES, *hardware_routes.ROUTES, *deletion_routes.ROUTES, *library_routes.ROUTES, *journal_routes.ROUTES, *automation_routes.ROUTES, *vault_routes.ROUTES))
 
 
 # Log only registered API domain names, never arbitrary user-controlled path segments.
@@ -194,7 +197,7 @@ class OpenRFHTTPServer(ThreadingHTTPServer):
             if not self._closed:
                 self._closed = True
                 # Stop producers before dependencies in the established order.
-                for name in ('survival_education', 'survival_migration', 'survival_sharing',
+                for name in ('personal_vault', 'automation_scheduler', 'survival_education', 'survival_migration', 'survival_sharing',
                              'survival_downloads', 'survival_catalog', 'survival_reader', 'coverage_transfers',
                              'cellular_catalog',
                              'mesh_monitor', 'surveillance_schedules', 'surveillance_previews',
@@ -376,7 +379,7 @@ class Handler(BaseHTTPRequestHandler):
         if len(raw) != length:
             raise RequestValidationError('Incomplete JSON request')
         try:
-            return json.loads(raw)
+            return strict_vault_json(raw) if request_path == '/api/vault' else json.loads(raw)
         except (UnicodeDecodeError, ValueError, RecursionError) as exc:
             raise RequestValidationError('Malformed JSON') from exc
 
@@ -465,6 +468,10 @@ def create_server(repository: Repository, port: int = 8765, *, require_auth: boo
 
 def _initialize_server(server, repository):
     server.repository = repository
+    from .automation_scheduler import StorageScheduler
+    server.automation_scheduler = StorageScheduler(repository)
+    from .personal_vault import PersonalVault
+    server.personal_vault = PersonalVault(repository.path)
     server.optional_features = features = OptionalFeatures(server, disabled_features())
     def open_mesh_history():
         from .mesh_history import MeshHistory

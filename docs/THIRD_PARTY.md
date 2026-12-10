@@ -1,5 +1,7 @@
 # Third-party components and attributions
 
+- **python-sgp4**: optional, separately installed MIT-licensed package, https://pypi.org/project/sgp4/ (not bundled). Experimental orbital prediction uses its TLE parser and propagation API; historical reference fixture from its documentation. No orbital catalog redistributed.
+
 - **MeshCore Python Companion SDK:** Optional `meshcore` Python package (official [`meshcore-dev/meshcore_py`](https://github.com/meshcore-dev/meshcore_py), MIT license). Not bundled in OpenRF; operator installs separately in the active Linux Python interpreter. `MeshCore.create_serial()`, contact retrieval, receive events and expected-ACK matching are used only after explicit radio connection. MeshCore Companion firmware is independently installed on compatible hardware; OpenRF does not redistribute it. See `docs/MESHCORE_INTEGRATION_PLAN.md`.
 - MapLibre GL JS v5.24.0: BSD-3-Clause, optionally downloaded explicitly by `tools/cache-maplibre.py` into local private data from https://unpkg.com/maplibre-gl@5.24.0/; otherwise redirected to upstream CDN. A separate bundled MapLibre 4.7.1 JS/CSS copy is present in `openrf/static/vendor`; see the map notices. Cached JavaScript/CSS do not include vector basemap tiles.
 - OpenStreetMap public raster tiles: **not accessed** by OpenRF raster fallback. Offline prefetching from https://tile.openstreetmap.org/ is forbidden by the [OSM tile policy](https://operations.osmfoundation.org/policies/tiles/).
@@ -43,3 +45,5 @@ OpenFreeMap's vector styles and OpenMapTiles/OpenStreetMap underlying geographic
 - **CHIRP** (https://chirpmyradio.com/) is independently installed software for downloading/configuring compatible radio channels; OpenRF reads its exported CSV files only, and does not bundle or invoke CHIRP or write to a radio.
 
 - Offline area region presets: derived from the existing Basemap basemap-data 2.0.0 UScounties.shp historical NAD83 dataset. Approximate envelopes only; see [Offline Area Manager](OFFLINE_AREA_MANAGER.md) and retained [MIT](licenses/trip-boundaries-MIT.txt) and [LGPL](licenses/trip-boundaries-LGPL.txt) notices.
+
+- **cryptography**: optional Python package for authenticated AES-GCM in encrypted emergency backups and the separate Phase 9A vault envelope. Not bundled or required by core OpenRF; upstream dual Apache-2.0/BSD-3-Clause licensing and dependency notices apply. See https://cryptography.io/ and https://github.com/pyca/cryptography.

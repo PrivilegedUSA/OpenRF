@@ -38,13 +38,22 @@ class FakeNetworkManager:
         assert kwargs['check'] is False
         assert kwargs['timeout'] <= 20
         a = argv[1:]
+        if a == ['-t', '-f', 'DEVICE,TYPE,STATE', 'device', 'status']:
+            if self.fail == 'preflight':
+                return subprocess.CompletedProcess(argv, 8, '')
+            state = 'connected' if self.connection_uuid else self.state.partition('(')[2].rstrip(')')
+            return subprocess.CompletedProcess(argv, 0, f'wlan0:wifi:{state}\n')
         if a[:2] == ['-g', 'GENERAL.TYPE']:
             return subprocess.CompletedProcess(argv, 0, 'wifi\n')
         if a[:2] == ['-g', 'GENERAL.STATE']:
             return subprocess.CompletedProcess(argv, 0, self.state+'\n')
         if a[:2] == ['-g', 'GENERAL.CON-UUID']:
+            if self.fail == 'adapter_query':
+                return subprocess.CompletedProcess(argv, 8, '')
             return subprocess.CompletedProcess(argv, 0, self.connection_uuid+'\n')
         if a[:2] == ['-g', 'connection.id']:
+            if self.fail == 'ownership_query':
+                return subprocess.CompletedProcess(argv, 8, '')
             return subprocess.CompletedProcess(argv, 0 if self.profile else 10,
                                                self.profile_name+'\n' if self.profile else '')
         if a[:2] == ['-g', 'connection.interface-name']:
@@ -91,7 +100,8 @@ class HotspotUnitTests(unittest.TestCase):
         self.assertFalse(first['managed_profile_present'])
         self.assertFalse(first['active_on_adapter'])
         self.assertEqual(first['eligible_idle_status_not_verified'], ['wlan0'])
-        self.assertEqual(self.fake.calls, [])
+        self.assertEqual(first['adapter_preflight'], [{'interface':'wlan0','state':'idle_candidate'}])
+        self.assertEqual([c[1:] for c in self.fake.calls], [['-t','-f','DEVICE,TYPE,STATE','device','status']])
         data = self.manager.start(GOOD)
         self.assertTrue(data['managed_profile_present'])
         self.assertTrue(data['active_on_adapter'])
@@ -166,6 +176,43 @@ class HotspotUnitTests(unittest.TestCase):
         recovered.stop({'confirm':True})
         self.assertIsNone(self.fake.profile)
 
+    def test_preflight_distinguishes_busy_unmanaged_and_unknown(self):
+        for value, expected in [('100 (connected)', 'busy_or_transitioning'),
+                                ('10 (unmanaged)', 'unmanaged'), ('20 (unavailable)', 'unavailable')]:
+            self.fake.state = value
+            self.assertEqual(self.manager.status()['adapter_preflight'][0]['state'], expected)
+        self.fake.fail = 'preflight'
+        self.assertEqual(self.manager.status()['adapter_preflight'][0]['state'], 'unknown')
+        self.assertTrue(all(c[1:3] == ['-t', '-f'] for c in self.fake.calls))
+
+    def test_transient_nm_failure_preserves_ownership_record(self):
+        self.manager.start(GOOD)
+        for failure, expected in [('ownership_query', 'ownership_unknown'), ('adapter_query', 'adapter_unknown')]:
+            self.fake.fail = failure
+            report = self.manager.status()
+            self.assertFalse(report['active_on_adapter'])
+            self.assertEqual(report['profile_status'], expected)
+            with self.assertRaises(HotspotError):
+                self.manager.stop({'confirm': True})
+            self.assertTrue(self.manager.state_file.exists())
+            self.assertIsNotNone(self.fake.profile)
+        self.assertFalse(any(c[1:3] in (['connection','delete'], ['connection','down']) for c in self.fake.calls))
+        self.fake.fail = None
+        self.manager.stop({'confirm': True})
+        self.assertFalse(self.manager.state_file.exists())
+
+    def test_missing_and_mismatched_profile_not_reported_active(self):
+        self.manager.start(GOOD)
+        self.fake.profile_name = 'unrelated'
+        report = self.manager.status()
+        self.assertEqual(report['profile_status'], 'ownership_mismatch')
+        self.assertFalse(report['active_on_adapter'])
+        self.fake.profile = None
+        self.assertEqual(self.manager.status()['profile_status'], 'profile_missing')
+        self.manager.stop({'confirm': True})
+        self.assertFalse(self.manager.state_file.exists())
+        self.assertFalse(any(c[1:3] == ['connection','delete'] for c in self.fake.calls))
+
     def test_symlink_state_refused(self):
         path = self.manager.state_file
         path.parent.mkdir()
@@ -203,7 +250,7 @@ class HotspotHTTPTests(unittest.TestCase):
                 self.assertEqual(call('POST','/api/network/hotspot/start',GOOD,
                     headers={'Origin':'http://evil.test'})[0],403)
                 self.assertEqual(call('GET','/static/field_hotspot.js')[0],200)
-                self.assertEqual(fake.calls, [])
+                self.assertEqual([c[1:] for c in fake.calls], [['-t','-f','DEVICE,TYPE,STATE','device','status']])
                 started=call('POST','/api/network/hotspot/start',GOOD)
                 self.assertEqual(started[0],200)
                 self.assertTrue(started[1]['active_on_adapter'])

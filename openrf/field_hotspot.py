@@ -15,6 +15,7 @@ import tempfile
 import threading
 import uuid
 from pathlib import Path
+from datetime import datetime, timezone
 
 from .field_network import readiness_report as field_readiness
 
@@ -55,7 +56,7 @@ class HotspotManager:
             # No shell, no sudo, no raw stdout/stderr to HTTP or application logs.
             return self.runner([program, *arguments], stdout=subprocess.PIPE,
                                stderr=subprocess.DEVNULL, text=True, timeout=timeout,
-                               check=False)
+                               check=False, env={**os.environ, 'LC_ALL': 'C'})
         except (OSError, ValueError, subprocess.TimeoutExpired, subprocess.SubprocessError):
             raise HotspotError('Linux NetworkManager did not complete the requested operation.',
                                'network_manager_failed') from None
@@ -103,12 +104,16 @@ class HotspotManager:
         """Confirm UUID maps to OpenRF's exact profile name + interface."""
         try:
             found = self._nm('-g', 'connection.id', 'connection', 'show', 'uuid', data['uuid'], timeout=4)
-            if found.returncode != 0:
+            if found.returncode == 10:
                 return False
+            if found.returncode != 0:
+                raise HotspotError('NetworkManager could not verify the remembered profile; ownership record retained.', 'ownership_unverified')
             if found.stdout.strip() != data['name']:
                 raise HotspotError('The remembered profile UUID belongs to a different connection; refusing to modify it.', 'ownership_mismatch')
             dev = self._nm('-g', 'connection.interface-name', 'connection', 'show', 'uuid', data['uuid'], timeout=4)
-            if dev.returncode != 0 or dev.stdout.strip() != data['interface']:
+            if dev.returncode != 0:
+                raise HotspotError('NetworkManager could not verify the profile interface; ownership record retained.', 'ownership_unverified')
+            if dev.stdout.strip() != data['interface']:
                 raise HotspotError('The remembered profile no longer matches its Wi-Fi interface.', 'ownership_mismatch')
             return True
         except HotspotError:
@@ -117,6 +122,8 @@ class HotspotManager:
     def _cleanup(self, data):
         if self._profile_owned(data):
             current = self._query('GENERAL.CON-UUID', data['interface'])
+            if current is None:
+                raise HotspotError('NetworkManager could not verify the adapter state; ownership record retained.', 'adapter_unverified')
             if current == data['uuid']:
                 stopped = self._nm('connection', 'down', 'uuid', data['uuid'], timeout=15)
                 if stopped.returncode != 0:
@@ -126,28 +133,75 @@ class HotspotManager:
                 raise HotspotError('NetworkManager could not delete the owned hotspot profile.', 'delete_failed')
         self.state_file.unlink(missing_ok=True)
 
+    def _adapter_preflight(self, ordinary):
+        """One bounded read-only nmcli query; never scan or activate radios."""
+        states = {}
+        duplicates = set()
+        if ordinary and self.lookup('nmcli'):
+            try:
+                report = self._nm('-t', '-f', 'DEVICE,TYPE,STATE', 'device', 'status', timeout=4)
+                if report.returncode == 0 and len(report.stdout) <= 65536:
+                    for line in report.stdout.splitlines():
+                        parts = line.split(':')
+                        if len(parts) != 3 or parts[0] not in ordinary:
+                            continue
+                        name, kind, state = parts
+                        if name in states:
+                            duplicates.add(name)
+                        if kind not in ('wifi', '802-11-wireless'):
+                            states[name] = 'unknown'
+                        elif state == 'disconnected':
+                            states[name] = 'idle_candidate'
+                        elif state in ('unavailable', 'unmanaged'):
+                            states[name] = state
+                        elif state == 'unknown':
+                            states[name] = 'unknown'
+                        else:
+                            states[name] = 'busy_or_transitioning'
+            except HotspotError:
+                pass
+        return [{'interface': name, 'state': 'unknown' if name in duplicates else states.get(name, 'unknown')}
+                for name in ordinary]
+
     def status(self):
         with self.lock:
             state = self._read_state()
             try:
                 report = self.inventory()
-                ordinary = [item['name'] for item in report.get('interfaces', [])
+                ordinary = list(dict.fromkeys(item['name'] for item in report.get('interfaces', [])
                             if item.get('classification') == 'ordinary_wifi_candidate' and
                             item.get('os_reports_ap_mode') is True and
-                            _IFACE.fullmatch(item.get('name', ''))]
+                            _IFACE.fullmatch(item.get('name', ''))))[:16]
             except (OSError, ValueError):
                 ordinary = []
+            manager_available = bool(self.lookup('nmcli'))
+            adapters = self._adapter_preflight(ordinary)
             active = False
-            if state and self.lookup('nmcli'):
-                try:
-                    active = self._query('GENERAL.CON-UUID', state['interface']) == state['uuid']
-                except HotspotError:
-                    pass
+            profile_status = 'not_tracked'
+            if state:
+                profile_status = 'ownership_unknown'
+                if manager_available:
+                    try:
+                        if not self._profile_owned(state):
+                            profile_status = 'profile_missing'
+                        else:
+                            current = self._query('GENERAL.CON-UUID', state['interface'])
+                            if current is not None:
+                                active = current == state['uuid']
+                                profile_status = 'active' if active else 'owned_not_active'
+                            else:
+                                profile_status = 'adapter_unknown'
+                    except HotspotError as exc:
+                        if exc.code == 'ownership_mismatch':
+                            profile_status = 'ownership_mismatch'
             return {
                 'schema_version': 1, 'kind': 'OPT_IN_LOCAL_WIFI_HOTSPOT',
-                'network_manager_available': bool(self.lookup('nmcli')),
-                'eligible_idle_status_not_verified': ordinary[:16],
+                'observed_at_utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+                'network_manager_available': manager_available,
+                'eligible_idle_status_not_verified': ordinary,
+                'adapter_preflight': adapters,
                 'managed_profile_present': state is not None,
+                'profile_status': profile_status,
                 'active_on_adapter': active,
                 'phase': state['phase'] if state else 'off',
                 'interface': state['interface'] if state else None,
@@ -159,7 +213,7 @@ class HotspotManager:
                 'ipv6_link_local_requested': True,
                 'reticulum_auto_interface_discovery_verified': False,
                 'openrf_http_api_exposed_to_lan': False,
-                'note': 'Starting requires explicit confirmation and an idle ordinary Linux Wi-Fi adapter. A running hotspot is not a HaLow link. NetworkManager may NAT a separate existing internet uplink; it also stores the WPA key in the owned profile until Stop removes it.',
+                'note': 'Starting requires explicit confirmation and an idle ordinary Linux Wi-Fi adapter. Preflight is a snapshot, not a reservation or connectivity test. A running hotspot is not a HaLow link. NetworkManager may NAT a separate existing internet uplink; it also stores the WPA key in the owned profile until Stop removes it.',
             }
 
     def start(self, body):

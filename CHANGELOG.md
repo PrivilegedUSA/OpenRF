@@ -11,6 +11,251 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.88 — Phase 12N hardware validation register
+
+- Add 14 fixed local hardware validation checks with evidence references, revision protection and explicit operator-reported outcomes. No automatic verification, calibration correction, safety certification or control authorization.
+- Track remaining physical implementation and validation separately from completion of the initial Phase 12 software batches.
+- [Release validation](docs/RELEASE_0.3.88_TESTS.md).
+
+## OpenRF v0.3.87 — Phase 12M custom remote layouts
+
+- Add persistent, revision-checked local remote layout preferences with profile search, custom labels, action order, visibility and inert previews. Layout edits preserve existing learned bindings; underlying profile edits clear layout preferences. No operational custom controls or arbitrary commands. See [validation](docs/RELEASE_0.3.87_TESTS.md).
+
+## OpenRF v0.3.86 — Phase 12L external controllers
+
+- Add an experimental HMAC-authenticated USB bridge for configured low-voltage indicators (status/on/off), with ESP32, LoRa and wired transport choices, fresh challenge nonces, per-operation consent, no saved key or automatic retry. Downstream adapters and physical validation pending. See [validation](docs/RELEASE_0.3.86_TESTS.md).
+
+## OpenRF v0.3.85 — Phase 12K smart-home integration
+
+- Reuse bounded authorized lamp bridge operations for smart-home profiles, with isolated Zigbee, Z-Wave, Matter and Home Assistant transport choices, separate handshake and no native device adapters yet. See [validation](docs/RELEASE_0.3.85_TESTS.md).
+
+## OpenRF v0.3.84 — Phase 12J local wireless controls
+
+- Add explicit single-operation status/on/off for authorized consumer lamps using a candidate configured USB Wi-Fi/BLE bridge, with exact device identity checks, profile revision validation and no retries. Firmware and native adapters pending. See [validation](docs/RELEASE_0.3.84_TESTS.md).
+
+## OpenRF v0.3.83 — Phase 12I garage/gate status
+
+- Add explicit read-only garage/gate status snapshots tied to selected profiles; no motion or safety certification. See [hardware guide](docs/HARDWARE_EXPANSION.md) and [validation](docs/RELEASE_0.3.83_TESTS.md).
+
+## OpenRF v0.3.82 — Phase 12H sub-GHz enrollment
+
+- Add explicit, read-only controller-reported enrollment receipts for authorized non-access consumer profiles. Bounded USB protocol, duplicate and revision checks, local forget, no RF transmission or pairing command. Physical controller firmware and manufacturer interoperability pending. See [Phase 12 guide](docs/HARDWARE_EXPANSION.md) and [validation](docs/RELEASE_0.3.82_TESTS.md).
+
+## OpenRF v0.3.81 — Phase 12G infrared learning
+
+- Add explicit NEC consumer IR learning, local button bindings, forget and single-send through a candidate USB bridge. Per-operation consent, profile revision and binding token validation, shared USB guard and no automatic retry. Physical bridge firmware and appliance validation pending. See [validation](docs/RELEASE_0.3.81_TESTS.md).
+
+## OpenRF v0.3.80 — Phase 12F universal remote profiles
+
+- Add private, durable, bounded unpaired device profiles with six semantic templates, explicit local change consent and revision-checked edit/delete. No pairing or device control. Repair inherited missing static-resource and script-order registrations for the thermal, hazard and power panels. See [Phase 12 guide](docs/HARDWARE_EXPANSION.md) and [validation](docs/RELEASE_0.3.80_TESTS.md).
+
+## OpenRF v0.3.79 — Phase 12E power telemetry
+
+- Add authorized one-shot Power Serial v1 bridge and historical preview, separate USB/solar input and USB output metrics, battery energy and temperature, planning reserve and constant-rate estimates. No physical power control, reserve enforcement or automatic shutdown. See [Phase 12 guide](docs/HARDWARE_EXPANSION.md) and [validation](docs/RELEASE_0.3.79_TESTS.md).
+
+## OpenRF v0.3.78 — Phase 12D lightning and radiation snapshots
+
+- Add experimental, explicitly authorized USB lightning/radiation snapshots and historical JSON preview; distinguish events, noise, missing data, counts and detector-reported dose. No safety alarm, verified hardware, continuous monitoring or dose conversion. See [Phase 12 guide](docs/HARDWARE_EXPANSION.md) and [validation](docs/RELEASE_0.3.78_TESTS.md).
+
+- Record protected USB power output / power-bank operation as a Phase 12E requirement alongside USB-C and solar input; hardware and control implementation pending.
+
+## OpenRF v0.3.77 — Phase 12C thermal frame software
+
+- Add bounded authorized one-shot USB thermal frame protocol and historical JSON viewer, native heatmap, grayscale, temperature statistics and pixel inspection. No live stream, native firmware or calibration claim. See [Phase 12 guide](docs/HARDWARE_EXPANSION.md) and [validation](docs/RELEASE_0.3.77_TESTS.md).
+
+## OpenRF v0.3.76 — Phase 12B environmental sensors
+
+- Extend weather USB bridge and local archive with nullable PM2.5, PM10 and measured CO₂; add pressure and air-quality dashboard, manual entry, history and CSV. Preserve peer sensor v1, excluding extended records. No native air-quality firmware validation or AQI. Record USB/solar and RoamRF roadmap additions. See [Phase 12 guide](docs/HARDWARE_EXPANSION.md) and [validation](docs/RELEASE_0.3.76_TESTS.md).
+
+## OpenRF v0.3.75 — Phase 12A expansion driver inventory
+
+- Add a typed built-in driver descriptor registry and metadata-only expansion inventory to the existing hardware manager, distinguishing existing weather adapter code, visible prerequisites and planned hardware. No dynamic plugin loading, new device I/O, control or trust. See [Phase 12 guide](docs/HARDWARE_EXPANSION.md) and [validation](docs/RELEASE_0.3.75_TESTS.md).
+
+## OpenRF v0.3.74 — Phase 11H ecosystem replay hardening
+
+- Make explicit manual text verification consume a sender/nonce record transactionally. Reject repeat verification across restart and re-enrollment; cap at 4096 entries with no automatic eviction. Diagnostics reports aggregate usage. No message or key storage, freshness claim, permanent trust, or network transport. See [Phase 11 guide](docs/DEVICE_ECOSYSTEM.md) and [validation](docs/RELEASE_0.3.74_TESTS.md).
+
+## OpenRF v0.3.73 — Phase 11G local ecosystem diagnostics
+
+- Add an explicit private read-only snapshot of local identity, capabilities, enrolled peer claims and bounded journal/sensor import history counts, including unenrolled senders. Connection unknown; no remote probe, trust grant, content export or new transport. See [Phase 11 guide](docs/DEVICE_ECOSYSTEM.md) and [validation](docs/RELEASE_0.3.73_TESTS.md).
+
+## OpenRF v0.3.72 — Phase 11F historical sensor report exchange
+
+- Add manual authenticated exchange of selected saved receiver-reported weather samples, explicit preview/archive and bounded duplicate refusal. Separate historical peer archive, no sensor identifiers, live ingestion, hardware access, automated alerts or transport. See [Phase 11 guide](docs/DEVICE_ECOSYSTEM.md) and [validation](docs/RELEASE_0.3.72_TESTS.md).
+
+## OpenRF v0.3.71 — Phase 11E selective journal text exchange
+
+- Add manually exchanged pair-key authenticated journal text envelopes, explicit preview/import, one-copy-per-source duplicate protection and an additive import ledger. Only title, note and category are exported; no location metadata, tags, links or attachments. No remote transport, trust grant, encryption or revision merge. See [Phase 11 guide](docs/DEVICE_ECOSYSTEM.md) and [validation](docs/RELEASE_0.3.71_TESTS.md).
+
+## OpenRF v0.3.70 — Phase 11D Pocket LXMF interoperability workflow
+
+- Add an explicit Pocket-oriented LXMF address review and conversation handoff in Reticulum Inbox, including bounded loaded message evidence by address and safeguards for unsent drafts and attachments. No automatic send, pairing, contact save or new network service. Physical Pocket interoperability remains unverified. See [Phase 11 guide](docs/DEVICE_ECOSYSTEM.md) and [validation](docs/RELEASE_0.3.70_TESTS.md).
+
+## OpenRF v0.3.69 — Phase 11C manual authenticated peer text
+
+- Add experimental offline pair-key HMAC text envelopes bound to enrolled sender/recipient IDs with explicit prepare/verify, bounded UTF-8 text and no trust grant. No encryption, replay prevention, key persistence, delivery tracking or transport. See [Phase 11 guide](docs/DEVICE_ECOSYSTEM.md) and [validation](docs/RELEASE_0.3.69_TESTS.md).
+
+## OpenRF v0.3.68 — Phase 11B manual device card exchange
+
+- Add explicit offline exchange of unsigned installation cards and a bounded unverified peer registry, with duplicate/self-ID rejection, removal and no permissions. No discovery broadcasts, authenticated pairing or peer transport. Additive peer table and private GET/POST API. See [Phase 11 guide](docs/DEVICE_ECOSYSTEM.md) and [validation](docs/RELEASE_0.3.68_TESTS.md).
+
+## OpenRF v0.3.67 — Phase 11A local device identity foundation
+
+- Add an opt-in, private installation UUID, display name and intended role under App settings. Local software capability scope is distinct from verified hardware, trust or connectivity; no network advertising, pairing or sharing. Additive singleton table and private GET/POST API. Correct a pre-existing stale library route-count assertion without changing production library behavior. See [Phase 11 guide](docs/DEVICE_ECOSYSTEM.md) and [validation](docs/RELEASE_0.3.67_TESTS.md).
+
+## OpenRF v0.3.66 — Phase 10I satellite service planning
+
+- Add an offline USD cost scenario with operator-entered fixed and per-attempt charges, planned and additional attempts, budget comparison and readiness checklist. No live modem, provider pricing, spending enforcement or send authorization. See [Phase 10 guide](docs/SATELLITE_DIGITAL_RADIO.md) and [validation](docs/RELEASE_0.3.66_TESTS.md).
+
+## OpenRF v0.3.65 — Phase 10H manual LXMF gateway handoff
+
+- Add explicitly authorized review of bounded, signature-validated received LXMF text within the satellite profile limit; copy one selected message into an empty unsaved satellite draft. No automatic queue, pairing, verified Pocket identity, live forwarding or service traffic. See [Phase 10 guide](docs/SATELLITE_DIGITAL_RADIO.md) and [validation](docs/RELEASE_0.3.65_TESTS.md).
+
+## OpenRF v0.3.64 — Phase 10G satellite check-in preview
+
+- Add one-time local gpsd or manual-coordinate preview, UTC source labeling, reported accuracy, stale-fix rejection and separate copy into an unsent draft. No tracking, automatic queueing, provider access, transmission or monitored SOS. See [Phase 10 guide](docs/SATELLITE_DIGITAL_RADIO.md) and [validation](docs/RELEASE_0.3.64_TESTS.md).
+
+## OpenRF v0.3.63 — Phase 10F local satellite outbox
+
+- Add a private bounded SQLite outbox for explicitly confirmed non-sensitive local drafts, UTF-8 byte checks, cancellation and deletion of canceled drafts. States never indicate transmission or delivery. No auto-send, recipient, service, receive queue or delivery receipt integration. See [Phase 10 guide](docs/SATELLITE_DIGITAL_RADIO.md) and [validation](docs/RELEASE_0.3.63_TESTS.md).
+
+## OpenRF v0.3.62 — Phase 10E satellite text codec foundation
+
+- Add a candidate RockBLOCK 9602/9603 SBD offline UTF-8 outgoing buffer and incoming test-frame codec with directional byte limits and checksum checks, an explicit test-only private preview and readiness status. No modem I/O, provider access, queue, delivery confirmation or charges. See [Phase 10 guide](docs/SATELLITE_DIGITAL_RADIO.md) and [validation](docs/RELEASE_0.3.62_TESTS.md).
+
+## OpenRF v0.3.61 — Phase 10D historical digital telemetry
+
+- Add explicit authorized historical rtl_433 weather JSON-lines preview, Celsius normalization, relative humidity, per-line rejection and passive executable discovery. No raw RF decoding, capture, sensor tracking, persistence or alerts; live reception and additional protocols remain pending. Existing APRS unchanged. See [Phase 10 guide](docs/SATELLITE_DIGITAL_RADIO.md) and [validation](docs/RELEASE_0.3.61_TESTS.md).
+
+## OpenRF v0.3.60 — Phase 10C sampled satellite passes
+
+- Add bounded private offline geometric pass sampling from operator-provided TLE, UTC start and WGS84 observer coordinates, with 30-second samples, threshold windows, sampled peak, azimuth and range. No exact rise/set, terrain, optical visibility, RF coverage, location persistence or alerts. Real SGP4 integration validation remains pending; geometry and mocked scheduling tests run locally. See [Phase 10 guide](docs/SATELLITE_DIGITAL_RADIO.md) and [validation](docs/RELEASE_0.3.60_TESTS.md).
+
+## OpenRF v0.3.59 — Phase 10B experimental offline orbital prediction
+
+- Add manual TLE position calculation with optional SGP4, epoch bounds and modeled TEME/geocentric output. No catalog persistence or live tracking; actual engine reference pending. See [Phase 10 guide](docs/SATELLITE_DIGITAL_RADIO.md) and [validation](docs/RELEASE_0.3.59_TESTS.md).
+
+## OpenRF v0.3.58 — Phase 10A satellite and digital radio readiness
+
+- Add explicit passive Linux serial endpoint inspection and a stable planned capability registry under Hardware → Radios & Networks. No modem probing, decoder, service connection or transmission; no new dependency or persistent data. See [Phase 10](docs/SATELLITE_DIGITAL_RADIO.md) and [validation](docs/RELEASE_0.3.58_TESTS.md).
+
+## OpenRF v0.3.57 — Phase 9E vault input hardening and adversarial tests
+
+- Reject duplicate JSON keys, nonstandard constants and non-UTF-8 input on vault requests and authenticated payloads; reject malformed action types explicitly. Discard late verification status after concealment and reduce input spellcheck exposure. Exercise near-capacity HTTP restore and backup, malformed data and filesystem hazards. Scoped software phase complete; independent review and native/browser acceptance gates remain open. See [vault guide](docs/PERSONAL_VAULT.md) and [validation](docs/RELEASE_0.3.57_TESTS.md).
+
+## OpenRF v0.3.56 — Phase 9D encrypted vault recovery
+
+- Add authenticated encrypted backup download, validated no-overwrite restore to a missing vault, and atomic passphrase rotation; all end verification. Old backups retain original passphrases. No forgotten-passphrase reset, secure erasure, or production assurance. See [vault guide](docs/PERSONAL_VAULT.md) and [validation](docs/RELEASE_0.3.56_TESTS.md).
+
+## OpenRF v0.3.55 — Phase 9C experimental encrypted personal records
+
+- Add bounded encrypted notes, personal records and opaque small documents, authenticated list/read/add/replace/delete, per-operation passphrase verification and cooldown, permission-restricted atomic ciphertext replacement and advisory cross-process locking. Prior empty containers remain readable. No recovery, secure deletion or production security assurance; disposable test data only. See [vault guide](docs/PERSONAL_VAULT.md) and [validation](docs/RELEASE_0.3.55_TESTS.md).
+
+## OpenRF v0.3.54 — Phase 9B encrypted empty-vault storage and locking
+
+- Add create-only owner-restricted encrypted empty container beside the private database, authenticated loopback setup/verify/lock controls, fixed five-minute verification, five-second attempt cooldown and serialized cryptographic work. No plaintext fallback, retained key, content API, passphrase change or recovery. See [vault guide](docs/PERSONAL_VAULT.md) and [validation](docs/RELEASE_0.3.54_TESTS.md).
+
+## OpenRF v0.3.53 — Phase 9A vault cryptographic foundation
+
+- Add bounded internal authenticated encryption envelope using optional `cryptography` AES-256-GCM and domain-separated PBKDF2-HMAC-SHA256; document threat model and future storage/session boundaries. Add optional-backend CI tests. No vault storage, routes, unlock controls or sensitive-data ingestion. See [vault guide](docs/PERSONAL_VAULT.md) and [validation](docs/RELEASE_0.3.53_TESTS.md).
+
+## OpenRF v0.3.52 — Phase 8F scheduled check history
+
+- Add bounded private history of completed scheduled storage checks, with original thresholds, intervals, warning authorization and delivery outcomes. Atomic history/result/delivery writes, newest 128 entries retained, no canceled or rolled-back results. Expandable history view, no new live adapters or actions. See [Phase 8 guide](docs/AUTOMATION.md) and [validation](docs/RELEASE_0.3.52_TESTS.md).
+
+## OpenRF v0.3.51 — Phase 8E scheduled storage notification safety
+
+- Add explicit per-launch opt-in for automatic private storage warnings. Persistent low-episode suppression, 15-minute monotonic cooldown, bounded inbox and atomic result/delivery. Preserve old inbox IDs, acknowledgment and sequence during source-constraint migration. No other live rules or hardware actions. See [Phase 8 guide](docs/AUTOMATION.md) and [validation](docs/RELEASE_0.3.51_TESTS.md).
+
+## OpenRF v0.3.50 — Phase 8D scheduled local storage checks
+
+- Add one persistent, explicitly armed filesystem-capacity schedule (60–3600 seconds) with latest UTC result, inclusive threshold, pause and deletion. Authorization is process-local; no restart catch-up, automatic notifications or hardware actions. See [Phase 8 guide](docs/AUTOMATION.md) and [validation](docs/RELEASE_0.3.50_TESTS.md).
+
+## OpenRF v0.3.49 — Phase 8C private local notification inbox
+
+- Add explicit operator notices and separately labeled simulated rule delivery tests with severity, UTC timestamps, acknowledgment and acknowledged-only deletion. Bounded private SQLite storage; no live rule execution, automatic delivery or hardware actions. See [Phase 8 guide](docs/AUTOMATION.md) and [validation](docs/RELEASE_0.3.49_TESTS.md).
+
+## OpenRF v0.3.48 — Phase 8B typed automation thresholds
+
+- Add optional inclusive battery-charge and available-storage percentage conditions, simulated values and explicit matched/not matched/unknown states. Editing a condition disables the rule for preview until explicitly enabled again. Existing rules retain event-only matching. No live readings or actions. See [Phase 8 guide](docs/AUTOMATION.md) and [validation](docs/RELEASE_0.3.48_TESTS.md).
+
+## OpenRF v0.3.47 — Phase 8A automation rule foundation
+
+- Add private bounded SQLite rule definitions, disabled by default, with explicit enable/disable/delete and side-effect-free synthetic event matching in App settings. Proposed notification text only; no live triggers, notification delivery, scheduler or hardware actions. See [Phase 8 guide](docs/AUTOMATION.md) and [validation](docs/RELEASE_0.3.47_TESTS.md).
+
+## OpenRF v0.3.46 — Phase 7J relay power planning foundation
+
+- Extend Field Toolkit Power with continuous and active relay loads, no-sun battery reserve, daily solar balance, and illustrative break-even requirements. Add Hardware guidance and native deployment acceptance checklist. No telemetry, network changes, charging or shutdown control. See [Phase 7 guide](docs/OFF_GRID_NETWORKING.md) and [validation](docs/RELEASE_0.3.46_TESTS.md).
+
+## OpenRF v0.3.45 — Phase 7I selective peer file exchange foundation
+
+- Export explicitly selected library filenames, sizes and bounded SHA-256 digests; compare manually exchanged manifests with a scanned peer library without changing content or metadata. Missing, conflicting, unavailable and unchecked entries are distinct. No automatic peer connection, transfer, or overwrite. See [Phase 7 guide](docs/OFF_GRID_NETWORKING.md) and [validation](docs/RELEASE_0.3.45_TESTS.md).
+
+## OpenRF v0.3.44 — Phase 7H HaLow backhaul inspection foundation
+
+- Integrate bounded local HaLow station association, carrier, IPv6 link-local hints and distinct-PHY gateway candidate counts in the field-network planner. No radio activation, network forwarding, routing or peer verification. Reject malformed association output and leading-option interface names. See [Phase 7 guide](docs/OFF_GRID_NETWORKING.md) and [validation](docs/RELEASE_0.3.44_TESTS.md).
+
+## OpenRF v0.3.43 — Phase 7G passive mesh inspection foundation
+
+- Add an ordinary Wi-Fi 802.11s role to the existing field-network planner. Inspect configured mesh-point roles and aggregate established peer-link counts only on explicit local inspection; do not expose peer identifiers or raw output.
+- Distinguish missing, partial, empty and unavailable peer reports. No mesh activation, forwarding, route redundancy or failover verification. See [Phase 7 guide](docs/OFF_GRID_NETWORKING.md) and [validation](docs/RELEASE_0.3.43_TESTS.md).
+
+## OpenRF v0.3.42 — Phase 7F relay compatibility foundation
+
+- Report distinct Linux PHY AP/station candidates for ordinary Wi-Fi relays and HaLow gateways. Inspect configured roles only on explicit request; no forwarding, association, credentials or external requests. Same-PHY combinations are not treated as two-radio gateways.
+- Extend the existing planner with a Wi-Fi relay mode and separate configured-role versus connectivity warnings. See [Phase 7 guide](docs/OFF_GRID_NETWORKING.md) and [validation](docs/RELEASE_0.3.42_TESTS.md). Native external repeater and forwarding validation deferred.
+
+## OpenRF v0.3.41 — Phase 7E shared guest permissions and moderation
+
+- Host can start an HTTPS announcement-only board, enable or pause all guest posts, change the notice, remove individual messages or clear the board without ending file sharing.
+- Authenticated private management route requires explicit confirmation and a matching board-session identifier. Existing guest credentials do not confer moderation authority; paused posting is enforced server-side, including stale guest forms. Existing API callers that enable the board without specifying posting permission retain prior behavior.
+- See [Phase 7 guide](docs/OFF_GRID_NETWORKING.md) and [validation](docs/RELEASE_0.3.41_TESTS.md). Individual guest accounts and revocation remain deferred.
+
+## OpenRF v0.3.40 — Phase 7D local bulletin board and shared messaging
+
+- Optional HTTPS-only session board with a frozen host notice and bounded guest posts; shared credentials do not identify individual guests. No emergency dispatch, private messaging, persistent archive or mesh relay.
+- Strict origin and per-session form token, bounded body, rate/capacity limits, escaped plain text and expiry checks. Default file sharing remains read-only; private management routes remain inaccessible.
+- See [Phase 7 guide](docs/OFF_GRID_NETWORKING.md) and [validation](docs/RELEASE_0.3.40_TESTS.md).
+
+## OpenRF v0.3.39 — Phase 7C selected map and file transfers
+
+- Extend the dedicated Survival Library inventory/import to MBTiles, PMTiles, GPX, GeoJSON, CSV, ZIP and JPEG/PNG download-only files. Add format filters and a separate map group in the guest portal.
+- Retain explicit selection, revision/descriptor checks, session authentication, expiration, bounded range downloads and attachment-only handling. No live tile service, private map-store access, archive extraction or automatic sharing. Review complete file contents and redistribution rights before selecting.
+- See [Phase 7 guide](docs/OFF_GRID_NETWORKING.md) and [validation](docs/RELEASE_0.3.39_TESTS.md).
+
+## OpenRF v0.3.38 — Phase 7B browser-based offline information portal
+
+- Reuse the existing authenticated, temporary, read-only Survival Library guest server. Group selected content into reading, archive and media sections, with local navigation, session time and transport warnings.
+- Keep file selection indices, download and preview routes, authorization and native Kiwix policy unchanged; recheck session validity before returning the page. No external resources or scripts. Maps, bulletin board and messaging remain future work.
+- See [Phase 7 guide](docs/OFF_GRID_NETWORKING.md) and [validation](docs/RELEASE_0.3.38_TESTS.md).
+
+## OpenRF v0.3.37 — Phase 7A Local Wi-Fi hotspot readiness and recovery
+
+- Reuse the existing explicit WPA2 NetworkManager hotspot workflow. Add passive adapter preflight, distinguish disconnected candidates from busy, unmanaged, unavailable or unknown adapters, and gate Start in the UI.
+- Verify tracked profile identity before reporting activation; retain the ownership record when profile/adapter queries fail instead of treating transient errors as deletion. Existing API paths, local authentication and explicit consent unchanged.
+- Document host networking limits, password exposure to local process inspection and native hardware acceptance. No guest portal, client connectivity or internet isolation claim. See [Phase 7 guide](docs/OFF_GRID_NETWORKING.md) and [validation](docs/RELEASE_0.3.37_TESTS.md).
+
+## OpenRF v0.3.36 — Phase 6F Offline propagation reports and comparison
+
+- Explicit private JSON export of modeled results and inputs; optional operator-reported point-link received-power comparison with timestamp, receiver/method, uncertainty and matching-condition confirmation. Unknown model residuals remain null. No automatic storage, network or radio activity. See [radio propagation](docs/RADIO_PROPAGATION.md) and [validation](docs/RELEASE_0.3.36_TESTS.md).
+
+## OpenRF v0.3.35 — Phase 6E Discrete modeled radio coverage
+
+- Add opt-in radial coverage modes to the existing local propagation tool: 36 receiver locations, bounded sampling, terrain-dependent margin classifications, north-up point diagram and coordinate list. Unknown data or screened estimates remain unknown. No continuous coverage claim, RF measurement, network activity, new route or storage. See [radio propagation](docs/RADIO_PROPAGATION.md) and [validation](docs/RELEASE_0.3.35_TESTS.md).
+
+## OpenRF v0.3.34 — Phase 6D Modeled radio link budgets
+
+- Add opt-in link budget inputs, a free-space reference and illustrative dominant sampled single-edge loss scenario with missing-terrain and approximation screening. Retain existing terrain, LOS and Fresnel request contracts. No measured RF, new mandatory dependencies, network or transmission activity. See [radio propagation](docs/RADIO_PROPAGATION.md) and [validation](docs/RELEASE_0.3.34_TESTS.md).
+
+## OpenRF v0.3.33 — Phase 6C Sampled Fresnel clearance
+
+- Adds optional first Fresnel zone radius and 60% clearance target in both effective-Earth models, with explicit frequency, separate LOS/Fresnel verdicts, missing-data handling and a purple lower-boundary plot.
+- Preserves terrain-only and LOS-only contracts; no mandatory dependencies, network activity or RF measurements. No diffraction or connectivity prediction. See [radio propagation](docs/RADIO_PROPAGATION.md) and [validation](docs/RELEASE_0.3.33_TESTS.md).
+
+## OpenRF v0.3.32 — Phase 6B Sampled radio line of sight
+
+Extend the local terrain profile with opt-in antenna heights above ground, geometric Earth or assumed 4/3 effective radius, sampled interior clearance and obstruction visualization. Missing endpoints or incomplete unobstructed paths remain unknown. No measured coverage, Fresnel or path-loss verdict. Preserve the existing terrain-only API and authentication. See [validation](docs/RELEASE_0.3.32_TESTS.md).
+
 ## OpenRF v0.3.31 — Phase 6A Local radio terrain profiles
 
 - Add bounded spherical great-circle HGT sampling, explicit manual endpoints, a gap-aware chart and unverified source attribution. No online, GPS, saved profile or RF verdict. See [Radio Propagation](docs/RADIO_PROPAGATION.md) and [validation](docs/RELEASE_0.3.31_TESTS.md).

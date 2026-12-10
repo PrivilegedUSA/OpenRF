@@ -31,7 +31,7 @@ class DomainExtractionTests(unittest.TestCase):
                 self.assertTrue(all(path == '/api/' for path in paths), paths)
 
     def test_library_routes_registered_with_original_body_mode(self):
-        self.assertEqual(len(library.ROUTES), 53)
+        self.assertEqual(len(library.ROUTES), 56)  # Current library route inventory (already 56 in v0.3.66).
         for route in library.ROUTES:
             stage = 'early' if route.method == 'POST' else 'normal'
             self.assertIs(ROUTER.match(route.method, route.path, stage), route)

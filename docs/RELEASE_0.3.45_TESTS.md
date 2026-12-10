@@ -1,0 +1,7 @@
+# OpenRF v0.3.45 — Phase 7I
+
+Baseline v0.3.44. Manual peer checksum manifest export and read-only comparison of explicitly selected library files. No automatic transport, trust or overwrite; no mandatory dependencies or database migrations. Two private API routes. See [Phase 7 guide](OFF_GRID_NETWORKING.md).
+
+Changed: `openrf/survival_peer_sync.py`, `openrf/routes/library.py`, `openrf/router.py`, `openrf/static/survival-library.js`, `tools/frontend_html/page-emergency.html`, generated HTML and version markers, `tests/test_survival_peer_sync_v345.py`, `tests/test_survival_peer_sync_frontend_v345.js`, router test, API inventory, roadmap, README and release history.
+
+Validation: 4 new peer-manifest Python tests and 50 total focused Python tests passed (sharing, portal, transfer, guest board/moderation, migration and router). All 254 JavaScript suites passed. Python source validation covered 462 files. Version markers, generated HTML, API inventory and release-history checks passed. Installed wheel smoke passed (312 package files checked byte-for-byte, authenticated startup, offline assets, default/reduced profiles, credential rotation and shutdown). Full Python regression not run. Physical device-to-device exchange, native hardware, browser rendering, Windows installation and GitHub Actions remain unverified. Reproduce with `python -m unittest discover -s tests -p test_survival_peer_sync_v345.py -v` and `node tests/test_survival_peer_sync_frontend_v345.js`.

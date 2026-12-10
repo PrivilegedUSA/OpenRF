@@ -1,0 +1,7 @@
+# OpenRF v0.3.40 — Phase 7D
+
+Baseline v0.3.39. Optional HTTPS-only shared session bulletin board, host notice and guest posts. Changes: guest board and portal, guest request handler, existing private library start/status contract, library UI, focused tests and release metadata. No new mandatory dependencies, private API routes or database migrations. See [Phase 7 guide](OFF_GRID_NETWORKING.md).
+
+Validation results recorded below. Full Python regression and native guest device, rendered browser, hardware and GitHub CI validation remain pending.
+
+60 focused Python tests passed across guest (26, including 3 new TLS board tests), sharing (8), transport (7), library HTTP (1) and router (18). After final board-page referrer policy adjustment, all 14 board/portal/sharing tests passed again. The additional request-boundary run has no confirmed final result. All 252 JavaScript suites passed. Python source checks (456 files), generated HTML, version, API inventory and release history passed. Final installed wheel smoke passed (311 files, authenticated default/reduced profiles). Tests used local TLS and synthetic text, not a real guest browser; board form submission in a rendered browser and native connectivity remain unverified. No full Python regression. Board landing page uses same-origin referrer policy (external referrers suppressed) to support same-origin form Origin validation; other guest responses retain no-referrer. Reproduce board tests with `python -m unittest discover -s tests -p test_survival_guest_board_v340.py -v`.

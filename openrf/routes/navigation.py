@@ -145,12 +145,20 @@ def post_field_terrain(self, body):
 
 
 def post_radio_terrain_profile(self, body):
-    from ..radio_propagation import path_points, terrain_profile
-    distance, points = path_points(body)
+    from ..radio_propagation import (profile_request, terrain_profile, add_line_of_sight,
+                                     coverage_request, coverage_report)
+    coverage = coverage_request(body) if 'coverage' in body else None
+    if coverage is None:
+        distance, points, model = profile_request(body)
     if not self.server.terrain_lock.acquire(blocking=False):
         return self._error(409, 'Another local terrain operation is in progress.')
     try:
-        return self._json(200, terrain_profile(self.server.terrain_directory, distance, points))
+        if coverage is not None:
+            return self._json(200, coverage_report(self.server.terrain_directory, *coverage))
+        profile = terrain_profile(self.server.terrain_directory, distance, points)
+        if model is not None:
+            add_line_of_sight(profile, distance, model)
+        return self._json(200, profile)
     finally:
         self.server.terrain_lock.release()
 

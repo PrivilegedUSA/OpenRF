@@ -11,6 +11,19 @@ const C = (() => {
   const link=(mhz,km,tx,g1,g2,l1,l2,sensitivity)=>{positive(mhz,'Frequency');positive(km,'Distance');[tx,g1,g2,sensitivity].forEach((x)=>finite(x,'Power or gain'));nonneg(l1,'Transmit loss');nonneg(l2,'Receive loss');const loss=20*Math.log10(4*Math.PI*km*1000*mhz*1e6/299792458), received=tx+g1+g2-l1-l2-loss;return {loss,received,margin:received-sensitivity,eirp:tx+g1-l1};};
   const battery=(volts,ah,watts,usable,eff)=>{positive(volts,'Voltage');positive(ah,'Capacity');positive(watts,'Load');range(usable,0.01,100,'Usable capacity');range(eff,0.01,100,'Efficiency');const nominal=volts*ah, delivered=nominal*usable/100*eff/100;return {nominal,delivered,hours:delivered/watts};};
   const solar=(watts,sun,eff,load,capacity)=>{positive(watts,'Panel rating');range(sun,0,24,'Peak sun hours');range(eff,0.01,100,'System efficiency');nonneg(load,'Daily load');positive(capacity,'Energy to replace');const daily=watts*sun*eff/100,net=daily-load;return {daily,net,days:net>0?capacity/net:null};};
+  // Planning at the regulated load bus; not a battery management or charging controller.
+  const relayPower=(base,extra,duty,volts,ah,usable,conversion,panel,sun,harvest,reserveDays)=>{
+    range(base,0.01,10000,'Continuous load (W)');range(extra,0,10000,'Additional active load (W)');range(duty,0,100,'Active time (%)');
+    range(volts,0.1,1000,'Pack voltage');range(ah,0.01,100000,'Pack capacity');range(usable,0.01,100,'Usable capacity');range(conversion,0.01,100,'Battery conversion efficiency');
+    range(panel,0,100000,'Panel rating');range(sun,0,24,'Peak sun hours');range(harvest,0.01,100,'Solar-to-load efficiency');range(reserveDays,0.1,30,'No-sun reserve days');
+    const average=base+extra*duty/100, daily=24*average;
+    const pack=battery(volts,ah,average,usable,conversion);
+    const dailySolar=panel*sun*harvest/100, balance=dailySolar-daily;
+    const reserveEnergy=daily*reserveDays, requiredNominal=reserveEnergy/(usable/100*conversion/100);
+    return {average,daily,peak:base+extra,nominal:pack.nominal,delivered:pack.delivered,noSunHours:pack.hours,
+      dailySolar,balance,reserveEnergy,requiredNominal,requiredAh:requiredNominal/volts,
+      reserveMet:pack.delivered>=reserveEnergy,breakEvenPanel:sun>0?daily/(sun*harvest/100):null};
+  };
   const ohm=(a,b,mode)=>{positive(a,'First value');positive(b,'Second value');let v,i,r,p;switch(mode){case 'VI':v=a;i=b;r=v/i;break;case 'VR':v=a;r=b;i=v/r;break;case 'IR':i=a;r=b;v=i*r;break;case 'PV':p=a;v=b;i=p/v;r=v/i;break;case 'PI':p=a;i=b;v=p/i;r=v/i;break;case 'PR':p=a;r=b;i=Math.sqrt(p/r);v=i*r;break;default:throw Error('Select an electrical input pair.');}return {v,i,r,p:v*i};};
   const latlon=(lat,lon)=>{range(lat,-90,90,'Latitude');range(lon,-180,180,'Longitude');};
   const dms=(n,axis)=>{const max=axis==='lat'?90:180;range(n,-max,max,'Coordinate');const ticks=Math.round(Math.abs(n)*3600*100);const d=Math.floor(ticks/360000),m=Math.floor(ticks%360000/6000),s=ticks%6000/100;return `${d}° ${m}′ ${s.toFixed(2)}″ ${axis==='lat'?(n<0?'S':'N'):(n<0?'W':'E')}`;};
@@ -33,7 +46,7 @@ const C = (() => {
     const age=(now-Date.parse(fix.utc_timestamp))/1000;
     return Number.isFinite(age)&&age>=-3&&age<=15&&Number.isFinite(fix.latitude)&&Math.abs(fix.latitude)<=90&&Number.isFinite(fix.longitude)&&Math.abs(fix.longitude)<=180&&Number.isFinite(fix.accuracy_m)&&fix.accuracy_m>=0;
   };
-  return {frequency,antenna,link,battery,solar,ohm,dms,decimal,distance,dbm,slope,sun,moon,compass,deviceTime,usableFix};
+  return {frequency,antenna,link,battery,solar,relayPower,ohm,dms,decimal,distance,dbm,slope,sun,moon,compass,deviceTime,usableFix};
 })();
 if(typeof module!=='undefined')module.exports=C;
 

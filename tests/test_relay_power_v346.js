@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict');
+const C=require('../openrf/static/field-calculations.js');
+const args=[5,3,25,12,20,80,90,60,4,75,2];
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
+const r=C.relayPower(...args);
+near(r.average,5.75);near(r.peak,8);near(r.daily,138);near(r.delivered,172.8);near(r.noSunHours,172.8/5.75);near(r.dailySolar,180);near(r.balance,42);near(r.reserveEnergy,276);near(r.requiredNominal,276/.72);near(r.requiredAh,276/.72/12);near(r.breakEvenPanel,46);assert.equal(r.reserveMet,false);
+const vary=(index,value)=>C.relayPower(...args.map((x,i)=>i===index?value:x));
+near(vary(2,0).average,5);near(vary(2,100).average,8);assert.equal(vary(4,100).reserveMet,true);assert.equal(vary(8,0).breakEvenPanel,null);near(vary(8,0).balance,-138);near(vary(7,0).balance,-138);near(vary(7,46).balance,0);
+for(const [i,v] of [[0,0],[1,-1],[2,101],[3,0],[4,0],[5,0],[6,101],[7,-1],[8,25],[9,0],[10,0],[0,Infinity],[8,NaN],[1,'3']])assert.throws(()=>vary(i,v));
+const fs=require('node:fs');const ui=fs.readFileSync('openrf/static/field-toolkit.js','utf8');assert(ui.includes("power:['battery','solar','relay-power','ohm']"));assert(ui.includes('C.relayPower(v.base,v.extra,v.duty,v.v,v.ah,v.usable,v.conv,v.panel,v.sun,v.harvest,v.days)'));assert(fs.readFileSync('openrf/static/index.html','utf8').includes('Relay node power planner'));
+console.log('PASS relay power planning, zero-sun, reserve, duty cycle and input bounds');

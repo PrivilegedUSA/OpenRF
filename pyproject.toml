@@ -24,6 +24,8 @@ reticulum = ["rns", "lxmf"]
 serial = ["pyserial"]
 radio-bluetooth = ["benlink"]
 encrypted-backup = ["cryptography"]
+personal-vault = ["cryptography"]
+satellite-orbit = ["sgp4>=2.23,<3"]
 coverage-compiler = ["pyshp", "pyproj", "shapely"]
 packaging = ["build>=1.2", "setuptools>=77"]
 

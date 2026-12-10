@@ -1,0 +1,11 @@
+# OpenRF v0.3.72 — Phase 11F
+
+Baseline v0.3.71. Manual receiver-reported weather exchange and separate historical peer archive; no live transport, hardware proof, sensor control or automatic alerts. One additive table and one private POST route; no mandatory dependencies.
+
+Changed: `openrf/device_sensors.py`, `openrf/storage.py`, `openrf/device_profile.py`, `openrf/routes/system.py`, `openrf/static/app-settings.js`, `tools/frontend_html/page-settings.html`, generated HTML, `tests/test_device_sensors_v372.py`, `tests/test_device_sensors_v372.js`, `tests/test_router.py`, version metadata and documentation.
+
+Manual smoke: create independent test profiles, enroll cards and share a disposable random pair key privately. Save a receiver-reported weather sample using an existing authorized weather source, load eligible readings, select and review one, prepare, copy and verify on the recipient. Re-enter key and confirm archive. Verify original UTC, source kind, SI values and sender ID; local weather archive and alerts remain unchanged. Repeat import, alter content, use wrong key, remove peer and retry: reject as appropriate. No live validation claim. See [device ecosystem guide](DEVICE_ECOSYSTEM.md).
+
+Validation results recorded below.
+
+98 focused Python tests passed (four new sensor exchange tests including two independent databases, tamper rejection, concurrent duplicates, archive capacity, persistence, local weather separation and private HTTP authorization). All 278 JavaScript suites passed, including the new source selection, preview binding, consent, archive rendering and forged/stale response tests. 509 Python sources compile and pass best-effort Python 3.11 grammar checks; generated HTML, release identifiers, 364-route API inventory and release history checks passed. Installed-wheel smoke completed successfully, including authenticated loopback startup. The first combined regression command timed out before final status capture; the focused Python and JavaScript runs were repeated with explicit exit statuses of zero. Full Python regression, pinned lint/type checks, physical sensors, independent review, rendered-browser testing, Windows installation and GitHub Actions not run. No live transport or receiver validation claim.

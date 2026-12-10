@@ -1,0 +1,30 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('openrf/static/index.html','utf8');
+const ids=['personal-vault-panel','vault-refresh','vault-create','vault-unlock','vault-lock','vault-passphrase','vault-confirmation','vault-status','vault-content-controls','vault-record-select','vault-list','vault-read','vault-add','vault-update','vault-delete','vault-kind','vault-title','vault-text','vault-document'];
+const nodes=Object.fromEntries(ids.map(id=>[id,{value:'',disabled:false,textContent:'',items:[],files:[],listeners:{},addEventListener(k,f){this.listeners[k]=f;},replaceChildren(...items){this.items=items;this.value='';},add(item){this.items.push(item);}}]));
+for(const id of ids)assert(html.includes(`id="${id}"`));
+let calls=[],state='locked',timer=null,consent=true,hiddenCallback,resolveRead;
+const id='a'.repeat(32),base=()=>({state,crypto_available:true,content_enabled:true,session_seconds:state==='unlocked'?300:0,retry_seconds:0});
+const document={hidden:false,getElementById:k=>nodes[k],addEventListener(k,f){if(k==='visibilitychange')hiddenCallback=f;}};
+const context={document,window:{confirm:()=>consent,addEventListener(){}},Option:function(text,value){this.text=text;this.value=value;},setTimeout:f=>{timer=f;return 1;},clearTimeout:()=>{timer=null;},OpenRFCore:{jsonRequest:async(path,method,body,options)=>{
+ assert.equal(path,'/api/vault');assert.equal(options.noStore,true);calls.push(body?{...body}:null);
+ if(method==='GET')return base();
+ assert.equal(body.confirmed,true);assert.equal(nodes['vault-passphrase'].value,'');
+ if(body.action==='unlock')state='unlocked';
+ if(body.action==='lock')state='locked';
+ if(body.action==='list')return {...base(),records:[{id,kind:'note',title:'<script>test</script>'}]};
+ if(body.action==='read')return await new Promise(resolve=>{resolveRead=()=>resolve({...base(),record:{id,kind:'note',title:'sample',content:'private <img>'}});});
+ return base();
+}}};
+vm.runInNewContext(fs.readFileSync('openrf/static/app-settings.js','utf8'),context);
+const click=k=>nodes[k].listeners.click(),password=()=>{nodes['vault-passphrase'].value='disposable test passphrase';};
+(async()=>{
+ assert(nodes['vault-content-controls'].disabled);await click('vault-refresh');password();await click('vault-unlock');assert(!nodes['vault-content-controls'].disabled);
+ await click('vault-list');assert.equal(calls.length,2);password();await click('vault-list');assert.equal(nodes['vault-record-select'].items[1].text,'note: <script>test</script>');
+ nodes['vault-record-select'].value=id;password();let pending=click('vault-read');resolveRead();await pending;assert.equal(nodes['vault-text'].value,'private <img>');
+ nodes['vault-kind'].value='note';nodes['vault-title'].value='edited';nodes['vault-text'].value='sample';password();await click('vault-update');assert.equal(calls.at(-1).content,'sample');assert.equal(nodes['vault-text'].value,'');
+ password();await click('vault-list');nodes['vault-record-select'].value=id;password();pending=click('vault-read');document.hidden=true;hiddenCallback();resolveRead();await pending;assert.equal(nodes['vault-text'].value,'');assert.equal(nodes['vault-record-select'].value,'');
+ document.hidden=false;password();await click('vault-list');nodes['vault-text'].value='draft';timer();assert(nodes['vault-content-controls'].disabled);assert.equal(nodes['vault-text'].value,'');
+ console.log('PASS: vault content reauthentication, safe text, update and concealment of delayed responses');
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -223,6 +223,32 @@ class Repository:
             journal_links.init(db)
             from . import network_history
             network_history.init(db)
+            from . import automation, automation_notifications, automation_scheduler
+            automation.init(db)
+            automation_notifications.init(db)
+            automation_scheduler.init(db)
+            from . import satellite_queue
+            satellite_queue.init(db)
+            from . import remote_profiles
+            remote_profiles.init(db)
+            from . import remote_layouts
+            remote_layouts.init(db)
+            from . import hardware_validation
+            hardware_validation.init(db)
+            from . import ir_remote
+            ir_remote.init(db)
+            from . import subghz_pairing
+            subghz_pairing.init(db)
+            from . import device_profile
+            device_profile.init(db)
+            from . import device_peers
+            device_peers.init(db)
+            from . import device_messages
+            device_messages.init(db)
+            from . import device_sync
+            device_sync.init(db)
+            from . import device_sensors
+            device_sensors.init(db)
             camera_catalog.init(db)
             chirp_channels.init(db)
             ham_operating.init(db)

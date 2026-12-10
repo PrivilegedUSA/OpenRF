@@ -1,0 +1,7 @@
+# OpenRF v0.3.59 — Phase 10B
+
+Baseline v0.3.58. Experimental offline manually supplied single TLE prediction, optional SGP4, conservative seven-day epoch window, TEME position and approximate geocentric coordinates. Changed satellite backend, hardware route, existing satellite UI and HTML, optional dependency and CI, tests and generated release documentation. One private POST route; no mandatory dependencies or database migration. No automated download, tracking, saved catalog, observer/pass calculations or alerts.
+
+The local interpreter lacks sgp4; pip and direct package retrieval failed. The actual numerical reference is therefore pending, and the test skips when missing. Dedicated CI asserts backend availability before executing the reference. Mock and validation tests do not prove numerical accuracy. Native hardware, full Python regression, rendered browser, Windows installation and GitHub Actions not tested.
+
+Local validation: focused Python suite ran 36 tests, 35 passed and 1 real-engine numerical test skipped. First HTTP test attempted JSON decoding of an unauthenticated empty body; corrected the test to inspect status and raw response, then reran successfully. Frontend tests including all 265 JavaScript suites reached completion; source checks passed (485 Python files), generated HTML/version and API inventory passed (349 routes). Installed-wheel smoke passed (323 package files verified), including authenticated startup without SGP4. No claim of numerical propagation or geographic accuracy validation.

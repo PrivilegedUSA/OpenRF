@@ -19,6 +19,13 @@
             <div class="weather-metric"><span>Humidity</span><strong id="weather-humidity">—</strong><small id="weather-humidity-meta">No recorded value</small></div>
             <div class="weather-metric"><span>Rainfall · interval</span><strong id="weather-rain">—</strong><small id="weather-rain-meta">No recorded value</small></div>
           </div>
+          <div class="weather-metrics" aria-label="Last saved atmospheric and air-quality measurements">
+            <div class="weather-metric"><span>Pressure</span><strong id="weather-pressure">—</strong><small id="weather-pressure-meta">No recorded value</small></div>
+            <div class="weather-metric"><span>PM2.5</span><strong id="weather-pm25">—</strong><small id="weather-pm25-meta">No recorded value</small></div>
+            <div class="weather-metric"><span>PM10</span><strong id="weather-pm10">—</strong><small id="weather-pm10-meta">No recorded value</small></div>
+            <div class="weather-metric"><span>CO₂</span><strong id="weather-co2">—</strong><small id="weather-co2-meta">No recorded value</small></div>
+          </div>
+          <p class="small muted">Optional air-quality measurements are source-reported concentrations, not AQI, a health assessment, or a certified safety alarm. Missing values stay blank; only enter directly measured CO₂, not VOC-derived equivalent CO₂; the app cannot verify sensor technology.</p>
           <p class="small muted weather-disclaimer">These values come only from saved observations and may be old. Every reading retains its station, timestamps, units and origin. Ecowitt LAN snapshots are marked GATEWAY REPORTED / UNVERIFIED with OpenRF's fetch time, not the sensor's measurement time. No live connection or forecast is inferred.</p>
           <div class="panel weather-section weather-alerts">
             <div class="panel-title"><h3>Freshness &amp; local alerts</h3><span class="pill" id="weather-freshness-badge">NO SAVED RECORD</span></div>
@@ -112,6 +119,10 @@
               <div class="weather-input-grid">
                 <label>Temperature (°F)<input class="field" id="weather-manual-temp" type="number" step="any" placeholder="Optional"></label>
                 <label>Humidity (%)<input class="field" id="weather-manual-humidity" type="number" step="any" min="0" max="100" placeholder="Optional"></label>
+                <label>Pressure (hPa)<input class="field" id="weather-manual-pressure" type="number" step="any" min="300" max="1150" placeholder="Optional"></label>
+                <label>PM2.5 (µg/m³)<input class="field" id="weather-manual-pm25" type="number" step="any" min="0" max="100000" placeholder="Optional"></label>
+                <label>PM10 (µg/m³)<input class="field" id="weather-manual-pm10" type="number" step="any" min="0" max="100000" placeholder="Optional"></label>
+                <label>Measured CO₂ (ppm)<input class="field" id="weather-manual-co2" type="number" step="any" min="0" max="1000000" placeholder="Optional"></label>
                 <label>Wind speed (mph)<input class="field" id="weather-manual-wind" type="number" step="any" min="0" placeholder="Optional"></label>
                 <label>Wind gust (mph)<input class="field" id="weather-manual-gust" type="number" step="any" min="0" placeholder="Optional"></label>
                 <label>Wind direction (°)<input class="field" id="weather-manual-direction" type="number" step="any" min="0" max="360" placeholder="Optional"></label>
@@ -155,7 +166,7 @@
             <div class="weather-history-filters">
               <label>Station<select class="field" id="weather-history-station"><option value="">Select a station</option></select></label>
               <label>Period<select class="field" id="weather-history-days"><option value="1">Last 24 hours</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="365">Last year</option><option value="0">All saved (latest 1,000)</option></select></label>
-              <label>Measurement<select class="field" id="weather-history-metric"><option value="temperature_c">Temperature · °F</option><option value="wind_speed_mps">Wind · mph</option><option value="wind_gust_mps">Gust · mph</option><option value="humidity_pct">Humidity · %</option><option value="rain_interval_mm">Rain per interval · in</option><option value="rain_rate_mm_h">Rain rate · in/hr</option><option value="pressure_hpa">Pressure · hPa</option><option value="uv_index">UV index</option></select></label>
+              <label>Measurement<select class="field" id="weather-history-metric"><option value="temperature_c">Temperature · °F</option><option value="wind_speed_mps">Wind · mph</option><option value="wind_gust_mps">Gust · mph</option><option value="humidity_pct">Humidity · %</option><option value="rain_interval_mm">Rain per interval · in</option><option value="rain_rate_mm_h">Rain rate · in/hr</option><option value="pressure_hpa">Pressure · hPa</option><option value="uv_index">UV index</option><option value="pm25_ug_m3">PM2.5 · µg/m³</option><option value="pm10_ug_m3">PM10 · µg/m³</option><option value="co2_ppm">CO₂ · ppm</option></select></label>
             </div>
             <label class="weather-compare-toggle"><input type="checkbox" id="weather-compare-enabled"> Compare this period with the previous equal period</label>
             <div class="weather-compare-panel" id="weather-compare-panel" hidden>
@@ -169,7 +180,7 @@
             </div>
             <div class="weather-chart-wrap"><canvas id="weather-chart" width="880" height="260" role="img" aria-label="Historical observations trend. The readings table below contains the exact values.">Historical weather chart requires canvas support. Use the data table below.</canvas><p id="weather-chart-empty" class="small muted">No saved data for this period and metric.</p></div>
             <div class="weather-history-actions"><span id="weather-history-status" class="small muted" role="status" aria-live="polite">Choose a station to view history.</span><a id="weather-export" class="btn outline" href="#" download="openrf-weather-history.csv" aria-disabled="true" title="Exports up to 50,000 most recent saved records, even beyond the chart window">Export CSV · up to 50k</a></div>
-            <div class="weather-table-wrap"><table class="weather-history-table"><thead><tr><th>Recorded UTC</th><th>Origin</th><th>Temperature</th><th>Wind</th><th>Humidity</th><th>Rain interval</th></tr></thead><tbody id="weather-history-rows"><tr><td colspan="6">No weather observations saved.</td></tr></tbody></table></div>
+            <div class="weather-table-wrap"><table class="weather-history-table"><thead><tr><th>Recorded UTC</th><th>Origin</th><th>Temperature</th><th>Wind</th><th>Humidity</th><th>Rain interval</th><th>Pressure</th><th>PM2.5</th><th>PM10</th><th>CO₂</th></tr></thead><tbody id="weather-history-rows"><tr><td colspan="10">No weather observations saved.</td></tr></tbody></table></div>
           </div>
         </section>
       </section>

@@ -1,0 +1,9 @@
+# OpenRF v0.3.55 — Phase 9C
+
+Baseline v0.3.54. Experimental encrypted notes, personal records and small documents with passphrase reauthentication and atomic ciphertext replacement. Disposable data only; no recovery, secure erasure, independent review or native storage qualification. See [vault design](PERSONAL_VAULT.md).
+
+Changed: `openrf/personal_vault.py`, `openrf/vault_records.py`, `openrf/router.py`, `openrf/routes/vault.py`, `openrf/static/app-settings.js`, `tools/frontend_html/page-settings.html`, generated HTML/release markers, vault tests, optional-crypto workflow, README, roadmap, changelog, API/dependency guide and validation index. No new routes, mandatory dependencies or database migrations.
+
+Validation: 19 vault Python tests passed (6 new content tests, 7 storage/session tests and 6 crypto tests). Additional focused tests: router 18, local auth 13, release version 1, release history 3, emergency 16; total 70. All 261 JavaScript regression suites passed. 479 Python sources passed compilation and Python 3.11 grammar checks; generated HTML, synchronized version, API inventory and release history checks passed. Installed wheel smoke passed, including authenticated startup, reduced profile and 320 package files verified byte-for-byte. The archive builder performs complete release validation; compare against the prior bundle to confirm no files removed.
+
+Full Python regression and rendered browser checks not run. No native Pi, Windows-mounted filesystem, power-loss, browser download, independent security or GitHub Actions validation. Content downloads are generated `.bin` files (not original filenames/extensions). Five-second cooldown for each content attempt, independent of the fixed five-minute verification window. Existing 9B empty vaults are readable; older releases cannot read the populated container. Do not store real secrets before recovery and review.

@@ -9,6 +9,7 @@ from ..router import Route
 from ..response_security import DOCUMENT_MEDIA_POLICY, send_security_headers
 from .. import survival_portable, survival_ai, survival_models, survival_education, survival_ai_history
 from .. import survival_documents as documents
+from .. import survival_peer_sync
 
 def library_get_document(self, body):
     path = urlparse(self.path).path
@@ -260,12 +261,26 @@ def library_post_sharing_start(self, body):
     manager = self.server.survival_sharing
     if self.server.survival_library is None or manager is None:
         return self._error(503, 'Survival Library unavailable')
-    body = _sharing_body(self, {'confirm', 'address', 'files', 'minutes'}, {'transport', 'confirm_cleartext'})
+    body = _sharing_body(self, {'confirm', 'address', 'files', 'minutes'}, {'transport', 'confirm_cleartext', 'enable_board', 'bulletin', 'allow_posts'})
     try:
         return self._json(200, manager.start(body['address'], body['files'], body['minutes'],
-            body.get('transport', 'https'), confirm_cleartext=body.get('confirm_cleartext', False)))
+            body.get('transport', 'https'), confirm_cleartext=body.get('confirm_cleartext', False),
+            enable_board=body.get('enable_board', False), bulletin=body.get('bulletin', ''),
+            allow_posts=body.get('allow_posts', True)))
     except (OSError, sqlite3.Error):
         return self._error(503, 'Local address, file or storage unavailable')
+
+
+def library_post_sharing_moderate(self, body):
+    manager = self.server.survival_sharing
+    if self.server.survival_library is None or manager is None:
+        return self._error(503, 'Survival Library unavailable')
+    body = _sharing_body(self, {'confirm', 'session_id', 'action'}, {'value'})
+    action = body['action']
+    if (not isinstance(action, str) or action not in ('set_posting', 'set_notice', 'remove', 'clear')
+            or ('value' in body) != (action != 'clear')):
+        raise RequestValidationError('Invalid moderation fields')
+    return self._json(200, manager.moderate(body['session_id'], action, body.get('value')))
 
 
 def library_post_sharing_stop(self, body):
@@ -299,6 +314,20 @@ def library_post_portable_restore(self, body):
         return self._json(200, survival_portable.restore(library, body['manifest']))
     except (OSError, sqlite3.Error):
         return self._error(503, 'Local address, file or storage unavailable')
+
+
+def library_post_peer_manifest(self, body):
+    library = self.server.survival_library
+    if library is None or self.server.survival_sharing is None:
+        return self._error(503, 'Survival Library unavailable')
+    exporting = urlparse(self.path).path == '/api/emergency/survival-library/peer/export'
+    body = _sharing_body(self, {'confirm', 'files' if exporting else 'manifest'})
+    try:
+        result = (survival_peer_sync.export(library, body['files']) if exporting else
+                  survival_peer_sync.compare(library, body['manifest']))
+        return self._json(200, result)
+    except (OSError, sqlite3.Error):
+        return self._error(503, 'Local library storage unavailable')
 
 
 def library_post_document_import(self, body):
@@ -498,9 +527,12 @@ ROUTES = (
     Route('POST', '/api/emergency/survival-library/migration/resume', library_post_migration_preview, stage='early'),
     Route('POST', '/api/emergency/survival-library/migration/abandon', library_post_migration_preview, stage='early'),
     Route('POST', '/api/emergency/survival-library/sharing/start', library_post_sharing_start, stage='early'),
+    Route('POST', '/api/emergency/survival-library/sharing/moderate', library_post_sharing_moderate, stage='early'),
     Route('POST', '/api/emergency/survival-library/sharing/stop', library_post_sharing_stop, stage='early'),
     Route('POST', '/api/emergency/survival-library/portable/export', library_post_portable_export, stage='early'),
     Route('POST', '/api/emergency/survival-library/portable/restore', library_post_portable_restore, stage='early'),
+    Route('POST', '/api/emergency/survival-library/peer/export', library_post_peer_manifest, stage='early'),
+    Route('POST', '/api/emergency/survival-library/peer/compare', library_post_peer_manifest, stage='early'),
     Route('POST', '/api/emergency/survival-library/document/import', library_post_document_import, stage='early'),
     Route('POST', '/api/emergency/survival-library/document/metadata', library_post_document_import, stage='early'),
     Route('POST', '/api/emergency/survival-library/reader/search', reader_action, stage='early'),

@@ -1,0 +1,5 @@
+# OpenRF v0.3.62 — Phase 10E
+
+Baseline v0.3.61. Offline candidate RockBLOCK SBD codec, private preview route, readiness status, existing satellite panel, tests and documentation. No mandatory dependency, database migration, serial access, service request, transmission, queue or delivery. No hardware/service selected. Full Python regression, rendered browser, Windows installation and CI not run.
+
+Final regression: five new codec tests passed (vendor reference frame, UTF-8 boundaries and checksum wrap, corrupt frames, test-only contract, HTTP authorization/no-store). Focused regression 63 tests: 61 passed, two existing real-SGP4 tests skipped. All 268 JavaScript suites passed with individual zero exit codes, including explicit test confirmation, both codec directions, stale response clearing and rejection of false delivery claims. 491 Python sources compile; generated HTML, synchronized release identifiers and 352-route API inventory verified. Installed-wheel smoke passed (326 files, authenticated loopback startup and shutdown). No full Python suite, real modem, live service or independent hardware testing. No actual cost or delivery verification.

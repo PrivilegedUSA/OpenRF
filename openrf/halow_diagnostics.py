@@ -39,6 +39,8 @@ def _counter(path: Path) -> int | None:
 
 def _iw_link(interface: str, lookup, runner) -> str:
     """Read an existing association status; discard private command output."""
+    if not _IFACE.fullmatch(interface) or interface.startswith('-'):
+        return 'unsupported_or_unknown'
     executable = lookup('iw')
     if not executable:
         return 'tool_unavailable'
@@ -52,13 +54,15 @@ def _iw_link(interface: str, lookup, runner) -> str:
         return 'failed'
     if result.returncode != 0:
         return 'unsupported_or_failed'
-    output = str(result.stdout or '')[:4096]
+    output = str(result.stdout or '')
+    if len(output) > 65536:
+        return 'unsupported_or_unknown'
     first_line = output.splitlines()[0].strip() if output.splitlines() else ''
     if first_line == 'Not connected.':
         return 'os_reports_not_associated'
     # Linux iw commonly prints "Connected to <BSSID> (on <iface>)". Never
     # expose the BSSID, SSID, frequency, signal or rates even if returned.
-    if re.fullmatch(r'Connected to [0-9a-fA-F:]{17}(?: \(on [^\n]{1,32}\))?', first_line):
+    if re.fullmatch(r'Connected to (?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}(?: \(on ' + re.escape(interface) + r'\))?', first_line):
         return 'os_reports_associated'
     return 'unsupported_or_unknown'
 
@@ -71,7 +75,7 @@ def diagnostic_report(interface: str, *, net_root: Path = Path('/sys/class/net')
     ``readiness`` and ``net_root`` are injectable to allow hardware-free tests.
     A generic wlan/Ethernet device cannot be used by this diagnostic endpoint.
     """
-    if not isinstance(interface, str) or not _IFACE.fullmatch(interface) or interface == 'lo':
+    if not isinstance(interface, str) or not _IFACE.fullmatch(interface) or interface.startswith('-') or interface == 'lo':
         raise HaLowDiagnosticError('Choose a valid candidate HaLow interface')
     report = status_report() if readiness is None else readiness
     candidates = report.get('candidate_interfaces', [])

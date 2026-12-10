@@ -1,0 +1,7 @@
+# OpenRF v0.3.58 — Phase 10A
+
+Baseline v0.3.57. Passive offline satellite/digital-radio readiness. Changed `openrf/satellite.py`, `openrf/routes/hardware.py`, `openrf/static/satellite-readiness.js`, hardware tab grouping, frontend HTML and script inventory, API route inventory, tests, version and release/roadmap documentation. One private GET route, no mandatory dependency, no database migration. No provider or device protocol implementation.
+
+Initial checks: four new Python tests and router regression (22 total) passed, plus the new frontend and hardware tabs suites. Authentication, cross-site rejection, query rejection, no-store, empty and invalid metadata, WSL distinction and canceled report tested. Broader results below.
+
+Broader validation: 53 focused Python tests passed (including 4 new); all 264 JavaScript suites passed; 483 Python sources passed compile and Python 3.11 grammar checks. Generated HTML, release version and API inventory checks passed. Installed-wheel smoke passed, 322 package files verified byte-for-byte and authenticated startup checked. Initial broader regression identified the missing static-resource allowlist registration (2 failures); registered the script and reran the entire focused suite and wheel check successfully. No security allowlist bypass. Full Python regression, rendered browser, native Pi, physical satellite/serial hardware, actual subscription/service, Windows installation and GitHub Actions not tested. 10B next.

@@ -17,7 +17,7 @@ import threading
 import time
 
 from .drivers.serial_openrf import eligible_port, _configure, _exchange, _safe_text, SerialSensorError
-from .weather import normalize_measurements, WeatherError, normalize_time, utc_now
+from .weather import AIR_QUALITY_FIELDS, normalize_measurements, WeatherError, normalize_time, utc_now
 
 PROTOCOL = 'openrf.weather.serial.v1'
 MAX_SENSORS = 16
@@ -89,8 +89,13 @@ def parse_weather_snapshot(packet, hello, received_at_utc):
         if (sensor_id, channel) in seen:
             raise WeatherSerialError('Duplicate sensor ID/channel in one snapshot.', 'bad_weather_packet')
         seen.add((sensor_id, channel))
+        raw_values = sensor.get('measurements')
+        if isinstance(raw_values, dict) and any(
+                raw_values.get(key) is not None and type(raw_values[key]) not in (int, float)
+                for key in AIR_QUALITY_FIELDS):
+            raise WeatherSerialError('Air-quality bridge measurements must be numeric or null.', 'invalid_measurements')
         try:
-            values = normalize_measurements(sensor.get('measurements'))
+            values = normalize_measurements(raw_values)
         except WeatherError as exc:
             raise WeatherSerialError(str(exc), 'invalid_measurements') from exc
         reported = _reported_at(sensor.get('reported_at_utc'))

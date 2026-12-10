@@ -196,6 +196,7 @@ def status_report() -> dict:
             'lsusb': shutil.which('lsusb') is not None,
             'rtl_test': shutil.which('rtl_test') is not None,
             'rtl_power': rtl_power_installed,
+            'rtl_433': shutil.which('rtl_433') is not None,
             'hackrf_info': shutil.which('hackrf_info') is not None,
             'gpsd': shutil.which('gpsd') is not None,
         },

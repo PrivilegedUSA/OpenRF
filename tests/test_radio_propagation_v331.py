@@ -74,4 +74,23 @@ class RadioPropagationTests(TestCase):
                     sample.assert_not_called()
                     status,r=req();self.assertEqual(status,200);self.assertEqual(r['available_points'],3)
                     self.assertEqual(sample.call_count,3)
+                    model={'start_height_m':10,'end_height_m':20,'earth_model':'geometric'}
+                    status,r=req({**body,'line_of_sight':model});self.assertEqual(status,200)
+                    self.assertEqual(r['line_of_sight']['status'],'clear_samples')
+                    self.assertEqual(sample.call_count,6)
+                    self.assertEqual(req({**body,'line_of_sight':None})[0],400)
+                    fresnel={**body,'line_of_sight':{**model,'fresnel':{'frequency_mhz':915}}}
+                    self.assertEqual(req(fresnel,auth=False)[0],401)
+                    status,r=req(fresnel);self.assertEqual(status,200)
+                    self.assertEqual(r['fresnel']['frequency_mhz'],915)
+                    self.assertEqual(r['fresnel']['available_interior_samples'],1)
+                    self.assertEqual(req({**fresnel,'line_of_sight':{**model,'fresnel':{'frequency_mhz':0}}})[0],400)
+                    budget={'tx_power_dbm':20,'tx_gain_dbi':2,'rx_gain_dbi':2,'tx_loss_db':1,'rx_loss_db':1,'extra_loss_db':0,'sensitivity_dbm':-120}
+                    link={**body,'line_of_sight':{**fresnel['line_of_sight'],'link_budget':budget}}
+                    self.assertEqual(req(link,auth=False)[0],401)
+                    self.assertEqual(req(link,origin='https://evil.example')[0],403)
+                    status,r=req(link);self.assertEqual(status,200)
+                    self.assertEqual(r['link_budget']['inputs'],budget)
+                    self.assertFalse(r['link_budget']['rf_measured'])
+                    self.assertEqual(req({**link,'line_of_sight':{**link['line_of_sight'],'link_budget':{**budget,'extra_loss_db':True}}})[0],400)
             finally:server.shutdown();server.server_close();thread.join(5)

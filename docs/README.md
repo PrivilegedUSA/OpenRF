@@ -25,6 +25,12 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 
 - [Network Toolkit](NETWORK_TOOLKIT.md): passive local interfaces, IP addresses, routes and resolver inventory; Phase 3 plan.
 
-- [Radio Propagation](RADIO_PROPAGATION.md): local radio-path terrain sampling and Phase 6 roadmap.
+- [Radio Propagation](RADIO_PROPAGATION.md): local radio-path terrain sampling, sampled clearance, link budget, discrete coverage visualization and Phase 6 roadmap.
 - [Offline Area Manager](OFFLINE_AREA_MANAGER.md): regional pack planning, offline US state/county presets, metadata comparison and Phase 5 roadmap.
 - [Map Intelligence](MAP_INTELLIGENCE.md): offline reference layers, amateur repeaters and Phase 4 plan.
+
+- [Off-Grid Information & Networking](OFF_GRID_NETWORKING.md): hotspot operation, private guest service boundaries, native acceptance and Phase 7 plan.
+
+- [Automation and notifications](AUTOMATION.md): local rule definitions, typed percentage conditions, simulated event previews, private notification inbox, recurring storage checks, opt-in storage warnings with suppression, bounded check history and outstanding live-adapter validation.
+
+- [Personal Vault](PERSONAL_VAULT.md): Phase 9 threat model, internal authenticated envelope and remaining storage/locking/security gates.

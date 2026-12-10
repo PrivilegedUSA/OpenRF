@@ -32,7 +32,10 @@ nodes['field-network-mode'].value='two_radio_gateway';
 const requests=[];
 const field={kind:'PASSIVE_FIELD_NETWORK_FOUNDATION',read_only:true,
   activation_available:false,radio_actions_performed:false,observed_at_utc:'2026-11-17T22:00:00Z',
-  mode_candidates:{two_radio_gateway:true,local_wifi_hotspot:true},
+  mode_candidates:{two_radio_gateway:true,local_wifi_hotspot:true,wifi_relay:true,wifi_mesh:true},
+  halow_backhaul_readiness:{interfaces:[{interface:'halow0',phy:'phy3',driver_hint:'morse',os_operstate:'up',os_carrier_reported:true,ipv6_link_local_present:null,configured_role:'station',os_association:'os_reports_associated',distinct_phy_access_candidates:1}],inspection_limited:true,pair_inventory_limited:true},
+  wifi_mesh_readiness:{interfaces:[{interface:'mesh0',phy:'phy2',peer_status:'reported',established_peer_links:2,peer_entries:2,unknown_peer_states:0},{interface:'mesh1',phy:'phy3',peer_status:'unavailable',established_peer_links:null,peer_entries:null}],inspection_limited:true},
+  relay_readiness:{pairs:[{access_interface:"wlan0",access_phy:"phy0",upstream_interface:"wlan1",upstream_phy:"phy1",upstream_kind:"ordinary_wifi_candidate",access_configured_role:"ap",upstream_configured_role:"station",configured_roles_match:true}]},
   proposed_roles:[{id:'two_radio_gateway',label:'Two-radio field gateway',description:'Local Wi-Fi plus HaLow'},
     {id:'local_wifi_hotspot',label:'Phone Wi-Fi hotspot',description:'Ordinary Wi-Fi'}],
   interfaces:[{name:'wlan0',classification:'ordinary_wifi_candidate',phy:'phy0',os_operstate:'up',
@@ -54,6 +57,24 @@ const flatten=id=>nodes[id].children.map(x=>(x.children||[]).map(c=>c.textConten
   assert.deepEqual(requests.map(([url])=>url),['/api/network/field-readiness']);
   assert.match(flatten('field-network-mode-detail'),/Configuration, security, hardware operation/);
   assert.match(flatten('field-network-interfaces'),/simultaneous roles: unverified/);
+  assert.match(flatten('field-network-mode-detail'),/OS reports associated/);
+  assert.match(flatten('field-network-mode-detail'),/not proof of RF, IP reachability/);
+  assert.match(flatten('field-network-mode-detail'),/IPv6 link-local: not established/);
+  assert.match(flatten('field-network-mode-detail'),/pair counts may be incomplete/);
+  nodes['field-network-mode'].value='halow_station';
+  nodes['field-network-mode'].listeners.change();
+  assert.match(flatten('field-network-mode-detail'),/HaLow backhaul inspection/);
+  assert.match(flatten('field-network-mode-detail'),/first four HaLow/);
+  nodes['field-network-mode'].value='wifi_relay';
+  nodes['field-network-mode'].listeners.change();
+  assert.match(flatten('field-network-mode-detail'),/wlan0 \(phy0\) → wlan1 \(phy1\)/);
+  assert.match(flatten('field-network-mode-detail'),/forwarding and connectivity UNVERIFIED/);
+  nodes['field-network-mode'].value='wifi_mesh';
+  nodes['field-network-mode'].listeners.change();
+  assert.match(flatten('field-network-mode-detail'),/2 established peer link/);
+  assert.match(flatten('field-network-mode-detail'),/Peer inspection unavailable/);
+  assert.match(flatten('field-network-mode-detail'),/not proof of independent routes/);
+  assert.match(flatten('field-network-mode-detail'),/first four/);
   nodes['field-network-mode'].value='local_wifi_hotspot';
   nodes['field-network-mode'].listeners.change();
   assert.match(flatten('field-network-mode-detail'),/Phone Wi-Fi hotspot/);

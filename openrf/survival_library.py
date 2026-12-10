@@ -14,7 +14,10 @@ import time
 from datetime import datetime, timezone
 from contextlib import contextmanager
 
-FORMATS = {'.zim': 'zim', '.pdf': 'pdf', '.epub': 'epub', '.txt': 'text', '.html': 'html', '.htm': 'html', '.mp4':'video', '.webm':'video', '.m4v':'video', '.mp3':'audio', '.wav':'audio', '.ogg':'audio', '.oga':'audio', '.m4a':'audio', '.flac':'audio', '.opus':'audio'}
+FORMATS = {'.zim': 'zim', '.pdf': 'pdf', '.epub': 'epub', '.txt': 'text', '.html': 'html', '.htm': 'html', '.mp4':'video', '.webm':'video', '.m4v':'video', '.mp3':'audio', '.wav':'audio', '.ogg':'audio', '.oga':'audio', '.m4a':'audio', '.flac':'audio', '.opus':'audio',
+           '.mbtiles': 'map', '.pmtiles': 'map', '.gpx': 'map', '.geojson': 'map',
+           '.csv': 'file', '.zip': 'file', '.png': 'file', '.jpg': 'file', '.jpeg': 'file'}
+DOWNLOAD_ONLY = frozenset(('map', 'file'))
 
 def document_revision(root, identity, relative, size, mtime):
     return hashlib.sha256(json.dumps([root,identity,relative,size,mtime],ensure_ascii=True).encode()).hexdigest()

@@ -28,6 +28,73 @@
           <p class="muted small" id="app-features-detail" role="status" aria-live="polite">Not checked yet.</p>
           <div class="app-field-results" id="app-features-results" role="list" aria-label="Optional feature startup status"></div>
         </div>
+        <div class="panel" id="ecosystem-diagnostics-panel">
+          <div class="panel-title"><h3>Device ecosystem diagnostics</h3><span class="pill">LOCAL · READ ONLY</span></div>
+          <p class="muted small">Review your saved device, enrolled claims, software capabilities and historical import counts. No peer is contacted. Connection status is unknown; historical records are not proof of reachability, trust or hardware.</p>
+          <div class="button-line"><button type="button" class="btn outline" id="ecosystem-diagnostics-refresh">Load ecosystem snapshot</button><button type="button" class="btn outline" id="ecosystem-diagnostics-clear">Clear display</button></div>
+          <p class="muted small" id="ecosystem-diagnostics-status" role="status" aria-live="polite">Not checked yet.</p>
+          <div id="ecosystem-diagnostics-result" class="app-field-results"></div>
+        </div>
+        <div class="panel" id="ecosystem-profile-panel">
+          <div class="panel-title"><h3>Device ecosystem profile</h3><span class="pill">LOCAL · NOT PAIRED</span></div>
+          <p class="muted small">Optional name, intended role and randomly generated installation ID. No discovery, sharing or network connection. The ID is not a credential or proof of hardware identity. Copying the database copies this ID; do not use a cloned profile as a separate trusted device.</p>
+          <div class="button-line"><button class="btn outline" type="button" id="ecosystem-profile-refresh">Load local profile</button></div>
+          <label for="ecosystem-profile-name">Device name</label><input id="ecosystem-profile-name" type="text" maxlength="48" autocomplete="off" placeholder="Field unit" disabled>
+          <label for="ecosystem-profile-role">Intended role</label><select id="ecosystem-profile-role" disabled><option value="field">Field unit</option><option value="base">Base station</option><option value="relay">Relay (planned)</option><option value="development">Development system</option></select>
+          <label><input type="checkbox" id="ecosystem-profile-consent" disabled> Confirm local profile storage or editing</label>
+          <div class="button-line"><button class="btn primary" type="button" id="ecosystem-profile-save" disabled>Save local profile</button><button class="btn outline" type="button" id="ecosystem-profile-clear">Clear display</button></div>
+          <p id="ecosystem-profile-status" class="muted small" role="status" aria-live="polite">Not loaded. No identity created automatically.</p>
+          <div id="ecosystem-profile-result" class="app-field-results"></div>
+        </div>
+        <div class="panel" id="ecosystem-peers-panel">
+          <div class="panel-title"><h3>Device card exchange</h3><span class="pill">LOCAL · UNVERIFIED</span></div>
+          <p class="muted small">Exchange cards manually with devices you own or are authorized to contact. Cards contain a name, role and installation ID, not credentials. Imported claims are unverified and grant no permissions. No discovery or network traffic. Stored peer data is not encrypted.</p>
+          <div class="button-line"><button class="btn outline" type="button" id="ecosystem-peers-refresh">Load cards and peers</button><button class="btn outline" type="button" id="ecosystem-peers-clear">Clear display</button></div>
+          <label for="ecosystem-peers-local">Your device card (copy manually)</label><textarea id="ecosystem-peers-local" rows="3" readonly spellcheck="false"></textarea>
+          <label for="ecosystem-peers-card">Other device card</label><textarea id="ecosystem-peers-card" rows="3" maxlength="1024" spellcheck="false" autocomplete="off" disabled></textarea>
+          <label for="ecosystem-peers-remove-id">Saved peer to remove</label><select id="ecosystem-peers-remove-id" disabled><option value="">Select a peer</option></select>
+          <label><input type="checkbox" id="ecosystem-peers-consent" disabled> Confirm this local save or removal; no trust is established</label>
+          <div class="button-line"><button class="btn primary" type="button" id="ecosystem-peers-save" disabled>Save unverified peer</button><button class="btn outline" type="button" id="ecosystem-peers-remove" disabled>Remove selected peer</button></div>
+          <p id="ecosystem-peers-status" class="muted small" role="status" aria-live="polite">Not loaded. No automatic discovery.</p>
+          <div id="ecosystem-peers-result" class="app-field-results"></div>
+        </div>
+        <div class="panel" id="ecosystem-text-panel">
+          <div class="panel-title"><h3>Manual peer text exchange</h3><span class="pill">EXPERIMENTAL · NO TRANSPORT</span></div>
+          <p class="muted small">Enroll both devices first. Generate a unique random pair key on a trusted terminal with <code>python3 -c 'import secrets; print(secrets.token_hex(32))'</code> and share it privately, separately from envelopes. Use test text only: envelopes are plaintext. Both key holders can create valid envelopes. Verification consumes a nonce once (up to 4,096 saved nonce records; no automatic eviction). No freshness check, trust, delivery, or automatic sharing. Clearing the display does not undo verification.</p>
+          <label for="ecosystem-text-peer">Other installation ID</label><input id="ecosystem-text-peer" maxlength="36" autocomplete="off" spellcheck="false">
+          <label for="ecosystem-text-key">Shared pair key (64 lowercase hex characters)</label><input id="ecosystem-text-key" type="password" maxlength="64" autocomplete="off" spellcheck="false">
+          <label for="ecosystem-text-input">Text to prepare or received envelope to verify</label><textarea id="ecosystem-text-input" rows="4" maxlength="8192" autocomplete="off" spellcheck="false"></textarea>
+          <label><input type="checkbox" id="ecosystem-text-consent"> Confirm local test with the authorized other device</label>
+          <div class="button-line"><button type="button" class="btn primary" id="ecosystem-text-prepare" disabled>Prepare envelope</button><button type="button" class="btn outline" id="ecosystem-text-verify" disabled>Verify envelope</button><button type="button" class="btn outline" id="ecosystem-text-clear">Clear display</button></div>
+          <p class="muted small" id="ecosystem-text-status" role="status" aria-live="polite">No message prepared or verified.</p>
+          <label for="ecosystem-text-output">Local result (copy manually)</label><textarea id="ecosystem-text-output" readonly rows="4" spellcheck="false"></textarea>
+        </div>
+        <div class="panel" id="ecosystem-sync-panel">
+          <div class="panel-title"><h3>Selective journal exchange</h3><span class="pill">EXPERIMENTAL · MANUAL COPY</span></div>
+          <p class="muted small">Use disposable test notes only. Enroll both devices and exchange a random pair key privately as described above. Only the selected title, note and category (2048 UTF-8 bytes combined) are copied; attached coordinates, tags, media and links are excluded. Text may itself contain sensitive information. Envelopes and imported entries are not encrypted. No network transfer or trust grant.</p>
+          <button type="button" class="btn outline" id="ecosystem-sync-list">Load latest eligible entry titles</button>
+          <label for="ecosystem-sync-entry">Entry to export (latest 20 local entries)</label><select id="ecosystem-sync-entry"><option value="">Load entries first</option></select>
+          <label for="ecosystem-sync-peer">Other installation ID</label><input id="ecosystem-sync-peer" maxlength="36" autocomplete="off" spellcheck="false">
+          <label for="ecosystem-sync-key">Shared pair key (64 lowercase hex characters)</label><input id="ecosystem-sync-key" type="password" maxlength="64" autocomplete="off" spellcheck="false">
+          <label for="ecosystem-sync-input">Received plaintext envelope</label><textarea id="ecosystem-sync-input" rows="4" maxlength="18000" autocomplete="off" spellcheck="false"></textarea>
+          <label><input type="checkbox" id="ecosystem-sync-consent"> Confirm the selected local test operation. Import creates a new unencrypted journal entry; no overwrite.</label>
+          <div class="button-line"><button type="button" class="btn primary" id="ecosystem-sync-prepare" disabled>Prepare selected entry</button><button type="button" class="btn outline" id="ecosystem-sync-preview" disabled>Verify and preview</button><button type="button" class="btn outline" id="ecosystem-sync-import" disabled>Import previewed entry</button><button type="button" class="btn outline" id="ecosystem-sync-clear">Clear display</button></div>
+          <p id="ecosystem-sync-status" class="muted small" role="status" aria-live="polite">No exchange performed.</p>
+          <label for="ecosystem-sync-output">Prepared envelope or received preview (review before sharing or importing)</label><textarea id="ecosystem-sync-output" readonly rows="6" spellcheck="false"></textarea>
+        </div>
+        <div class="panel" id="ecosystem-sensor-panel">
+          <div class="panel-title"><h3>Distributed sensor report exchange</h3><span class="pill">HISTORICAL · NOT LIVE</span></div>
+          <p class="muted small">Peer sensor v1 excludes records containing air-quality measurements; use Weather Station CSV export for those. Manually exchange one saved receiver-reported weather sample with an enrolled peer using the separate random pair key described above. Source kind, reported observation UTC, SI measurements and source record ID are included; station names, hardware identifiers, addresses and raw packets are excluded. Use test data only. Key verification does not prove sensor identity, calibration, timing or freshness. Reports are unencrypted and kept outside local weather readings and alerts. No live transport or hardware access.</p>
+          <div class="button-line"><button type="button" class="btn outline" id="ecosystem-sensor-list">Load latest 20 eligible samples</button><button type="button" class="btn outline" id="ecosystem-sensor-archive">Load received report archive</button></div>
+          <label for="ecosystem-sensor-entry">Saved source sample</label><select id="ecosystem-sensor-entry"><option value="">Load samples first</option></select>
+          <label for="ecosystem-sensor-peer">Other installation ID</label><input id="ecosystem-sensor-peer" maxlength="36" autocomplete="off" spellcheck="false">
+          <label for="ecosystem-sensor-key">Shared pair key (64 lowercase hex characters)</label><input id="ecosystem-sensor-key" type="password" maxlength="64" autocomplete="off" spellcheck="false">
+          <label for="ecosystem-sensor-input">Received plaintext sensor envelope</label><textarea id="ecosystem-sensor-input" rows="4" maxlength="4096" autocomplete="off" spellcheck="false"></textarea>
+          <label><input type="checkbox" id="ecosystem-sensor-consent"> Confirm the local test operation. Import saves an unencrypted historical report, not a live sensor reading.</label>
+          <div class="button-line"><button type="button" class="btn primary" id="ecosystem-sensor-prepare" disabled>Prepare selected sample</button><button type="button" class="btn outline" id="ecosystem-sensor-preview" disabled>Verify and preview</button><button type="button" class="btn outline" id="ecosystem-sensor-import" disabled>Archive previewed report</button><button type="button" class="btn outline" id="ecosystem-sensor-clear">Clear display</button></div>
+          <p id="ecosystem-sensor-status" class="muted small" role="status" aria-live="polite">No report exchange performed.</p>
+          <label for="ecosystem-sensor-output">Historical sample, prepared envelope, preview or archive (review before exchange)</label><textarea id="ecosystem-sensor-output" readonly rows="8" spellcheck="false"></textarea>
+        </div>
         <div class="panel app-field-preflight" id="app-field-preflight">
           <div class="panel-title"><h3>Offline field readiness</h3><span class="pill">PREFLIGHT · NOT CERTIFICATION</span></div>
           <p class="muted small">Check local map packages, road routing, optional terrain data, battery reporting and storage before heading out. This does not request GPS permission, start navigation, test actual route coverage or contact an online service.</p>
@@ -35,5 +102,81 @@
           <p id="app-field-status" class="muted small" role="status" aria-live="polite">Not checked yet.</p>
           <div id="app-field-results" class="app-field-results" role="list" aria-label="Local device field checks"></div>
           <p class="muted small">A reachable router cannot prove that a specific route works. GPS accuracy and road/trail access require separate checks. Battery levels depend on your actual Linux driver and power board.</p>
+        </div>
+        <div class="panel" id="personal-vault-panel">
+          <div class="panel-title"><h3>Personal vault</h3><span class="pill">EXPERIMENTAL · TEST DATA ONLY</span></div>
+          <p class="muted small">Create an encrypted container and test notes, records and small documents using disposable data only. Use private Linux storage. Verification expires after five minutes; each content operation requires the passphrase again and a five-second attempt cooldown. Encrypted backup and missing-vault recovery are experimental; independent security review remains pending. All administration windows share verification status.</p>
+          <button class="btn outline" id="vault-refresh" type="button">Check vault status</button>
+          <label for="vault-passphrase">Test passphrase (12–256 characters)</label><input id="vault-passphrase" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="256" disabled>
+          <label for="vault-confirmation">Repeat passphrase for setup only</label><input id="vault-confirmation" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="256" disabled>
+          <div class="button-line"><button class="btn primary" id="vault-create" type="button" disabled>Create empty vault</button><button class="btn outline" id="vault-unlock" type="button" disabled>Verify / unlock</button><button class="btn outline" id="vault-lock" type="button" disabled>Lock</button></div>
+          <p id="vault-status" role="status" aria-live="polite" class="muted small">Not checked. No vault is created automatically.</p>
+          <fieldset id="vault-content-controls" disabled>
+            <legend>Experimental encrypted records</legend>
+            <p class="muted small">Up to 32 entries, 8 KiB per note/record, 64 KiB per document and 512 KiB serialized content total. List and read only after entering the passphrase again. Downloads are unencrypted copies; do not use real secrets yet.</p>
+            <button class="btn outline" id="vault-list" type="button">List records</button>
+            <label for="vault-record-select">Saved records</label><select id="vault-record-select"><option value="">List records first</option></select>
+            <div class="button-line"><button class="btn outline" id="vault-read" type="button">Read / download selected</button><button class="btn outline" id="vault-delete" type="button">Delete selected</button></div>
+            <label for="vault-kind">Type</label><select id="vault-kind"><option value="note">Note</option><option value="record">Personal record</option><option value="document">Document (download only)</option></select>
+            <label for="vault-title">Title (document download name is generated)</label><input id="vault-title" maxlength="256" autocomplete="off" spellcheck="false">
+            <label for="vault-text">Note or record text</label><textarea id="vault-text" rows="5" maxlength="8192" autocomplete="off" spellcheck="false"></textarea>
+            <label for="vault-document">Small document (64 KiB maximum)</label><input id="vault-document" type="file">
+            <div class="button-line"><button class="btn primary" id="vault-add" type="button">Add encrypted record</button><button class="btn outline" id="vault-update" type="button">Replace selected record</button></div>
+            <p class="muted small">Deleting a record is not secure erasure. Replacing a record writes a new encrypted container. Keep disposable source copies and test encrypted backup recovery.</p>
+          </fieldset>
+          <fieldset id="vault-recovery-controls" disabled>
+            <legend>Encrypted backup and recovery (test data only)</legend>
+            <p class="muted small">Enter the existing passphrase above. Export requires unlock; restore is only available when no vault exists. Keep backups private and remember the passphrase used when each backup was created. These operations lock the vault afterward.</p>
+            <button class="btn outline" id="vault-backup" type="button" disabled>Download encrypted backup</button>
+            <label for="vault-backup-file">Encrypted backup (.orfv, maximum 525 KiB)</label><input type="file" id="vault-backup-file" accept=".orfv" disabled>
+            <button class="btn outline" id="vault-restore" type="button" disabled>Restore to missing vault</button>
+            <label for="vault-new-passphrase">New test passphrase</label><input id="vault-new-passphrase" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="256" disabled>
+            <label for="vault-new-repeat">Repeat new test passphrase</label><input id="vault-new-repeat" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="256" disabled>
+            <button class="btn outline" id="vault-rotate" type="button" disabled>Change passphrase</button>
+            <p class="muted small">Changing the passphrase does not change older backups. There is no forgotten-passphrase reset. Export and verify a backup before changing the passphrase.</p>
+          </fieldset>
+        </div>
+        <div class="panel" id="automation-rules-panel">
+          <div class="panel-title"><h3>Automation rules</h3><span class="pill">PREVIEW ONLY</span></div>
+          <p class="muted small">Prepare local notification rules. These rules do not ingest live events or execute device actions. The separate storage schedule below can deliver explicitly authorized storage warnings; it never runs these preview rules. Preview does not create notifications. New rules are disabled until enabled for previews.</p>
+          <div class="button-line"><button class="btn outline" id="automation-refresh" type="button">Load local rules</button></div>
+          <label for="automation-name">Rule name</label><input id="automation-name" maxlength="80" type="text" disabled>
+          <label for="automation-event">Planned event type</label><select id="automation-event" disabled></select>
+          <label for="automation-threshold">Optional at-or-below threshold (%) — battery or storage only</label><input id="automation-threshold" type="number" min="0" max="100" step="any" disabled>
+          <label for="automation-message">Proposed notification text</label><input id="automation-message" maxlength="240" type="text" disabled>
+          <div class="button-line"><button class="btn primary" id="automation-create" type="button" disabled>Save disabled rule</button></div>
+          <div id="automation-list" class="app-field-results" aria-label="Saved automation rules"></div>
+          <label for="automation-preview-event">Simulated event</label><select id="automation-preview-event" disabled></select>
+          <label for="automation-preview-value">Simulated percentage (optional; blank means unknown)</label><input id="automation-preview-value" type="number" min="0" max="100" step="any" disabled>
+          <div class="button-line"><button class="btn outline" id="automation-preview" type="button" disabled>Preview matching rules</button></div>
+          <div id="automation-matches" class="app-field-results" aria-label="Simulated matches"></div>
+          <p id="automation-status" role="status" aria-live="polite" class="muted small">Load rules to begin. Nothing runs automatically.</p>
+        </div>
+        <div class="panel" id="automation-schedule-panel">
+          <div class="panel-title"><h3>Scheduled local checks</h3><span class="pill">STORAGE ONLY</span></div>
+          <p class="muted small">Check available capacity on the filesystem containing the private OpenRF database. Save a schedule, then explicitly start it for this server launch. Choose checks only or explicitly authorize local inbox warnings. One notice per low-storage episode, with a 15-minute cooldown. No other sensor polling, hardware actions or external requests. Closing this browser does not pause the server worker; stopping or restarting OpenRF disarms it.</p>
+          <div class="button-line"><button class="btn outline" id="schedule-refresh" type="button">Load schedule / latest result</button></div>
+          <label for="schedule-interval">Check interval (seconds, 60–3600)</label><input id="schedule-interval" type="number" min="60" max="3600" step="1" value="300" disabled>
+          <label for="schedule-threshold">Available storage at or below (%)</label><input id="schedule-threshold" type="number" min="0" max="100" step="any" value="10" disabled>
+          <div class="button-line"><button class="btn outline" id="schedule-save" type="button" disabled>Save paused schedule</button><button class="btn primary" id="schedule-start" type="button" disabled>Start checks only</button><button class="btn outline" id="schedule-start-notifications" type="button" disabled>Start checks + warnings</button><button class="btn outline" id="schedule-pause" type="button" disabled>Pause checks</button><button class="btn outline" id="schedule-delete" type="button" disabled>Delete schedule</button></div>
+          <p id="schedule-status" class="muted small" role="status" aria-live="polite">Load schedule to begin.</p>
+          <div id="schedule-result" class="app-field-results" aria-label="Latest scheduled storage check"></div>
+          <details><summary>Recent automation check history</summary>
+            <p class="muted small">Private completed checks only, including unknown readings and suppressed warnings. Failed transactions and canceled reads are not recorded; current scheduler failures appear in the status above. Reload the schedule to refresh history.</p>
+            <div id="schedule-history" class="app-field-results" aria-label="Recent automation check history"></div>
+          </details>
+        </div>
+        <div class="panel" id="automation-inbox-panel">
+          <div class="panel-title"><h3>Local notification inbox</h3><span class="pill">PRIVATE · LOCAL</span></div>
+          <p class="muted small">Operator notices, simulated rule tests and explicitly authorized scheduled storage warnings. Refresh to see new entries. No sound, OS notifications or emergency dispatch.</p>
+          <div class="button-line"><button class="btn outline" id="inbox-refresh" type="button">Load notifications</button></div>
+          <p id="inbox-status" class="muted small" role="status" aria-live="polite">Load notifications to begin.</p>
+          <label for="inbox-severity">Severity</label><select id="inbox-severity"><option value="info">Information</option><option value="warning">Warning</option><option value="critical">Critical</option></select>
+          <label for="inbox-title">Manual notice title</label><input id="inbox-title" maxlength="80" type="text">
+          <label for="inbox-message">Manual notice text</label><input id="inbox-message" maxlength="240" type="text">
+          <div class="button-line"><button class="btn primary" id="inbox-create" type="button" disabled>Save local notice</button></div>
+          <label for="inbox-rule">Rule to test (independent of enable state or conditions)</label><select id="inbox-rule" disabled></select>
+          <div class="button-line"><button class="btn outline" id="inbox-test" type="button" disabled>Deliver simulated test notification</button></div>
+          <div id="inbox-list" class="app-field-results" aria-label="Local notifications"></div>
         </div>
       </section>

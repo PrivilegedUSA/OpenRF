@@ -34,7 +34,7 @@ const events={};
 const calls=[];
 let confirmNext=false;
 let status={kind:'OPT_IN_LOCAL_WIFI_HOTSPOT',network_manager_available:true,
-  eligible_idle_status_not_verified:['wlan0'],managed_profile_present:false,
+  eligible_idle_status_not_verified:['wlan0'],adapter_preflight:[{interface:'wlan0',state:'idle_candidate'}],managed_profile_present:false,
   active_on_adapter:false,interface:null,ssid:null};
 const context={
   document:{getElementById:id=>nodes[id],createElement:node,
@@ -88,7 +88,15 @@ vm.runInNewContext(require('node:fs').readFileSync('openrf/static/frontend-core.
   assert.equal(calls[2].path,'/api/network/hotspot/stop');
   assert.equal(nodes['field-hotspot-passphrase'].value,'');
   assert.equal(nodes['field-hotspot-stop'].disabled,true);
-  status={...status,eligible_idle_status_not_verified:[]};
+  for(const state of ['busy_or_transitioning','unmanaged','unavailable','unknown']){
+    status={...status,adapter_preflight:[{interface:'wlan0',state}]};
+    await nodes['field-hotspot-refresh'].listeners.click();
+    assert.equal(nodes['field-hotspot-start'].disabled,true);
+    const count=calls.length;
+    await nodes['field-hotspot-start'].listeners.click();
+    assert.equal(calls.length,count);
+  }
+  status={...status,eligible_idle_status_not_verified:[],adapter_preflight:[]};
   await nodes['field-hotspot-refresh'].listeners.click();
   assert.equal(nodes['field-hotspot-start'].disabled,true);
   assert.match(nodes['field-hotspot-status'].textContent,/No Linux-visible ordinary Wi-Fi adapter/);

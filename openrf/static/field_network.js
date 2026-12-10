@@ -21,6 +21,61 @@
           'Required hardware or mode support has not been demonstrated. No network can be started from this panel.'));
       modes.append(entry);
     }
+    if(mode==='wifi_relay'||mode==='two_radio_gateway'){
+      const relay=report.relay_readiness;
+      const pairs=(relay?.pairs||[]).filter(pair=>pair.upstream_kind===(mode==='wifi_relay'?'ordinary_wifi_candidate':'halow_driver_candidate'));
+      const role=value=>({ap:'AP',station:'station',mesh_point:'mesh point'}[value]||'unknown');
+      const summary=create('div','field-network-row','');
+      summary.append(create('strong','','Relay topology inspection'),
+        create('span','',pairs.length?`${pairs.length} candidate pair(s) shown; distinct Linux PHYs, not verified independent radios.`:'No matching distinct-PHY pair shown. Single-radio concurrency is not evaluated.'),
+        create('small','muted','Configured roles are not proof of association, forwarding, DHCP, isolation or guest access. Configure only authorized equipment externally; use the existing Network diagnostics for a separate authorized reachability test. Never expose the private management API.'));
+      if(relay?.pair_limit_reached||relay?.role_inspection_limited)summary.append(create('small','muted','Inspection limited; additional pairs or roles may be unavailable.'));
+      modes.append(summary);
+      for(const pair of pairs){
+        const row=create('div','field-network-row','');
+        row.append(create('strong','',`${pair.access_interface} (${pair.access_phy}) → ${pair.upstream_interface} (${pair.upstream_phy})`),
+          create('span','',`Access: ${role(pair.access_configured_role)} · Upstream: ${role(pair.upstream_configured_role)}`),
+          create('small','muted',pair.configured_roles_match===true?'OS reports matching configured roles; forwarding and connectivity UNVERIFIED.':'Configured AP/station roles not established.'));
+        modes.append(row);
+      }
+    }
+    if(mode==='halow_station'||mode==='halow_access_point'||mode==='two_radio_gateway'){
+      const backhaul=report.halow_backhaul_readiness;
+      const rows=backhaul?.interfaces||[];
+      const summary=create('div','field-network-row','');
+      summary.append(create('strong','','HaLow backhaul inspection'),
+        create('span','',rows.length?`${rows.length} driver candidate(s) shown.`:'No Linux-visible HaLow driver candidate shown.'),
+        create('small','muted','Association, carrier and IPv6 link-local hints are local OS reports, not proof of RF, IP reachability, guest forwarding, isolation or Reticulum delivery. AP mode does not use the station association check. No packets deliberately sent.'));
+      if(backhaul?.inspection_limited)summary.append(create('small','muted','Only the first four HaLow candidates were inspected for roles and association.'));
+      if(backhaul?.pair_inventory_limited)summary.append(create('small','muted','Distinct-PHY pair counts may be incomplete.'));
+      modes.append(summary);
+      for(const row of rows){
+        const state=({os_reports_associated:'OS reports associated',os_reports_not_associated:'OS reports not associated',not_station:'Not configured as a station',role_unknown:'Configured role unknown',not_inspected:'Not inspected',tool_unavailable:'iw unavailable',timed_out:'Association check timed out',failed:'Association check failed',unsupported_or_failed:'Association unsupported or failed',unsupported_or_unknown:'Association unknown'})[row.os_association]||'Association unknown';
+        const role=({ap:'AP',station:'station',mesh_point:'mesh point'})[row.configured_role]||'unknown';
+        const entry=create('div','field-network-row','');
+        entry.append(create('strong','',`${row.interface} (${row.phy||'PHY unknown'}) · ${row.driver_hint||'driver unknown'}`),
+          create('span','',`Configured role: ${role} · ${state}`),
+          create('small','muted',`OS state: ${row.os_operstate} · Carrier: ${bool(row.os_carrier_reported)} · IPv6 link-local: ${row.ipv6_link_local_present===true?'reported present':'not established'} · ${row.distinct_phy_access_candidates} displayed access pair(s).`));
+        modes.append(entry);
+      }
+    }
+    if(mode==='wifi_mesh'){
+      const mesh=report.wifi_mesh_readiness;
+      const rows=mesh?.interfaces||[];
+      const summary=create('div','field-network-row','');
+      summary.append(create('strong','','Local 802.11s mesh inspection'),
+        create('span','',rows.length?`${rows.length} mesh-point capable interface(s) reported.`:'No ordinary Wi-Fi mesh-point capability reported.'),
+        create('small','muted','Local peer-link counts are not proof of independent routes, forwarding, security, end-to-end connectivity or self-healing. Configure authorized mesh equipment externally; no network changes occur.'));
+      if(mesh?.inspection_limited)summary.append(create('small','muted','Only the first four candidate interfaces were inspected.'));
+      modes.append(summary);
+      for(const row of rows){
+        const entry=create('div','field-network-row','');
+        const state=({reported:'Peer states reported',partial:'Some peer states unknown',unavailable:'Peer inspection unavailable',not_mesh_point:'Not configured as a mesh point',not_inspected:'Not inspected'})[row.peer_status]||'Unknown';
+        entry.append(create('strong','',`${row.interface} (${row.phy})`),create('span','',state));
+        if(Number.isInteger(row.established_peer_links)&&Number.isInteger(row.peer_entries))entry.append(create('small','muted',`${row.established_peer_links} established peer link(s) · ${row.peer_entries} peer entries · ${row.unknown_peer_states} unknown state(s).`));
+        modes.append(entry);
+      }
+    }
     const candidates=report.interfaces||[];
     if(!candidates.length){
       interfaces.append(create('p','small muted','No Linux-visible wireless interfaces with supported PHY hints were found. WSL may not see Windows wireless adapters.'));

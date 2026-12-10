@@ -71,7 +71,9 @@
           const favorite=makeButton('Favorite archive',()=>readingAction('favorite',{archive:file.relative_path}));card.append(favorite);
         }
         if(file.format!=='zim'&&file.availability==='present'){
-          card.append(makeButton('Open '+file.format.toUpperCase(),()=>openDocument(file)),makeButton('Edit details',()=>editDetails(file)));
+          if(['map','file'].includes(file.format)){const note=document.createElement('p');note.className='small muted';note.textContent='Download-only transfer file; use a compatible external reader.';card.append(note);}
+          else card.append(makeButton('Open '+file.format.toUpperCase(),()=>openDocument(file)));
+          card.append(makeButton('Edit details',()=>editDetails(file)));
         }
         if(file.availability==='present'&&file.revision)card.append(shareSelectButton(file));
         $('results').append(card);
@@ -355,16 +357,21 @@
     finally{packBusy=false;$('pack-preview').disabled=false;}
   });
   // Temporary read-only sharing and portable metadata, never automatic.
-  const shareSelected=new Map();let shareRoot=null,shareBusy=false,shareRunning=false,shareStopping=false,sharePaused=false,shareTimer,shareSeq=0,shareQrData="";
+  const shareSelected=new Map();let shareRoot=null,shareBusy=false,shareRunning=false,shareStopping=false,sharePaused=false,shareTimer,shareSeq=0,shareQrData="",peerBusy=false;
   function renderShareSelection(){
     $('share-selection').textContent=`${shareSelected.size} of 40 files selected.`;
     $('share-files').replaceChildren();
     for(const item of shareSelected.values()){
       const row=document.createElement('div');row.className='button-line';const name=document.createElement('span');name.textContent=item.file;row.append(name,makeButton('Remove',()=>{shareSelected.delete(item.file);renderShareSelection();load();}));$('share-files').append(row);
     }
+    $('share-board').disabled=shareBusy||shareRunning||shareStopping||sharePaused;
+    $('share-bulletin').disabled=$('share-board').disabled||!$('share-board').checked;
+    $('share-posting').disabled=$('share-bulletin').disabled;
     $('share-start').disabled=shareBusy||shareRunning||shareStopping||sharePaused||!shareSelected.size;
     $('share-stop').disabled=shareBusy||!(shareRunning||shareStopping||sharePaused);
     $('portable-export').disabled=shareBusy||!shareSelected.size;
+    $('peer-export').disabled=shareBusy||peerBusy||!shareSelected.size;
+    $('peer-compare').disabled=peerBusy;
   }
   function shareSelectButton(file){
     const button=makeButton(shareSelected.has(file.relative_path)?'Remove from transfer selection':'Select for sharing / export',()=>{
@@ -386,7 +393,7 @@
     note.textContent=data?.state==='running'?(/^https?:\/\/127\./.test(data.url||'')?'Loopback address: only this device can open it. Select a LAN address for phones.':(value?'Scan with a phone on the same trusted Wi-Fi. The username and password are still required.':'QR unavailable; enter the guest address manually.')):'';
   }
   function clearShareConnection(){
-    $('share-connection').hidden=true;$('share-password').textContent='';$('share-url').textContent='';$('share-security').textContent='';$('share-fingerprint').textContent='';renderShareQr(null);
+    $('share-board-status').replaceChildren();$('share-board-status').hidden=true;$('share-connection').hidden=true;$('share-password').textContent='';$('share-url').textContent='';$('share-security').textContent='';$('share-fingerprint').textContent='';renderShareQr(null);
   }
   function renderShare(data){
     shareRunning=data.state==='running';shareStopping=data.state==='stopping';sharePaused=data.state==='paused';$('share-connection').hidden=!shareRunning;
@@ -394,6 +401,20 @@
     const tls=shareRunning&&data.transport==='https';
     $('share-security').textContent=shareRunning?(tls?'HTTPS: self-signed certificate. Compare the guest device certificate SHA-256 fingerprint with the host value using a trusted local display before entering the password. Do not proceed if it differs or cannot be inspected.':'HTTP: unencrypted. Password and content are visible to network observers.') : '';
     $('share-fingerprint').textContent=tls?'Certificate SHA-256: '+(data.certificate_sha256||'Unavailable — do not connect'):'';
+    const boardHolder=$('share-board-status');boardHolder.replaceChildren();boardHolder.hidden=!shareRunning||!data.board;
+    if(shareRunning&&data.board){
+      const board=data.board,heading=document.createElement('strong');heading.textContent='Shared bulletin board (session only)';boardHolder.append(heading);
+      const notice=document.createElement('p');notice.textContent='Host notice: '+board.bulletin;boardHolder.append(notice);
+      const permission=document.createElement('p');permission.textContent=board.allow_posts?'All authenticated guests can post.':'Read-only for guests; posting paused.';boardHolder.append(permission);
+      const moderate=(action,value,question)=>{if(!shareBusy&&confirm(question))sharingAction('moderate',{session_id:board.session_id,action,...(action==='clear'?{}:{value})});};
+      if(typeof board.session_id==='string'){
+        boardHolder.append(makeButton(board.allow_posts?'Pause guest posting':'Allow guest posting',()=>moderate('set_posting',!board.allow_posts,board.allow_posts?'Pause posting for all guests?':'Allow all authenticated guests to post shared messages?')));
+        // Use a prompt only on explicit click, not an editable draft lost to periodic status refresh.
+        boardHolder.append(makeButton('Edit host notice',()=>{if(shareBusy)return;const value=prompt('Host notice (up to 500 characters, visible to all guests)',board.bulletin);if(value!==null){if(value.length>500){$('share-status').textContent='Notice must be at most 500 characters.';return;}moderate('set_notice',value,'Publish this notice to all guests?');}}));
+        boardHolder.append(makeButton('Clear guest messages',()=>moderate('clear',undefined,'Remove all guest messages from this session? Copies already seen cannot be revoked.')));
+      }
+      for(const item of board.messages||[]){const row=document.createElement('p');row.textContent=`Guest (unverified) · ${item.time}: ${item.text}`;boardHolder.append(row);if(typeof board.session_id==='string'&&typeof item.id==='string')boardHolder.append(makeButton('Remove message',()=>moderate('remove',item.id,'Remove this guest message from the board?')));}
+    }
     if(typeof data.https_available==='boolean')$('share-tls-ready').textContent=data.https_available?'OpenSSL detected; HTTPS can be attempted.':'OpenSSL missing; HTTPS cannot start. Install OpenSSL or explicitly select HTTP on a trusted network.';
     $('share-status').textContent=shareRunning?`Sharing ${data.file_count} selected file(s) · ${Math.ceil(data.remaining_seconds/60)} minutes remaining. Trusted LAN only.`:shareStopping?'Sharing is stopping. Cleanup will retry automatically.':sharePaused?'Sharing temporarily paused: storage is unavailable. Access resumes only after validation. You can stop the session.':'Sharing stopped.';
     if(Array.isArray(data.addresses)){
@@ -416,7 +437,8 @@
     finally{shareBusy=false;renderShareSelection();clearTimeout(shareTimer);if($('sharing-panel').open)shareTimer=setTimeout(refreshSharing,5000);}
   }
   $('share-clear').addEventListener('click',()=>{shareSelected.clear();renderShareSelection();load();});
-  $('share-start').addEventListener('click',()=>{const transport=$('share-transport').value==='http'?'http':'https';if(!shareSelected.size||!confirm(transport==='https'?'Share selected files using a temporary HTTPS certificate? Guests must verify its fingerprint before entering credentials.':'Share over unencrypted HTTP? Anyone able to intercept this network traffic can see the password and files. Continue only on a trusted private network.'))return;sharingAction('start',{transport,...(transport==='http'?{confirm_cleartext:true}:{}),address:$('share-address').value.trim(),minutes:Number($('share-minutes').value),files:[...shareSelected.values()]});});
+  $('share-board').addEventListener('change',renderShareSelection);
+  $('share-start').addEventListener('click',()=>{const transport=$('share-transport').value==='http'?'http':'https';const enableBoard=$('share-board').checked===true;if(enableBoard&&transport!=='https'){$('share-status').textContent='The shared board requires HTTPS.';return;}if(enableBoard&&!confirm('Enable a temporary shared board? All authenticated guests can read messages; posting is allowed only if selected. No private messages or emergency dispatch.'))return;if(!shareSelected.size||!confirm(transport==='https'?'Share the complete contents of the selected files (including any embedded locations or metadata) using a temporary HTTPS certificate? Guests must verify its fingerprint before entering credentials.':'Share the complete contents of the selected files (including any embedded locations or metadata) over unencrypted HTTP? Anyone able to intercept this network traffic can see the password and files. Continue only on a trusted private network.'))return;sharingAction('start',{transport,...(enableBoard?{enable_board:true,bulletin:$('share-bulletin').value,allow_posts:$('share-posting').checked===true}:{}),...(transport==='http'?{confirm_cleartext:true}:{}),address:$('share-address').value.trim(),minutes:Number($('share-minutes').value),files:[...shareSelected.values()]});});
   $('share-stop').addEventListener('click',()=>sharingAction('stop',{}));
   $('share-refresh').addEventListener('click',refreshSharing);
   $('sharing-panel').addEventListener('toggle',()=>{if($('sharing-panel').open)refreshSharing();else{++shareSeq;clearTimeout(shareTimer);clearShareConnection();}});
@@ -430,6 +452,23 @@
     if(!confirm('Restore labels only for matching indexed files? Existing labels are kept.'))return;
     try{const manifest=JSON.parse(await file.text());const data=await api('/portable/restore',{confirm:true,manifest});$('portable-status').textContent=data.notice;$('portable-results').replaceChildren();for(const item of data.files){const row=document.createElement('p');row.textContent=item.file+' — '+item.state.replaceAll('_',' ');$('portable-results').append(row);}load();}
     catch(e){$('portable-status').textContent=e.message;}
+  });
+  $('peer-export').addEventListener('click',async()=>{
+    if(peerBusy||!shareSelected.size||!confirm('Export selected relative filenames, sizes and available SHA-256 hashes? No content is included.'))return;
+    peerBusy=true;renderShareSelection();$('peer-status').textContent='Checking selected local files…';$('peer-results').replaceChildren();
+    try{const manifest=await api('/peer/export',{confirm:true,files:[...shareSelected.values()]});const url=URL.createObjectURL(new Blob([JSON.stringify(manifest,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='openrf-peer-files.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);$('peer-status').textContent=`Manifest prepared: ${manifest.files.filter(f=>f.sha256!==null).length} of ${manifest.files.length} files hashed. Exchange privately with a trusted operator.`;}
+    catch(e){$('peer-status').textContent=e.message;}
+    finally{peerBusy=false;renderShareSelection();}
+  });
+  $('peer-compare').addEventListener('click',async()=>{
+    if(peerBusy)return;
+    $('peer-results').replaceChildren();const file=$('peer-file').files[0];
+    if(!file||file.size>512*1024){$('peer-status').textContent='Choose a peer manifest no larger than 512 KiB.';return;}
+    if(!confirm('Compare this peer manifest against the scanned local library? No files or labels will change.'))return;
+    peerBusy=true;renderShareSelection();$('peer-status').textContent='Checking local files…';
+    try{const manifest=JSON.parse(await file.text());const data=await api('/peer/compare',{confirm:true,manifest});$('peer-status').textContent=data.notice;for(const item of data.files){const row=document.createElement('p');row.textContent=item.file+' — '+item.state.replaceAll('_',' ');$('peer-results').append(row);}}
+    catch(e){$('peer-status').textContent=e.message;}
+    finally{peerBusy=false;renderShareSelection();}
   });
   renderShareSelection();
   document.addEventListener('openrf:emergency-shown',browseDownloads);

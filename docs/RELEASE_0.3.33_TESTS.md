@@ -1,0 +1,5 @@
+# OpenRF v0.3.33 — Phase 6C
+
+Baseline v0.3.32. Optional first-zone radius and 60% terrain clearance comparison. Existing request contracts retained. No new mandatory dependencies, API routes or database migration. No RF measurement or transmission. Changes: `openrf/radio_propagation.py`, `openrf/static/field-toolkit.js`, `tools/frontend_html/page-field-toolkit.html`, propagation tests, generated HTML/version metadata and documentation.
+
+Validation: 47 focused Python tests passed (12 propagation, 18 router, 4 Field Toolkit context/HTTP, 13 terrain/route elevation); all 250 JavaScript suites passed. 449 Python source checks, generated HTML, version synchronization, API inventory and release history passed. Installed wheel smoke passed (309 package files, default and reduced authenticated profiles). Full Python regression started but final result not confirmed. Rendered browser, real terrain, physical hardware, Windows installation and GitHub CI remain unverified. Reproduce focused checks with `python -m unittest discover -s tests -p 'test_radio_propagation_v33*.py' -q` and `node tests/test_radio_propagation_v331.js`.
