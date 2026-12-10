@@ -17,7 +17,10 @@ class ProjectToolingTests(unittest.TestCase):
         config = tomllib.loads((ROOT / 'pyproject.toml').read_text('utf-8'))
         extras = config['project']['optional-dependencies']
         self.assertEqual(set(extras), {'meshtastic', 'meshcore', 'reticulum', 'serial',
-                                      'radio-bluetooth', 'encrypted-backup', 'coverage-compiler', 'packaging'})
+                                      'radio-bluetooth', 'encrypted-backup', 'coverage-compiler', 'packaging',
+                                      'personal-vault', 'satellite-orbit'})
+        self.assertEqual(extras['personal-vault'], ['cryptography'])
+        self.assertEqual(extras['satellite-orbit'], ['sgp4>=2.23,<3'])
         self.assertEqual(config['project']['scripts']['openrf'], 'openrf.server:main')
 
     def test_grammar_check_includes_tests_and_tools_but_excludes_builds(self):

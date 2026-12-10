@@ -11,6 +11,19 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.90 — CI stabilization before Phase 13B
+
+- Register the existing hardware validation script in the ordered frontend contract; preserve the static resource allowlist.
+- Scope the shared preflight assertion to the core CI job and retain explicit focused optional-job coverage. Synchronize the optional dependency contract with the vault and SGP4 extras.
+- No new vehicle functionality or runtime dependencies. See [validation](docs/RELEASE_0.3.90_TESTS.md).
+
+## OpenRF v0.3.89 — Phase 13A OpenAutoDiag integration design
+
+- Review supplied OpenAutoDiag v0.31.8 Android source and map existing diagnostic, storage, recording and offline reference features to a native Linux integration.
+- Document the licensing gate, read-only vehicle safety boundaries and phased acceptance plan; no Android code or runtime integration included.
+- Move platform improvements after OpenAutoDiag and RoamRF; preserve all outstanding Phase 12 work.
+- See [integration plan](docs/OPENAUTODIAG_INTEGRATION.md) and [validation record](docs/RELEASE_0.3.89_TESTS.md).
+
 ## OpenRF v0.3.88 — Phase 12N hardware validation register
 
 - Add 14 fixed local hardware validation checks with evidence references, revision protection and explicit operator-reported outcomes. No automatic verification, calibration correction, safety certification or control authorization.

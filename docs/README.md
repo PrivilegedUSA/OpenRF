@@ -34,3 +34,5 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 - [Automation and notifications](AUTOMATION.md): local rule definitions, typed percentage conditions, simulated event previews, private notification inbox, recurring storage checks, opt-in storage warnings with suppression, bounded check history and outstanding live-adapter validation.
 
 - [Personal Vault](PERSONAL_VAULT.md): Phase 9 threat model, internal authenticated envelope and remaining storage/locking/security gates.
+
+- [OpenAutoDiag integration](OPENAUTODIAG_INTEGRATION.md): Phase 13 source review, licensing gate, native Linux architecture and planned batches.

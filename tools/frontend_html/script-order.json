@@ -301,6 +301,10 @@
       "mode": "classic-defer"
     },
     {
+      "path": "/static/hardware-validation.js",
+      "mode": "classic-defer"
+    },
+    {
       "path": "/static/hardware-tabs.js",
       "mode": "classic-defer"
     },
