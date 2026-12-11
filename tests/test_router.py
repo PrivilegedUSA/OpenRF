@@ -57,7 +57,7 @@ class RouteRegistryTests(unittest.TestCase):
         self.assertEqual(ROUTER.json_limit('/api/hardware/hazard/preview'),16384)
         self.assertEqual(ROUTER.json_limit('/api/hardware/power/preview'),16384)
         self.assertEqual(ROUTER.json_limit('/api/hardware/power/read'),4096)
-        self.assertEqual(len(ROUTER.routes),406)  # v0.3.111 adds private relay poll POST.
+        self.assertEqual(len(ROUTER.routes),407)  # v0.3.112 adds selective exchange POST.
         self.assertEqual(ROUTER.json_limit('/api/animals/profiles'),8192)
         self.assertEqual(ROUTER.json_limit('/api/hardware/remote-profiles'),4096)
         self.assertEqual(ROUTER.json_limit('/api/hardware/remote-layouts'),4096)

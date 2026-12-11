@@ -1,6 +1,6 @@
 """Authenticated local animal profiles and last-known position snapshots."""
 from urllib.parse import urlparse
-from ..animal_tracking import profiles, history, zones, gateway, direct_wifi
+from ..animal_tracking import profiles, history, zones, gateway, direct_wifi, exchange
 from ..request_errors import RequestValidationError
 from ..router import Route
 
@@ -67,7 +67,13 @@ def post_cellular_relay(self, body):
     return self._json(200, direct_wifi.operate(self.repo, body, scope=direct_wifi.RELAY_SCOPE))
 
 
+def post_exchange(self, body):
+    check(self)
+    return self._json(200, exchange.operate(self.repo, body))
+
+
 ROUTES = (
+    Route('POST', '/api/animals/exchange', post_exchange, requires_object=True),
     Route('POST', '/api/animals/cellular-relay', post_cellular_relay, requires_object=True),
     Route('POST', '/api/animals/direct-wifi', post_direct_wifi, requires_object=True),
     Route('POST', '/api/animals/gateway', post_gateway, requires_object=True),

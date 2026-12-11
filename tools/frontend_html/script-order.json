@@ -309,6 +309,10 @@
       "mode": "classic-defer"
     },
     {
+      "path": "/static/animal-exchange.js",
+      "mode": "classic-defer"
+    },
+    {
       "path": "/static/animal-map.js",
       "mode": "classic-defer"
     },

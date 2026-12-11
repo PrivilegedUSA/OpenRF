@@ -19,7 +19,7 @@ project/
 {
   "project": "OpenRF",
   "formatVersion": 1,
-  "version": "0.3.111"
+  "version": "0.3.112"
 }
 ```
 

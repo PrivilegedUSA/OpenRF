@@ -11,6 +11,10 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.112 — Phase 14M selective RoamRF exchange and sidebar fixes
+
+- Preview-first, all-or-nothing v5 profile and safe-zone import, duplicate refusal and local compatible metadata export. No retained-fix ingestion, automatic sync or Android file transfer. Fixed Vehicle Diagnostics page registration and replaced both tracking and vehicle icons with theme-colored SVGs. See [integration](docs/ROAMRF_INTEGRATION.md) and [validation](docs/RELEASE_0.3.112_TESTS.md).
+
 ## OpenRF v0.3.111 — Phase 14L private cellular relay pull
 
 - Experimental manually authorized latest-fix polling from the separately operated RoamRF private relay, with distinct UUID assignment scope, pinned TLS, poll-only key, stale and duplicate protection, and stored-relay map provenance. No cellular modem, automatic polling, upload acknowledgments or relay deployment in OpenRF. See [integration](docs/ROAMRF_INTEGRATION.md) and [validation](docs/RELEASE_0.3.111_TESTS.md).

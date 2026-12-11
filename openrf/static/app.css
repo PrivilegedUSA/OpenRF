@@ -3419,3 +3419,5 @@ body.map-workspace .topbar button {border:0!important;}
 #animal-map-zone-editor textarea{resize:vertical;width:100%;}
 
 #page-map.navigation-driving #animal-map-zone-crosshair,#page-map.navigation-walking #animal-map-zone-crosshair{display:none;}
+
+#animal-exchange-review{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}

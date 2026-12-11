@@ -30,6 +30,8 @@ def init(db):
     history.init(db)
     zones.init(db)
     direct_wifi.init(db)
+    from . import exchange
+    exchange.init(db)
 
 
 def _listing(db):

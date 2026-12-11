@@ -68,6 +68,17 @@
           <div class="button-line"><button class="btn outline" type="button" id="animal-direct-poll">Poll once and save eligible fix</button><button class="btn outline" type="button" id="animal-direct-clear">Clear fields</button></div>
           <p id="animal-direct-status" role="status" aria-live="polite">No direct poll performed.</p>
         </div>
+        <div class="panel" id="animal-exchange-panel">
+          <div class="panel-title"><h3>RoamRF data exchange</h3></div>
+          <p class="muted small">Private manual exchange of RoamRF version 5 profile-store JSON. Preview before importing new profiles and safe zones. Existing records are never overwritten. Retained fixes are excluded, not live reports.</p>
+          <label>RoamRF JSON file <input class="field" type="file" id="animal-exchange-file" accept=".json,application/json"></label>
+          <label>Or paste JSON <textarea class="field" id="animal-exchange-raw" rows="4" maxlength="2097152" autocomplete="off" spellcheck="false"></textarea></label>
+          <label>Destination Meshtastic receiver scope (required for collar assignments) <input class="field" id="animal-exchange-scope" placeholder="meshtastic-a1b2c3d4" maxlength="64" autocomplete="off" spellcheck="false"></label>
+          <div class="button-line"><button class="btn outline" type="button" id="animal-exchange-preview">Preview import</button><button class="btn outline" type="button" id="animal-exchange-import" disabled>Import reviewed records</button><button class="btn outline" type="button" id="animal-exchange-export">Export compatible profiles</button><button class="btn outline" type="button" id="animal-exchange-clear">Clear</button></div>
+          <p class="muted small">Export excludes notes, receiver scopes, direct Wi-Fi/relay assignments, credentials, photos, location history, retained fixes and monitoring settings. Unsupported profiles or geometry block export. Keep files private; RoamRF does not yet have an in-app profile-file import/export workflow.</p>
+          <p id="animal-exchange-status" role="status" aria-live="polite">No exchange performed.</p>
+          <pre id="animal-exchange-review"></pre>
+        </div>
         <div class="panel">
           <div class="panel-title"><h3>Saved animals</h3></div>
           <label>Search animals <input class="field" type="search" id="animal-search" placeholder="Name, species or collar ID"></label>

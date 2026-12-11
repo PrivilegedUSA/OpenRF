@@ -18,6 +18,7 @@ JSON_LIMITS: Mapping[str, int] = MappingProxyType({
     '/api/hardware/vehicle-usb/probe': 4096,
     '/api/hardware/vehicle-usb/scan': 4096,
     '/api/hardware/vehicle-garage': 4096,
+    '/api/animals/exchange': 12 * 1024 * 1024,
     '/api/animals/profiles': 8192,
     '/api/animals/history': 4096,
     '/api/animals/zones': 8192,
