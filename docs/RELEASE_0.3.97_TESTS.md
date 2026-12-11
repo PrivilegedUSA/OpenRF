@@ -1,0 +1,7 @@
+# OpenRF v0.3.97 — Phase 13H initial offline references and garage backup compatibility
+
+Base v0.3.96. Add independent offline reference topics and a bounded, authenticated Android v1 ZIP manifest preview and basic profile merge. New `openrf/vehicle_diagnostics/backup.py`, one private route and one additive SQLite import-ID table; updated garage frontend and generated HTML. No Android code/data or dependencies added. See [integration plan](OPENAUTODIAG_INTEGRATION.md).
+
+Manual acceptance: open Vehicle Diagnostics, search offline topics, select a trusted Android v1 ZIP up to 4 MiB, explicitly confirm preview, inspect names and ignored counts, confirm merge, refresh garage and check that imported profiles have blank notes and unverified identity. Reinspect; no new source IDs. Verify invalid ZIP or insufficient garage capacity fails without writes. Keep source backup intact. No real Android export or physical vehicle tested here.
+
+Completed local checks (Python 3.13.5, Node 22.16.0): 41 vehicle-specific and 47 additional router, frontend, CI-contract, release and request-boundary Python tests (88 total); all 294 JavaScript suites; 551 Python source compilation/grammar checks; generated HTML, synchronized version markers, API inventory and release history (366 validation records, 1298 local links). Full restoration, PDF/image viewing, repair and torque note migration, original resource licensing, full Python regression, coverage floors, installed wheel, pinned lint/type checks, rendered browser, Windows installation and GitHub CI remain unverified.

@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const SELECTED_PAGE_SESSION_KEY = 'openrf.selected-page.v1';
 const MAP_VECTOR_PREFERENCE_KEY = 'openrf.map.vector-preference.v1';
 const MAP_BASEMAP_PREFERENCE_KEY = 'openrf.map.basemap.v1';
-const VALID_PAGES = new Set(['map','overview','emergency','scanner','spectrum','radio','weather','messages','reticulum','meshcore','hamradio','discoveries','trips','browser','sessions','hardware','settings','surveillance','mesh-network','field-toolkit','field-journal']);
+const VALID_PAGES = new Set(['map','overview','emergency','scanner','spectrum','radio','weather','messages','reticulum','meshcore','hamradio','discoveries','trips','browser','sessions','hardware','settings','surveillance','mesh-network','field-toolkit','field-journal','animal-tracking']);
 function rememberedBaseMap(){
   try {const value=OpenRFCore.preferences.read(window, 'local', MAP_BASEMAP_PREFERENCE_KEY);
     return ['default','satellite','topographic'].includes(value)?value:'default';}
@@ -178,6 +178,32 @@ bindPickedDestinationActions();
 // Workspace function: application-shell-workspace.mjs#makeMapFeatureSnapButton
 // Workspace function: application-shell-workspace.mjs#showMapFeaturePopup
 window.OpenRFMapFeatureInfo={close:closeMapFeatureInfo,show:showMapFeaturePopup,snap:snapToMapFeature,snapButton:makeMapFeatureSnapButton,openSheet:()=>setMapSurveyOpen(true)};
+// Recovery targets are fixed reported coordinates, never live guidance or a GPS fix.
+const animalRecoveryBlocked=()=>state.navPicking||state.areaChoosing||state.navAvoidPicking||state.navFollowId!==null||state.navDemoActive||state.navPinDragging||window.OpenRFBreadcrumbs?.snapshot?.()?.following===true;
+window.OpenRFAnimalMapBridge={redraw:()=>updateMap(),
+  open:()=>{if(animalRecoveryBlocked())return false;showPage('map',{autoLocate:false});setMapSurveyOpen(true);return true;},
+  deviceFix:()=>{
+    const p=state.browserLocation, now=Date.now();
+    if(!p||!['browser','gpsd'].includes(p.source)||!validMapFeatureLocation(p.lon,p.lat)||!Number.isFinite(p.accuracy)||p.accuracy<0||!Number.isFinite(p.measuredAt)||!Number.isFinite(p.capturedAt)||now-p.measuredAt<0||now-p.measuredAt>60000||now-p.capturedAt<0||now-p.capturedAt>60000)return null;
+    return {latitude:p.lat,longitude:p.lon,accuracy:p.accuracy,ageSeconds:Math.floor((now-p.measuredAt)/1000),source:p.source};
+  },
+  focus:(lon,lat)=>!animalRecoveryBlocked()&&Math.abs(lat)<=85&&snapToMapFeature(lon,lat),
+  prepare:(lon,lat)=>{
+    if(animalRecoveryBlocked()||!document.body.classList.contains('map-workspace')||!validMapFeatureLocation(lon,lat)||Math.abs(lat)>85)return false;
+    // Explicit user confirmation is required by the caller. Reuse the existing
+    // destination-pick path; no network routing or GPS acquisition here.
+    resetRouteForNewDestination();
+    state.navSearchToken++;clearTimeout(state.navAddressTimer);hideMapAddressMatches();state.navPicking=true;state.navPickKind='destination';
+    if(!consumeNavigationPick(lon,lat))return false;
+    snapToMapFeature(lon,lat);setMapSearchCollapsed(true);syncMapPickedAction();
+    setMapDestinationStatus('Fixed reported animal location (not live). Review From and choose Get directions for a local road route.');
+    return true;
+  },center:()=>{
+  if(state.navPicking||state.areaChoosing||state.navAvoidPicking||state.navFollowId||state.navDemoActive)return null;
+  if(state.rasterMap){const [lon,lat]=state.rasterMap.center;return [((lon+540)%360+360)%360-180,lat];}
+  if(state.mapReady&&state.map){const c=state.map.getCenter();return [((c.lng+540)%360+360)%360-180,c.lat];}
+  return null;
+}};
 window.OpenRFJournalMapBridge={redraw:()=>updateMap(),canOpen:()=>document.body.classList.contains('map-workspace')&&!state.navPicking&&!state.areaChoosing&&!state.navAvoidPicking&&!state.navFollowId&&!state.navDemoActive,
   open:()=>showPage('field-journal',{autoLocate:false})};
 // Journal source navigation opens the existing workspace, never starts GPS.

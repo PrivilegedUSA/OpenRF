@@ -1,0 +1,71 @@
+      <section class="page" id="page-vehicle" aria-label="Vehicle diagnostics">
+        <div class="section-heading"><div><h2>Vehicle Diagnostics</h2><p>OpenAutoDiag · Local garage and experimental read-only OBD-II diagnostics.</p></div><span class="pill">LOCAL · PRIVATE</span></div>
+        <div class="panel">
+          <div class="panel-title"><h3>Vehicle garage</h3><span class="pill">OPERATOR ENTERED</span></div>
+          <p class="muted small">Profiles are not verified vehicle identities. No VIN or automatic scan association. Stored locally in the regular database, not encrypted by this module.</p>
+          <div class="form-grid">
+            <label>Vehicle name <input class="field" id="vehicle-name" maxlength="80" placeholder="My vehicle"></label>
+            <label>Model year <input class="field" id="vehicle-year" type="number" min="1886" max="2100" step="1"></label>
+            <label>Make <input class="field" id="vehicle-make" maxlength="60"></label>
+            <label>Model <input class="field" id="vehicle-model" maxlength="60"></label>
+            <label>Notes <input class="field" id="vehicle-notes" maxlength="240"></label>
+          </div>
+          <label><input type="checkbox" id="vehicle-confirm"> Confirm local profile change</label>
+          <div class="button-line"><button class="btn primary" type="button" id="vehicle-save">Save vehicle</button><button class="btn outline" type="button" id="vehicle-cancel">Cancel edit</button><button class="btn outline" type="button" id="vehicle-refresh">Refresh garage</button></div>
+          <p role="status" id="vehicle-status" aria-live="polite">Refresh to load saved vehicles.</p>
+          <div id="vehicle-results"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><h3>USB adapter connection</h3><span class="pill">EXPERIMENTAL · READ ONLY</span></div>
+          <p class="muted small">Use an authorized ELM327-compatible adapter while parked. Select the known protocol; no automatic detection. Results are unassigned snapshots, not a verified vehicle identity. No code clearing or indefinite polling. Freeze-frame samples are not live readings. ECU replies have no address provenance.</p>
+          <div class="form-grid">
+            <label>USB serial port <select class="field" id="vehicle-port"><option value="">Refresh USB ports</option></select></label>
+            <label>Baud <select class="field" id="vehicle-baud"><option>9600</option><option selected>38400</option><option>115200</option></select></label>
+            <label>Protocol <select class="field" id="vehicle-protocol"><option value="">Choose known protocol</option><option value="1">SAE J1850 PWM</option><option value="2">SAE J1850 VPW</option><option value="3">ISO 9141-2</option><option value="4">ISO 14230-4 slow init</option><option value="5">ISO 14230-4 fast init</option><option value="6">CAN 11-bit 500 kbit/s</option><option value="7">CAN 29-bit 500 kbit/s</option><option value="8">CAN 11-bit 250 kbit/s</option><option value="9">CAN 29-bit 250 kbit/s</option></select></label>
+          </div>
+          <label>Diagnostic scan <select class="field" id="vehicle-scan-kind"><option value="codes">Stored, pending and permanent trouble codes</option><option value="readiness">Emissions readiness</option><option value="freeze">Freeze frame 0 (trigger, RPM, speed, coolant)</option><optgroup label="Current sensor sampling (3 readings)">
+              <option value="sample-0C">Engine speed (rpm)</option><option value="sample-0D">Vehicle speed (km/h)</option><option value="sample-05">Coolant temperature (°C)</option><option value="sample-04">Engine load (%)</option><option value="sample-06">Short-term fuel trim bank 1 (%)</option><option value="sample-07">Long-term fuel trim bank 1 (%)</option><option value="sample-0B">Manifold absolute pressure (kPa)</option><option value="sample-0E">Timing advance (°)</option><option value="sample-0F">Intake air temperature (°C)</option><option value="sample-10">Mass air flow (g/s)</option><option value="sample-11">Absolute throttle position (%)</option><option value="sample-1F">Engine runtime (s)</option><option value="sample-21">Distance with MIL on (km)</option><option value="sample-2F">Fuel tank level (%)</option><option value="sample-42">ECU supply voltage (V)</option><option value="sample-46">Ambient air temperature (°C)</option>
+            </optgroup></select></label>
+          <label><input type="checkbox" id="vehicle-probe-confirm"> I am authorized to query this parked vehicle</label>
+          <label><input type="checkbox" id="vehicle-record-confirm"> Save this completed scan locally (not connection checks)</label>
+          <div class="button-line"><button class="btn outline" type="button" id="vehicle-ports">Refresh USB ports</button><button class="btn primary" type="button" id="vehicle-probe" disabled>Check connection</button><button class="btn primary" type="button" id="vehicle-scan" disabled>Run selected scan</button></div>
+          <p class="muted small">One scan at a time. Readiness is not a smog-test verdict; codes are not a diagnosis. Missing data is not a clean result. Results are saved only when recording is selected before a scan.</p>
+          <p role="status" aria-live="polite" id="vehicle-probe-status">No adapter queried.</p>
+          <pre id="vehicle-probe-result" class="hardware-pre"></pre>
+          <div id="vehicle-sensor-graph" aria-label="Recent sensor sample plot"></div>
+          <p class="muted small">Sensor sampling collects three current-data requests with at least one second between requests, then displays a historical batch. No background polling, no vehicle identity or ECU address verification. Multiple or invalid replies are not plotted. ECU supply voltage is not a battery-terminal or alternator test.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><h3>Wireless adapter connection</h3><span class="pill">EXPERIMENTAL · PROBE ONLY</span></div>
+          <p class="muted small">Configure an owned adapter in the Linux launch environment first. Bluetooth Classic requires existing BlueZ pairing; Wi-Fi requires a known private IPv4 TCP endpoint on an isolated trusted adapter network. No discovery, pairing, encryption guarantee or automatic retry. Park safely. Wireless scans and recordings are not enabled yet.</p>
+          <label>Configured adapter <select class="field" id="vehicle-wireless-transport"><option value="">Choose transport</option><option value="bluetooth">Bluetooth Classic RFCOMM</option><option value="wifi">Wi-Fi TCP</option></select></label>
+          <p class="muted small">Uses the known vehicle protocol selected in the USB panel above (not its port or baud).</p>
+          <label><input type="checkbox" id="vehicle-wireless-confirm"> I authorize one read-only probe of this parked vehicle</label>
+          <div class="button-line"><button class="btn primary" type="button" id="vehicle-wireless-probe" disabled>Check wireless connection</button></div>
+          <p role="status" aria-live="polite" id="vehicle-wireless-status">No wireless adapter queried.</p>
+          <pre class="hardware-pre" id="vehicle-wireless-result"></pre>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><h3>Diagnostic recordings &amp; reports</h3><span class="pill">HISTORICAL · PRIVATE</span></div>
+          <p class="muted small">Up to 128 completed scans, including partial or missing-data outcomes. No verified vehicle or ECU identity. Review never contacts an adapter. Local database and downloaded JSON are not encrypted by this module; keep reports out of Git. Deletion is not secure erasure.</p>
+          <label>Saved recording <select class="field" id="vehicle-history-select"><option value="">Refresh recordings</option></select></label>
+          <div class="button-line"><button class="btn outline" type="button" id="vehicle-history-refresh">Refresh recordings</button><button class="btn outline" type="button" id="vehicle-history-view" disabled>Review recording</button><button class="btn outline" type="button" id="vehicle-history-export" disabled>Export JSON report</button><button class="btn outline" type="button" id="vehicle-history-delete" disabled>Delete recording</button></div>
+          <p role="status" aria-live="polite" id="vehicle-history-status">Refresh to load saved recordings.</p>
+          <pre class="hardware-pre" id="vehicle-history-result"></pre>
+          <div id="vehicle-history-graph" aria-label="Historical sensor plot"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><h3>Offline diagnostic references</h3><span class="pill">GENERAL GUIDANCE</span></div>
+          <p class="muted small">Original starter checks, not vehicle-specific repair instructions. Park safely, follow the manufacturer service information, and do not work on hot, moving or energized components. No factory manuals or torque values included.</p>
+          <label>Search reference topics <input class="field" id="vehicle-reference-search" maxlength="80" placeholder="Misfire, voltage, readiness…"></label>
+          <div id="vehicle-reference-results"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><h3>OpenAutoDiag backup compatibility</h3><span class="pill">GARAGE ONLY</span></div>
+          <p class="muted small">Inspect a local Android v1 backup ZIP up to 4 MiB compressed. Only basic year, make and model can be merged; existing profiles are never overwritten. VIN, mileage, engine, notes, scans, torque data, recordings and documents are not imported. Other ZIP entries are counted, not opened or verified. Keep the original backup private and separate.</p>
+          <label>Backup ZIP <input class="field" type="file" accept=".zip,application/zip" id="vehicle-backup-file"></label>
+          <label><input type="checkbox" id="vehicle-backup-confirm"> I authorize local inspection of this private backup</label>
+          <div class="button-line"><button class="btn outline" type="button" id="vehicle-backup-preview" disabled>Inspect backup</button><button class="btn primary" type="button" id="vehicle-backup-import" disabled>Merge basic profiles</button></div>
+          <p role="status" aria-live="polite" id="vehicle-backup-status">No backup inspected.</p><pre class="hardware-pre" id="vehicle-backup-result"></pre>
+        </div>
+      </section>

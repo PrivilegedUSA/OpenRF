@@ -15,7 +15,7 @@ This is a historical planning estimate with phase placement updated at v0.3.89; 
 | 12 | Environmental, thermal, lightning, radiation and power sensors | 4–7 |
 | 15 | Search, dashboard, themes, self-test, backup, storage, verified updates, plugin SDK | 7–11 |
 | Garage/gate | Authorized paired controller, saved devices, local safety controls, supported hardware | 3–5 |
-| 13 | OpenAutoDiag: 13A source review delivered; 13B–13J planned, licensing and hardware validation pending | 9 planned batches |
+| 13 | OpenAutoDiag: 13A–13H initial software delivered, 13H partial; 13I–13J planned, licensing and hardware validation pending | 2 planned batches |
 | 14 | RoamRF integration | TBD after source review |
 | 16–17 | Comprehensive review and physical device development | TBD |
 | Deferred integrations and validation | Automatic map data, existing radio and navigation gaps, native Pi/ARM64, installers, realistic data, field and power tests | 7–15 |

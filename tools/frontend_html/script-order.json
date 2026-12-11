@@ -301,6 +301,18 @@
       "mode": "classic-defer"
     },
     {
+      "path": "/static/vehicle-garage.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/animal-tracking.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/animal-map.js",
+      "mode": "classic-defer"
+    },
+    {
       "path": "/static/hardware-validation.js",
       "mode": "classic-defer"
     },

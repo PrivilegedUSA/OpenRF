@@ -35,4 +35,6 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 
 - [Personal Vault](PERSONAL_VAULT.md): Phase 9 threat model, internal authenticated envelope and remaining storage/locking/security gates.
 
-- [OpenAutoDiag integration](OPENAUTODIAG_INTEGRATION.md): Phase 13 source review, licensing gate, native Linux architecture and planned batches.
+- [OpenAutoDiag integration](OPENAUTODIAG_INTEGRATION.md): Phase 13 source review, read-only protocol foundation, licensing gate and planned batches.
+
+- [Native Animal Tracking & RoamRF Interoperability (Phase 14)](ROAMRF_INTEGRATION.md)

@@ -3631,7 +3631,7 @@ function showMapLocationFeedback(message,error=false){
 function applyMapPosition(pos,origin,manual,epoch){
   const {latitude:lat,longitude:lon,accuracy}=pos.coords;
   if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return false;
-  state.browserLocation={lat,lon,accuracy,capturedAt:Date.now(),source:origin,
+  state.browserLocation={lat,lon,accuracy,capturedAt:Date.now(),measuredAt:pos.timestamp,source:origin,
     source_device:pos.source_device||null};
   globalThis.window?.OpenRFMapElevation?.update(pos);
   preferLocalVectorsAtBrowserFix(lon,lat);
@@ -3894,6 +3894,7 @@ function updateMap() {
   window.OpenRFCellular?.vector(state.map);
   window.OpenRFAprsMap?.vector(state.map);
   window.OpenRFJournalMap?.vector(state.map);
+  window.OpenRFAnimalMap?.vector(state.map);
   window.OpenRFMapIntelligence?.vector(state.map);
 }
 function switchToRasterMap(reason) {
@@ -4126,6 +4127,7 @@ function startRasterMap(reason, view = null) {
       window.OpenRFCellular?.raster(nextPins,raster,width,height,worldPixel,pixelWorld);
       window.OpenRFAprsMap?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFJournalMap?.raster(nextPins,raster,width,height,worldPixel);
+      window.OpenRFAnimalMap?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFMapIntelligence?.raster(nextPins,raster,width,height,worldPixel);
       pins.replaceChildren(nextPins);
       renderAreaOverlay();
@@ -6366,7 +6368,7 @@ function showPage(page, options = {}) {
   $('messages-nav-toggle').classList.toggle('active', page === 'messages' || page === 'reticulum' || page === 'meshcore');
   revealSelectedSidebarPage(page);
   document.querySelectorAll('.page').forEach(el => el.classList.toggle('active', el.id === `page-${page}`));
-  const titles = {overview:'Field overview',emergency:'Emergency readiness',map:'Survey map',scanner:'Signal analysis',spectrum:'Spectrum & Waterfall',radio:'Radio receiver',weather:'Weather Station',surveillance:'Surveillance','mesh-network':'Mesh Network',messages:'Meshtastic messages',reticulum:'Reticulum messages',meshcore:'MeshCore messages',hamradio:'Ham Radio',discoveries:'Saved discoveries',trips:'Trips & Maps',browser:'Web browser',sessions:'Investigations',hardware:'Hardware manager',settings:'App settings','field-toolkit':'Field Toolkit','field-journal':'Field Journal'};
+  const titles = {overview:'Field overview',emergency:'Emergency readiness',map:'Survey map',scanner:'Signal analysis',spectrum:'Spectrum & Waterfall',radio:'Radio receiver',weather:'Weather Station',surveillance:'Surveillance','mesh-network':'Mesh Network',messages:'Meshtastic messages',reticulum:'Reticulum messages',meshcore:'MeshCore messages',hamradio:'Ham Radio',discoveries:'Saved discoveries',trips:'Trips & Maps',browser:'Web browser',sessions:'Investigations',vehicle:'Vehicle Diagnostics',hardware:'Hardware manager',settings:'App settings','field-toolkit':'Field Toolkit','field-journal':'Field Journal','animal-tracking':'Animal Tracking'};
   $('page-title').textContent = titles[page] || 'OpenRF'; $('page-crumb').textContent = page === 'messages' ? 'MESHTASTIC' : page.toUpperCase();
   // Page-specific headings are the one visible title on non-map workspaces.
   // The old topbar H1 is intentionally hidden; do not focus a hidden node.

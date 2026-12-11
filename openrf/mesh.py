@@ -1,4 +1,4 @@
-"""Opt-in Meshtastic USB text bridge for OpenRF Linux/Raspberry Pi.
+"""Opt-in Meshtastic USB text and enrolled collar position bridge for OpenRF.
 
 The attached radio's own firmware does any mesh rebroadcasting. OpenRF never
 rebroadcasts packets in Python, changes the device role, probes ports at
@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections import deque
 from datetime import datetime, timezone
 import importlib.util
+import logging
 import os
 import re
 import sqlite3
@@ -19,6 +20,8 @@ import threading
 from pathlib import Path
 
 from .hardware import enumerate_serial_ports
+from .animal_tracking.positions import receiver_scope
+from .animal_tracking.configuration import CollarConfiguration
 
 SERIAL_PORT = re.compile(r'/dev/tty(?:USB|ACM)[0-9]{1,3}\Z')
 NODE_ID = re.compile(r'![0-9a-fA-F]{8}\Z')
@@ -66,7 +69,7 @@ def _utc_now():
 
 
 class MeshtasticSerialBridge:
-    """Real optional SDK connection; callbacks are limited to decoded text."""
+    """Real optional SDK connection; callbacks are limited to decoded text, position and device telemetry reports."""
 
     def __init__(self, port, on_text):
         try:
@@ -79,13 +82,16 @@ class MeshtasticSerialBridge:
         self.interface = None
         self._pub = pub
         self._on_text = on_text
-        self._pub.subscribe(self._on_receive, 'meshtastic.receive.text')
-        self._subscribed = True
+        self._subscriptions = []
         try:
+            for topic in ('meshtastic.receive.text', 'meshtastic.receive.position', 'meshtastic.receive.telemetry'):
+                self._pub.subscribe(self._on_receive, topic)
+                self._subscriptions.append(topic)
             # Never auto-probe: the operator explicitly selected one USB path.
             self.interface = meshtastic.serial_interface.SerialInterface(devPath=port)
         except Exception as exc:
-            self._pub.unsubscribe(self._on_receive, 'meshtastic.receive.text')
+            for topic in self._subscriptions:
+                self._pub.unsubscribe(self._on_receive, topic)
             raise MeshError('Could not open the selected Meshtastic node. Check USB '
                             'permissions, firmware and whether another app uses the port.',
                             'mesh_connect_failed', 503) from exc
@@ -124,10 +130,37 @@ class MeshtasticSerialBridge:
             onResponseAckPermitted=True)
         return getattr(packet, 'id', None)
 
+    def _collar_position_section(self, collar):
+        interface = self.interface
+        if receiver_scope(interface) != 'meshtastic-' + collar[1:]:
+            raise ValueError('USB collar changed')
+        node = interface.localNode
+        if node.nodeNum != int(collar[1:], 16) or getattr(node, 'noProto', False):
+            raise ValueError('Local node mismatch')
+        config = node.localConfig
+        if not config.HasField('position') or not callable(node.writeConfig):
+            raise ValueError('Position configuration not loaded')
+        section = config.position
+        if type(section.position_broadcast_secs) is not int or not 0 <= section.position_broadcast_secs <= 0xffffffff:
+            raise ValueError('Unsupported interval')
+        return node, section
+
+    def collar_position_config(self, collar):
+        _, section = self._collar_position_section(collar)
+        return section.position_broadcast_secs, section.SerializeToString(deterministic=True)
+
+    def write_collar_interval(self, collar, fingerprint, seconds):
+        node, section = self._collar_position_section(collar)
+        if section.SerializeToString(deterministic=True) != fingerprint:
+            raise ValueError('Position config changed')
+        section.position_broadcast_secs = seconds
+        # SDK sends the position section. This is not an acknowledgement/readback.
+        node.writeConfig('position')
+
     def close(self):
-        if self._subscribed:
-            self._pub.unsubscribe(self._on_receive, 'meshtastic.receive.text')
-            self._subscribed = False
+        while self._subscriptions:
+            self._pub.unsubscribe(self._on_receive, self._subscriptions[-1])
+            self._subscriptions.pop()
         if self.interface is not None:
             if self.interface.close() is False:
                 return False
@@ -138,7 +171,11 @@ class MeshtasticSerialBridge:
 class MeshManager:
     """Explicit mesh connection with private, opt-in local message history."""
 
-    def __init__(self, bridge_factory=None, port_provider=None, sdk_available=None, history_path=None):
+    def __init__(self, bridge_factory=None, port_provider=None, sdk_available=None, history_path=None, position_sink=None):
+        self._position_sink = position_sink
+        self.collar_configuration = CollarConfiguration()
+        self._collar_config_busy = False
+        self._position_error = False
         self._factory = bridge_factory or MeshtasticSerialBridge
         self._ports = port_provider or enumerate_serial_ports
         self._sdk_available = sdk_available or (lambda: importlib.util.find_spec('meshtastic') is not None)
@@ -361,11 +398,30 @@ class MeshManager:
             return {'messages': list(self._messages), 'storage': 'MEMORY_ONLY', 'retained_limit': 100,
                     'receive_sequence': self._receive_sequence}
 
+    def animal_receiver(self):
+        with self._lock:
+            scope = receiver_scope(getattr(self._bridge, 'interface', None)) if self._state == 'CONNECTED' else None
+            return {'scope': scope, 'state': self._state, 'storage_error': self._position_error,
+                    'identity_verified': False}
+
     def _receive(self, packet, generation):
         if not isinstance(packet, dict):
             return
         decoded = packet.get('decoded')
         if not isinstance(decoded, dict):
+            return
+        if decoded.get('portnum') in ('POSITION_APP', 3, 'TELEMETRY_APP', 67):
+            with self._lock:
+                if generation != self._generation or self._state != 'CONNECTED' or self._position_sink is None:
+                    return
+                scope = receiver_scope(getattr(self._bridge, 'interface', None))
+                if scope is not None:
+                    try:
+                        self._position_sink(scope, packet)
+                        self._position_error = False
+                    except (OSError, sqlite3.Error):
+                        self._position_error = True
+                        logging.warning('OpenRF animal report storage unavailable')
             return
         text = decoded.get('text')
         if not isinstance(text, str) or not text:
@@ -440,6 +496,8 @@ class MeshManager:
         if not isinstance(payload, dict) or set(payload) != {'mode'} or payload['mode'] not in ('normal', 'relay_only'):
             raise MeshError('Choose normal or relay_only only.', 'invalid_mesh_mode', 400)
         with self._lock:
+            if self._collar_config_busy:
+                raise MeshError('Collar configuration is in progress.', 'mesh_busy')
             self._mode = payload['mode']
             return {'mode': self._mode, 'device_role_modified': False,
                     'note': 'Radio firmware role is unchanged. CLIENT nodes already use automatic rebroadcasting.'}
@@ -447,6 +505,8 @@ class MeshManager:
     def send(self, payload):
         message = validate_send(payload)
         with self._lock:
+            if self._collar_config_busy:
+                raise MeshError('Collar configuration is in progress.', 'mesh_busy')
             if self._mode == 'relay_only':
                 raise MeshError('Relay-only mode disables sending from OpenRF. Switch to Normal to compose.',
                                 'mesh_relay_only', 409)

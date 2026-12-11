@@ -102,9 +102,10 @@ const inventory={
     "sha256": "b314194e8518ec8e108f6cff9f68c702b6a7eb01c6003ba6ccb818290ab1e6cf",
     "lines": 10
   },
+  // v0.3.101: intentional Animal Tracking title registration; only title map changed.
   "showPage": {
     "file": "application-shell-workspace.mjs",
-    "sha256": "054f679aa063d33aeedee8722b6b695edef06bed0745cb58d256939386bedbb4",
+    "sha256": "bf49aeb46819955677b7f4f158fd831e71346ab937f7f35b5477f1d066c31600",
     "lines": 37
   },
   "refresh": {

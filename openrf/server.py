@@ -36,6 +36,7 @@ from .routes import sdr as sdr_routes
 from .routes import network as network_routes
 from .routes import library as library_routes
 from .routes import journal as journal_routes
+from .routes import animals as animal_routes
 from .routes import automation as automation_routes
 from .routes import vault as vault_routes
 from .vault_records import strict_json as strict_vault_json
@@ -52,6 +53,8 @@ from .ham_aprs import AprsReceiver
 from .ham_audio import HamAudioReceiver
 from .ham_live import HamLiveReceiver
 from .mesh import MeshManager
+from .animal_tracking.positions import ingest as ingest_animal_position
+from .animal_tracking.telemetry import ingest as ingest_animal_telemetry
 from .meshcore_radio import MeshCoreManager
 from .reticulum_lan import ReticulumManager
 from .bluetooth_files import BluetoothFileManager
@@ -84,7 +87,7 @@ from .surveillance_schedules import SurveillanceSchedules
 STATIC_DIR = Path(__file__).resolve().parent / 'static'
 DEFAULT_DB = Path.home() / '.local' / 'share' / 'openrf' / 'openrf.sqlite3'
 ROUTER = Router((*weather_routes.ROUTES, *system_routes.ROUTES,
-    *emergency_routes.ROUTES, *navigation_routes.ROUTES, *cameras_routes.ROUTES, *radio_routes.ROUTES, *maps_routes.ROUTES, *survey_routes.ROUTES, *cellular_routes.ROUTES, *mesh_routes.ROUTES, *bluetooth_routes.ROUTES, *sdr_routes.ROUTES, *network_routes.ROUTES, *surveillance_routes.ROUTES, *hardware_routes.ROUTES, *deletion_routes.ROUTES, *library_routes.ROUTES, *journal_routes.ROUTES, *automation_routes.ROUTES, *vault_routes.ROUTES))
+    *emergency_routes.ROUTES, *navigation_routes.ROUTES, *cameras_routes.ROUTES, *radio_routes.ROUTES, *maps_routes.ROUTES, *survey_routes.ROUTES, *cellular_routes.ROUTES, *mesh_routes.ROUTES, *bluetooth_routes.ROUTES, *sdr_routes.ROUTES, *network_routes.ROUTES, *surveillance_routes.ROUTES, *hardware_routes.ROUTES, *deletion_routes.ROUTES, *library_routes.ROUTES, *journal_routes.ROUTES, *animal_routes.ROUTES, *automation_routes.ROUTES, *vault_routes.ROUTES))
 
 
 # Log only registered API domain names, never arbitrary user-controlled path segments.
@@ -197,7 +200,7 @@ class OpenRFHTTPServer(ThreadingHTTPServer):
             if not self._closed:
                 self._closed = True
                 # Stop producers before dependencies in the established order.
-                for name in ('personal_vault', 'automation_scheduler', 'survival_education', 'survival_migration', 'survival_sharing',
+                for name in ('personal_vault', 'animal_monitor', 'automation_scheduler', 'survival_education', 'survival_migration', 'survival_sharing',
                              'survival_downloads', 'survival_catalog', 'survival_reader', 'coverage_transfers',
                              'cellular_catalog',
                              'mesh_monitor', 'surveillance_schedules', 'surveillance_previews',
@@ -470,6 +473,8 @@ def _initialize_server(server, repository):
     server.repository = repository
     from .automation_scheduler import StorageScheduler
     server.automation_scheduler = StorageScheduler(repository)
+    from .animal_tracking.alerts import AnimalMonitor
+    server.animal_monitor = AnimalMonitor(repository)
     from .personal_vault import PersonalVault
     server.personal_vault = PersonalVault(repository.path)
     server.optional_features = features = OptionalFeatures(server, disabled_features())
@@ -538,7 +543,8 @@ def _initialize_server(server, repository):
     features.initialize('ham_audio', HamAudioReceiver)
     features.initialize('ham_live', HamLiveReceiver)
     server.messaging_port_lock = threading.RLock()
-    features.initialize('mesh_manager', lambda: MeshManager(history_path=repository.path.parent / 'mesh-history.sqlite3'))
+    features.initialize('mesh_manager', lambda: MeshManager(history_path=repository.path.parent / 'mesh-history.sqlite3',
+        position_sink=(lambda scope, packet: (ingest_animal_telemetry if packet['decoded'].get('portnum') in ('TELEMETRY_APP', 67) else ingest_animal_position)(repository, scope, packet)) if server.admin_token else None))
     features.initialize('meshcore_manager', MeshCoreManager)
     features.initialize('reticulum_manager', lambda: ReticulumManager(repository.path.parent / 'reticulum'))
     server.weather_recorder = WeatherRecorder(server.weather_store, ports=enumerate_serial_ports,

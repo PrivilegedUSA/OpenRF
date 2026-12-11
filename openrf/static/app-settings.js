@@ -260,12 +260,12 @@
     list.replaceChildren();
     for(const n of data.notifications){
       const row=document.createElement('div');row.className='panel';
-      row.append(text('strong',`${n.source==='rule_test'?'SIMULATED TEST':n.source==='scheduled_storage'?'SCHEDULED LOCAL STORAGE CHECK':n.source==='operator'?'OPERATOR NOTICE':'UNKNOWN SOURCE'} · ${n.severity.toUpperCase()} · ${n.title}`),text('p',n.message),text('p',`${n.created_at_utc} · ${n.acknowledged_at_utc?'Acknowledged':'Unacknowledged'}`));
+      row.append(text('strong',`${n.source==='rule_test'?'SIMULATED TEST':n.source==='scheduled_storage'?'SCHEDULED LOCAL STORAGE CHECK':n.source==='animal_monitor'?'ANIMAL TRACKING REPORT':n.source==='operator'?'OPERATOR NOTICE':'UNKNOWN SOURCE'} · ${n.severity.toUpperCase()} · ${n.title}`),text('p',n.message),text('p',`${n.created_at_utc} · ${n.acknowledged_at_utc?'Acknowledged':'Unacknowledged'}`));
       const b=text('button',n.acknowledged_at_utc?'Delete acknowledged notice':'Acknowledge');b.type='button';b.className='btn outline';
       b.addEventListener('click',()=>{if(window.confirm(`${b.textContent}?`))mutate({action:n.acknowledged_at_utc?'delete':'acknowledge',id:n.id,confirmed:true});});row.append(b);list.append(row);
     }
     if(!data.notifications.length)list.append(text('p','No local notifications.'));
-    status.textContent=`${data.unacknowledged} unacknowledged · ${data.notifications.length} of ${data.limit} saved. Manual, test and authorized storage notices.`;
+    status.textContent=`${data.unacknowledged} unacknowledged · ${data.notifications.length} of ${data.limit} saved. Manual, test and authorized storage / animal notices.`;
   }
   async function run(work){
     if(busy)return;busy=true;controls();status.textContent='Working locally…';

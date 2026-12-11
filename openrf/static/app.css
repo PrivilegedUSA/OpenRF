@@ -3399,3 +3399,23 @@ body.map-workspace .topbar button {border:0!important;}
 
 /* Native grid, nearest-neighbor display; no fabricated interpolation. */
 .thermal-canvas{display:block;width:100%;max-width:640px;height:auto;image-rendering:pixelated;cursor:crosshair;margin:12px 0;background:#555}
+
+/* Vehicle diagnostics workspace */
+#page-vehicle .panel{margin-bottom:15px;min-width:0} #page-vehicle .form-grid label{display:grid;gap:7px;min-width:0;font-size:12px} #page-vehicle .field-hotspot-box{overflow-wrap:anywhere;margin-top:10px} #page-vehicle .hardware-pre:empty{display:none} #page-vehicle .form-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+
+.animal-layer-dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#21ad90;}
+.animal-map-pin{display:flex;flex-direction:column;gap:1px;max-width:180px;padding:4px 7px;border-radius:6px;background:#153d35;color:#f1fff9;box-shadow:0 1px 4px #0009;font-size:11px;line-height:1.25;pointer-events:none;overflow-wrap:anywhere;}
+.animal-map-pin strong{font-size:13px;}
+.animal-map-stale{background:#68491c;color:#fff4d6;}
+.animal-map-pin::after{content:"";width:8px;height:8px;border-radius:50%;background:#21ad90;border:1px solid #f1fff9;align-self:center;}
+.animal-map-stale::after{background:#e3ac49;}
+.animal-map-raster-pin{position:absolute;transform:translate(-50%,-100%);}
+
+.animal-history-raster{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+
+#animal-map-zone-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:28px;font-weight:bold;line-height:1;color:#fff;text-shadow:0 0 3px #000,0 0 4px #000;pointer-events:none;z-index:6;}
+#animal-map-zone-crosshair[hidden],#animal-map-zone-editor[hidden]{display:none;}
+#animal-map-zone-editor{padding:8px 0;}
+#animal-map-zone-editor textarea{resize:vertical;width:100%;}
+
+#page-map.navigation-driving #animal-map-zone-crosshair,#page-map.navigation-walking #animal-map-zone-crosshair{display:none;}

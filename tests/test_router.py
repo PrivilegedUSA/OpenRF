@@ -57,9 +57,14 @@ class RouteRegistryTests(unittest.TestCase):
         self.assertEqual(ROUTER.json_limit('/api/hardware/hazard/preview'),16384)
         self.assertEqual(ROUTER.json_limit('/api/hardware/power/preview'),16384)
         self.assertEqual(ROUTER.json_limit('/api/hardware/power/read'),4096)
-        self.assertEqual(len(ROUTER.routes),389)  # v0.3.88 adds two hardware-validation routes.
+        self.assertEqual(len(ROUTER.routes),406)  # v0.3.111 adds private relay poll POST.
+        self.assertEqual(ROUTER.json_limit('/api/animals/profiles'),8192)
         self.assertEqual(ROUTER.json_limit('/api/hardware/remote-profiles'),4096)
         self.assertEqual(ROUTER.json_limit('/api/hardware/remote-layouts'),4096)
+        self.assertEqual(ROUTER.json_limit('/api/hardware/vehicle-usb/probe'),4096)
+        self.assertEqual(ROUTER.json_limit('/api/hardware/vehicle-wireless/probe'),4096)
+        self.assertEqual(ROUTER.json_limit('/api/hardware/vehicle-usb/scan'),4096)
+        self.assertEqual(ROUTER.json_limit('/api/hardware/vehicle-history'),4096)
         self.assertEqual(ROUTER.json_limit('/api/hardware/smart-home'),4096)
         self.assertEqual(ROUTER.json_limit('/api/hardware/external-controller'),4096)
 

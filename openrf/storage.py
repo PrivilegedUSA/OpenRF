@@ -235,6 +235,12 @@ class Repository:
             remote_layouts.init(db)
             from . import hardware_validation
             hardware_validation.init(db)
+            from .vehicle_diagnostics import backup, garage, history
+            garage.init(db)
+            from .animal_tracking import profiles as animal_profiles
+            animal_profiles.init(db)
+            history.init(db)
+            backup.init(db)
             from . import ir_remote
             ir_remote.init(db)
             from . import subghz_pairing

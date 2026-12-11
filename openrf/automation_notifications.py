@@ -11,7 +11,7 @@ SEVERITIES = ('info', 'warning', 'critical')
 def _create(db):
     db.execute('''CREATE TABLE IF NOT EXISTS automation_notifications (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        source TEXT NOT NULL CHECK(source IN ('operator','rule_test','scheduled_storage')),
+        source TEXT NOT NULL CHECK(source IN ('operator','rule_test','scheduled_storage','animal_monitor')),
         severity TEXT NOT NULL CHECK(severity IN ('info','warning','critical')),
         title TEXT NOT NULL, message TEXT NOT NULL,
         rule_id INTEGER, created_at_utc TEXT NOT NULL,
@@ -24,7 +24,7 @@ def init(db):
     db.execute('SAVEPOINT notification_source_upgrade')
     try:
         old = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='automation_notifications'").fetchone()
-        if old is not None and "'scheduled_storage'" not in old[0]:
+        if old is not None and "'animal_monitor'" not in old[0]:
             sequence = db.execute("SELECT seq FROM sqlite_sequence WHERE name='automation_notifications'").fetchone()
             db.execute('ALTER TABLE automation_notifications RENAME TO automation_notifications_previous')
             _create(db)
@@ -49,6 +49,15 @@ def insert_storage_warning(db, value, threshold, checked):
     db.execute('INSERT INTO automation_notifications(source,severity,title,message,created_at_utc) VALUES(?,?,?,?,?)',
                ('scheduled_storage', 'warning', 'Low storage capacity',
                 f'Local database filesystem: {value:.2f}% available (rounded); threshold {threshold:g}%.', checked))
+    return True
+
+
+def insert_animal_notice(db, title, message, severity, checked):
+    """Internal monitor only; bounded shared inbox, no public delivery."""
+    if db.execute('SELECT count(*) FROM automation_notifications').fetchone()[0] >= LIMIT:
+        return False
+    db.execute('INSERT INTO automation_notifications(source,severity,title,message,created_at_utc) VALUES(?,?,?,?,?)',
+               ('animal_monitor', severity, title, message, checked))
     return True
 
 

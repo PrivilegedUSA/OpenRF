@@ -48,3 +48,7 @@ The newest 128 completed checks are retained by insertion order; older entries r
 - Representative hardware and physical offline end-to-end validation remain pending.
 
 All phases preserve the private admin boundary. Existing module alerts continue to work independently; no notification guarantee or emergency dispatch service.
+
+## Phase 14G extension (v0.3.106)
+
+The [animal tracking monitor](ROAMRF_INTEGRATION.md) may explicitly arm sampled local zone-transition and report-gap notices. The inbox source constraint is transactionally extended to `animal_monitor`, preserving prior IDs, acknowledgment and sequence. The original preview rules remain inert. No external notifications.

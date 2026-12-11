@@ -11,6 +11,106 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.111 — Phase 14L private cellular relay pull
+
+- Experimental manually authorized latest-fix polling from the separately operated RoamRF private relay, with distinct UUID assignment scope, pinned TLS, poll-only key, stale and duplicate protection, and stored-relay map provenance. No cellular modem, automatic polling, upload acknowledgments or relay deployment in OpenRF. See [integration](docs/ROAMRF_INTEGRATION.md) and [validation](docs/RELEASE_0.3.111_TESTS.md).
+
+## OpenRF v0.3.110 — Phase 14K direct Wi-Fi collar pull
+
+- Experimental manually authorized private IPv4 pinned-TLS RRP1/RRF1 poll, UUID assignments, persistent bounded replay ledger and GPS ingestion into the existing map. Untimed battery values are not stored as fresh telemetry; no persistent credentials, background polls or verified collar firmware. See [integration](docs/ROAMRF_INTEGRATION.md) and [validation](docs/RELEASE_0.3.110_TESTS.md).
+
+## OpenRF v0.3.109 — Phase 14J private gateway exchange
+
+- Prepare and verify peer-bound HMAC-authenticated local GPS reports; import into explicitly assigned gateway scopes, preserving original timestamps. Manual transport only; no network listener, automatic forwarding or identity guarantee. See [integration](docs/ROAMRF_INTEGRATION.md) and [validation](docs/RELEASE_0.3.109_TESTS.md).
+
+## OpenRF v0.3.108 — Phase 14I experimental direct USB collar configuration
+
+- Read connected enrolled collar position interval, authorize one bounded write and compare reconnect snapshot; no remote commands or verified hardware claim. See [integration](docs/ROAMRF_INTEGRATION.md) and [validation](docs/RELEASE_0.3.108_TESTS.md).
+
+## OpenRF v0.3.107 — Phase 14H lost animal recovery
+
+- Add explicit recovery actions on the existing map, freshly retrieved eligible collar coordinates, recent measured device-fix distance and true bearing, and confirmation-gated fixed navigation target preparation. No moving-target guidance or automatic GPS request. See [integration](docs/ROAMRF_INTEGRATION.md) and [validation](docs/RELEASE_0.3.107_TESTS.md).
+
+## OpenRF v0.3.106 — Phase 14G local animal tracking notifications
+
+- Add explicit per-launch monitoring for sampled safe-zone transitions and report gaps, bounded deduplication, and private inbox provenance. No direct-contact verification, external delivery or containment guarantee. See [integration](docs/ROAMRF_INTEGRATION.md) and [validation](docs/RELEASE_0.3.106_TESTS.md).
+
+## OpenRF v0.3.105 — Phase 14F private animal safe zones
+
+- Add revision-checked circular and polygon safe zones, shared animal membership, map-center editing and optional overlays on the existing map. No alerts or physical fence control. See [integration](docs/ROAMRF_INTEGRATION.md) and [validation](docs/RELEASE_0.3.105_TESTS.md).
+
+## OpenRF v0.3.104 — Phase 14E private animal location history
+
+- Add opt-in bounded GPS history, explicit retention and deletion, historical review and local JSON export. Preserve assignment provenance and withhold conflicting fixes. Show optional historical dots and dashed movement segments on the existing map. See [integration](docs/ROAMRF_INTEGRATION.md) and [validation](docs/RELEASE_0.3.104_TESTS.md).
+
+## OpenRF v0.3.103 — Phase 14D shared Animal Tracking map layer
+
+- Add opt-in named animal markers to the existing vector and raster map with local refresh, filtering, stale fix labels and private cleanup. No separate map or automatic pan.
+- Add scoped latest battery telemetry with independent measurement timestamps and conflict handling; no history, safe zones or alerts yet. See [integration](docs/ROAMRF_INTEGRATION.md) and [validation](docs/RELEASE_0.3.103_TESTS.md).
+
+## OpenRF v0.3.102 — Phase 14C received collar positions
+
+- Extend the existing Meshtastic serial receiver for enrolled collar reports with GPS timestamp validation, generation checks, receiver scope, persistent last-known deduplication and conflict handling. No second connection or cache import.
+- Show receiver scope and snapshot freshness in Animal Tracking; no separate map, continuous history or alerts. See [integration plan](docs/ROAMRF_INTEGRATION.md) and [validation](docs/RELEASE_0.3.102_TESTS.md).
+
+## OpenRF v0.3.101 — Phase 14B animal profiles and collar assignments
+
+- Add private Animal Tracking management workspace, revision-checked profiles and scoped collar assignment records with local search. No radio I/O, tracking positions or separate map. See [integration plan](docs/ROAMRF_INTEGRATION.md) and [validation](docs/RELEASE_0.3.101_TESTS.md).
+
+## OpenRF v0.3.100 — Phase 14A native animal tracking architecture
+
+- Review RoamRF v0.1.25 and existing mesh, map, history and notification foundations. Adopt independent Linux module with shared collar interoperability, not an Android port.
+- Establish existing-map Animal Tracking layer, freshness/provenance, private storage and transport gates in [Phase 14A–14N plan](docs/ROAMRF_INTEGRATION.md). No new runtime, dependencies, schema or copied Android source. Next 14B profiles and assignments. See [validation](docs/RELEASE_0.3.100_TESTS.md).
+
+## OpenRF v0.3.99 — Phase 13J integration validation and hardware readiness
+
+- Correct USB cleanup so a failed terminal settings restoration does not skip release of terminal exclusivity.
+- Exercise authenticated USB scans through a simulated Linux serial terminal to local historical reports, including failed protocol close, mutex release and database reopen. Add [hardware acceptance and remaining feature register](docs/VEHICLE_HARDWARE_ACCEPTANCE.md). No new dependencies, schema changes or physical test claims.
+- Close the initial Phase 13 implementation sequence with explicit outstanding capabilities and validation gates; see [validation](docs/RELEASE_0.3.99_TESTS.md).
+
+## OpenRF v0.3.98 — Phase 13I initial wireless OBD-II adapter probes
+
+- Explicit one-shot read-only probes over configured Bluetooth Classic RFCOMM or private IPv4 TCP; existing BlueZ pairing required for Bluetooth. No client-supplied destinations, discovery, pairing, arbitrary commands, or automatic retry. Shared diagnostic mutex and bounded socket exchange; no verified adapter or vehicle identity.
+- Dedicated wireless probe panel; all existing USB scans and recording features retained. Wireless scans, BLE, physical testing and encryption verification remain deferred. See [integration plan](docs/OPENAUTODIAG_INTEGRATION.md) and [validation](docs/RELEASE_0.3.98_TESTS.md).
+
+## OpenRF v0.3.97 — Phase 13H initial offline references and Android garage backup compatibility
+
+- Eight original offline diagnostic reference topics, searchable in Vehicle Diagnostics; no bundled factory manuals or torque values.
+- Inspect an OpenAutoDiag v1 ZIP (4 MiB compressed limit) and explicitly merge basic garage profiles only. Transactional, no overwrite, duplicate source-ID tombstones; ignored attachments and scans are not restored or validated as readings. No VIN, mileage, engine or notes imported. No Android source or protected resources copied.
+- See [integration details](docs/OPENAUTODIAG_INTEGRATION.md) and [validation](docs/RELEASE_0.3.97_TESTS.md). Full repair document/torque library and backup restoration remain deferred.
+
+## OpenRF v0.3.96 — Phase 13G initial diagnostic recordings and reports
+
+- Opt-in archive of completed USB diagnostic results with original timestamps and outcomes, bounded local retention, historical review and JSON report export. No timed playback, continuous recording or verified vehicle association. See [validation](docs/RELEASE_0.3.96_TESTS.md).
+
+## OpenRF v0.3.95 — Phase 13F initial current-sensor sampling
+
+- Extend the existing read-only USB scan with a fixed allowlist for all 16 numeric Mode 01 PIDs. Three requests per explicitly confirmed batch, with at least one second between requests and existing serial ownership, protocol checks and deadlines.
+- Add a current-sensor selector, timestamped reply list and independent-point plot of completed samples. Preserve zero, missing and multiple replies; never merge unknown ECU identities. ECU supply voltage is not direct battery voltage. No continuous stream, persistent recording or new schema/dependency. See [integration plan](docs/OPENAUTODIAG_INTEGRATION.md) and [validation](docs/RELEASE_0.3.95_TESTS.md).
+
+## OpenRF v0.3.94 — Phase 13E initial engine diagnostics
+
+- Repair the inherited shell source-fingerprint regression for the v0.3.93 vehicle page title; full JavaScript suite passes.
+- Extend the existing USB transport with fixed read-only DTC, readiness and limited freeze-frame scans; named readiness flags, separate reply outcomes, timestamps, manual protocol confirmation after each query, no code clearing or arbitrary commands.
+- Add scan controls and readable transient results to Vehicle Diagnostics. Preserve unverified vehicle/ECU identity, skip unavailable freeze measurements and legacy permanent DTC requests, retain existing garage and connection probe. VIN, multi-frame handling, persistence and physical validation remain pending. See [integration plan](docs/OPENAUTODIAG_INTEGRATION.md) and [validation](docs/RELEASE_0.3.94_TESTS.md).
+
+## OpenRF v0.3.93 — Phase 13D vehicle garage and UI
+
+- Add a dedicated Vehicle Diagnostics sidebar workspace with local operator-entered vehicle profiles, revision-checked edits and removal, and the existing one-shot USB connection probe.
+- No automatic vehicle identity or scan association, no code clearing, no Android code reuse. See [integration plan](docs/OPENAUTODIAG_INTEGRATION.md) and [validation](docs/RELEASE_0.3.93_TESTS.md).
+
+## OpenRF v0.3.92 — Phase 13C Linux USB adapter foundation
+
+- Add an opt-in ELM327-compatible USB serial probe with explicit baud and protocol selection, bounded prompt exchange, shared serial ownership and local exclusive access, and a fixed Mode 01 PID 00 request. Separate adapter acknowledgement from parsed ECU response; no verified identity, background polling, raw commands or clearing.
+- Close the adapter protocol after a completed probe, restore serial attributes, and do not retry on failure. Physical adapter compatibility, HTTP cancellation, full scan, multi-frame handling and UI remain pending.
+- See [integration plan](docs/OPENAUTODIAG_INTEGRATION.md) and [validation](docs/RELEASE_0.3.92_TESTS.md).
+
+## OpenRF v0.3.91 — Phase 13B native OBD-II protocol foundation
+
+- Add independent, standard-library-only read-only OBD-II request allowlist and typed payload parser for 16 numeric PIDs, support bitmaps, readiness bits, freeze frame zero and stored/pending/permanent trouble codes.
+- Require explicit CAN counted or legacy paired DTC framing; preserve individual responses, valid empty results, missing data and errors without guessing transport formats.
+- No vehicle connection, API, UI, raw command execution or code clearing. See [integration plan](docs/OPENAUTODIAG_INTEGRATION.md) and [validation](docs/RELEASE_0.3.91_TESTS.md).
+
 ## OpenRF v0.3.90 — CI stabilization before Phase 13B
 
 - Register the existing hardware validation script in the ordered frontend contract; preserve the static resource allowlist.

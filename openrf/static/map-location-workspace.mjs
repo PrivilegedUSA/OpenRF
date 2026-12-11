@@ -96,7 +96,7 @@ function showMapLocationFeedback(message,error=false){
 function applyMapPosition(pos,origin,manual,epoch){
   const {latitude:lat,longitude:lon,accuracy}=pos.coords;
   if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return false;
-  state.browserLocation={lat,lon,accuracy,capturedAt:Date.now(),source:origin,
+  state.browserLocation={lat,lon,accuracy,capturedAt:Date.now(),measuredAt:pos.timestamp,source:origin,
     source_device:pos.source_device||null};
   globalThis.window?.OpenRFMapElevation?.update(pos);
   preferLocalVectorsAtBrowserFix(lon,lat);

@@ -1,0 +1,15 @@
+# OpenRF v0.3.110 — Phase 14K
+
+Base v0.3.109. Experimental manual direct Wi-Fi pull; see [integration](ROAMRF_INTEGRATION.md).
+
+## Validation
+
+Python 3.13.5 and Node 22.16.0. Eight parallel regression groups (324 test modules): 1,720 tests, 1,717 passed, three skipped, no failures/errors. The final focused rerun of all six direct collar tests passed, including the additional authenticated HTTP test added after the parallel run began (1,721 distinct tests across both runs, 1,718 passed, three skipped). All 303 JavaScript suites passed. Shell and application JavaScript syntax checks passed. 574 Python sources compiled and passed best-effort Python 3.11 grammar checks. Generated HTML, release identifiers, API inventory and 1,383 local documentation links checked. Synthetic upgrade from v0.3.109 verified 14 snapshot sections, six databases per stage and two restarts; no Windows updater execution.
+
+The new tests cover the supplied RoamRF v0.1.25 fixed RRF1 wire vector, bytewise tampering, malformed fields, wrong nonce, request framing, persistent event replay and conflicts, assignment revision races, private address restrictions and authenticated administration. A real synthetic loopback TLS server using a disposable OpenSSL-generated certificate tests an authenticated exchange, provisioned fingerprint mismatch and trailing-frame rejection; the public API rejects loopback destinations. Mocked UI tests check authorization, separate UUID selection, key clearing, untimed battery labels and ignoring late responses after leaving the page. This is protocol and software verification, not physical interoperability or firmware acceptance.
+
+## Decisions and remaining limits
+
+Manual pull only; one active poll globally, RFC1918 IPv4 only, independent PEM leaf and pin, fresh nonces, 12-second monotonic socket deadline, no persistent credentials or new dependencies. The operating system chooses the route/interface. Latest 1,024 event IDs per active assignment; older fixes cannot replace current ones, but reused evicted UUIDs with changed timestamps are not detected. GPS fixes remain unverified physical observations. Battery values are untimed and not stored as telemetry. Existing map/history/alerts consume accepted positions; no separate map. Explicit manual polling is not continuous tracking. Persistent protected provisioning, automatic polling, firmware, Android interoperability, real Wi-Fi/collar hardware, rendered browser, installed-wheel, Windows and GitHub CI remain unverified/deferred. No real credentials are bundled. Local location data is not encrypted. No automatic network forwarding or cellular relay integration.
+
+Functional changes: `openrf/animal_tracking/direct_wifi.py`, `profiles.py`, `positions.py`, `openrf/routes/animals.py`, `openrf/router.py`, `openrf/static/animal-tracking.js`, `openrf/static/animal-map.js`, `tools/frontend_html/page-animal-tracking.html`, generated HTML, direct Wi-Fi Python and JS tests, router count, API inventory, roadmap, changelog and release metadata.

@@ -1,6 +1,6 @@
       <section class="page" id="page-map">
         <div class="section-heading map-first-heading"><div><h2>Survey map</h2></div></div>
-        <div class="map-wrap"><div id="map"></div><div id="hazard-map-warning" role="status" hidden></div><aside id="cellular-detail" class="public-mesh-detail" hidden aria-label="Cellular reference details"></aside><aside id="intelligence-detail" class="public-mesh-detail" hidden aria-label="Amateur repeater details"></aside><aside id="public-mesh-detail" class="public-mesh-detail" hidden aria-label="Public mesh node details"></aside><div id="map-location-toast" class="map-location-toast" role="status" aria-live="polite" hidden></div><svg id="navigation-preview-overlay" class="navigation-preview-overlay" aria-hidden="true" preserveAspectRatio="none"></svg><div id="navigation-preview-label" class="navigation-preview-label" hidden>DIRECT LINE · NOT A ROAD ROUTE</div>
+        <div class="map-wrap"><div id="map"></div><div id="animal-map-zone-crosshair" aria-hidden="true" hidden>+</div><div id="hazard-map-warning" role="status" hidden></div><aside id="cellular-detail" class="public-mesh-detail" hidden aria-label="Cellular reference details"></aside><aside id="intelligence-detail" class="public-mesh-detail" hidden aria-label="Amateur repeater details"></aside><aside id="public-mesh-detail" class="public-mesh-detail" hidden aria-label="Public mesh node details"></aside><div id="map-location-toast" class="map-location-toast" role="status" aria-live="polite" hidden></div><svg id="navigation-preview-overlay" class="navigation-preview-overlay" aria-hidden="true" preserveAspectRatio="none"></svg><div id="navigation-preview-label" class="navigation-preview-label" hidden>DIRECT LINE · NOT A ROAD ROUTE</div>
         <div id="map-altimeter" class="map-altimeter" role="status" aria-live="off" tabindex="0" title="Altitude is unavailable until a fresh GPS fix reports it; altitude reference and vertical uncertainty vary by device.">
           <span class="map-altimeter-label">ALTITUDE</span><strong id="map-altimeter-value">— ft</strong>
         </div>
@@ -156,6 +156,34 @@
             <div class="map-layer-options"><label><input type="checkbox" id="journal-map-visible"> <i class="journal-layer-dot" aria-hidden="true"></i> Field Journal (historical locations)</label></div>
             <p class="small muted" id="journal-map-status" role="status">Off · private saved locations only.</p>
             <button type="button" class="btn outline" id="journal-map-refresh" disabled>Refresh journal markers</button>
+            <div class="map-layer-options"><label><input type="checkbox" id="animal-map-visible"> <i class="animal-layer-dot" aria-hidden="true"></i> Animal Tracking</label></div>
+            <label>Animal filter <select class="field" id="animal-map-filter" disabled><option value="">All saved animals</option></select></label>
+            <label><input type="checkbox" id="animal-map-trails" disabled> Movement trails (select one animal)</label>
+            <p class="small muted" id="animal-map-trail-status">Historical reports only; gaps are not reconstructed.</p>
+            <p class="small muted" id="animal-map-status" role="status">Off · private collar reports only.</p>
+            <button type="button" class="btn outline" id="animal-map-refresh" disabled>Refresh animal markers</button>
+            <div id="animal-map-recovery" hidden>
+              <strong>Lost animal recovery</strong>
+              <p class="small muted" id="animal-map-recovery-status" role="status">Select an animal with an eligible report.</p>
+              <p class="small muted">Use the map crosshair to request your device location, then calculate straight-line distance and true bearing. The collar's accuracy is unknown. Do not follow the bearing blindly or enter unsafe terrain.</p>
+              <div class="button-line"><button type="button" class="btn outline" id="animal-map-recovery-distance" disabled>Distance &amp; bearing</button><button type="button" class="btn outline" id="animal-map-recovery-focus" disabled>Center on report</button><button type="button" class="btn outline" id="animal-map-recovery-route" disabled>Prepare directions</button></div>
+              <p class="small muted">Directions use a fixed report, not a moving animal. Review the starting point and route separately. Online basemaps may request tiles for the selected area.</p>
+            </div>
+            <label><input type="checkbox" id="animal-map-zones" disabled> Safe zones (private boundaries)</label>
+            <div id="animal-map-zone-editor" hidden>
+              <p class="small muted">Pan the existing map to a boundary point, then capture its center. For a polygon repeat for each vertex in order. Coordinates are longitude, latitude. Boundaries are not physical fences; arm optional sampled alerts in Animal Tracking.</p>
+              <label>Saved zone <select class="field" id="animal-map-zone-select"><option value="">New safe zone</option></select></label>
+              <label>Name <input class="field" id="animal-map-zone-name" maxlength="80"></label>
+              <label>Shape <select class="field" id="animal-map-zone-shape"><option value="circle">Circle</option><option value="polygon">Polygon</option></select></label>
+              <label>Coordinates (one pair per line) <textarea class="field" id="animal-map-zone-coords" rows="4" maxlength="4096" placeholder="-120.5, 38.4"></textarea></label>
+              <label>Circle radius (meters) <input class="field" id="animal-map-zone-radius" type="number" min="5" max="100000" value="100"></label>
+              <label><input type="checkbox" id="animal-map-zone-crosshair-enabled"> Show map-center crosshair while editing</label>
+              <div class="button-line"><button type="button" class="btn outline" id="animal-map-zone-capture">Capture map center</button><button type="button" class="btn outline" id="animal-map-zone-undo">Remove last point</button></div>
+              <label>Assigned animals (select one or more; optional) <select class="field" id="animal-map-zone-members" multiple size="4"></select></label>
+              <label><input type="checkbox" id="animal-map-zone-confirm"> Confirm private safe-zone change</label>
+              <div class="button-line"><button type="button" class="btn primary" id="animal-map-zone-save">Save zone</button><button type="button" class="btn outline" id="animal-map-zone-delete" disabled>Delete zone</button><button type="button" class="btn outline" id="animal-map-zone-new">New / reset</button></div>
+              <p class="small muted" id="animal-map-zone-status" role="status">Enable safe zones to manage saved boundaries.</p>
+            </div>
             <section class="camera-map-manager" aria-label="Map Intelligence">
               <strong class="camera-section-heading">Map Intelligence</strong>
               <details id="intelligence-inventory">

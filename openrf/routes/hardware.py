@@ -557,7 +557,122 @@ def external_controller(self, body):
         return self._error(409, str(exc) + ' No automatic retry; check the indicator before retrying.', exc.code)
 
 
+
+def vehicle_wireless_probe(self, body):
+    from urllib.parse import urlparse
+    from ..vehicle_diagnostics.wireless import query_wireless
+    from ..vehicle_diagnostics.usb import validate_options
+    from ..drivers.serial_openrf import SerialSensorError
+    if (urlparse(self.path).query or set(body) != {'confirm', 'transport', 'protocol'}
+            or body['confirm'] is not True or body['transport'] not in ('bluetooth', 'wifi')):
+        raise RequestValidationError('Choose an authorized configured wireless adapter and known protocol.')
+    try:
+        validate_options(38400, body['protocol'])
+    except SerialSensorError as exc:
+        raise RequestValidationError(str(exc)) from exc
+    if not self.server.serial_lock.acquire(blocking=False):
+        return self._error(409, 'Another OpenRF sensor or diagnostic operation is in progress.', 'serial_busy')
+    try:
+        result = query_wireless(body['transport'], protocol=body['protocol'], cancel=self.server.request_stop)
+        return self._json(200, result)
+    except SerialSensorError as exc:
+        return self._error(409, str(exc) + ' No automatic retry; disconnect adapter before retrying.', exc.code)
+    finally:
+        self.server.serial_lock.release()
+
+
+def vehicle_usb_probe(self, body):
+    from urllib.parse import urlparse
+    from ..vehicle_diagnostics.usb import query_usb_port, validate_options
+    from ..serial_access import safe_serial_query
+    from ..weather_serial import WeatherSerialError
+    from ..drivers.serial_openrf import SerialSensorError
+    if (urlparse(self.path).query or set(body) != {'confirm', 'port', 'baud', 'protocol'}
+            or body['confirm'] is not True or not isinstance(body['port'], str)):
+        raise RequestValidationError('Choose an authorized USB adapter, baud and vehicle protocol; no query parameters.')
+    try:
+        validate_options(body['baud'], body['protocol'])
+    except SerialSensorError as exc:
+        raise RequestValidationError(str(exc)) from exc
+    try:
+        result = safe_serial_query(self.server, body['port'], lambda ports: query_usb_port(
+            body['port'], ports, baud=body['baud'], protocol=body['protocol'], cancel=self.server.request_stop))
+    except WeatherSerialError as exc:
+        return self._error(exc.status, str(exc), exc.code)
+    except SerialSensorError as exc:
+        return self._error(409, str(exc), exc.code)
+    return self._json(200, result)
+
+def vehicle_usb_scan(self, body):
+    from urllib.parse import urlparse
+    from ..vehicle_diagnostics.usb import query_usb_port, validate_options, validate_scan
+    from ..serial_access import safe_serial_query
+    from ..weather_serial import WeatherSerialError
+    from ..drivers.serial_openrf import SerialSensorError
+    required = {'confirm', 'port', 'baud', 'protocol', 'scan'}
+    if (urlparse(self.path).query or set(body) not in (required, required | {'record'})
+            or ('record' in body and body['record'] is not True)
+            or body['confirm'] is not True or not isinstance(body['port'], str)):
+        raise RequestValidationError('Choose an authorized USB adapter and supported scan; no query parameters.')
+    try:
+        validate_options(body['baud'], body['protocol'])
+        validate_scan(body['scan'])
+    except SerialSensorError as exc:
+        raise RequestValidationError(str(exc)) from exc
+    try:
+        result = safe_serial_query(self.server, body['port'], lambda ports: query_usb_port(
+            body['port'], ports, baud=body['baud'], protocol=body['protocol'],
+            cancel=self.server.request_stop, kind=body['scan']))
+    except WeatherSerialError as exc:
+        return self._error(exc.status, str(exc), exc.code)
+    except SerialSensorError as exc:
+        return self._error(409, str(exc) + ' Disconnect adapter before retrying.', exc.code)
+    if body.get('record') is True:
+        import sqlite3
+        from ..vehicle_diagnostics.history import save
+        try:
+            record_id = save(self.repo, result)
+            result = {**result, 'recording': {'saved': True, 'id': record_id}}
+        except RequestValidationError as exc:
+            result = {**result, 'recording': {'saved': False, 'detail': str(exc)}}
+        except (sqlite3.Error, ValueError):
+            result = {**result, 'recording': {'saved': False, 'detail': 'Local recording write failed; scan will not be repeated.'}}
+    return self._json(200, result)
+
+
+def vehicle_history(self, body=None):
+    from urllib.parse import urlparse
+    from ..vehicle_diagnostics.history import listing, operate
+    if urlparse(self.path).query:
+        raise RequestValidationError('Vehicle history accepts no query parameters.')
+    return self._json(200, listing(self.repo) if self.command == 'GET' else operate(self.repo, body))
+
+
+def vehicle_garage(self, body=None):
+    from urllib.parse import urlparse
+    from ..vehicle_diagnostics.garage import listing, change
+    if urlparse(self.path).query:
+        raise RequestValidationError('Garage accepts no query parameters.')
+    return self._json(200, listing(self.repo) if self.command == 'GET' else change(self.repo, body))
+
+
+def vehicle_backup(self, body=None):
+    from urllib.parse import urlparse
+    from ..vehicle_diagnostics.backup import operate
+    if urlparse(self.path).query:
+        raise RequestValidationError('Backup accepts no query parameters.')
+    return self._json(200, operate(self.repo, body))
+
+
 ROUTES = (
+    Route('POST', '/api/hardware/vehicle-wireless/probe', vehicle_wireless_probe, requires_object=True),
+    Route('POST', '/api/hardware/vehicle-backup', vehicle_backup, requires_object=True),
+    Route('GET', '/api/hardware/vehicle-history', vehicle_history),
+    Route('POST', '/api/hardware/vehicle-history', vehicle_history, requires_object=True),
+    Route('GET', '/api/hardware/vehicle-garage', vehicle_garage),
+    Route('POST', '/api/hardware/vehicle-garage', vehicle_garage, requires_object=True),
+    Route('POST', '/api/hardware/vehicle-usb/scan', vehicle_usb_scan, requires_object=True),
+    Route('POST', '/api/hardware/vehicle-usb/probe', vehicle_usb_probe, requires_object=True),
     Route('GET', '/api/hardware/validation', hardware_validation),
     Route('POST', '/api/hardware/validation', hardware_validation, requires_object=True),
     Route('GET', '/api/hardware/external-controller', external_controller),

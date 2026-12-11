@@ -1,0 +1,7 @@
+# OpenRF v0.3.98 — Phase 13I initial wireless connection probes
+
+Base v0.3.97. New `openrf/vehicle_diagnostics/wireless.py`, private bounded probe route, shared diagnostic guard, wireless panel and synthetic tests. No dependencies or schema changes. See [integration instructions](OPENAUTODIAG_INTEGRATION.md). No Android source copied.
+
+Manual acceptance pending: configure owned adapter in Linux launch environment, verify existing pairing or isolated private TCP endpoint, select correct vehicle protocol, confirm one-shot probe, inspect ECU reply versus adapter identity, check disconnected/timeout and busy outcomes. No actual Bluetooth/Wi-Fi adapter or vehicle tested. No wireless code scans or recordings.
+
+Completed local checks (Python 3.13.5, Node 22.16.0): 47 vehicle-specific Python tests (including six new wireless tests: configuration, pairing, real loopback TCP simulation, mocked RFCOMM dispatch, cancellation and authenticated route), 57 related router, release, static, frontend, request-boundary and prior CI-contract tests; all 294 JavaScript suites; 553 Python compilation/grammar checks, generated frontend, release identifiers, API inventory and 1,303 documentation links. Router expectation updated for exactly one added route, with explicit 4 KiB request ceiling. Full Python regression, coverage, pinned lint/type checks, installed-wheel checks, rendered browser, Windows installation and GitHub CI for this release remain unverified.
