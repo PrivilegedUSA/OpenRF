@@ -42,7 +42,7 @@
     ['settings','Personal Vault','App Settings → Personal vault','encryption private records passphrase'],
     ['settings','System self-test','App Settings → System health','diagnostics backend database modules hardware power health'],
     ['settings','Device storage','App Settings → Device storage','disk space capacity filesystem'],
-    ['settings','Offline field readiness','App Settings → Offline field readiness','preflight preparation checklist'],
+    ['settings','Offline field readiness','App Settings → System health → Offline field readiness','preflight preparation checklist maps library offline'],
     ['settings','Local notification inbox','App Settings → Local notification inbox','alerts warnings notifications'],
     ['settings','Automation rules','App Settings → Automation rules','scheduled checks local automation'],
     ['settings','Device ecosystem','App Settings → Device ecosystem profile','peer device card exchange pocket'],

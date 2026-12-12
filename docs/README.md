@@ -43,6 +43,7 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 
 - [Offline Release Updates](OFFLINE_RELEASE_UPDATES.md): detached signature verification, trust and manual staging.
 - [Experimental expansion SDK (15L)](PLUGIN_SDK.md): versioned inert manifests and synthetic fixture.
+- [Unified offline readiness (15M)](PLATFORM_IMPROVEMENTS.md#15m--unified-offline-readiness-v03126): explicit local inventory and historical checklist summary.
 - [Platform Improvements (Phase 15)](PLATFORM_IMPROVEMENTS.md): current-platform audit and ordered implementation batches.
 
 - [Approved remaining roadmap (Phases 16–21)](FIELD_EXPANSION_ROADMAP.md): planned everyday tools, RF, communication, camp features, review, hardware and deferred expansion.

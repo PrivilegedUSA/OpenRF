@@ -82,48 +82,34 @@
     const detail=document.createElement('p');detail.textContent=note;
     node.append(title,status,detail);return node;
   };
-  const validCount=value=>Number.isSafeInteger(value)&&value>=0;
-  function batteryState(payload){
-    const battery=payload?.battery?.batteries;
-    if(!Array.isArray(battery)||battery.length!==1)return ['unknown','No single Linux battery capacity reported. WSL may omit the gauge; Raspberry Pi UPS support needs its own driver.'];
-    const value=battery[0].capacity_percent;
-    if(!Number.isInteger(value)||value<0||value>100)return ['unknown','A battery was reported without a valid percentage. No charge or runtime was estimated.'];
-    return [value<=20?'attention':'reported',`${value}% reported by Linux (${battery[0].status||'status unknown'}). Remaining runtime and safe shutdown are unverified.`];
+  // 15M: explicit, private snapshot. Clear on tab/page exit; do not retain results.
+  const fieldIds=['routing','vector','raster','areas','terrain','references','library','storage','battery','checklist','gps','communications','backup','offline_test'];
+  let fieldGeneration=0,fieldController=null;
+  function clearField(){
+    fieldGeneration++;fieldController?.abort();fieldController=null;fieldBusy=false;
+    $('app-field-check').disabled=false;$('app-field-results').replaceChildren();
+    $('app-field-status').textContent='Not checked. No settings changed.';
   }
   async function checkField(){
     if(fieldBusy)return;fieldBusy=true;$('app-field-check').disabled=true;
-    $('app-field-status').textContent='Checking local readiness only. No GPS fix or external service request…';
-    const services=['/api/navigation/offline-readiness','/api/device/power','/api/device/storage','/api/terrain/tiles'];
+    const mine=++fieldGeneration,controller=new AbortController();fieldController=controller;
+    $('app-field-results').replaceChildren();
+    $('app-field-status').textContent='Checking local inventories and loopback router only…';
+    const timeout=setTimeout(()=>controller.abort(),30000);
     try{
-      const results=await Promise.allSettled(services.map(request));
-      const [route,power,storage,terrain]=results.map(result=>result.status==='fulfilled'?result.value:null);
-      const output=$('app-field-results');output.replaceChildren();
-      if(route?.kind==='OFFLINE_NAVIGATION_PREFLIGHT' && route?.read_only===true && route?.external_requests===false){
-        output.append(item('Road routing',route.routing_service_reachable?'reported':'attention',
-          route.routing_service_reachable?'Local Valhalla responds; the route between your actual start and destination has not been verified.':'Local Valhalla is unavailable. Offline walking/driving directions are not ready.'));
-        const rasters=route.local_raster_package_count;
-        const hasLocalMap=route.local_vector_basemap_ready===true || (validCount(rasters)&&rasters>0);
-        output.append(item('Offline map',hasLocalMap?'reported':'attention',
-          hasLocalMap?`Local vectors: ${route.local_vector_basemap_ready===true?'installed':'not reported'}; raster packages: ${validCount(rasters)?rasters:'unknown'}. Map coverage for this trip is not verified.`:'No complete local vector map or raster package was reported. Internet-free map visuals may be unavailable.'));
-      }else{
-        output.append(item('Road routing','unknown','Local routing status could not be verified.'));
-        output.append(item('Offline map','unknown','Local map package status could not be verified.'));
-      }
-      const localHgt=terrain?.tiles;
-      output.append(item('Terrain elevation',Array.isArray(localHgt)?'reported':'unknown',
-        Array.isArray(localHgt)?`${localHgt.length} imported HGT tile(s). Terrain heights are optional; coverage, source and datum are not verified.`:'Local HGT inventory unavailable.'));
-      const [batteryLevel,batteryDetail]=batteryState(power);
-      output.append(item('Battery',batteryLevel,batteryDetail));
-      const disk=storageReading(storage);
-      output.append(item('Storage',!disk?'unknown':disk.warning?'attention':'reported',
-        disk?`${bytes(disk.free)} free of ${bytes(disk.total)} on the filesystem holding OpenRF data${disk.warning?' — low space.':'.'}`:'Usable Linux storage figures were not reported.'));
-      output.append(item('GPS / route coverage','unknown','Not checked. Real GPS requires explicit navigation/recording consent; a location fix and valid local route are still needed.'));
-      $('app-field-status').textContent='Local preflight complete. Green/reported items do not certify a field-ready trip; location, route coverage and hardware still need real checks.';
-    }catch(err){
-      $('app-field-results').replaceChildren();
-      $('app-field-status').textContent=`Readiness check unavailable: ${err.message}. No GPS or radio operation started.`;
-    }finally{fieldBusy=false;$('app-field-check').disabled=false;}
+      const report=await OpenRFCore.requestJSON('/api/device/field-readiness',{cache:'no-store',signal:controller.signal,headers:{Accept:'application/json'}},{statusFirst:true});
+      if(mine!==fieldGeneration)return;
+      if(controller.signal.aborted||report?.kind!=='OPENRF_FIELD_READINESS'||report.schema_version!==1||report.read_only!==true||report.external_requests!==false||report.gps_fix_checked!==false||report.hardware_verified!==false||report.overall_readiness_verified!==false||typeof report.checked_at_utc!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/.test(report.checked_at_utc)||!Array.isArray(report.rows)||report.rows.length!==fieldIds.length||report.rows.some((r,i)=>r?.id!==fieldIds[i]||!['reported','attention','unknown'].includes(r.state)||typeof r.label!=='string'||r.label.length>80||typeof r.detail!=='string'||r.detail.length>500))throw Error('Unexpected snapshot');
+      const output=$('app-field-results');
+      for(const row of report.rows)output.append(item(row.label,row.state,row.detail));
+      $('app-field-status').textContent=`Checked ${report.checked_at_utc}. ${report.rows.filter(r=>r.state==='attention').length} need attention; ${report.rows.filter(r=>r.state==='unknown').length} not verified. No field-readiness certification. Refresh after changes.`;
+    }catch(_){if(mine===fieldGeneration){$('app-field-results').replaceChildren();$('app-field-status').textContent='Local readiness snapshot unavailable or timed out. Retry or check individual workspaces.';}}
+    finally{clearTimeout(timeout);if(mine===fieldGeneration){fieldController=null;fieldBusy=false;$('app-field-check').disabled=false;}}
   }
+  $('app-field-clear')?.addEventListener('click',clearField);
+  document.addEventListener('openrf:settings-tab-hidden',e=>{if(e.detail==='system')clearField();});
+  window.addEventListener?.('pagehide',clearField);
+  if(typeof MutationObserver!=='undefined')new MutationObserver(()=>{if(!$('page-settings').classList.contains('active'))clearField();}).observe($('page-settings'),{attributes:true,attributeFilter:['class']});
   const featureStates={initialized:'INITIALIZED',disabled:'DISABLED',dependency_unavailable:'DEPENDENCY UNAVAILABLE',unavailable:'UNAVAILABLE'};
   async function refreshFeatures(){
     const button=$('app-features-refresh'),output=$('app-features-results'),detail=$('app-features-detail');

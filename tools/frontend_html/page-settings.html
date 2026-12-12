@@ -50,11 +50,11 @@
         </div>
         <div class="panel app-field-preflight" id="app-field-preflight">
           <div class="panel-title"><h3>Offline field readiness</h3><span class="pill">PREFLIGHT · NOT CERTIFICATION</span></div>
-          <p class="muted small">Check local map packages, road routing, optional terrain data, battery reporting and storage before heading out. This does not request GPS permission, start navigation, test actual route coverage or contact an online service.</p>
-          <div class="button-line"><button class="btn primary" id="app-field-check" type="button">Check field readiness</button></div>
+          <p class="muted small">Check local map packages, saved regions, routing, terrain, reference snapshots, library storage, battery, storage and historical Emergency checklist confirmations. No downloads, GPS permission, navigation, radio operation or online service request. The router check contacts loopback only.</p>
+          <div class="button-line"><button class="btn primary" id="app-field-check" type="button">Check field readiness</button><button class="btn outline" id="app-field-clear" type="button">Clear results</button></div>
           <p id="app-field-status" class="muted small" role="status" aria-live="polite">Not checked yet.</p>
           <div id="app-field-results" class="app-field-results" role="list" aria-label="Local device field checks"></div>
-          <p class="muted small">A reachable router cannot prove that a specific route works. GPS accuracy and road/trail access require separate checks. Battery levels depend on your actual Linux driver and power board.</p>
+          <p class="muted small">Use Offline Area Manager for a selected region and tile verification, Survival Library to open documents offline, Emergency for the editable checklist, and Storage for backup verification guidance. A reported item is not a pass. No check automatically installs data, starts services or certifies a trip.</p>
         </div>
         </section>
         <section class="settings-section" id="settings-section-storage" role="tabpanel" aria-labelledby="settings-tab-storage">

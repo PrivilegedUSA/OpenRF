@@ -11,6 +11,11 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.126 — Phase 15M unified offline readiness
+
+- Expand App Settings → System health → Offline field readiness into a single explicit private snapshot covering maps, saved regions, loopback routing, terrain, reference freshness, library storage, main data capacity, battery and historical Emergency checklist confirmations.
+- Report independent unavailable states, missing preparation and manual checks without field certification, GPS, RF operation, data acquisition or online requests. Clear results on exit; no persistence, migration or new dependency. See [platform plan](docs/PLATFORM_IMPROVEMENTS.md) and [validation](docs/RELEASE_0.3.126_TESTS.md).
+
 ## OpenRF v0.3.125 — Phase 15L expansion SDK
 
 - Add experimental bounded versioned driver manifests, explicit capability states and a reviewed synthetic-only fixture with opt-in, bounded read lifecycle and cleanup.

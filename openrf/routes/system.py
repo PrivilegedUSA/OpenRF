@@ -29,6 +29,13 @@ def storage(self, body):
     return self._json(200, storage_status(self.server.repository.path))
 
 
+def get_field_readiness(self, body):
+    from ..field_readiness import snapshot
+    if urlparse(self.path).query:
+        raise RequestValidationError("Field readiness accepts no query parameters")
+    return self._json(200, snapshot(self.server))
+
+
 def get_storage_inventory(self, body):
     from ..storage_inventory import inventory
     if urlparse(self.path).query:
@@ -116,6 +123,7 @@ ROUTES = (
     Route('GET', '/api/emergency/device-readiness', readiness),
     Route('GET', '/api/device/power', power),
     Route('GET', '/api/device/storage', storage),
+    Route('GET', '/api/device/field-readiness', get_field_readiness),
     Route('GET', '/api/device/storage-inventory', get_storage_inventory),
     Route('POST', '/api/device/storage-cleanup', post_storage_cleanup, requires_object=True),
     Route('GET', '/api/meta', get_meta),
