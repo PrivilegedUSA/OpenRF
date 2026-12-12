@@ -55,7 +55,7 @@ function load(name){
   assert.deepEqual(Array.from(context.routeAvoidEntries()),[]);
   assert.throws(()=>context.findLocalDestination('',[]),/Enter a saved destination/);
   // Each module's public exports must be installed once; no old classic script tags remain.
-  assert.equal([...modules.entries()].filter(([name])=>!name.startsWith('events-')).reduce((sum,[,m])=>sum+Object.keys(m.namespace).length,0),304);
+  assert.equal([...modules.entries()].filter(([name])=>!name.startsWith('events-')).reduce((sum,[,m])=>sum+Object.keys(m.namespace).length,0),305);
   // Test the actual event module in a fresh realm with controlled DOM fixtures.
   const trace=[],handlers={};
   const get=id=>({addEventListener(event,fn,capture){trace.push([id,event,!!capture]);handlers[id+':'+event]=fn;},elements:{latitude:{addEventListener(e,f,c){trace.push([id+':latitude',e,!!c]);}},longitude:{addEventListener(e,f,c){trace.push([id+':longitude',e,!!c]);}}}});
@@ -63,7 +63,7 @@ function load(name){
   for(const name of ['refreshSdrSitesOnly','updateMap','renderWaypointSelection','recordWaypoint','scanBleOnce','scanWifiOnce','downloadHardwareReadiness','renderDiscoveries','resetDiscoveryFilters','downloadShownDiscoveries','drawHistory','refreshHistorySeries','exportHistoryCsv','renderComparison','exportComparisonCsv','updateSessionReportSelector','useLocationForObservation','observationCoordinateEdited'])eventContext[name]=()=>{};
   const eventModule=await require('./event_module_fixture.cjs').loadEvents(eventContext);
   assert.equal(trace.length,0,'No registration during module evaluation');
-  const expected=[['bindMessagingNavigationEvents',13,'d42b001d13d41e9d9b2b82c8508dcc4f28518cb36321fb6e0f30c39934bf17bb'],['bindSurveyWaypointEvents',9,'3c3e7778bea5e335aa875a6e2b2390a46bd110e701fdfabd07dab8e8d86385ca'],['bindFieldPlanEvents',7,'dc51f40c2e1aee66a321fe013b4775fe4a87ef51eb89a464eff51631b35599b0'],['bindMapDisplayEvents',11,'8bae913a51b0b73fb2a65a845ac1047d9d499e840b5e58f367b1215ee752f0a1'],['bindWirelessResultsEvents',5,'115196243c39a69652fbcf7b1d54306e0d615c13bfb8192224e977cb338c5cae'],['bindSurveyMapEvents',9,'03032c41641518749debc61ad3ec0ce89be3d7fb74dff20d3911c68897c6718c'],['bindHardwareEvents',4,'582976b9418b40643d1d15a39ad5ac2ff411dbbb3bd35fb7983f134a9655f654'],['bindHistoryDiscoveryEvents',21,'894cf6d661933dbf2efd55729f4eed2629edaeec9ba4998f6182d3d0edbc767a'],['bindSessionObservationEvents',13,'0d0f9e9fccbc5c229d24fad99bd456e2c31152e2060695e56728813a9eda7575']];
+  const expected=[['bindMessagingNavigationEvents',13,'d42b001d13d41e9d9b2b82c8508dcc4f28518cb36321fb6e0f30c39934bf17bb'],['bindSurveyWaypointEvents',9,'3c3e7778bea5e335aa875a6e2b2390a46bd110e701fdfabd07dab8e8d86385ca'],['bindFieldPlanEvents',7,'dc51f40c2e1aee66a321fe013b4775fe4a87ef51eb89a464eff51631b35599b0'],['bindMapDisplayEvents',11,'8bae913a51b0b73fb2a65a845ac1047d9d499e840b5e58f367b1215ee752f0a1'],['bindWirelessResultsEvents',5,'115196243c39a69652fbcf7b1d54306e0d615c13bfb8192224e977cb338c5cae'],['bindSurveyMapEvents',10,'2f0995586643a8bfca187e1b2f4664fff67c7de4f9095c2e66b733e0e0bffd75'],['bindHardwareEvents',4,'582976b9418b40643d1d15a39ad5ac2ff411dbbb3bd35fb7983f134a9655f654'],['bindHistoryDiscoveryEvents',21,'894cf6d661933dbf2efd55729f4eed2629edaeec9ba4998f6182d3d0edbc767a'],['bindSessionObservationEvents',13,'0d0f9e9fccbc5c229d24fad99bd456e2c31152e2060695e56728813a9eda7575']];
   const eventCalls=[...app.matchAll(/^\/\/ Workspace events: event-bindings\.mjs#(\w+)\n\1\(\);$/gm)].map(m=>m[1]);
   assert.deepEqual(eventCalls.filter(name=>expected.some(row=>row[0]===name)),expected.map(row=>row[0]));
   const {createHash}=require('node:crypto');
@@ -72,5 +72,5 @@ function load(name){
   eventContext.FIELD_RECEIVERS=context.FIELD_RECEIVERS;eventContext.activeFieldSurvey=()=>({receiver_plan:'BLE_BLUEZ'});
   const calls=[];eventContext.showPage=page=>calls.push(page);eventContext.$=id=>({focus:()=>calls.push(id)});
   handlers['field-open-receiver:click']();assert.deepEqual(calls,['scanner','scan-ble-once']);
-  console.log('PASS native module graph, 304 exports, inert evaluation, classic interop and nine event registration groups');
+  console.log('PASS native module graph, 305 exports, inert evaluation, classic interop and nine event registration groups');
 })().catch(err=>{console.error(err);process.exitCode=1;});

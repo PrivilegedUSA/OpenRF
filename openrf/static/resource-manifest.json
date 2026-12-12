@@ -53,6 +53,8 @@
   "/static/events-route.mjs": "events-route.mjs",
   "/static/events-shell.mjs": "events-shell.mjs",
   "/static/events-survey.mjs": "events-survey.mjs",
+  "/static/feature-search.js": "feature-search.js",
+  "/static/overview-layout.js": "overview-layout.js",
   "/static/field-breadcrumbs.js": "field-breadcrumbs.js",
   "/static/field-calculations.js": "field-calculations.js",
   "/static/field-calendar.js": "field-calendar.js",
@@ -136,5 +138,7 @@
   "/static/wifi-quick.js": "wifi-quick.js",
   "/static/wifi_halow.js": "wifi_halow.js",
   "/static/wireless-results.mjs": "wireless-results.mjs",
-  "/static/wireless_channels.js": "wireless_channels.js"
+  "/static/wireless_channels.js": "wireless_channels.js",
+  "/static/appearance.js": "appearance.js",
+  "/static/appearance-colors.css": "appearance-colors.css"
 }

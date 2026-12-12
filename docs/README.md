@@ -38,3 +38,7 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 - [OpenAutoDiag integration](OPENAUTODIAG_INTEGRATION.md): Phase 13 source review, read-only protocol foundation, licensing gate and planned batches.
 
 - [Native Animal Tracking & RoamRF Interoperability (Phase 14)](ROAMRF_INTEGRATION.md)
+
+- [Animal Tracking integration and physical acceptance](ANIMAL_TRACKING_ACCEPTANCE.md): Phase 14 software closure, hardware test register and outstanding interoperability gates.
+
+- [Platform Improvements (Phase 15)](PLATFORM_IMPROVEMENTS.md): current-platform audit and ordered implementation batches.

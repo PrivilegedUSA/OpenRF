@@ -177,11 +177,11 @@ bindPickedDestinationActions();
 // Workspace function: application-shell-workspace.mjs#snapToMapFeature
 // Workspace function: application-shell-workspace.mjs#makeMapFeatureSnapButton
 // Workspace function: application-shell-workspace.mjs#showMapFeaturePopup
-window.OpenRFMapFeatureInfo={close:closeMapFeatureInfo,show:showMapFeaturePopup,snap:snapToMapFeature,snapButton:makeMapFeatureSnapButton,openSheet:()=>setMapSurveyOpen(true)};
+window.OpenRFMapFeatureInfo={close:closeMapFeatureInfo,show:showMapFeaturePopup,snap:snapToMapFeature,snapButton:makeMapFeatureSnapButton,openSheet:()=>setMapSurveyOpen(true),scrollSheetTo:target=>scrollMapLayerSection(target)};
 // Recovery targets are fixed reported coordinates, never live guidance or a GPS fix.
 const animalRecoveryBlocked=()=>state.navPicking||state.areaChoosing||state.navAvoidPicking||state.navFollowId!==null||state.navDemoActive||state.navPinDragging||window.OpenRFBreadcrumbs?.snapshot?.()?.following===true;
 window.OpenRFAnimalMapBridge={redraw:()=>updateMap(),
-  open:()=>{if(animalRecoveryBlocked())return false;showPage('map',{autoLocate:false});setMapSurveyOpen(true);return true;},
+  open:()=>{if(animalRecoveryBlocked())return false;showPage('map',{autoLocate:false});setMapSurveyOpen(true);scrollMapLayerSection($('map-layer-group-animals'));return true;},
   deviceFix:()=>{
     const p=state.browserLocation, now=Date.now();
     if(!p||!['browser','gpsd'].includes(p.source)||!validMapFeatureLocation(p.lon,p.lat)||!Number.isFinite(p.accuracy)||p.accuracy<0||!Number.isFinite(p.measuredAt)||!Number.isFinite(p.capturedAt)||now-p.measuredAt<0||now-p.measuredAt>60000||now-p.capturedAt<0||now-p.capturedAt>60000)return null;
@@ -356,7 +356,7 @@ const tripMapController=window.OpenRFTripMaps?.init({
 const tripCoverageController=window.OpenRFTripCoverage?.init({
   getRoute:()=>state.navPreview,api,
   openDownloads:states=>{showPage('map',{autoLocate:false});setMapSurveyOpen(true);
-    if(window.OpenRFCoverageDownloads?.selectStates(states))$('coverage-download-manager')?.scrollIntoView?.({block:'nearest'});},
+    if(window.OpenRFCoverageDownloads?.selectStates(states))scrollMapLayerSection($('coverage-download-manager'));},
 });
 // Workspace events: event-bindings.mjs#bindTripOfflineControls
 bindTripOfflineControls();
@@ -600,7 +600,11 @@ bindHistoryDiscoveryEvents();
 bindSessionObservationEvents();
 // Check the bundled local vector archive before the first map is constructed.
 // An unresponsive assets endpoint must not prevent the whole UI from opening.
+window.OpenRFOverviewLayout?.bind();
 // Workspace events: event-bindings.mjs#startOpenRFApplication
 startOpenRFApplication();
 // Only signal readiness after the actual shell and all core registrations complete.
 window.OpenRFStartup?.complete(showPage);
+
+window.OpenRFFeatureSearch?.bind({validPage: page => VALID_PAGES.has(page), navigate: page => showPage(page,{autoLocate:false}),
+  recordSearch: (query,scope,signal) => OpenRFCore.requestJSON('/api/device/record-search',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,scope}),signal})});

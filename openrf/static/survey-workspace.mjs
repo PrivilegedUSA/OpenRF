@@ -113,8 +113,7 @@ function selectMapObservation(id) {
   state.mapObservationId=id;
   renderMapObservationDetail();
   // Scroll only the Layers sheet; never shift the map viewport on a five-inch display.
-  const sheet=$('map-survey-panel'),detail=$('map-observation-detail');
-  sheet.scrollTop=Math.max(0,detail.offsetTop-sheet.offsetTop-18);
+  scrollMapLayerSection($('map-observation-detail'));
   updateMap();
 }
 function renderMapSurveyPanel() {
@@ -159,6 +158,13 @@ function renderMapSurveyPanel() {
   }
   updateCaptureButtons();
 }
+function scrollMapLayerSection(target) {
+  const sheet=$('map-survey-panel');
+  if(!target||sheet.hidden||!sheet.contains(target))return;
+  const header=sheet.querySelector('.map-sheet-head');
+  const top=target.getBoundingClientRect().top-sheet.getBoundingClientRect().top;
+  sheet.scrollTop=Math.max(0,sheet.scrollTop+top-(header?.offsetHeight||0)-16);
+}
 function setMapSurveyOpen(open) {
   closeMapFeatureInfo();
   if(open)$('map-navigation-options').open=false;
@@ -168,4 +174,4 @@ function setMapSurveyOpen(open) {
 }
 
 // Workspace exports; private module state remains local.
-export { mapVisibleObservations, mapMetricMode, markerAppearance, mapMetricLegend, activeMapSpatialSurvey, surveySampleColor, renderMapSpatialSurvey, renderMapObservationDetail, selectMapObservation, renderMapSurveyPanel, setMapSurveyOpen };
+export { mapVisibleObservations, mapMetricMode, markerAppearance, mapMetricLegend, activeMapSpatialSurvey, surveySampleColor, renderMapSpatialSurvey, renderMapObservationDetail, selectMapObservation, renderMapSurveyPanel, setMapSurveyOpen, scrollMapLayerSection };

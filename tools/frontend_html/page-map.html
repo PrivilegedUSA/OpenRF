@@ -132,8 +132,10 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           </button>
           <button type="button" id="map-survey-toggle" class="map-survey-toggle" aria-expanded="false" aria-controls="map-survey-panel" aria-label="Layers and scan" title="Layers and wireless survey"><span class="map-scan-symbol" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2-9 5 9 5 9-5-9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></span><span id="map-layer-count" class="layer-count" hidden>0</span></button>
-          <section id="map-survey-panel" class="map-survey-panel" aria-label="Observation and camera map layers" hidden>
-            <div class="map-sheet-head"><div><strong>Map layers</strong><small>Observations and camera locations</small></div><button type="button" class="map-sheet-close" id="map-survey-close" aria-label="Close map layers">×</button></div>
+          <section id="map-survey-panel" class="map-survey-panel" aria-label="Map layers and datasets" hidden>
+            <div class="map-sheet-head"><div><strong>Map layers</strong><small>Choose layers and manage saved datasets</small></div><button type="button" class="map-sheet-close" id="map-survey-close" aria-label="Close map layers">×</button><nav class="map-layer-jumps" aria-label="Jump to layer category"><button type="button" class="btn outline" data-layer-jump="map-layer-group-basics">Base map &amp; quick layers</button><button type="button" class="btn outline" data-layer-jump="map-layer-group-journal">Field Journal</button><button type="button" class="btn outline" data-layer-jump="map-layer-group-animals">Animal Tracking</button><button type="button" class="btn outline" data-layer-jump="map-layer-group-reference">Map Intelligence</button><button type="button" class="btn outline" data-layer-jump="map-layer-group-cameras">Camera locations</button><button type="button" class="btn outline" data-layer-jump="map-layer-group-mesh">Public mesh &amp; APRS</button><button type="button" class="btn outline" data-layer-jump="map-layer-group-cellular">Cellular</button><button type="button" class="btn outline" data-layer-jump="map-layer-group-local-mesh">Local mesh</button><button type="button" class="btn outline" data-layer-jump="map-layer-group-survey">Survey &amp; scans</button></nav></div>
+            <section class="map-layer-group" id="map-layer-group-basics" aria-labelledby="map-layer-title-basics">
+              <h3 id="map-layer-title-basics" tabindex="-1">Base map &amp; quick layers</h3>
             <div class="map-basemap-picker" role="group" aria-label="Choose base map">
               <strong>Base map</strong>
               <div class="map-basemap-options">
@@ -153,9 +155,15 @@
               <label><input type="checkbox" data-camera-type="RED_LIGHT"> <i class="layer-dot camera-red"></i> Red-light cameras</label>
               <label><input type="checkbox" data-camera-type="SPEED"> <i class="layer-dot camera-speed"></i> Speed cameras</label>
             </div>
+            </section>
+            <section class="map-layer-group" id="map-layer-group-journal" aria-labelledby="map-layer-title-journal">
+              <h3 id="map-layer-title-journal" tabindex="-1">Field Journal</h3>
             <div class="map-layer-options"><label><input type="checkbox" id="journal-map-visible"> <i class="journal-layer-dot" aria-hidden="true"></i> Field Journal (historical locations)</label></div>
             <p class="small muted" id="journal-map-status" role="status">Off · private saved locations only.</p>
             <button type="button" class="btn outline" id="journal-map-refresh" disabled>Refresh journal markers</button>
+            </section>
+            <section class="map-layer-group" id="map-layer-group-animals" aria-labelledby="map-layer-title-animals">
+              <h3 id="map-layer-title-animals" tabindex="-1">Animal Tracking</h3>
             <div class="map-layer-options"><label><input type="checkbox" id="animal-map-visible"> <i class="animal-layer-dot" aria-hidden="true"></i> Animal Tracking</label></div>
             <label>Animal filter <select class="field" id="animal-map-filter" disabled><option value="">All saved animals</option></select></label>
             <label><input type="checkbox" id="animal-map-trails" disabled> Movement trails (select one animal)</label>
@@ -171,7 +179,7 @@
             </div>
             <label><input type="checkbox" id="animal-map-zones" disabled> Safe zones (private boundaries)</label>
             <div id="animal-map-zone-editor" hidden>
-              <p class="small muted">Pan the existing map to a boundary point, then capture its center. For a polygon repeat for each vertex in order. Coordinates are longitude, latitude. Boundaries are not physical fences; arm optional sampled alerts in Animal Tracking.</p>
+              <p class="small muted">Close Map layers to pan the map to a boundary point, then reopen Map layers and capture its center. Your unsaved points remain in the editor while the sheet is closed. For a polygon repeat for each vertex in order. Coordinates are longitude, latitude. Boundaries are not physical fences; arm optional sampled alerts in Animal Tracking.</p>
               <label>Saved zone <select class="field" id="animal-map-zone-select"><option value="">New safe zone</option></select></label>
               <label>Name <input class="field" id="animal-map-zone-name" maxlength="80"></label>
               <label>Shape <select class="field" id="animal-map-zone-shape"><option value="circle">Circle</option><option value="polygon">Polygon</option></select></label>
@@ -184,6 +192,9 @@
               <div class="button-line"><button type="button" class="btn primary" id="animal-map-zone-save">Save zone</button><button type="button" class="btn outline" id="animal-map-zone-delete" disabled>Delete zone</button><button type="button" class="btn outline" id="animal-map-zone-new">New / reset</button></div>
               <p class="small muted" id="animal-map-zone-status" role="status">Enable safe zones to manage saved boundaries.</p>
             </div>
+            </section>
+            <section class="map-layer-group" id="map-layer-group-reference" aria-labelledby="map-layer-title-reference">
+              <h3 id="map-layer-title-reference" tabindex="-1">Map Intelligence</h3>
             <section class="camera-map-manager" aria-label="Map Intelligence">
               <strong class="camera-section-heading">Map Intelligence</strong>
               <details id="intelligence-inventory">
@@ -205,6 +216,7 @@
                 <button class="btn outline" type="button" id="intelligence-import">Import and replace directory</button>
               </details>
               <p class="small muted">Hazard snapshots are not live alerts. Follow local emergency authorities; absence of a mapped feature does not establish safety.</p>
+              <h4 class="map-layer-subheading">Hazards &amp; evacuation</h4>
               <div class="map-layer-options"><label><input type="checkbox" id="hazard-wildfires-visible"> <i class="hazard-dot fire" aria-hidden="true"></i> Wildfire incidents and perimeters</label></div>
               <p id="hazard-wildfires-status" class="small muted hazard-status" role="status">Off · no live data.</p>
               <button type="button" class="btn outline" id="hazard-wildfires-refresh">Reload saved snapshot</button>
@@ -254,6 +266,7 @@
                 <button type="button" class="btn outline" id="hazard-floods-import">Import and replace snapshot</button>
               </details>
               <details><summary>Saved feature details</summary><div id="hazard-floods-features" class="hazard-features"></div></details>
+              <h4 class="map-layer-subheading">Land &amp; outdoor resources</h4>
               <div class="map-layer-options"><label><input type="checkbox" id="hazard-public-lands-visible"> <i class="hazard-dot land" aria-hidden="true"></i> Public lands</label></div>
               <p class="small muted">Saved reference only. Confirm access and current conditions with the land manager.</p>
               <p id="hazard-public-lands-status" class="small muted hazard-status" role="status">Off · no verified access data.</p>
@@ -293,6 +306,7 @@
                 <button type="button" class="btn outline" id="hazard-water-sources-import">Import and replace snapshot</button>
               </details>
               <details><summary>Saved feature details</summary><div id="hazard-water-sources-features" class="hazard-features"></div></details>
+              <h4 class="map-layer-subheading">Roads &amp; essential services</h4>
               <div class="map-layer-options"><label><input type="checkbox" id="hazard-road-closures-visible"> <i class="hazard-dot road" aria-hidden="true"></i> Road closures</label></div>
               <p class="small muted">Saved reports, NOT LIVE. Red = reported closed; amber = reported restricted; slate = unknown. Check current official road conditions. No routing changes.</p>
               <p id="hazard-road-closures-status" class="small muted hazard-status" role="status">Off · current road conditions unknown.</p>
@@ -332,6 +346,7 @@
                 <button type="button" class="btn outline" id="hazard-emergency-shelters-import">Import and replace snapshot</button>
               </details>
               <details><summary>Saved feature details</summary><div id="hazard-emergency-shelters-features" class="hazard-features"></div></details>
+              <h4 class="map-layer-subheading">Trails &amp; terrain</h4>
               <div class="map-layer-options"><label><input type="checkbox" id="hazard-hiking-trails-visible"> <i class="hazard-dot trail" aria-hidden="true"></i> Hiking trails</label></div>
               <p class="small muted">Saved trail lines only. Access, difficulty, closures and route safety are not verified.</p>
               <p id="hazard-hiking-trails-status" class="small muted hazard-status" role="status">Off · no reference displayed.</p>
@@ -360,6 +375,9 @@
               <details><summary>Saved feature details</summary><div id="hazard-elevation-points-features" class="hazard-features"></div></details>
               <p class="small muted">For GPX route imports, use Offline walking trails below. For modeled terrain, use Offline maps → HGT terrain tiles and the planned route elevation profile; Field Toolkit also supports local terrain lookup. Imported elevation points do not modify those tools.</p>
             </section>
+            </section>
+            <section class="map-layer-group" id="map-layer-group-cameras" aria-labelledby="map-layer-title-cameras">
+              <h3 id="map-layer-title-cameras" tabindex="-1">Camera locations</h3>
             <section class="camera-map-manager" id="camera-map-manager" aria-label="Camera locations and imports">
               <strong class="camera-section-heading">Camera locations</strong>
               <p class="small muted">Community reports · not verified or necessarily operational.</p>
@@ -400,6 +418,9 @@
               </details>
               <div id="camera-selected" class="small muted" hidden></div>
             </section>
+            </section>
+            <section class="map-layer-group" id="map-layer-group-mesh" aria-labelledby="map-layer-title-mesh">
+              <h3 id="map-layer-title-mesh" tabindex="-1">Public mesh &amp; APRS</h3>
             <section class="camera-map-manager" aria-label="APRS position snapshot">
               <strong class="camera-section-heading">APRS snapshot</strong>
               <div class="map-layer-options"><label><input type="checkbox" id="ham-aprs-map-visible" disabled> <i class="aprs-layer-dot" aria-hidden="true"></i> Selected APRS report</label></div>
@@ -424,6 +445,9 @@
               <div class="camera-action-buttons"><button class="btn outline" type="button" id="public-reticulum-download">Download / refresh Reticulum</button><button class="btn outline" type="button" id="public-reticulum-clear">Clear Reticulum cache</button></div>
               <p class="small muted">Source: <a href="https://repmap.arg0net.org/" target="_blank" rel="noopener noreferrer">Reticulum Entry Points Map (REPMAP)</a>. Approximate operator-published infrastructure positions only; excludes inferred or missing locations. Offline snapshot, not live reachability. Manual refresh only.</p>
             </section>
+            </section>
+            <section class="map-layer-group" id="map-layer-group-cellular" aria-labelledby="map-layer-title-cellular">
+              <h3 id="map-layer-title-cellular" tabindex="-1">Cellular</h3>
             <section class="camera-map-manager" id="cellular-map-manager" aria-label="Public cellular reference layers">
               <strong class="camera-section-heading">Cellular infrastructure &amp; coverage</strong>
               <div class="map-layer-options"><label><input type="checkbox" data-cellular-kind="towers"> <i class="cellular-dot tower"></i> Public tower records</label><label><input type="checkbox" data-cellular-kind="estimates"> <i class="cellular-dot estimate"></i> Estimated cell sites</label><label title="Saved receiver observations, not tower positions"><input type="checkbox" data-map-kind="CELLULAR" checked> <i class="layer-dot cellular"></i> Cellular observations</label></div>
@@ -478,7 +502,13 @@
               <button class="btn outline" id="cellular-reload" type="button">Reload saved cellular data</button>
               <details><summary>Sources &amp; offline import instructions</summary><p class="small muted">FCC ULS / HIFLD public license-location records, not verified active towers. OpenCellID logical cell positions are estimates (CC BY-SA 4.0). FCC modeled coverage is not measured reception; blank areas do not establish absence of service. No survey positions are uploaded.</p><p class="small"><a href="https://opencellid.org/downloads" target="_blank" rel="noopener noreferrer">OpenCellID downloads (token required)</a> · <a href="https://broadbandmap.fcc.gov/data-download" target="_blank" rel="noopener noreferrer">FCC coverage downloads</a></p><p class="small muted">For raw FCC GeoPackage files, install GDAL in Ubuntu (<code>sudo apt install gdal-bin</code>), inspect layers and fields with <code>ogrinfo -al -so INPUT.gpkg</code>, and export the chosen single profile to GeoJSON using <code>ogr2ogr -f GeoJSON -t_srs EPSG:4326 -lco RFC7946=YES coverage.geojson INPUT.gpkg LAYER_NAME</code> (filter by actual source fields first). Import that file above. OpenCellID imports still use <code>python3 -m openrf.cellular_catalog --help</code>. See docs/CELLULAR_REFERENCE.md for details. Coverage packs require a declared carrier, vintage, technology and environment.</p></details>
             </section>
+            </section>
+            <section class="map-layer-group" id="map-layer-group-local-mesh" aria-labelledby="map-layer-title-local-mesh">
+              <h3 id="map-layer-title-local-mesh" tabindex="-1">Local mesh</h3>
             <section class="camera-map-manager" id="mesh-map-manager" aria-label="Mesh node layers"><strong class="camera-section-heading">Local mesh nodes</strong><div class="map-layer-options"><label><input type="checkbox" data-mesh-layer="Meshtastic"> <i class="mesh-layer-dot meshtastic" aria-hidden="true"></i> Meshtastic</label><label><input type="checkbox" data-mesh-layer="MeshCore"> <i class="mesh-layer-dot" aria-hidden="true"></i> MeshCore</label><label><input type="checkbox" data-mesh-layer="Reticulum"> <i class="mesh-layer-dot reticulum" aria-hidden="true"></i> Reticulum</label><label><input type="checkbox" data-mesh-layer="infrastructure"> <i class="mesh-layer-dot infrastructure" aria-hidden="true"></i> Repeaters / infrastructure</label></div><p id="mesh-map-status" class="small muted" role="status" aria-live="polite">Mesh layers are off.</p><p class="small muted">Reported positions only; may be stale. Reticulum destinations remain unlocated; MeshCore uses stored advertisement positions.</p><button class="btn outline" id="mesh-network-unlocated">Unlocated nodes</button></section>
+            </section>
+            <section class="map-layer-group" id="map-layer-group-survey" aria-labelledby="map-layer-title-survey">
+              <h3 id="map-layer-title-survey" tabindex="-1">Survey &amp; scans</h3>
             <div class="map-sheet-tools" aria-label="Map controls"><button type="button" class="btn outline" id="map-geolocate-sheet">⌖ My location</button><button type="button" class="btn outline" id="map-style-sheet">OpenRF light / dark</button><button type="button" class="btn outline" id="map-mode-sheet">Offline / online</button><label class="switchline"><input type="checkbox" id="show-demo-map-sheet"> Show DEMO</label></div>
             <div class="map-metric-controls" aria-label="Map observation filters">
               <label for="map-metric-mode">Marker colors<select class="field" id="map-metric-mode"><option value="kind">By observation category</option><option value="rssi">Recorded RSSI (dBm)</option><option value="quality">Wi-Fi quality (%)</option></select></label>
@@ -496,6 +526,7 @@
             <div class="map-survey-save-help" id="map-save-help">Linux Wi-Fi scans are not automatically stored. Save a specific result to record its source and retrieval time; location is optional and represents the browser, not the access point.</div><div id="map-survey-status" class="map-sheet-status" role="status" aria-live="polite">Wi-Fi scans are on demand and require a Linux-visible compatible adapter. Nothing is mapped without recorded coordinates.</div>
             <div id="map-wifi-readings" class="map-wifi-readings" aria-live="polite"></div>
             <div id="map-ble-readings" class="map-wifi-readings" aria-live="polite"></div>
+            </section>
       </section></div>
         <div class="map-actions" id="map-tools-anchor"><p class="muted small">Tap the <strong>+</strong> on the map to add a manual observation, or tap a point on the map to enter its coordinates. No positions are automatically saved.</p></div>
         <p id="map-location-status" class="muted small map-location-status" role="status" aria-live="polite">Location will be requested when you open the map. Coordinates are not saved.</p>

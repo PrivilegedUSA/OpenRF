@@ -287,6 +287,44 @@ def check_responsive_navigation(page, choose, press, expect_post):
     print('PASS: 800x600 drawer and keyboard navigation, real tab scroll restoration/reset, 1600x900 permanent sidebar', flush=True)
 
 
+def check_feature_search(page, press):
+    """Exercise the real local feature directory and workspace navigation."""
+    from playwright.sync_api import expect
+    trigger = page.locator('#feature-search-open')
+    dialog = page.locator('#feature-search-dialog')
+    query = page.locator('#feature-search-input')
+    results = page.locator('#feature-search-results button')
+    expect(trigger).to_be_enabled()
+    press(trigger)
+    expect(dialog).to_be_visible()
+    expect(query).to_be_focused()
+    query.fill('OBD-II')
+    expect(results.first).to_contain_text('Vehicle Diagnostics')
+    press(results.first)
+    expect(dialog).to_be_hidden()
+    expect(page.locator('#page-vehicle')).to_be_visible()
+    expect(page.locator('.nav-btn[data-page="vehicle"]')).to_have_class(re.compile(r'\bactive\b'))
+    press(trigger)
+    expect(query).to_have_value('')
+    query.fill('no-such-feature-999')
+    expect(results).to_have_count(0)
+    query.press('Escape')
+    expect(dialog).to_be_hidden()
+    expect(trigger).to_be_focused()
+    trigger.press('Control+k')
+    expect(query).to_be_focused()
+    query.fill('Animal Tracking')
+    query.press('ArrowDown')
+    expect(results.first).to_be_focused()
+    results.first.press('Enter')
+    expect(page.locator('#page-animal-tracking')).to_be_visible()
+    press(trigger)
+    query.fill('Overview')
+    query.press('Enter')
+    expect(page.locator('#page-overview')).to_be_visible()
+    expect(dialog).to_be_hidden()
+
+
 def smoke(browser, base, password, *, touch=False, fallback=False):
     from playwright.sync_api import expect
 
@@ -381,6 +419,7 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
             expect(nav).to_have_class(re.compile(r'\bactive\b'))
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'Horizontal document overflow: {name}'
 
+        check_feature_search(page, press)
         choose('hardware')
         press(page.locator('#hardware-tab-system'))
         expect(page.locator('#hardware-panel-system')).to_be_visible()
@@ -421,6 +460,21 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         expect(row).to_contain_text('<img src=x onerror=alert(1)> literal note')
         expect(row.locator('img')).to_have_count(0)
         expect(row).to_contain_text('Manual coordinates: 38.25, -120.5')
+        # Explicit local record search; no request on scope changes or typing.
+        press(page.locator('#feature-search-open'))
+        expect(page.locator('#feature-search-scope')).to_have_value('features')
+        page.locator('#feature-search-scope').select_option('journal')
+        page.locator('#feature-search-input').fill('Synthetic journal browser test')
+        expect(page.locator('#feature-search-results button')).to_have_count(0)
+        expect_post('/api/device/record-search', {'query':'Synthetic journal browser test','scope':'journal'})
+        press(page.locator('#feature-search-record-submit'))
+        expect(page.locator('#feature-search-results button').first).to_contain_text('Synthetic journal browser test')
+        expect(page.locator('#feature-search-results button').first).to_contain_text('Field Journal')
+        press(page.locator('#feature-search-results button').first)
+        expect(page.locator('#page-field-journal')).to_be_visible()
+        expect(page.locator('#feature-search-dialog')).to_be_hidden()
+        expect(page.locator('#feature-search-scope')).to_have_value('features')
+        expect(page.locator('#feature-search-input')).to_have_value('')
         press(page.locator('#journal-media-open'))
         expect(page.locator('#journal-media-status')).to_contain_text('0/8 attachments')
         fixture = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2QAAAAASUVORK5CYII=')

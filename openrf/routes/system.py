@@ -7,6 +7,13 @@ from .. import device_profile, device_peers, device_messages, device_sync, devic
 from ..request_errors import RequestValidationError
 from ..optional_features import service_running
 
+def post_record_search(self, body):
+    from ..record_search import search
+    if urlparse(self.path).query:
+        raise RequestValidationError('Search accepts no URL query')
+    return self._json(200, search(self.repo, body))
+
+
 def health(self, body):
     return self._json(200, {'status': 'ok', 'version': __version__})
 
@@ -81,6 +88,7 @@ def get_ecosystem_diagnostics(self, body):
 
 
 ROUTES = (
+    Route('POST', '/api/device/record-search', post_record_search, requires_object=True),
     Route('GET', '/api/device/ecosystem-diagnostics', get_ecosystem_diagnostics),
     Route('POST', '/api/device/peer-sensor', post_peer_sensor, requires_object=True),
     Route('POST', '/api/device/peer-journal', post_peer_journal, requires_object=True),

@@ -103,3 +103,7 @@ Private GET `/api/hardware/garage-status` lists garage/gate profiles; POST (4 Ki
 Private GET `/api/hardware/wireless-remote` lists local wireless profiles. POST (4 KiB) accepts exactly `confirm:true`, `id`, `revision`, `port`, `operation` (`status`, `on`, `off`), `hardware_id`, `device_id`, `transport` (`wifi`, `ble`) for one configured consumer-lamp bridge operation. No arbitrary network endpoints, retries, discovery or pairing. See [hardware guide](HARDWARE_EXPANSION.md).
 
 Private GET `/api/hardware/smart-home` lists smart-home profiles. POST (4 KiB) uses the same exact fields as wireless-remote, but requires a smart-home profile and transport `zigbee`, `zwave`, `matter` or `home_assistant`. Candidate USB lamp bridge only; no native protocol or gateway API client.
+
+### Private saved-record metadata search
+
+`POST /api/device/record-search` accepts an authenticated JSON object with `query` (2–120 characters, at most 12 words) and `scope` (`journal`, `investigations`, `observations`, or `all`). No URL query, 4 KiB request ceiling. Response contains bounded `results` (`scope`, `page`, `id`, `title`, `detail`, `timestamp`), `limited_scopes`, `more_matches` and `scan_limit`. This read-only endpoint does not index body text, identifiers, coordinates or other private stores. Results are not live measurements; source/status labels are preserved. The local UI submits only by explicit user action; responses are not cached. See [platform plan](PLATFORM_IMPROVEMENTS.md).

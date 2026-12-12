@@ -1,5 +1,13 @@
       <section class="page" id="page-settings" aria-label="Application and device settings">
         <div class="section-heading"><div><h2>App settings</h2><p>Device information and offline preparation, separate from map-specific settings. Everything is read-only unless a control explicitly says otherwise.</p></div><span class="pill">LOCAL · PRIVATE</span></div>
+        <div class="panel" id="app-appearance">
+          <div class="panel-title"><h3>Appearance</h3><span class="pill">LOCAL · OPTIONAL</span></div>
+          <p class="muted small">OpenRF Classic keeps the original interface. Other themes change interface colors only, not map basemaps, signal data or display brightness.</p>
+          <label for="appearance-theme">Interface theme</label>
+          <select class="field" id="appearance-theme"><option value="classic" selected>OpenRF Classic (default)</option><option value="daylight">Daylight</option><option value="contrast">High Contrast</option><option value="night-vision">Night Vision (dim red)</option></select>
+          <p id="appearance-status" class="muted small" role="status" aria-live="polite">OpenRF Classic selected.</p>
+          <p class="muted small">Night Vision is an interface palette, not a display dimmer or guarantee of dark adaptation. Map tiles, camera images, charts and embedded content may remain bright. Change themes anytime.</p>
+        </div>
         <div class="panel app-device-storage" id="app-device-storage">
           <div class="panel-title"><h3>Device storage</h3><span class="pill" id="app-storage-status-pill">NOT CHECKED</span></div>
           <p class="muted small">Space available on the filesystem containing OpenRF's private database and maps. On Windows/WSL this may describe your Windows drive, not the future Raspberry Pi SD card. No files are scanned, deleted or uploaded.</p>

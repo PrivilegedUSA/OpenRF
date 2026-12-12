@@ -1248,8 +1248,14 @@ function navigationLookupIsComplete(query) {
 function alignBottomMapPopup(popup){
   const map=$('page-map').querySelector('.map-wrap');
   const rect=map.getBoundingClientRect();
-  const width=Math.min(360,Math.max(180,rect.width-78),Math.max(180,window.innerWidth-16));
-  const left=Math.max(8,Math.min(Math.round(rect.right-56-width),Math.round(window.innerWidth-width-8)));
+  const isLayers=popup.id==='map-survey-panel';
+  const mapLeft=Math.max(8,Math.ceil(rect.left+8));
+  const mapRight=Math.min(window.innerWidth-8,Math.floor(rect.right-56));
+  const available=Math.max(0,mapRight-mapLeft);
+  // Fill most of the map on a compact touchscreen, never the sidebar.
+  // Larger monitors keep a bounded right-aligned sheet; other popups unchanged.
+  const width=isLayers?Math.min(900,available):Math.min(360,Math.max(180,rect.width-78),Math.max(180,window.innerWidth-16));
+  const left=isLayers?Math.max(mapLeft,mapRight-width):Math.max(8,Math.min(Math.round(rect.right-56-width),Math.round(window.innerWidth-width-8)));
   const top=Math.max(8,Math.min(Math.round(rect.top+60),Math.round(window.innerHeight-155)));
   const bottom=Math.min(window.innerHeight-8,Math.round(rect.bottom-52));
   const height=Math.max(100,Math.round(bottom-top));
@@ -2881,8 +2887,7 @@ function selectMapObservation(id) {
   state.mapObservationId=id;
   renderMapObservationDetail();
   // Scroll only the Layers sheet; never shift the map viewport on a five-inch display.
-  const sheet=$('map-survey-panel'),detail=$('map-observation-detail');
-  sheet.scrollTop=Math.max(0,detail.offsetTop-sheet.offsetTop-18);
+  scrollMapLayerSection($('map-observation-detail'));
   updateMap();
 }
 function renderMapSurveyPanel() {
@@ -2927,6 +2932,13 @@ function renderMapSurveyPanel() {
   }
   updateCaptureButtons();
 }
+function scrollMapLayerSection(target) {
+  const sheet=$('map-survey-panel');
+  if(!target||sheet.hidden||!sheet.contains(target))return;
+  const header=sheet.querySelector('.map-sheet-head');
+  const top=target.getBoundingClientRect().top-sheet.getBoundingClientRect().top;
+  sheet.scrollTop=Math.max(0,sheet.scrollTop+top-(header?.offsetHeight||0)-16);
+}
 function setMapSurveyOpen(open) {
   closeMapFeatureInfo();
   if(open)$('map-navigation-options').open=false;
@@ -2937,7 +2949,7 @@ function setMapSurveyOpen(open) {
 
 // Workspace exports; private module state remains local.
 
-return Object.freeze({mapVisibleObservations, mapMetricMode, markerAppearance, mapMetricLegend, activeMapSpatialSurvey, surveySampleColor, renderMapSpatialSurvey, renderMapObservationDetail, selectMapObservation, renderMapSurveyPanel, setMapSurveyOpen});
+return Object.freeze({mapVisibleObservations, mapMetricMode, markerAppearance, mapMetricLegend, activeMapSpatialSurvey, surveySampleColor, renderMapSpatialSurvey, renderMapObservationDetail, selectMapObservation, renderMapSurveyPanel, setMapSurveyOpen, scrollMapLayerSection});
 })();
 
 // Source: wireless-results.mjs
@@ -4365,6 +4377,14 @@ function bindSurveyMapEvents(){
 // Event source start: bindSurveyMapEvents
 $('map-survey-toggle').addEventListener('click', () => { if (state.activeMapTool) closeMapToolOverlay(); setMapSurveyOpen($('map-survey-panel').hidden); });
 $('map-survey-close').addEventListener('click', () => setMapSurveyOpen(false));
+$('map-survey-panel').addEventListener('click',event=>{
+  const button=event.target.closest('[data-layer-jump]');
+  if(!button)return;
+  const target=$(button.dataset.layerJump);
+  if(!target)return;
+  scrollMapLayerSection(target);
+  target.querySelector('h3')?.focus({preventScroll:true});
+});
 for(const id of ['map-metric-mode','map-survey-age']) $(id).addEventListener('change',()=>{
   state.mapObservationId=null;
   updateMap();renderMapSurveyPanel();
@@ -4385,7 +4405,7 @@ $('map-observation-detail').addEventListener('click',event=>{
   if(view){
     state.mapSurveySeriesKey=view.dataset.mapSeries;
     renderMapSpatialSurvey();updateMap();
-    $('map-series-detail').scrollIntoView?.({block:'nearest'});
+    scrollMapLayerSection($('map-series-detail'));
   }
   const history=event.target.closest('[data-map-history]');
   if(history){
@@ -6377,6 +6397,7 @@ function showPage(page, options = {}) {
       (document.querySelector(`#page-${page} .section-heading h2`) || document.querySelector(`#page-${page} h2`));
     if(heading){heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}
   }
+  if(page !== 'overview' && typeof window !== 'undefined') window.OpenRFOverviewLayout?.leave();
   OpenRFCore.emitPageLifecycle(document, page);
   if (page === 'map') { startMap(); if (options.autoLocate !== false) locateMap(false); renderMapSurveyPanel(); setTimeout(() => { state.map?.resize(); state.rasterMap?.resize(); }, 80); }
   window.scrollTo(0, 0);
@@ -6384,8 +6405,10 @@ function showPage(page, options = {}) {
 }
 // Source function: refresh
 async function refresh() {
+  const overviewLayout = typeof window !== 'undefined' ? window.OpenRFOverviewLayout : null;
+  const statsRequest = overviewLayout ? overviewLayout.loadStats(() => api('/api/stats')) : api('/api/stats');
   const [records, sessions, stats, hardware, sensorData, captureData, diagnostics, readiness, waypointData, hardwareManager, sdrSites] = await Promise.all([
-    api('/api/observations'), api('/api/sessions'), api('/api/stats'), api('/api/hardware'), api('/api/sensors'),
+    api('/api/observations'), api('/api/sessions'), statsRequest, api('/api/hardware'), api('/api/sensors'),
     api('/api/captures'), api('/api/sensors/diagnostics'), api('/api/hardware/readiness'), api('/api/survey/waypoints'), api('/api/hardware/manager'), api('/api/sdr/survey/sites')
   ]);
   state.observations = records.observations;
@@ -6401,10 +6424,12 @@ async function refresh() {
   state.captures = captureData.captures || [];
   state.diagnostics = diagnostics;
   state.readiness = readiness;
-  $('metric-observations').textContent = stats.observations;
-  $('metric-mapped').textContent = stats.mapped;
-  $('metric-sessions').textContent = stats.sessions;
-  $('metric-demo').textContent = stats.demo;
+  if (!overviewLayout) {
+    $('metric-observations').textContent = stats.observations;
+    $('metric-mapped').textContent = stats.mapped;
+    $('metric-sessions').textContent = stats.sessions;
+    $('metric-demo').textContent = stats.demo;
+  }
   $('runtime-pill').textContent = hardware.environment;
   $('scanner-connection-pill').textContent = hardware.wifi_one_shot?.possible ? 'ON-DEMAND WI-FI POSSIBLE' : 'NO LINUX WI-FI SCANNER';
   refreshDiscoverySessions(); renderDiscoveries(); renderSessions(); renderCaptures(); renderHardware(); renderHardwareManager(); renderSensorRegistry(); renderSerialPorts(); renderHardwareReadiness(); renderSignals(); updateMap(); renderMapSurveyPanel(); renderWaypoints();
@@ -6665,7 +6690,7 @@ const workspaces = [
   [workspace8, "navigation-demo-workspace.mjs", ["renderDemoRouteMarker", "showDemoRouteFrame", "advanceNavigationDemo", "playNavigationDemo"]],
   [workspace9, "hardware-workspace.mjs", ["renderCaptures", "renderSensorRegistry", "renderSerialPorts", "recentSerialSurveyLocation", "runSerialSensor", "renderHardwareReadiness", "downloadHardwareReadiness", "renderHardwareManager", "renderHardware"]],
   [workspace10, "investigations-workspace.mjs", ["refreshDiscoverySessions", "filteredDiscoveries", "csvCell", "discoveriesCsv", "downloadShownDiscoveries", "resetDiscoveryFilters", "renderDiscoveries", "updateSessionReportSelector", "sessionReportUrl", "openSessionReport", "activeFieldSurvey", "renderActiveFieldSurvey", "renderSessions", "renderSignals", "FIELD_RECEIVERS"]],
-  [workspace11, "survey-workspace.mjs", ["mapVisibleObservations", "mapMetricMode", "markerAppearance", "mapMetricLegend", "activeMapSpatialSurvey", "surveySampleColor", "renderMapSpatialSurvey", "renderMapObservationDetail", "selectMapObservation", "renderMapSurveyPanel", "setMapSurveyOpen"]],
+  [workspace11, "survey-workspace.mjs", ["mapVisibleObservations", "mapMetricMode", "markerAppearance", "mapMetricLegend", "activeMapSpatialSurvey", "surveySampleColor", "renderMapSpatialSurvey", "renderMapObservationDetail", "selectMapObservation", "renderMapSurveyPanel", "setMapSurveyOpen", "scrollMapLayerSection"]],
   [workspace12, "wireless-results.mjs", ["wifiBandLabel", "filteredWifiRecords", "renderWifiScan"]],
   [workspace13, "history-workspace.mjs", ["historySelection", "refreshHistorySeries", "drawHistory", "exportHistoryCsv", "renderComparison", "renderComparisonResult", "exportComparisonCsv"]],
   [workspace14, "vector-map-workspace.mjs", ["openrfMapStyleUrl", "updateBaseMapPicker", "selectBaseMap", "regionalVectorReady", "regionalVectorContains", "preferLocalVectorsAtBrowserFix", "refreshOpenRFVectorMapStatus", "updateOpenRFVectorButtons", "showVectorBasemapNotice", "visibleVectorBasemapFeatures", "frameInstalledRegion", "checkVectorBasemap", "tryOfflineVectorRecovery", "alignMapToolRail", "queueMapToolRailAlignment"]],

@@ -3421,3 +3421,64 @@ body.map-workspace .topbar button {border:0!important;}
 #page-map.navigation-driving #animal-map-zone-crosshair,#page-map.navigation-walking #animal-map-zone-crosshair{display:none;}
 
 #animal-exchange-review{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}
+
+/* v0.3.113 — responsive, map-contained layer sheet. The shared popup geometry
+   still owns height and right-rail clearance; only Layers receives extra width. */
+#page-map #map-survey-panel:not([hidden]){container-type:inline-size;}
+#page-map #map-survey-panel .map-sheet-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:8px 0 10px;}
+#page-map #map-survey-panel .map-sheet-close{min-width:42px;min-height:42px;}
+#page-map #map-survey-panel .map-layer-jumps{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;}
+#page-map #map-survey-panel .map-layer-jumps .btn{font-size:12px;padding:6px 9px;min-height:40px;white-space:normal;line-height:1.2;}
+#page-map #map-survey-panel .map-layer-group{min-width:0;padding:12px 0;border-bottom:1px solid #35616b88;overflow-wrap:anywhere;}
+#page-map #map-survey-panel .map-layer-group>h3{margin:0 0 10px;font-size:15px;color:#d4f7ef;}
+#page-map #map-survey-panel .map-layer-group>.camera-map-manager{margin:0;padding-top:0;border-top:0;}
+#page-map #map-survey-panel .map-layer-group .map-layer-options{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));}
+#page-map #map-survey-panel .map-layer-group .map-layer-options label{min-height:44px;}
+@container (max-width:440px){
+  #page-map #map-survey-panel .map-layer-jumps{flex-wrap:nowrap;overflow-x:auto;padding-bottom:5px;}
+  #page-map #map-survey-panel .map-layer-jumps .btn{flex:0 0 auto;white-space:nowrap;}
+}
+#page-map #map-survey-panel .map-layer-subheading{margin:16px 0 8px;padding-top:10px;border-top:1px solid #35616b88;color:#d4f7ef;font-size:13px;}
+#page-map #map-survey-panel :is(#map-layer-group-reference,#map-layer-group-cameras,#map-layer-group-local-mesh)>.camera-map-manager>.camera-section-heading:first-child{display:none;}
+#page-map #map-survey-panel #map-layer-group-animals>label{display:block;margin:8px 0;}
+#page-map #map-survey-panel #map-layer-group-animals>label:has(input[type="checkbox"]){min-height:38px;display:flex;align-items:center;gap:8px;}
+
+/* Phase 15B: local feature search, independent of destination and record search. */
+.topbar .feature-search-open{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;padding:0;border:0;border-radius:9px;background:transparent;color:#b8e9e1;cursor:pointer}
+.topbar .feature-search-open svg{width:22px;height:22px;display:block}
+.topbar .feature-search-open:hover,.topbar .feature-search-open:focus-visible{background:#1a414b;color:#d6fff6;outline-offset:2px}
+body.map-workspace .topbar .feature-search-open{pointer-events:auto;background:#0c2833e8}
+.feature-search-dialog{max-width:min(640px,94vw);max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain}
+.feature-search-dialog header{margin-bottom:12px;gap:12px}
+.feature-search-dialog .close-btn{min-width:44px;min-height:44px;cursor:pointer}
+.feature-search-dialog label{margin-bottom:6px}
+#feature-search-input{font-size:16px;min-height:44px}
+#feature-search-status{font-size:12px;color:var(--muted);margin:8px 0}
+#feature-search-results{display:grid;gap:5px;max-height:min(51dvh,420px);overflow-y:auto;overscroll-behavior:contain;padding:3px}
+.feature-search-result{display:grid;text-align:left;gap:3px;min-height:48px;padding:10px 12px;border:1px solid #34505e;border-radius:7px;background:#132b35;color:#e0eded;cursor:pointer;white-space:normal}
+.feature-search-result span{font-size:12px;color:#aac2cc;overflow-wrap:anywhere}
+.feature-search-result:hover,.feature-search-result:focus-visible{background:#1a414b;outline:2px solid #53dbc5;outline-offset:-2px}
+@media(max-width:560px){.topbar .feature-search-open{flex-basis:36px;width:36px;min-width:36px;height:40px}body:not(.map-workspace) .topbar{gap:4px;flex-wrap:wrap}}
+/* Phase 15C: keep explicit record search controls accessible without growing the feature directory. */
+#feature-search-scope{min-height:44px;margin-bottom:12px;font-size:16px}
+#feature-search-record-submit{min-height:44px;width:100%}
+#feature-search-record-submit[hidden]{display:none!important}
+.feature-search-result strong{overflow-wrap:anywhere}
+
+/* Phase 15D: local Overview layout, no effect on other workspaces. */
+#page-overview .overview-layout-toolbar{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+#page-overview .overview-widgets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;align-items:stretch}
+#page-overview .overview-widgets>[data-overview-widget]{min-width:0;margin:0}
+#page-overview [data-overview-widget="welcome"],#page-overview [data-overview-widget="metrics"],#page-overview [data-overview-widget="shortcuts"]{grid-column:1/-1}
+#page-overview [hidden]{display:none!important}
+#page-overview .overview-widgets .stat-grid{margin:6px 0 0}
+#overview-metrics-status{margin:0}
+#page-overview .overview-layout-editor{margin-bottom:15px}
+#overview-widget-options{display:grid;gap:7px}
+#page-overview .overview-widget-option{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:5px 0}
+#page-overview .overview-order-controls{display:flex;gap:6px}
+#page-overview .overview-layout-editor label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+#page-overview .overview-layout-editor input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);flex:none}
+#page-overview .overview-layout-editor .btn,#page-overview .overview-shortcuts .btn,#overview-customize{min-height:44px}
+#overview-shortcut-options,#page-overview .overview-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:8px}
+@media(max-width:900px){#page-overview .overview-widgets{grid-template-columns:minmax(0,1fr)}}

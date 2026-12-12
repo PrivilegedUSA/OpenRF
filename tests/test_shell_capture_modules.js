@@ -105,13 +105,13 @@ const inventory={
   // v0.3.101: intentional Animal Tracking title registration; only title map changed.
   "showPage": {
     "file": "application-shell-workspace.mjs",
-    "sha256": "bf49aeb46819955677b7f4f158fd831e71346ab937f7f35b5477f1d066c31600",
-    "lines": 37
+    "sha256": "0946c92df0a5c264bd72cf15d13967a47a495325f13680538e3f037969dd906e",
+    "lines": 38
   },
   "refresh": {
     "file": "application-shell-workspace.mjs",
-    "sha256": "08e92d266661f2bfb42be1ace9de399d83355324fc76fa4592525c024865d240",
-    "lines": 26
+    "sha256": "9271dd76b5660ad3aa686ddafa9e3cde6f864f0ddea28abba2d1e468b5f634d5",
+    "lines": 30
   },
   "openObservation": {
     "file": "application-shell-workspace.mjs",

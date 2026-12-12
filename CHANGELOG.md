@@ -11,6 +11,30 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.118 — Phase 15E optional field appearance
+
+- App Settings appearance selector: original Classic by default, optional Daylight, High Contrast and Night Vision. Browser-local preferences, scoped color overrides and independent map basemaps. No changes to original CSS files or hardware brightness. See [platform plan](docs/PLATFORM_IMPROVEMENTS.md) and [validation](docs/RELEASE_0.3.118_TESTS.md).
+
+## OpenRF v0.3.117 — Phase 15D customizable Overview
+
+- Browser-local layout with five stable widget sections, explicit reorder/hide/reset, configurable workspace shortcuts and independent saved-total availability. Retains existing demo and export controls. See [platform plan](docs/PLATFORM_IMPROVEMENTS.md) and [validation](docs/RELEASE_0.3.117_TESTS.md).
+
+## OpenRF v0.3.116 — Phase 15C saved-record search
+
+- Explicit local metadata search for journal entries, investigations and observations, scoped and bounded; no indexing or automatic actions. See [platform plan](docs/PLATFORM_IMPROVEMENTS.md) and [validation](docs/RELEASE_0.3.116_TESTS.md).
+
+## OpenRF v0.3.115 — Phase 15B offline feature search
+
+- Local, keyboard/touch accessible feature directory with ranked matches and workspace hints; routes through the existing shell and does not search saved records or execute commands. See [platform plan](docs/PLATFORM_IMPROVEMENTS.md) and [validation](docs/RELEASE_0.3.115_TESTS.md).
+
+## OpenRF v0.3.114 — Phase 15A platform audit and roadmap
+
+- Audit existing search, dashboard, theme, readiness, backup, privacy, storage, update and optional-driver foundations. Establish ordered 15A–15N implementation batches and acceptance gates; no new runtime behavior or schema changes. See [platform plan](docs/PLATFORM_IMPROVEMENTS.md) and [validation](docs/RELEASE_0.3.114_TESTS.md).
+
+## OpenRF v0.3.113 — Phase 14N and responsive Map Layers
+
+- Wider, map-contained Layers sheet with category jumps and adaptive quick-layer grid; preserves existing controls, sidebar and other map popups. Added cross-domain animal tracking regression and a [physical acceptance register](docs/ANIMAL_TRACKING_ACCEPTANCE.md). Initial Phase 14 implementation sequence closed, not physical validation. See [validation](docs/RELEASE_0.3.113_TESTS.md).
+
 ## OpenRF v0.3.112 — Phase 14M selective RoamRF exchange and sidebar fixes
 
 - Preview-first, all-or-nothing v5 profile and safe-zone import, duplicate refusal and local compatible metadata export. No retained-fix ingestion, automatic sync or Android file transfer. Fixed Vehicle Diagnostics page registration and replaced both tracking and vehicle icons with theme-colored SVGs. See [integration](docs/ROAMRF_INTEGRATION.md) and [validation](docs/RELEASE_0.3.112_TESTS.md).

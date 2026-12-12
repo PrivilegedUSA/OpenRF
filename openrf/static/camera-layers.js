@@ -137,7 +137,7 @@
         e.stopPropagation();window.OpenRFMapFeatureInfo.close();window.OpenRFMapFeatureInfo.openSheet();const box=get('camera-selected');box.hidden=false;
         box.textContent=`${c.type} · ${c.state}: ${c.label}. Source: ${c.source}. Mapped lens heading: ${c.direction||'unknown'}. This is a reported camera location, not proof of operation or actual viewing coverage.`;
         box.prepend(window.OpenRFMapFeatureInfo.snapButton(c.longitude,c.latitude));
-        const sheet=get('map-survey-panel');if(sheet)sheet.scrollTop=Math.max(0,box.offsetTop-sheet.offsetTop-18);
+        window.OpenRFMapFeatureInfo.scrollSheetTo?.(box);
       });fragment.append(pin);
     }
     onViewportChanged();

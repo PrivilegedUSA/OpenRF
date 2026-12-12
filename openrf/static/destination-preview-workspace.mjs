@@ -137,8 +137,14 @@ function navigationLookupIsComplete(query) {
 function alignBottomMapPopup(popup){
   const map=$('page-map').querySelector('.map-wrap');
   const rect=map.getBoundingClientRect();
-  const width=Math.min(360,Math.max(180,rect.width-78),Math.max(180,window.innerWidth-16));
-  const left=Math.max(8,Math.min(Math.round(rect.right-56-width),Math.round(window.innerWidth-width-8)));
+  const isLayers=popup.id==='map-survey-panel';
+  const mapLeft=Math.max(8,Math.ceil(rect.left+8));
+  const mapRight=Math.min(window.innerWidth-8,Math.floor(rect.right-56));
+  const available=Math.max(0,mapRight-mapLeft);
+  // Fill most of the map on a compact touchscreen, never the sidebar.
+  // Larger monitors keep a bounded right-aligned sheet; other popups unchanged.
+  const width=isLayers?Math.min(900,available):Math.min(360,Math.max(180,rect.width-78),Math.max(180,window.innerWidth-16));
+  const left=isLayers?Math.max(mapLeft,mapRight-width):Math.max(8,Math.min(Math.round(rect.right-56-width),Math.round(window.innerWidth-width-8)));
   const top=Math.max(8,Math.min(Math.round(rect.top+60),Math.round(window.innerHeight-155)));
   const bottom=Math.min(window.innerHeight-8,Math.round(rect.bottom-52));
   const height=Math.max(100,Math.round(bottom-top));

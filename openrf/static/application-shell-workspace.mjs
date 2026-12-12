@@ -308,6 +308,7 @@ function showPage(page, options = {}) {
       (document.querySelector(`#page-${page} .section-heading h2`) || document.querySelector(`#page-${page} h2`));
     if(heading){heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}
   }
+  if(page !== 'overview' && typeof window !== 'undefined') window.OpenRFOverviewLayout?.leave();
   OpenRFCore.emitPageLifecycle(document, page);
   if (page === 'map') { startMap(); if (options.autoLocate !== false) locateMap(false); renderMapSurveyPanel(); setTimeout(() => { state.map?.resize(); state.rasterMap?.resize(); }, 80); }
   window.scrollTo(0, 0);
@@ -315,8 +316,10 @@ function showPage(page, options = {}) {
 }
 // Source function: refresh
 async function refresh() {
+  const overviewLayout = typeof window !== 'undefined' ? window.OpenRFOverviewLayout : null;
+  const statsRequest = overviewLayout ? overviewLayout.loadStats(() => api('/api/stats')) : api('/api/stats');
   const [records, sessions, stats, hardware, sensorData, captureData, diagnostics, readiness, waypointData, hardwareManager, sdrSites] = await Promise.all([
-    api('/api/observations'), api('/api/sessions'), api('/api/stats'), api('/api/hardware'), api('/api/sensors'),
+    api('/api/observations'), api('/api/sessions'), statsRequest, api('/api/hardware'), api('/api/sensors'),
     api('/api/captures'), api('/api/sensors/diagnostics'), api('/api/hardware/readiness'), api('/api/survey/waypoints'), api('/api/hardware/manager'), api('/api/sdr/survey/sites')
   ]);
   state.observations = records.observations;
@@ -332,10 +335,12 @@ async function refresh() {
   state.captures = captureData.captures || [];
   state.diagnostics = diagnostics;
   state.readiness = readiness;
-  $('metric-observations').textContent = stats.observations;
-  $('metric-mapped').textContent = stats.mapped;
-  $('metric-sessions').textContent = stats.sessions;
-  $('metric-demo').textContent = stats.demo;
+  if (!overviewLayout) {
+    $('metric-observations').textContent = stats.observations;
+    $('metric-mapped').textContent = stats.mapped;
+    $('metric-sessions').textContent = stats.sessions;
+    $('metric-demo').textContent = stats.demo;
+  }
   $('runtime-pill').textContent = hardware.environment;
   $('scanner-connection-pill').textContent = hardware.wifi_one_shot?.possible ? 'ON-DEMAND WI-FI POSSIBLE' : 'NO LINUX WI-FI SCANNER';
   refreshDiscoverySessions(); renderDiscoveries(); renderSessions(); renderCaptures(); renderHardware(); renderHardwareManager(); renderSensorRegistry(); renderSerialPorts(); renderHardwareReadiness(); renderSignals(); updateMap(); renderMapSurveyPanel(); renderWaypoints();

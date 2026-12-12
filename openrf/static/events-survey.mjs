@@ -54,6 +54,14 @@ export function bindSurveyMapEvents(){
 // Event source start: bindSurveyMapEvents
 $('map-survey-toggle').addEventListener('click', () => { if (state.activeMapTool) closeMapToolOverlay(); setMapSurveyOpen($('map-survey-panel').hidden); });
 $('map-survey-close').addEventListener('click', () => setMapSurveyOpen(false));
+$('map-survey-panel').addEventListener('click',event=>{
+  const button=event.target.closest('[data-layer-jump]');
+  if(!button)return;
+  const target=$(button.dataset.layerJump);
+  if(!target)return;
+  scrollMapLayerSection(target);
+  target.querySelector('h3')?.focus({preventScroll:true});
+});
 for(const id of ['map-metric-mode','map-survey-age']) $(id).addEventListener('change',()=>{
   state.mapObservationId=null;
   updateMap();renderMapSurveyPanel();
@@ -74,7 +82,7 @@ $('map-observation-detail').addEventListener('click',event=>{
   if(view){
     state.mapSurveySeriesKey=view.dataset.mapSeries;
     renderMapSpatialSurvey();updateMap();
-    $('map-series-detail').scrollIntoView?.({block:'nearest'});
+    scrollMapLayerSection($('map-series-detail'));
   }
   const history=event.target.closest('[data-map-history]');
   if(history){

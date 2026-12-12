@@ -13,6 +13,7 @@ from typing import Callable, Iterable, Mapping
 DEFAULT_JSON_LIMIT = 16384
 # Legacy and migrated JSON endpoints retain their original byte ceilings.
 JSON_LIMITS: Mapping[str, int] = MappingProxyType({
+    '/api/device/record-search': 4096,
     '/api/hardware/validation': 8192,
     '/api/hardware/vehicle-wireless/probe': 4096,
     '/api/hardware/vehicle-usb/probe': 4096,

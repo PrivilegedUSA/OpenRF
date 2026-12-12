@@ -1,0 +1,17 @@
+# OpenRF v0.3.116 — Phase 15C
+
+Base v0.3.115. Explicit, read-only saved-record metadata search integrated into the existing global feature search. Added narrow adapters for Field Journal, investigations and observations, a private POST endpoint and a scope selector. No schema migration, search index, new dependency or separate search workspace. The original offline feature directory remains the default. No transmission or automatic actions. Results display original saved timestamps and record provenance; existing workspace filters remain unchanged. See [platform plan](PLATFORM_IMPROVEMENTS.md).
+
+## Validation
+
+Python 3.13.5, Node 22.16.0. Full Python regression run across eight groups: 1,737 tests, 1,734 passed, three skipped, no failures/errors. New focused tests cover scope validation, literal Unicode matching, exclusion of notes/tags/IDs/coordinates, provenance, result bounds, deletion, authentication, origin rejection and no-store responses. All 309 JavaScript regression suites passed; the existing and new search suites were rerun successfully after final UI hardening. Source compilation and best-effort Python 3.11 grammar checks passed for 580 sources. Generated HTML, release identifiers, API inventory and release-history checks passed. Synthetic upgrade from v0.3.115 verified 14 snapshot sections and six SQLite databases across two restarts. No Windows updater executed.
+
+Isolated Chromium fixtures using actual search dialog markup, CSS and JavaScript, with stub search and workspace navigation callbacks, passed at 1280×800 (touch emulation), 1920×1080 and 390×700 (touch emulation). Verified explicit submit, literal titles, control bounds, hidden submit in feature mode and Escape clearing. Added a full authenticated browser smoke scenario to the existing browser runner, but that scenario was not executed. These checks do not establish physical touchscreen usability, full application browser behavior, Windows installation, GitHub CI, installed-wheel or hardware acceptance.
+
+## Decisions and limitations
+
+Only titles, category/status/source labels, saved timestamps and record IDs are returned. Search matches titles and labels, not timestamps or IDs. User-authored titles may themselves contain private content. Notes, tags, coordinates, hardware identifiers, attachments, messages, credentials and vault records are excluded. Maximum 2,000 newest rows by ID per selected domain and 24 ranked matches; older records may be omitted and the UI reports this. No persistent query history, no external requests, no persistent index. Local authenticated search uses POST to avoid placing queries in the URL. Switching modes clears the query; editing or closing aborts the client request and invalidates stale results (server work may finish). Results open the parent workspace, not an exact record editor, preserving current domain filters. Broader search, direct record navigation and further usability are deferred. Next: 15D customizable Overview dashboard.
+
+## Changed files
+
+New: `openrf/record_search.py`, `tests/test_record_search_v3116.py`, `tests/test_record_search_v3116.js`, this validation record. Updated: system routes, router request ceiling, route count test, feature search script, app binding, CSS, shell HTML/generated index, browser smoke, API/roadmap/README/changelog/release inventory and managed release identifiers. Deterministic archive packaging and source preservation checked separately before delivery.

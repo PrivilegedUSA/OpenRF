@@ -9,6 +9,10 @@
       "mode": "classic-defer"
     },
     {
+      "path": "/static/appearance.js",
+      "mode": "classic-defer"
+    },
+    {
       "path": "/static/vendor/maplibre-gl.js",
       "mode": "classic-defer"
     },
@@ -114,6 +118,14 @@
     },
     {
       "path": "/static/navigation-runtime.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/feature-search.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/overview-layout.js",
       "mode": "classic-defer"
     },
     {

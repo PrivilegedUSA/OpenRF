@@ -1,26 +1,26 @@
-import * as workspace0 from './offline-area-workspace.mjs?v=0.3.112';
-import * as workspace1 from './destination-search-workspace.mjs?v=0.3.112';
-import * as workspace2 from './navigation-alerts-workspace.mjs?v=0.3.112';
-import * as workspace3 from './directions-review-workspace.mjs?v=0.3.112';
-import * as workspace4 from './road-planning-workspace.mjs?v=0.3.112';
-import * as workspace5 from './destination-preview-workspace.mjs?v=0.3.112';
-import * as workspace6 from './destination-map-workspace.mjs?v=0.3.112';
-import * as workspace7 from './navigation-follow-workspace.mjs?v=0.3.112';
-import * as workspace8 from './navigation-demo-workspace.mjs?v=0.3.112';
-import * as workspace9 from './hardware-workspace.mjs?v=0.3.112';
-import * as workspace10 from './investigations-workspace.mjs?v=0.3.112';
-import * as workspace11 from './survey-workspace.mjs?v=0.3.112';
-import * as workspace12 from './wireless-results.mjs?v=0.3.112';
-import * as workspace13 from './history-workspace.mjs?v=0.3.112';
-import * as workspace14 from './vector-map-workspace.mjs?v=0.3.112';
-import * as workspace15 from './vector-map-renderer.mjs?v=0.3.112';
-import * as workspace16 from './map-location-workspace.mjs?v=0.3.112';
-import * as workspace17 from './waypoint-workspace.mjs?v=0.3.112';
-import * as workspace18 from './raster-map-workspace.mjs?v=0.3.112';
-import * as workspace19 from './event-bindings.mjs?v=0.3.112';
+import * as workspace0 from './offline-area-workspace.mjs?v=0.3.118';
+import * as workspace1 from './destination-search-workspace.mjs?v=0.3.118';
+import * as workspace2 from './navigation-alerts-workspace.mjs?v=0.3.118';
+import * as workspace3 from './directions-review-workspace.mjs?v=0.3.118';
+import * as workspace4 from './road-planning-workspace.mjs?v=0.3.118';
+import * as workspace5 from './destination-preview-workspace.mjs?v=0.3.118';
+import * as workspace6 from './destination-map-workspace.mjs?v=0.3.118';
+import * as workspace7 from './navigation-follow-workspace.mjs?v=0.3.118';
+import * as workspace8 from './navigation-demo-workspace.mjs?v=0.3.118';
+import * as workspace9 from './hardware-workspace.mjs?v=0.3.118';
+import * as workspace10 from './investigations-workspace.mjs?v=0.3.118';
+import * as workspace11 from './survey-workspace.mjs?v=0.3.118';
+import * as workspace12 from './wireless-results.mjs?v=0.3.118';
+import * as workspace13 from './history-workspace.mjs?v=0.3.118';
+import * as workspace14 from './vector-map-workspace.mjs?v=0.3.118';
+import * as workspace15 from './vector-map-renderer.mjs?v=0.3.118';
+import * as workspace16 from './map-location-workspace.mjs?v=0.3.118';
+import * as workspace17 from './waypoint-workspace.mjs?v=0.3.118';
+import * as workspace18 from './raster-map-workspace.mjs?v=0.3.118';
+import * as workspace19 from './event-bindings.mjs?v=0.3.118';
 
-import * as workspace20 from './application-shell-workspace.mjs?v=0.3.112';
-import * as workspace21 from './scan-capture-workspace.mjs?v=0.3.112';
+import * as workspace20 from './application-shell-workspace.mjs?v=0.3.118';
+import * as workspace21 from './scan-capture-workspace.mjs?v=0.3.118';
 
 // Explicit compatibility boundary for classic callers. The names below are the
 // reviewed legacy contract, not an invitation to publish every future export.
@@ -38,7 +38,7 @@ const workspaces = [
   [workspace8, "navigation-demo-workspace.mjs", ["renderDemoRouteMarker", "showDemoRouteFrame", "advanceNavigationDemo", "playNavigationDemo"]],
   [workspace9, "hardware-workspace.mjs", ["renderCaptures", "renderSensorRegistry", "renderSerialPorts", "recentSerialSurveyLocation", "runSerialSensor", "renderHardwareReadiness", "downloadHardwareReadiness", "renderHardwareManager", "renderHardware"]],
   [workspace10, "investigations-workspace.mjs", ["refreshDiscoverySessions", "filteredDiscoveries", "csvCell", "discoveriesCsv", "downloadShownDiscoveries", "resetDiscoveryFilters", "renderDiscoveries", "updateSessionReportSelector", "sessionReportUrl", "openSessionReport", "activeFieldSurvey", "renderActiveFieldSurvey", "renderSessions", "renderSignals", "FIELD_RECEIVERS"]],
-  [workspace11, "survey-workspace.mjs", ["mapVisibleObservations", "mapMetricMode", "markerAppearance", "mapMetricLegend", "activeMapSpatialSurvey", "surveySampleColor", "renderMapSpatialSurvey", "renderMapObservationDetail", "selectMapObservation", "renderMapSurveyPanel", "setMapSurveyOpen"]],
+  [workspace11, "survey-workspace.mjs", ["mapVisibleObservations", "mapMetricMode", "markerAppearance", "mapMetricLegend", "activeMapSpatialSurvey", "surveySampleColor", "renderMapSpatialSurvey", "renderMapObservationDetail", "selectMapObservation", "renderMapSurveyPanel", "setMapSurveyOpen", "scrollMapLayerSection"]],
   [workspace12, "wireless-results.mjs", ["wifiBandLabel", "filteredWifiRecords", "renderWifiScan"]],
   [workspace13, "history-workspace.mjs", ["historySelection", "refreshHistorySeries", "drawHistory", "exportHistoryCsv", "renderComparison", "renderComparisonResult", "exportComparisonCsv"]],
   [workspace14, "vector-map-workspace.mjs", ["openrfMapStyleUrl", "updateBaseMapPicker", "selectBaseMap", "regionalVectorReady", "regionalVectorContains", "preferLocalVectorsAtBrowserFix", "refreshOpenRFVectorMapStatus", "updateOpenRFVectorButtons", "showVectorBasemapNotice", "visibleVectorBasemapFeatures", "frameInstalledRegion", "checkVectorBasemap", "tryOfflineVectorRecovery", "alignMapToolRail", "queueMapToolRailAlignment"]],
