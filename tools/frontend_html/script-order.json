@@ -137,6 +137,10 @@
       "mode": "classic-defer"
     },
     {
+      "path": "/static/settings-workspace.js",
+      "mode": "classic-defer"
+    },
+    {
       "path": "/static/browser-workspace.js",
       "mode": "classic-defer"
     },

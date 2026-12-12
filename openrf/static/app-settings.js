@@ -495,6 +495,7 @@
     const page=$('page-settings');
     if(page&&typeof MutationObserver!=='undefined')new MutationObserver(()=>{if(page.hidden||page.classList.contains('hidden')||getComputedStyle(page).display==='none')conceal();}).observe(page,{attributes:true,attributeFilter:['class','hidden','style']});
   }
+  document.addEventListener('openrf:settings-tab-hidden',e=>{if(e.detail==='vault')conceal();});
   window.addEventListener('pagehide',conceal);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)conceal();});
   controls();
@@ -601,6 +602,7 @@
     finally{body.key='';busy=false;controls();}
   }
   consent.addEventListener('change',controls);$('prepare').addEventListener('click',()=>run('prepare'));$('verify').addEventListener('click',()=>run('verify'));$('clear').addEventListener('click',clear);
+  document.addEventListener?.('openrf:settings-tab-hidden',e=>{if(e.detail==='exchange')clear();});
   if(typeof window!=='undefined')window.addEventListener('pagehide',clear);
   if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
   const page=document.getElementById('page-settings');
@@ -656,6 +658,7 @@
   consent.addEventListener('change',controls);entry.addEventListener('change',invalidate);peer.addEventListener('input',invalidate);input.addEventListener('input',invalidate);
   for(const action of ['list','prepare','preview','import'])$(action).addEventListener('click',()=>run(action));
   $('clear').addEventListener('click',clear);
+  document.addEventListener?.('openrf:settings-tab-hidden',e=>{if(e.detail==='exchange')clear();});
   if(typeof window!=='undefined')window.addEventListener('pagehide',clear);
   if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
   controls();
@@ -717,6 +720,7 @@
   consent.addEventListener('change',controls);entry.addEventListener('change',()=>{invalidate();const r=selected();if(r)output.value=JSON.stringify(r.record,null,2);});peer.addEventListener('input',invalidate);input.addEventListener('input',invalidate);
   for(const action of ['list','archive','prepare','preview','import'])$(action).addEventListener('click',()=>run(action));
   $('clear').addEventListener('click',clear);
+  document.addEventListener?.('openrf:settings-tab-hidden',e=>{if(e.detail==='exchange')clear();});
   if(typeof window!=='undefined')window.addEventListener('pagehide',clear);
   if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
   controls();

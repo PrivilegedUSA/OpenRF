@@ -3482,3 +3482,30 @@ body.map-workspace .topbar .feature-search-open{pointer-events:auto;background:#
 #page-overview .overview-layout-editor .btn,#page-overview .overview-shortcuts .btn,#overview-customize{min-height:44px}
 #overview-shortcut-options,#page-overview .overview-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:8px}
 @media(max-width:900px){#page-overview .overview-widgets{grid-template-columns:minmax(0,1fr)}}
+
+/* Phase 15F — App Settings only: grouped tabs and consistent form controls. */
+#page-settings .settings-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 16px;padding:0;align-items:stretch}
+#page-settings .settings-tabs[hidden],#page-settings .settings-section[hidden]{display:none!important}
+#page-settings .settings-tabs .btn{min-height:44px;min-width:0;white-space:normal;text-align:center}
+#page-settings .settings-tabs .btn[aria-selected="true"]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+#page-settings .settings-section{min-width:0}
+#page-settings .settings-section .panel{min-width:0;margin:0 0 14px;padding:16px 18px;overflow-wrap:anywhere}
+#page-settings .panel-title{gap:8px;margin-bottom:8px}
+#page-settings .panel-title .pill{max-width:100%;white-space:normal}
+#page-settings .panel p{margin:8px 0 12px}
+#page-settings .panel .button-line{margin:12px 0;gap:8px}
+#page-settings .panel .btn{min-height:40px;white-space:normal;text-align:center;max-width:100%}
+#page-settings .panel label{display:block;font-size:12px;font-weight:600;color:inherit;margin:12px 0 5px;line-height:1.45}
+#page-settings .panel input:not([type="checkbox"]):not([type="radio"]),#page-settings .panel select,#page-settings .panel textarea{display:block;width:100%;max-width:760px;min-width:0;min-height:40px;padding:9px 11px;border:1px solid #34505e;border-radius:7px;background:#071a24;color:#e0eef0;font:inherit;margin:0 0 10px;color-scheme:dark}
+#page-settings .panel textarea{resize:vertical;min-height:84px;overflow-wrap:anywhere}
+#page-settings .panel input::placeholder{color:var(--muted)}
+#page-settings .panel input:disabled,#page-settings .panel select:disabled,#page-settings .panel textarea:disabled{opacity:.65;cursor:not-allowed}
+#page-settings .panel input:read-only:not([type="checkbox"]),#page-settings .panel textarea:read-only{border-style:dashed}
+#page-settings .panel label:has(> input[type="checkbox"]),#page-settings .panel label:has(> input[type="radio"]){display:flex;align-items:flex-start;gap:9px;padding:8px 0;min-height:36px;margin:5px 0}
+#page-settings .panel input[type="checkbox"],#page-settings .panel input[type="radio"]{width:18px;height:18px;flex:0 0 auto;margin:0;accent-color:var(--accent)}
+#page-settings .panel fieldset{min-width:0;margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:8px}
+#page-settings .panel legend{font-weight:700;padding:0 6px;max-width:100%;white-space:normal}
+#page-settings .panel .app-field-results:empty{display:none}
+:root[data-openrf-theme="daylight"] #page-settings .panel input,:root[data-openrf-theme="daylight"] #page-settings .panel select,:root[data-openrf-theme="daylight"] #page-settings .panel textarea{color-scheme:light}
+@media(min-width:1500px){#page-settings .settings-tabs{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(max-width:600px){#page-settings .settings-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#page-settings .settings-tabs .btn{padding:8px}#page-settings .settings-section .panel{padding:12px}#page-settings .panel .button-line .btn{flex:1 1 130px}}

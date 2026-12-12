@@ -40,6 +40,7 @@
     ['emergency','Survival Library','Emergency → Survival Library','kiwix zim kolibri books documents offline ai ollama'],
     ['emergency','Encrypted emergency backup','Emergency → Encrypted emergency data backup','database backup restore recovery'],
     ['settings','Personal Vault','App Settings → Personal vault','encryption private records passphrase'],
+    ['settings','System self-test','App Settings → System health','diagnostics backend database modules hardware power health'],
     ['settings','Device storage','App Settings → Device storage','disk space capacity filesystem'],
     ['settings','Offline field readiness','App Settings → Offline field readiness','preflight preparation checklist'],
     ['settings','Local notification inbox','App Settings → Local notification inbox','alerts warnings notifications'],
@@ -107,6 +108,10 @@
           if (renderedGeneration!==generation || !dialog.open || !validPage(entry.page) || !get('page-'+entry.page)) return;
           restoreFocus=false; dialog.close();
           navigate(entry.page);
+          if(entry.page==='settings'){
+            const tab={'Personal Vault':'vault','Device storage':'storage','Offline field readiness':'system','System self-test':'system','Local notification inbox':'notifications','Automation rules':'automation','Device ecosystem':'devices'}[entry.title]||'appearance';
+            window.OpenRFSettingsTabs?.open(tab);
+          }
           const heading=entry.page==='map' ? get('map-search-toggle') : get('page-'+entry.page).querySelector('.section-heading h2, h2');
           if(heading){heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}
           else trigger.focus({preventScroll:true});

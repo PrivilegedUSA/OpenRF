@@ -140,5 +140,6 @@
   "/static/wireless-results.mjs": "wireless-results.mjs",
   "/static/wireless_channels.js": "wireless_channels.js",
   "/static/appearance.js": "appearance.js",
-  "/static/appearance-colors.css": "appearance-colors.css"
+  "/static/appearance-colors.css": "appearance-colors.css",
+  "/static/settings-workspace.js": "settings-workspace.js"
 }

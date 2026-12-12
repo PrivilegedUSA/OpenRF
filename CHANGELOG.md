@@ -11,6 +11,12 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.119 — Phase 15F system self-test and Settings organization
+
+- Group App Settings into eight accessible tabs with consistent, theme-aware form styling and retained controls.
+- Add explicit local system snapshot with sanitized JSON export, evidence-limited states and cancellation; reuse existing private read-only endpoints.
+- Preserve Classic appearance outside Settings; no new backend dependencies or migrations. See [validation](docs/RELEASE_0.3.119_TESTS.md).
+
 ## OpenRF v0.3.118 — Phase 15E optional field appearance
 
 - App Settings appearance selector: original Classic by default, optional Daylight, High Contrast and Night Vision. Browser-local preferences, scoped color overrides and independent map basemaps. No changes to original CSS files or hardware brightness. See [platform plan](docs/PLATFORM_IMPROVEMENTS.md) and [validation](docs/RELEASE_0.3.118_TESTS.md).

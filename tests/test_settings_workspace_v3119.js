@@ -1,0 +1,24 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('openrf/static/settings-workspace.js','utf8'),html=fs.readFileSync('openrf/static/index.html','utf8');
+const names=['appearance','system','storage','devices','exchange','vault','automation','notifications'];
+class Node{constructor(id){this.id=id;this.hidden=false;this.children=[];this.events={};this.dataset={};this.classList={contains:()=>true};}addEventListener(k,fn){this.events[k]=fn;}setAttribute(k,v){this[k]=v;}append(...nodes){this.children.push(...nodes);}replaceChildren(){this.children=[];}focus(){this.focused=true;}click(){return this.events.click?.();}}
+const ids=['settings-tabs','page-settings','self-test-run','self-test-export','self-test-clear','self-test-status','self-test-results',...names.flatMap(n=>['settings-tab-'+n,'settings-section-'+n])];
+const nodes=new Map(ids.map(id=>[id,new Node(id)]));for(const id of ids)assert(html.includes(`id="${id}"`),id);
+const get=id=>nodes.get(id),listeners=new Map(),events=[],requests=[],saved=[],blobs=[];
+const doc={getElementById:get,createElement:id=>new Node(id),addEventListener(k,fn){listeners.set(k,fn);},dispatchEvent(e){events.push(e);listeners.get(e.type)?.(e);}};
+let deferred=null,partial=false,scrolls=0;
+const payloads={'/api/health':{status:'ok',version:'0.3.119',secret:'DO NOT EXPORT'},'/api/emergency/device-readiness':{read_only:true,database:{state:'READABLE',quick_check:'OK'},storage:{state:'OS_REPORTED',total_bytes:20*1073741824,free_bytes:500},battery:{batteries:[{capacity_percent:0,name:'private device'}]}},'/api/device/features':{scope:'startup initialization; not hardware readiness',features:{private_module:{state:'initialized'},other:{state:'disabled'},third:{state:'unavailable'}}},'/api/hardware':{capabilities:[{key:'wifi',status:'detected_unverified',description:'private identifier'},{key:'sdr',status:'tools_present_unverified'}]}};
+const win={scrollTo(){scrolls++;},addEventListener(){},OpenRFWorkspaceTabs:{remember(_,name){saved.push(name);},restore(){return 'appearance';}}};
+const context={document:doc,window:win,CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},AbortController,Blob:class{constructor(parts){blobs.push(parts.join(''));}},URL:{createObjectURL(){return 'blob:test';},revokeObjectURL(){}},setTimeout:()=>1,clearTimeout:()=>{},OpenRFCore:{requestJSON(path,options){requests.push({path,signal:options.signal});if(deferred)return new Promise(resolve=>deferred.push(()=>resolve(payloads[path])));if(partial&&path==='/api/health')return Promise.reject(Error('secret error'));return Promise.resolve(payloads[path]);}}};
+vm.runInNewContext(source,context);
+(async()=>{
+assert.equal(win.OpenRFSettingsTabs.current(),'appearance');assert.equal(requests.length,0);assert.equal(get('settings-tabs').hidden,false);assert.equal(get('settings-section-system').hidden,true);
+get('settings-tab-system').click();assert.equal(win.OpenRFSettingsTabs.current(),'system');assert.equal(get('settings-section-system').hidden,false);assert.equal(get('settings-tab-system')['aria-selected'],'true');assert.equal(requests.length,0);assert(scrolls>0);
+get('settings-tab-system').events.keydown({key:'End',preventDefault(){}});assert.equal(win.OpenRFSettingsTabs.current(),'notifications');assert(get('settings-tab-notifications').focused);assert.equal(events.at(-1).detail,'system');assert(!win.OpenRFSettingsTabs.open('unknown'));
+win.OpenRFSettingsTabs.open('system');await get('self-test-run').click();assert.equal(requests.length,4);assert.equal(get('self-test-results').children.length,13);assert.equal(get('self-test-results').children[1].dataset.level,'reported');assert.equal(get('self-test-results').children[2].dataset.level,'attention');assert.equal(get('self-test-results').children[3].dataset.level,'attention');assert.equal(get('self-test-results').children[5].dataset.level,'reported');assert(!get('self-test-export').disabled);
+get('self-test-export').click();const report=JSON.parse(blobs[0]);assert.equal(report.hardware_verified,false);assert(!/DO NOT EXPORT|private device|private identifier|private_module/.test(blobs[0]));assert.equal(report.rows.length,13);
+partial=true;await get('self-test-run').click();assert.equal(get('self-test-results').children[0].dataset.level,'unknown');assert(!get('self-test-export').disabled);partial=false;
+deferred=[];const pending=get('self-test-run').click();win.OpenRFSettingsTabs.open('vault');assert(requests.at(-1).signal.aborted);assert(get('self-test-export').disabled);deferred.forEach(fn=>fn());await pending;assert.equal(get('self-test-results').children.length,0);assert(get('self-test-export').disabled);
+console.log('PASS Settings tabs, keyboard, no implicit checks, sanitized diagnostics, partial failure and canceled response');
+})().catch(e=>{console.error(e);process.exitCode=1;});
