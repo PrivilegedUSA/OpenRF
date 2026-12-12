@@ -66,6 +66,21 @@
           <div class="button-line"><button class="btn outline" id="app-storage-refresh" type="button">Refresh storage</button></div>
           <p id="app-storage-detail" class="muted small" role="status" aria-live="polite">Waiting for a read-only Linux storage check.</p>
         </div>
+        <div class="panel" id="storage-inventory-panel">
+          <div class="panel-title"><h3>Storage usage by category</h3><span class="pill">LOCAL · READ ONLY</span></div>
+          <p class="muted small">Inspect configured OpenRF data stores and their filesystems, including a library on an external drive. Sizes are logical file bytes, not allocated disk space. Categories may overlap; do not add them together. No file names or paths are displayed. Links, nested mounts and scan limits can make results partial.</p>
+          <div class="button-line"><button class="btn primary" id="storage-inventory-run" type="button">Check storage usage</button><button class="btn outline" id="storage-inventory-clear" type="button">Clear display</button></div>
+          <p class="muted small" id="storage-inventory-status" role="status" aria-live="polite">Not checked yet.</p>
+          <div class="app-field-results" id="storage-inventory-results" role="list" aria-label="Storage categories and volumes"></div>
+        </div>
+        <div class="panel" id="storage-cleanup-panel">
+          <div class="panel-title"><h3>Disposable coverage cache</h3><span class="pill">REVIEW REQUIRED</span></div>
+          <p class="muted small">Preview a limited batch of verified derived FCC coverage overview files. Clearing them may slow subsequent map views while they regenerate. Source coverage databases, maps, library files and recordings are never deleted here. Stale or unrecognized cache files are excluded; some filesystems may not support safe cleanup.</p>
+          <div class="button-line"><button class="btn outline" id="storage-cleanup-preview" type="button">Preview cache cleanup</button></div>
+          <p class="muted small" id="storage-cleanup-status" role="status" aria-live="polite">No cleanup reviewed.</p>
+          <label><input type="checkbox" id="storage-cleanup-confirm" disabled> Remove only the reviewed disposable cache files</label>
+          <div class="button-line"><button class="btn outline" id="storage-cleanup-apply" type="button" disabled>Remove reviewed cache files</button></div>
+        </div>
         </section>
         <section class="settings-section" id="settings-section-devices" role="tabpanel" aria-labelledby="settings-tab-devices">
         <div class="panel" id="ecosystem-profile-panel">

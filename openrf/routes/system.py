@@ -29,6 +29,20 @@ def storage(self, body):
     return self._json(200, storage_status(self.server.repository.path))
 
 
+def get_storage_inventory(self, body):
+    from ..storage_inventory import inventory
+    if urlparse(self.path).query:
+        raise RequestValidationError("Storage inventory accepts no query parameters")
+    return self._json(200, inventory(self.server))
+
+
+def post_storage_cleanup(self, body):
+    from ..storage_inventory import cleanup
+    if urlparse(self.path).query:
+        raise RequestValidationError("Storage cleanup accepts no query parameters")
+    return self._json(200, cleanup(self.server, body))
+
+
 def get_meta(self, body):
     from .. import __version__
     return self._json(200, {'version': __version__, 'platform': 'Linux / Raspberry Pi', 'mode': 'local-only', 'scan_active': service_running(self.server.sdr_captures)})
@@ -102,5 +116,7 @@ ROUTES = (
     Route('GET', '/api/emergency/device-readiness', readiness),
     Route('GET', '/api/device/power', power),
     Route('GET', '/api/device/storage', storage),
+    Route('GET', '/api/device/storage-inventory', get_storage_inventory),
+    Route('POST', '/api/device/storage-cleanup', post_storage_cleanup, requires_object=True),
     Route('GET', '/api/meta', get_meta),
 )

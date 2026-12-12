@@ -11,6 +11,12 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.120 — Phase 15G storage management
+
+- Add bounded local storage inventory and distinct filesystem capacity readings in the Storage tab.
+- Preview and explicitly remove only verified disposable FCC coverage overview caches; preserve source data and records.
+- See [validation](docs/RELEASE_0.3.120_TESTS.md).
+
 ## OpenRF v0.3.119 — Phase 15F system self-test and Settings organization
 
 - Group App Settings into eight accessible tabs with consistent, theme-aware form styling and retained controls.

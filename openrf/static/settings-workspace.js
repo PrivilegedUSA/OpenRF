@@ -110,3 +110,46 @@
   window.addEventListener('pagehide',reset);
   if(typeof MutationObserver!=='undefined')new MutationObserver(()=>{if(!page.classList.contains('active'))reset();}).observe(page,{attributes:true,attributeFilter:['class']});
 })();
+
+/* Phase 15G — explicit bounded local storage inventory and cache review. */
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const page=$('page-settings'),run=$('storage-inventory-run'),clear=$('storage-inventory-clear'),status=$('storage-inventory-status'),results=$('storage-inventory-results');
+  const preview=$('storage-cleanup-preview'),consent=$('storage-cleanup-confirm'),apply=$('storage-cleanup-apply'),cleanupStatus=$('storage-cleanup-status');
+  if(!page||!run||!clear||!status||!results||!preview||!consent||!apply||!cleanupStatus)return;
+  const labels={records:'Local record databases',maps:'Offline maps and terrain',map_assets:'Map assets and reference layers',cellular_reference:'Cellular reference database',coverage:'FCC coverage datasets and cache',library:'Configured Survival Library folder',recordings:'Surveillance recordings',sdr:'SDR captures',vault:'Personal Vault container',public_mesh:'Public mesh directory files'};
+  const number=v=>Number.isSafeInteger(v)&&v>=0;
+  function bytes(v){if(!number(v))return 'Unknown';const units=['B','KiB','MiB','GiB','TiB'];let i=0;while(v>=1024&&i<4){v/=1024;i++;}return `${i?v.toFixed(1):v} ${units[i]}`;}
+  let generation=0,busy=false,review=null,controller=null;
+  function controls(){run.disabled=busy;preview.disabled=busy;consent.disabled=busy||!review;apply.disabled=busy||!review||!consent.checked;}
+  function forgetReview(){review=null;consent.checked=false;controls();}
+  function reset(){generation++;controller?.abort();controller=null;busy=false;forgetReview();results.replaceChildren();status.textContent='Not checked yet.';cleanupStatus.textContent='No cleanup reviewed.';controls();}
+  function row(title,state,detail){const n=document.createElement('div');n.className='app-field-row';n.dataset.level=state==='MEASURED'?'reported':'unknown';n.setAttribute('role','listitem');const a=document.createElement('strong');a.textContent=title;const b=document.createElement('span');b.className='app-field-state';b.textContent=state;const c=document.createElement('p');c.textContent=detail;n.append(a,b,c);results.append(n);}
+  async function request(path,body,render,failed){
+    if(busy)return;busy=true;controls();const mine=++generation;const abort=new AbortController();controller=abort;const timer=setTimeout(()=>abort.abort(),15000);
+    try{const opts={cache:'no-store',signal:abort.signal,headers:{Accept:'application/json'}};if(body!==undefined){opts.method='POST';opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body);}const data=await OpenRFCore.requestJSON(path,opts,{statusFirst:true});if(mine===generation)render(data);}
+    catch(_){if(mine===generation)failed();}
+    finally{clearTimeout(timer);if(mine===generation){controller=null;busy=false;controls();}}
+  }
+  run.addEventListener('click',()=>{if(busy)return;results.replaceChildren();status.textContent='Checking configured local stores…';return request('/api/device/storage-inventory',undefined,data=>{
+    if(data?.kind!=='OPENRF_STORAGE_INVENTORY'||data.read_only!==true||!Array.isArray(data.categories)||!Array.isArray(data.volumes)||data.categories.length>10||data.volumes.length>10)throw Error('Invalid storage report');
+    for(const v of data.volumes){if(!number(v.id)||v.id<1||v.id>10)continue;row(`Filesystem ${v.id}`,number(v.free_bytes)&&number(v.total_bytes)?'MEASURED':'UNAVAILABLE',`${bytes(v.free_bytes)} available of ${bytes(v.total_bytes)}`);}
+    for(const c of data.categories){if(!Object.hasOwn(labels,c.id))continue;const state={measured:'MEASURED',partial:'PARTIAL',not_found:'NOT FOUND',unavailable:'UNAVAILABLE'}[c.state]||'UNAVAILABLE';row(labels[c.id],state,`${bytes(c.bytes)}${number(c.files)?' · '+c.files+' files':''}${number(c.volume)?' · filesystem '+c.volume:''}`);}
+    status.textContent='Local snapshot complete. Partial figures may omit files; categories are not additive.';
+  },()=>{results.replaceChildren();status.textContent='Storage inventory unavailable. Retry when local storage is accessible.';});});
+  clear.addEventListener('click',reset);
+  preview.addEventListener('click',()=>{if(busy)return;forgetReview();cleanupStatus.textContent='Reviewing verified disposable files…';return request('/api/device/storage-cleanup',{action:'preview'},data=>{
+    if(data?.kind!=='OPENRF_CACHE_REVIEW'||!number(data.files)||!number(data.bytes)||!/^([0-9a-f]{64})$/.test(data.review))throw Error('Invalid review');
+    review=data.files?data.review:null;cleanupStatus.textContent=data.files?`${data.files} verified disposable files · ${bytes(data.bytes)} logical size. Confirm to remove this batch.`:'No eligible files in this bounded review. Other files may remain.';
+  },()=>{forgetReview();cleanupStatus.textContent='Cache review unavailable or unsafe. No files removed.';});});
+  consent.addEventListener('change',controls);
+  apply.addEventListener('click',()=>{if(busy||!review||!consent.checked)return;const token=review;forgetReview();cleanupStatus.textContent='Removing reviewed files…';return request('/api/device/storage-cleanup',{action:'apply',review:token,confirm:true},data=>{
+    if(data?.kind!=='OPENRF_CACHE_REVIEW'||!number(data.removed_files)||!number(data.removed_bytes)||!number(data.skipped))throw Error('Invalid cleanup response');
+    cleanupStatus.textContent=`Removed ${data.removed_files} files (${bytes(data.removed_bytes)} logical size); ${data.skipped} skipped. Refresh storage usage for a new snapshot.`;results.replaceChildren();status.textContent='Storage inventory cleared; check again for current figures.';
+  },()=>{cleanupStatus.textContent='Cleanup outcome unavailable or review changed. Preview again before retrying; no outcome assumed.';results.replaceChildren();status.textContent='Check storage usage again.';});});
+  document.addEventListener('openrf:settings-tab-hidden',e=>{if(e.detail==='storage')reset();});
+  window.addEventListener('pagehide',reset);
+  if(typeof MutationObserver!=='undefined')new MutationObserver(()=>{if(!page.classList.contains('active'))reset();}).observe(page,{attributes:true,attributeFilter:['class']});
+  controls();
+})();
