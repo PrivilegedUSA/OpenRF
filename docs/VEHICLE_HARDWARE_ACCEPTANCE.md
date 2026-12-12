@@ -31,4 +31,4 @@ Record platform/OS, OpenRF version, adapter model and firmware, protocol, test d
 - 13I: full wireless scan/recording, in-app pairing, BLE GATT, encryption assurance and physical compatibility.
 - Code clearing, arbitrary commands, actuator tests and enhanced manufacturer-specific writes are not implemented; separate authorization, design and safety validation required.
 
-Phase 14 RoamRF requires the latest standalone source and rights/protocol review. Phase 15 independent platform improvements may proceed while waiting. Phase 16 comprehensive review and Phase 17 physical device development retain the above gates. See [integration plan](OPENAUTODIAG_INTEGRATION.md) and [expansion roadmap](EXPANSION_ROADMAP.md).
+Phase 14 RoamRF requires the latest standalone source and rights/protocol review. Phase 15 independent platform improvements may proceed while waiting. Phase 20 comprehensive review and Phase 21 physical device development retain the above gates. See [integration plan](OPENAUTODIAG_INTEGRATION.md) and [expansion roadmap](EXPANSION_ROADMAP.md).

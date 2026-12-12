@@ -18,8 +18,9 @@ class ProjectToolingTests(unittest.TestCase):
         extras = config['project']['optional-dependencies']
         self.assertEqual(set(extras), {'meshtastic', 'meshcore', 'reticulum', 'serial',
                                       'radio-bluetooth', 'encrypted-backup', 'coverage-compiler', 'packaging',
-                                      'personal-vault', 'satellite-orbit'})
+                                      'personal-vault', 'satellite-orbit', 'offline-update'})
         self.assertEqual(extras['personal-vault'], ['cryptography'])
+        self.assertEqual(extras['offline-update'], ['cryptography'])
         self.assertEqual(extras['satellite-orbit'], ['sgp4>=2.23,<3'])
         self.assertEqual(config['project']['scripts']['openrf'], 'openrf.server:main')
 

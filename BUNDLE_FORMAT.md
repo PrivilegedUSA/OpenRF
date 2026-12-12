@@ -19,7 +19,7 @@ project/
 {
   "project": "OpenRF",
   "formatVersion": 1,
-  "version": "0.3.120"
+  "version": "0.3.124"
 }
 ```
 
@@ -42,3 +42,5 @@ The installer backs up overwritten/deleted managed files to `.openrf-state/backu
 Validation records before v0.2.320 are moved into version-range folders under `docs/releases/`; use the [release validation index](docs/releases/README.md) instead of old direct file paths. Previously managed copies at the former paths are expected to be removed by the updater, after backup. Actual Windows updater deletion and rollback for this migration have not been exercised in the development environment. Unmanaged local documents are not part of this migration.
 
 The root changelog retains recent entries; six linked files preserve the older sequence. Preflight validates the history index and local Markdown destinations. Complete bundle verification checks that indexed records and archived changelog entries are present and that the bundled regional offline map remains included. Known generated caches, coverage outputs and installer artifacts are excluded from source releases; these filename rules are not a comprehensive secret scanner.
+
+Optional detached release signature verification and private staging are documented in the [offline update guide](docs/OFFLINE_RELEASE_UPDATES.md). The ZIP format and existing updater are unchanged; the updater does not automatically enforce signatures.

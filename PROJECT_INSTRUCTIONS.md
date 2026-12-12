@@ -13,7 +13,7 @@ Build OpenRF as a free, open-source, offline-first, general-purpose **portable R
 
 ## Software architecture
 - Primary app: Python 3.11+ backend with local HTTP/JSON API and SQLite; portable, touchscreen-friendly HTML/CSS/JavaScript UI. For first releases prefer Python stdlib to avoid ABI issues with Python 3.14 or ARM64.
-- Design for 5-inch Raspberry Pi Touch Display 2 (720×1280 portrait; optional landscape) first: large touch targets, map-first handheld view, hamburger navigation drawer without sideways scrolling, easy-to-dismiss map layers/sensor panel. Preserve a good desktop WSL layout and detailed Analysis view. Scanner readings with no defensible survey coordinates must never be plotted as transmitter pins.
+- Design for the primary 7-inch Raspberry Pi touchscreen (1280×800 landscape) first, retaining narrow and smaller-display responsiveness: large touch targets, map-first handheld view, hamburger navigation drawer without sideways scrolling, easy-to-dismiss map layers/sensor panel. Preserve a good desktop WSL layout and detailed Analysis view. Scanner readings with no defensible survey coordinates must never be plotted as transmitter pins.
 - Maps: MapLibre + OpenStreetMap-derived datasets (OpenFreeMap for early online tiles); plan reproducible offline area caching for field use. Navigation and routing (Valhalla etc.) are later phases.
 - Keep boundaries for map, wireless discovery, hardware drivers, observations, investigations, alarms, and export. Define a common typed observation format that records source device, time, evidence/quality, frequency/unit, optional RSSI, coordinates + accuracy, and survey-vs-estimated-source meaning.
 - The backend works on WSL and Raspberry Pi OS; hardware drivers are optional plugins. Plan USB SDR, ESP32-S3, RTL-SDR, HackRF, CC1101/sub-GHz, GPS, compatible 4G/5G modems, optical sensors and directional antennas. Report supported, unsupported, connected, stale and failed states clearly.
@@ -42,3 +42,6 @@ Build OpenRF as a free, open-source, offline-first, general-purpose **portable R
 
 ## Animal tracking integration
 - Preserve independent RoamRF Android development. Build native Linux tracking using OpenRF infrastructure and compatible authorized collars. Existing OpenRF Map is the only map: Animal Tracking is an optional layer with locations, trails and safe zones when supported. Management workspace may focus the shared map but must not create another map. See [Phase 14 plan](docs/ROAMRF_INTEGRATION.md).
+
+## Current development sequence
+Finish Phase 15, then follow the [approved Phases 16–21 roadmap](docs/FIELD_EXPANSION_ROADMAP.md). Keep independent related projects, one subphase per cumulative patch, and deferred expansion outside the physical-device prerequisites.

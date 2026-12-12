@@ -2,7 +2,7 @@
 
 ## 15A — Existing-platform audit and implementation sequence (v0.3.114)
 
-Baseline: cumulative v0.3.113. Phase 14 initial software work is closed, with deferred capabilities and physical acceptance retained in [the tracking acceptance register](ANIMAL_TRACKING_ACCEPTANCE.md). This is a source-level inventory and implementation plan, not a new platform UI or runtime feature, hardware acceptance, or independent security review. Phase 16 and Phase 17 retain their original scopes.
+Baseline: cumulative v0.3.113. Phase 14 initial software work is closed, with deferred capabilities and physical acceptance retained in [the tracking acceptance register](ANIMAL_TRACKING_ACCEPTANCE.md). This is a source-level inventory and implementation plan, not a new platform UI or runtime feature, hardware acceptance, or independent security review. The original review and physical scopes moved to Phases 20 and 21; see the [approved expansion](FIELD_EXPANSION_ROADMAP.md).
 
 ### Reuse inventory and remaining gaps
 
@@ -33,13 +33,13 @@ Each row is a separate cumulative release candidate; version numbers below are p
 | 15E | Night and field-readable appearance (initial delivery v0.3.118) | Default preserved; opt-in themes, contrast and noncolor status cues; no automatic brightness/power changes. |
 | 15F | Unified system self-test and Settings organization (initial delivery v0.3.119) | Read-only aggregated statuses with timestamps, individual evidence/limits and sanitized report; no hardware claims or unsolicited traffic. |
 | 15G | Storage inventory and management (initial delivery v0.3.120) | Reuse storage status; configured roots and distinct volumes, bounded traversal, no symlink following, explicit safe cleanup previews for owned disposable caches only; no auto-delete. |
-| 15H | Comprehensive backup inventory and creation | Explicit selected known stores and external path metadata, consistent SQLite snapshots or documented stopped-app requirements, bounded private archive with checksums, missing/excluded items report and space preflight. |
-| 15I | Backup verification and recovery | Preview and verify without writing live data; stopped-app restore to reviewed destinations, safe staging, rollback/safety copies and disposable recovery rehearsal. Refuse unsafe paths and unexpected archive content. |
-| 15J | Private data protection | Permission and export audit, documented encryption boundaries, vetted optional crypto for appropriate backup data, no plaintext secret storage, preserve existing vault and authentication. |
-| 15K | Verified offline software updates | Separate signed-release verification and staged handoff; key trust policy, tamper/rollback checks; external updater remains owner of installation. No claim of authenticity until trust anchor and signing process are established. |
+| 15H | Comprehensive backup inventory and creation (initial delivery v0.3.121) | Explicit selected known stores and external path metadata, consistent SQLite snapshots or documented stopped-app requirements, bounded private archive with checksums, missing/excluded items report and space preflight. |
+| 15I | Backup verification and recovery (initial isolated recovery delivered v0.3.122) | Preview and verify without writing live data; stopped-app restore to reviewed destinations, safe staging, rollback/safety copies and disposable recovery rehearsal. Refuse unsafe paths and unexpected archive content. |
+| 15J | Private data protection (initial delivery v0.3.123) | Permission and export audit, documented encryption boundaries, vetted optional crypto for appropriate backup data, no plaintext secret storage, preserve existing vault and authentication. |
+| 15K | Verified offline software updates (initial delivery v0.3.124) | Separate signed-release verification and staged handoff; key trust policy, tamper/rollback checks; external updater remains owner of installation. No claim of authenticity until trust anchor and signing process are established. |
 | 15L | Plugin SDK and expansion interfaces | Versioned contracts, allowlisted synthetic driver, explicit capability states, lifecycle and test fixture; no arbitrary third-party code execution. |
 | 15M | Unified offline readiness | Reuse region and navigation readiness; local inventory and manual checklist, no automatic acquisition, no claim of field coverage. |
-| 15N | Touchscreen polish and integration acceptance | Check actual UI where available at 1280×800, larger desktop and narrow view; keyboard, privacy, failure and offline regression; carry native and hardware gates into Phases 16–17. |
+| 15N | Touchscreen polish and integration acceptance | Check actual UI where available at 1280×800, larger desktop and narrow view; keyboard, privacy, failure and offline regression; carry native and hardware gates into Phases 20–21. |
 
 ### Cross-cutting requirements
 
@@ -48,7 +48,7 @@ Each row is a separate cumulative release candidate; version numbers below are p
 - Never store tokens, signing keys, vault passphrases or credentials in browser preferences, release archives, reports or global search. No private location or content in general diagnostic exports by default.
 - Bounds, cancellation, stale/missing distinctions and recoverable failure are required. Large dataset and external-disk checks must not block normal operation or silently traverse arbitrary paths.
 - Regression tests per patch, updated changelog and validation record, preserve managed files and verify release format. Verify representative browser flows when possible; actual Pi, WSL installer, CI, independent security review and field validation remain separate evidence gates.
-- Existing [vehicle](VEHICLE_HARDWARE_ACCEPTANCE.md), [tracking](ANIMAL_TRACKING_ACCEPTANCE.md), [hardware expansion](HARDWARE_EXPANSION.md) and [vault](PERSONAL_VAULT.md) deferred items remain intact. Phase 15 is not a substitute for Phase 16 comprehensive review or Phase 17 physical device development.
+- Existing [vehicle](VEHICLE_HARDWARE_ACCEPTANCE.md), [tracking](ANIMAL_TRACKING_ACCEPTANCE.md), [hardware expansion](HARDWARE_EXPANSION.md) and [vault](PERSONAL_VAULT.md) deferred items remain intact. Phase 15 is not a substitute for Phase 20 comprehensive review or Phase 21 physical device development.
 
 ## 15B — Offline feature directory (v0.3.115)
 
@@ -79,3 +79,21 @@ System health → Run system self-test explicitly aggregates existing local heal
 App Settings → Storage retains the original filesystem capacity meter and adds an explicit bounded inventory of the main and known auxiliary SQLite files (including sidecars), map and terrain folders, map assets, FCC datasets, configured Survival Library root, recordings, SDR captures, vault container and public mesh cache files. Reports use logical file sizes, not allocated blocks, and group observed filesystems by Linux device identity without displaying paths or names. Categories are not additive; external roots can overlap, files can change during a scan, and nested mounts, links, inaccessible paths and traversal limits yield partial or unavailable results. The inventory does not enumerate all installed data, external Ollama models, routing containers, arbitrary drives or unconfigured library roots. It does not validate the identity of removable media.
 
 Cache cleanup previews a bounded set of derived FCC overview JSON entries only, in the two existing coverage cache folders. It checks directory ownership, regular single-link file ownership, source pack fingerprints and the producer's cache-name derivation. Confirmation recomputes the review; changed candidates are refused, and each file is rechecked before unlinking. Source packs, user records and other files are excluded. No automatic deletion or arbitrary path input. Large, stale or unrecognized cache entries may be omitted. The existing overview RAM cache is not cleared. See [validation](RELEASE_0.3.120_TESTS.md). Next: 15H comprehensive backup creation.
+
+## 15H — Stopped-app local backup creation (v0.3.121)
+
+Initial creation uses an explicit offline CLI, not HTTP. The Storage tab points to it. See the [backup guide](BACKUP_AND_TROUBLESHOOTING.md) for commands, stores, missing/excluded items, destination requirements and limits. Existing emergency and Vault backups are unchanged. Independent verification and isolated recovery are delivered in 15I below; expanded protection remains 15J.
+
+## 15I — Verification and isolated recovery (v0.3.122)
+
+Independent terminal verification validates format, exact member inventory, permitted store paths, sizes, CRC and SHA-256 without modifying the archive or live data. Explicit reviewed recovery creates only a new private directory, checks all copied members and runs read-only SQLite quick checks. A completion receipt is published last; failed operations discard only their newly created copy. Existing databases remain the safety copies. No HTTP recovery, automatic live replacement or external-library relocation; manual migration must be planned with all writers stopped. This is a partial delivery of the in-place restore objective; see [backup guide](BACKUP_AND_TROUBLESHOOTING.md) and [validation](RELEASE_0.3.122_TESTS.md). Next: 15J encryption and private data protection.
+
+
+## 15J — Encrypted backups and privacy boundaries (v0.3.123)
+
+The optional existing `encrypted-backup` cryptography dependency now supports a separate experimental `.orfbackup` envelope over the existing local ZIP stream. Passphrases are entered without echo; no new HTTP endpoint, saved password, plaintext ZIP staging, schema change or automatic conversion of existing data. Verification authenticates every frame and checks the inner inventory and member hashes; isolated recovery repeats authentication before writing to a fresh private folder. Existing ZIP, Emergency and Personal Vault formats remain unchanged. Recovery files are plaintext. See the [backup guide](BACKUP_AND_TROUBLESHOOTING.md) for format, use, threat boundaries and permission/export review. Live-database encryption, OS volume provisioning, independent cryptographic review, native permissions and external storage tests remain outstanding. Next: 15K verified offline software updates.
+
+
+## 15K — Signed offline release verification and private staging (v0.3.124)
+
+The optional [offline release tools](OFFLINE_RELEASE_UPDATES.md) sign a separate versioned Ed25519 manifest binding the exact cumulative ZIP filename, version, byte count and SHA-256. Verification requires an independently pinned public key and refuses equal/older releases, checks signed bytes before ZIP inspection and reuses the complete release builder validation. Optional staging copies only a verified ZIP and signature into a new private Linux directory; no candidate execution, extraction, live install or change to the user-owned updater. No production signing key or official signature exists in this release; distribution trust, enforced installer integration, durable anti-rollback state and native testing remain pending. See [validation](RELEASE_0.3.124_TESTS.md). Next: 15L plugin SDK and expansion interfaces.

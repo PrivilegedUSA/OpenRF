@@ -67,7 +67,15 @@ class WirelessChannelsTests(unittest.TestCase):
                     server.wifi_scan_lock.acquire()
                     try:self.assertEqual(post(body,auth)[0],409)
                     finally:server.wifi_scan_lock.release()
-                    run.assert_not_called();self.assertEqual(post(body,auth),(200,'no-store'));self.assertEqual(post(body,auth)[0],429)
+                    run.assert_not_called();self.assertEqual(post(body,auth),(200,'no-store'))
+                    # The handler sends the response before its finally block releases the
+                    # shared lock. Wait for completion so the next request tests cooldown,
+                    # not a still-running handler (already tested as 409 above).
+                    self.assertTrue(server.wifi_scan_lock.acquire(timeout=5))
+                    server.wifi_scan_lock.release()
+                    self.assertEqual(post(body,auth)[0],429)
+                    self.assertTrue(server.wifi_scan_lock.acquire(timeout=5))
+                    server.wifi_scan_lock.release()
                     self.assertEqual(post({'mode':'utilization','authorized':True},auth)[0],200);self.assertEqual(run.call_count,2)
             finally:
                 server.shutdown();server.server_close();thread.join(5)

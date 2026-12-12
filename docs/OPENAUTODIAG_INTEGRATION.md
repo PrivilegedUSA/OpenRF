@@ -51,7 +51,7 @@ No LICENSE/COPYING/NOTICE file was found in the supplied working tree or tracked
 | 13I | Partial: administrator-configured Bluetooth Classic RFCOMM and private IPv4 TCP one-shot probes; existing pairing required, no wireless scans or physical acceptance yet. |
 | 13J | Delivered initial integration regression, USB cleanup fix and hardware acceptance register; physical testing and deferred features remain open. |
 
-Phase 14 RoamRF follows when its standalone source is ready; Phase 15 platform improvements can be advanced independently while waiting; Phase 16 comprehensive review and Phase 17 physical device development follow integrated software. See master roadmap. All existing Phase 12 hardware gaps remain open. No device connection, ECU request, Android build, diagnostic result or on-car validation occurred in 13A.
+Phase 14 RoamRF follows when its standalone source is ready; Phase 15 platform improvements can be advanced independently while waiting; Phase 20 comprehensive review and Phase 21 physical device development follow integrated software. See master roadmap. All existing Phase 12 hardware gaps remain open. No device connection, ECU request, Android build, diagnostic result or on-car validation occurred in 13A.
 
 
 ## 13B native protocol foundation (v0.3.91)

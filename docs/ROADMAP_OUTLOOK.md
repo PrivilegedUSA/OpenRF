@@ -1,6 +1,6 @@
 # OpenRF roadmap outlook — v0.3.26 (December 9, 2026)
 
-This is a historical planning estimate with phase placement updated at v0.3.89; earlier totals and progress ranges are not current forecasts. It is not a replacement for the [master roadmap](../ROADMAP.md), [expansion roadmap](EXPANSION_ROADMAP.md), or [Phase 0 plan](PHASE_0_ROADMAP.md). Phase completion means delivered software scope, not physical or production validation.
+This is a historical planning estimate with phase placement updated at v0.3.89; earlier totals and progress ranges are not current forecasts. It is not a replacement for the [master roadmap](../ROADMAP.md), [expansion roadmap](EXPANSION_ROADMAP.md), or [Phase 0 plan](PHASE_0_ROADMAP.md). The subsequently approved [Phases 16–19](FIELD_EXPANSION_ROADMAP.md) are not included in this historical estimate. Phase completion means delivered software scope, not physical or production validation.
 
 | Workstream | Status / remaining work | Illustrative additional patches |
 |---|---|---:|
@@ -17,7 +17,7 @@ This is a historical planning estimate with phase placement updated at v0.3.89; 
 | Garage/gate | Authorized paired controller, saved devices, local safety controls, supported hardware | 3–5 |
 | 13 | OpenAutoDiag: 13A–13H initial software delivered, 13H partial; 13I–13J planned, licensing and hardware validation pending | 2 planned batches |
 | 14 | RoamRF integration | TBD after source review |
-| 16–17 | Comprehensive review and physical device development | TBD |
+| 20–21 | Comprehensive review and physical device development | TBD |
 | Deferred integrations and validation | Automatic map data, existing radio and navigation gaps, native Pi/ARM64, installers, realistic data, field and power tests | 7–15 |
 | **Total rough software and integration patch budget** | Overlap between workstreams; actual scope may change after hardware/source review | **60–100** |
 

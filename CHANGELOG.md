@@ -11,6 +11,29 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.124 — Phase 15K verified offline updates
+
+- Optional Ed25519 detached release signature, explicit out-of-band public-key fingerprint, strict newer-version policy, and verification of exact ZIP bytes before structural validation.
+- Private isolated staging with no candidate execution, extraction, live installation or updater modification. No official signing key or signature is bundled; see [offline update guide](docs/OFFLINE_RELEASE_UPDATES.md) and [validation](docs/RELEASE_0.3.124_TESTS.md).
+
+## OpenRF v0.3.123 — Phase 15J encrypted local backup and privacy boundaries
+
+- Optional `.orfbackup` streaming AES-256-GCM envelope for selected multi-store archives, with hidden interactive passphrase entry, authenticated frames and terminal record; no plaintext ZIP staging or silent fallback.
+- Verify and recover encrypted archives through the same isolated recovery workflow; legacy ZIPs remain supported. Recovery output is plaintext and must be protected separately.
+- Document privacy boundaries and permission/export review, update Storage guidance and [validation](docs/RELEASE_0.3.123_TESTS.md). Existing Emergency and Personal Vault formats are unchanged. Independent cryptographic review and native testing remain pending.
+
+## OpenRF v0.3.122 — Phase 15I backup verification and isolated recovery
+
+- Independently validate Phase 15H ZIP inventory, permitted paths, sizes, CRC and SHA-256 without writing live data.
+- Recover to a reviewed new private directory only, with space checks, SQLite quick checks, cleanup on failure and a completion receipt. No automatic live replacement, authentication or new encryption.
+- Update Storage guidance and [validation](docs/RELEASE_0.3.122_TESTS.md); existing Emergency and Vault recovery unchanged.
+
+## OpenRF v0.3.121 — Phase 15H local backup creation
+
+- Add explicit stopped-app backup preview and creation of selected known data stores with per-file SHA-256, capacity preflight, no-overwrite publication and private permissions.
+- Preserve existing encrypted emergency and Vault backups; no new restore or encryption workflow. Add approved Phases 16–21 and deferred work to the master roadmap.
+- See [validation](docs/RELEASE_0.3.121_TESTS.md).
+
 ## OpenRF v0.3.120 — Phase 15G storage management
 
 - Add bounded local storage inventory and distinct filesystem capacity readings in the Storage tab.

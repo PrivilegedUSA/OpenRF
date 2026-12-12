@@ -73,6 +73,21 @@
           <p class="muted small" id="storage-inventory-status" role="status" aria-live="polite">Not checked yet.</p>
           <div class="app-field-results" id="storage-inventory-results" role="list" aria-label="Storage categories and volumes"></div>
         </div>
+        <div class="panel" id="local-backup-panel">
+          <div class="panel-title"><h3>Local data backup</h3><span class="pill">STOP APP FIRST</span></div>
+          <p class="muted small">Preview and create a selected multi-store archive from the Linux/WSL terminal after stopping OpenRF and external writers. Use .orfbackup for experimental passphrase encryption (optional cryptography dependency); .zip is plaintext. Use trusted private storage. Existing Emergency and Personal Vault backups remain available separately.</p>
+          <p class="muted small">Example preview (create the private destination folder first):</p>
+          <p class="small" style="overflow-wrap:anywhere"><code>python3 -m openrf.local_backup --output ~/openrf-backups/field-backup.orfbackup --include records vault maps coverage library recordings sdr public_mesh --preview</code></p>
+          <p class="muted small">Remove --preview to enter the passphrase twice and confirm creation. Missing or excluded stores are reported. Verify an existing archive without writing live data. Recover only into a new private folder; existing files are never replaced.</p>
+          <p class="small" style="overflow-wrap:anywhere"><code>python3 -m openrf.local_recovery --backup ~/openrf-backups/field-backup.orfbackup</code></p>
+          <p class="muted small">Add <code>--destination ~/openrf-backups/recovered-copy</code> to review and confirm isolated recovery. Use a new folder under a private parent. Encrypted backups require their passphrase; legacy ZIP checksums do not authenticate the archive. Recovery writes plaintext files; protect them on encrypted storage. Stop all writers before any separate manual migration; original library paths may need reconfiguration.</p>
+        </div>
+        <div class="panel" id="offline-release-panel">
+          <div class="panel-title"><h3>Verified offline software updates</h3><span class="pill">OPTIONAL · MANUAL</span></div>
+          <p class="muted small">From a trusted installed OpenRF checkout, verify a candidate ZIP and its detached signature with the independently pinned release public key. No official signing key is bundled. Unsigned archives cannot pass signed verification. This does not install or run candidate code.</p>
+          <p class="small" style="overflow-wrap:anywhere"><code>python3 tools/offline_release.py --help</code></p>
+          <p class="muted small">Stage only a newer, verified release into a new private Linux directory. Review the reported SHA-256 again before handing the ZIP to your existing installer. The installer remains separate and does not enforce this signature check. See the Offline Release Updates guide in the source documentation.</p>
+        </div>
         <div class="panel" id="storage-cleanup-panel">
           <div class="panel-title"><h3>Disposable coverage cache</h3><span class="pill">REVIEW REQUIRED</span></div>
           <p class="muted small">Preview a limited batch of verified derived FCC coverage overview files. Clearing them may slow subsequent map views while they regenerate. Source coverage databases, maps, library files and recordings are never deleted here. Stale or unrecognized cache files are excluded; some filesystems may not support safe cleanup.</p>
