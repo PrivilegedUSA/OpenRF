@@ -2495,6 +2495,11 @@ function renderHardwareManager() {
           typeof entry.evidence === 'string' && typeof entry.requirements === 'string' &&
           typeof entry.implemented === 'boolean' && entry.hardware_verified === false && entry.control_authorized === false)) {
       expansionSummary.textContent = `${expansion.entries.filter(entry => entry.implemented).length} existing adapter implementations · ${expansion.entries.filter(entry => !entry.implemented).length} planned capabilities. Hardware, service state and calibration not verified. No control permission granted.`;
+      const sdk = expansion.sdk;
+      if (sdk?.sdk_version === 1 && sdk.state === 'synthetic_opt_in_required' &&
+          sdk.third_party_loading === false && sdk.hardware_access === false && sdk.control_authorized === false) {
+        expansionSummary.textContent += ' SDK v1: developer-only synthetic fixture available; external plugins cannot run.';
+      }
       expansionEntries.innerHTML = expansion.entries.map(entry => globalThis.OpenRFCore.html`
         <div class="hardware-manager-row">
           <div class="hardware-manager-heading"><strong>${entry.title}</strong><span class="pill">${entry.implemented ? 'Adapter code exists' : 'Planned only'}</span></div>

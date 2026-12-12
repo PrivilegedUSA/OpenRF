@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from .sdk import sdk_inventory
+
 Prerequisite = Literal['serial', 'rtl_433', 'manual_gateway', 'future']
 Operation = Literal['explicit_read', 'explicit_receive', 'explicit_control', 'planned_read', 'planned_control']
 
@@ -96,4 +98,4 @@ def expansion_report(hardware: dict) -> dict:
     return dict(schema_version=1, kind='OPENRF_EXPANSION_DRIVER_INVENTORY',
                 inventory_collected_utc=hardware.get('inventory_collected_utc'),
                 metadata_only=True, hardware_probed=False, control_authorized=False,
-                entries=entries)
+                entries=entries, sdk=sdk_inventory())

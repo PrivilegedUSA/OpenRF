@@ -62,4 +62,7 @@ class ExpansionHTTPTests(unittest.TestCase):
             self.assertEqual(status,200)
             self.assertTrue(body['expansion']['metadata_only'])
             self.assertFalse(body['expansion']['control_authorized'])
+            self.assertEqual(body['expansion']['sdk']['sdk_version'], 1)
+            self.assertFalse(body['expansion']['sdk']['third_party_loading'])
+            self.assertFalse(body['expansion']['sdk']['hardware_access'])
             inventory.assert_called_once()

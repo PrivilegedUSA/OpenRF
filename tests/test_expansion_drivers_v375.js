@@ -9,6 +9,13 @@ const escape=s=>String(s).replaceAll('<','&lt;');
 const context=vm.createContext({state,$:id=>els[id]??=( {textContent:'',innerHTML:''} ),stamp:()=>'',OpenRFCore:{html:(chunks,...vals)=>chunks.reduce((a,c,i)=>a+c+(i<vals.length?escape(vals[i]):''),'')}});
 vm.runInContext(fn+'\nrenderHardwareManager()',context);
 assert(els['expansion-driver-summary'].textContent.includes('1 existing adapter'));
+state.hardwareManager.expansion.sdk={sdk_version:1,state:'synthetic_opt_in_required',third_party_loading:false,hardware_access:false,control_authorized:false};
+vm.runInContext('renderHardwareManager()',context);
+assert(els['expansion-driver-summary'].textContent.includes('SDK v1'));
+state.hardwareManager.expansion.sdk.hardware_access=true;
+vm.runInContext('renderHardwareManager()',context);
+assert(!els['expansion-driver-summary'].textContent.includes('SDK v1'));
+
 assert(els['expansion-driver-entries'].innerHTML.includes('&lt;unsafe>'));
 assert(!els['expansion-driver-entries'].innerHTML.includes('<raw>'));
 state.hardwareManager.expansion.entries[0].control_authorized=true;

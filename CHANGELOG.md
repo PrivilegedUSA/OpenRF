@@ -11,6 +11,11 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.125 — Phase 15L expansion SDK
+
+- Add experimental bounded versioned driver manifests, explicit capability states and a reviewed synthetic-only fixture with opt-in, bounded read lifecycle and cleanup.
+- Extend existing authenticated hardware inventory with SDK metadata; no external plugin execution, hardware actions, guest routes or new dependencies. See [SDK guide](docs/PLUGIN_SDK.md) and [validation](docs/RELEASE_0.3.125_TESTS.md).
+
 ## OpenRF v0.3.124 — Phase 15K verified offline updates
 
 - Optional Ed25519 detached release signature, explicit out-of-band public-key fingerprint, strict newer-version policy, and verification of exact ZIP bytes before structural validation.
