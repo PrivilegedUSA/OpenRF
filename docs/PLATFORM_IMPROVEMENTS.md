@@ -39,7 +39,7 @@ Each row is a separate cumulative release candidate; version numbers below are p
 | 15K | Verified offline software updates (initial delivery v0.3.124) | Separate signed-release verification and staged handoff; key trust policy, tamper/rollback checks; external updater remains owner of installation. No claim of authenticity until trust anchor and signing process are established. |
 | 15L | Plugin SDK and expansion interfaces (initial delivery v0.3.125) | Versioned contracts, allowlisted synthetic driver, explicit capability states, lifecycle and test fixture; no arbitrary third-party code execution. |
 | 15M | Unified offline readiness (initial delivery v0.3.126) | Reuse region and navigation readiness; local inventory and manual checklist, no automatic acquisition, no claim of field coverage. |
-| 15N | Touchscreen polish and integration acceptance | Check actual UI where available at 1280×800, larger desktop and narrow view; keyboard, privacy, failure and offline regression; carry native and hardware gates into Phases 20–21. |
+| 15N | Touchscreen polish (initial delivery v0.3.127; acceptance gates retained) | Check actual UI where available at 1280×800, larger desktop and narrow view; keyboard, privacy, failure and offline regression; carry native and hardware gates into Phases 20–21. |
 
 ### Cross-cutting requirements
 
@@ -106,3 +106,22 @@ The [SDK guide](PLUGIN_SDK.md) defines bounded versioned inert descriptors, expl
 ## 15M — Unified offline readiness (v0.3.126)
 
 App Settings → System health → Offline field readiness extends the existing field check rather than creating another workspace. The explicit authenticated snapshot reuses local vector/font, raster, saved-area, terrain, Map Intelligence, library-storage, Linux capacity and battery inventories. It uses the selected-area readiness module's strict loopback Valhalla status probe (no proxy or redirects), not an actual route request. Reference snapshots distinguish saved, saved-empty, missing, unavailable, stale and unknown freshness. Counts reflect recognized inventory, not all files or regional coverage. Existing per-area checks, navigation preflight, detailed reference status, storage controls and editable Emergency checklist remain unchanged. Historical checklist confirmations are summarized but never treated as current acceptance; GPS, communication, backup/document and disconnected-operation checks stay manual. No private paths, names, coordinates, timestamps of manual confirmations or contents are returned. No downloads, new persistent records, RF operations, active hardware operations or service startup. Local filesystem and SQLite inventories can take time; snapshots are independent, not atomic. The client clears on exit or Clear results and uses a 30-second timeout; canceling the display cannot interrupt all server work. No overall readiness score or certification. See [validation](RELEASE_0.3.126_TESTS.md). Next: 15N touchscreen polish and integration validation.
+
+
+## 15N — Touchscreen polish and integration validation (v0.3.127)
+
+The persistent sidebar now uses the same width-only breakpoint in CSS and JavaScript: at widths above 900 CSS pixels it remains open, including the 1280×800 coarse-pointer target. Narrow layouts retain the right-side drawer, inert background and dismissal behavior. Settings controls and selected coarse-pointer search/map controls receive 44 CSS pixel minimum hit areas; the Layers sheet remains bounded to the existing map, with its wider responsive geometry. Classic is still the default palette. No data model, endpoint, hardware, permission or guest-service changes.
+
+The new [isolated layout runner](../tools/check_platform_layout.py) exercises actual markup, styles and selected controllers against fixtures across four themes and four display/pointer configurations. The [authenticated browser runner](../tools/check_browser.py) has a separate `--platform-only` option for real loopback workspace acceptance. It also selects the correct Settings tab in the existing smoke flow. See [release validation](RELEASE_0.3.127_TESTS.md) for actual results and limits.
+
+### Phase 15 closeout
+
+All 14 planned initial implementation batches have been delivered. This is not comprehensive security, browser, accessibility, recovery or native-device acceptance. Retain the following gates for ongoing work and Phases 20–21:
+
+- Complete the full authenticated browser suite and platform matrix, including real tile rendering, focus and touch workflows, offline/network-failure behavior, and supported OS/browser installation.
+- Validate representative multi-store backup and isolated recovery on external storage; reviewed live-data migration/rollback remains deferred. Independently review backup and Vault crypto, permissions and sensitive-data retention.
+- Establish official release signing trust and installer enforcement, verify Windows and Pi/ARM64 installs and rollback. No official signature is claimed.
+- Third-party plugin execution, isolation, trust and real hardware adapters remain deferred; no synthetic sample constitutes real hardware evidence.
+- Verify actual offline map/route coverage, documents, communications, navigation, sensors, power, touchscreen, kiosk operation and battery/thermal endurance on the physical device. Preserve all earlier phase-specific outstanding items.
+
+Next: [Phase 16A — standard and scientific calculators](FIELD_EXPANSION_ROADMAP.md), reusing Field Toolkit.

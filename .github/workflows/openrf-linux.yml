@@ -51,6 +51,9 @@ jobs:
       - name: Install pinned Playwright Chromium
         if: matrix.python == '3.11'
         run: python -m playwright install --with-deps chromium
+      - name: Run isolated platform layout and controller matrix
+        if: matrix.python == '3.11'
+        run: python tools/check_platform_layout.py
       - name: Run authenticated browser smoke tests
         if: matrix.python == '3.11'
         run: python tools/check_browser.py

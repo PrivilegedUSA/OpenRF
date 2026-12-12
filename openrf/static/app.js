@@ -96,7 +96,7 @@ function flash(message, error = false) {
   const el = $('flash'); el.textContent = message; el.hidden = false; el.classList.toggle('error', error);
 }
 // The five-inch UI uses a real, accessible drawer, not a horizontally scrolling tab bar.
-const compactNavigation = window.matchMedia('(max-width:900px), (max-width:1400px) and (max-height:850px) and (pointer:coarse)');
+const compactNavigation = window.matchMedia('(max-width:900px)');
 const menuButton = $('menu-toggle');
 const menuBackdrop = $('menu-backdrop');
 const mainSidebar = $('main-sidebar');

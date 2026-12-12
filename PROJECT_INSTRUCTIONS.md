@@ -44,4 +44,4 @@ Build OpenRF as a free, open-source, offline-first, general-purpose **portable R
 - Preserve independent RoamRF Android development. Build native Linux tracking using OpenRF infrastructure and compatible authorized collars. Existing OpenRF Map is the only map: Animal Tracking is an optional layer with locations, trails and safe zones when supported. Management workspace may focus the shared map but must not create another map. See [Phase 14 plan](docs/ROAMRF_INTEGRATION.md).
 
 ## Current development sequence
-Finish Phase 15, then follow the [approved Phases 16–21 roadmap](docs/FIELD_EXPANSION_ROADMAP.md). Keep independent related projects, one subphase per cumulative patch, and deferred expansion outside the physical-device prerequisites.
+Phase 15 initial batches are delivered; preserve the remaining acceptance gates and follow the [approved Phases 16–21 roadmap](docs/FIELD_EXPANSION_ROADMAP.md). Keep independent related projects, one subphase per cumulative patch, and deferred expansion outside the physical-device prerequisites.

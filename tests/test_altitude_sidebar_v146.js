@@ -24,7 +24,7 @@ assert.match(css,/#page-map \.map-wrap > \.map-altimeter\s*\{[^}]*pointer-events
   'Altitude tooltip should remain available on the overlay');
 assert.match(css,/\.sidebar \.menu-close\{display:none!important\}/,
   'Permanent sidebar must not show an inert close button');
-assert.match(css,/@media\(max-width:900px\), \(max-width:1400px\) and \(max-height:850px\) and \(pointer:coarse\)\{\s*\.sidebar \.menu-close\{display:grid!important\}/,
+assert.match(css,/@media\(max-width:900px\)\{\s*\.sidebar \.menu-close\{display:grid!important\}/,
   'Touch/compact drawer must retain a usable sidebar close button');
 assert(html.includes('id="menu-close"'),'Keep the drawer close action for small screens');
 assert(!html.slice(0,headerEnd).includes('id="map-altimeter"'));

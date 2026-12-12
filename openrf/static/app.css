@@ -66,7 +66,7 @@
 .raster-pin.demo{background:#efa947}
 
 /* Width 900 accommodates the 5-inch 720x1280 portrait touchscreen. */
-@media (max-width:900px), (max-width:1400px) and (max-height:850px) and (pointer:coarse) {
+@media (max-width:900px) {
   html {scroll-padding-bottom:94px;}
   body { font-size:14px; }
   .app {display:block;min-height:100dvh;}
@@ -124,7 +124,7 @@
 /* Keep the raster-offline notice clear of the new map sheet launcher. */
 #map.raster-mode .raster-notice {top:69px;left:13px;max-width:min(460px,75%);}
 .map-sheet-tools { display:none; }
-@media (max-width:900px), (max-width:1400px) and (max-height:850px) and (pointer:coarse) {
+@media (max-width:900px) {
   #page-map .section-heading { display:none; }
   #page-map .map-location-status { margin:0 0 9px; }
   .map-sheet-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0 10px;}
@@ -140,7 +140,7 @@
   .map-wrap {height:max(265px,calc(100dvh - 145px));min-height:265px;}
 }
 /* The handheld map sheet is a true viewport-height drawer: never hide controls behind the fixed bottom nav. */
-@media (max-width:900px), (max-width:1400px) and (max-height:850px) and (pointer:coarse) {
+@media (max-width:900px) {
   .map-survey-panel {position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));width:auto;max-height:calc(100dvh - 172px);z-index:75;}
 }
 
@@ -148,7 +148,7 @@
 .menu-toggle,.menu-close,.menu-backdrop {display:none;}
 .topbar-heading {display:flex;align-items:center;gap:13px;min-width:0;}
 .menu-backdrop[hidden] {display:none!important;}
-@media (max-width:900px), (max-width:1400px) and (max-height:850px) and (pointer:coarse) {
+@media (max-width:900px) {
   html,body {max-width:100%;overflow-x:clip;}
   body.menu-open {overflow:hidden;}
   .app,.main,.page,.panel,.metric,.hero,.hardware-card,.section-heading,.topbar,.two-columns {min-width:0;max-width:100%;}
@@ -209,7 +209,7 @@
 .sensor-row .tiny{font-size:11px;color:#8faebc;margin-top:5px;overflow-wrap:anywhere;}
 .maplibregl-ctrl-attrib {max-width:min(90%,300px)!important;}
 .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button{height:26px;width:26px;}
-@media (max-width:900px), (max-width:1400px) and (max-height:850px) and (pointer:coarse) {
+@media (max-width:900px) {
   .topbar {display:flex;align-items:center;justify-content:space-between;}
   .topbar-heading{flex:1 1 auto;}
   .menu-toggle{margin-left:auto;flex-shrink:0;}
@@ -890,8 +890,7 @@ body.map-workspace .topbar .menu-toggle{pointer-events:auto;display:grid;place-i
   border-radius:12px;border:1px solid #35616b;background:#0c2833ed;color:#dcfff9;
   box-shadow:0 3px 12px #0008;font-size:24px}
 /* Wide-layout sidebar remains available, so no redundant hamburger on desktop. */
-@media(min-width:1401px){body.map-workspace .topbar .menu-toggle{display:none}}
-@media(min-width:901px) and (pointer:fine) and (min-height:851px){body.map-workspace .topbar .menu-toggle{display:none}}
+@media(min-width:901px){body.map-workspace .topbar .menu-toggle{display:none}}
 body.map-workspace #page-map .map-first-heading{display:none!important}
 body.map-workspace #page-map .map-wrap{height:100dvh!important;min-height:320px;
   border:0;border-radius:0;margin:0;max-width:none;width:100%}
@@ -926,7 +925,7 @@ body.map-workspace #page-map > :not(.map-wrap):not(.map-first-heading){margin-le
 #page-map.navigation-driving .map-wrap .maplibregl-ctrl-top-right,
 #page-map.navigation-driving .map-wrap .raster-controls{top:130px!important}
 #page-map .navigation-preview-label{top:var(--openrf-nav-overlay-bottom,67px);max-width:calc(100% - 80px)}
-@media(max-width:900px), (max-width:1400px) and (max-height:850px) and (pointer:coarse){
+@media(max-width:900px){
   body.map-workspace .main{padding:0}
   body.map-workspace .topbar{top:9px;right:9px}
   #page-map .map-destination-panel{max-height:calc(100dvh - 65px)}
@@ -2151,9 +2150,9 @@ body.map-workspace .topbar .messages-header-button{width:42px;height:42px}
 }
 
 /* Only a collapsed/drawer sidebar needs its Close button. Mirror the exact
-   JS breakpoint, including coarse-pointer 7-inch landscape operation. */
+   JS width breakpoint; the 7-inch landscape sidebar stays visible. */
 .sidebar .menu-close{display:none!important}
-@media(max-width:900px), (max-width:1400px) and (max-height:850px) and (pointer:coarse){
+@media(max-width:900px){
   .sidebar .menu-close{display:grid!important}
 }
 
@@ -2649,10 +2648,8 @@ body:not(.map-workspace) .map-altimeter{display:none!important}
 #map-trip-offline .switchline input{flex:0 0 auto;margin-top:3px}
 @media(max-width:430px){.trip-map-controls{grid-template-columns:1fr}}
 /* v0.2.144: show the map hamburger only while the regular sidebar is a
-   hidden drawer. At 1280x800 with a fine pointer the sidebar is still open. */
-@media (min-width:1401px),
-       (min-width:901px) and (pointer:fine),
-       (min-width:901px) and (min-height:851px){
+   hidden drawer. At 1280x800 the sidebar is open for all pointer types. */
+@media (min-width:901px){
   body.map-workspace .topbar .menu-toggle{display:none!important}
 }
 
@@ -3509,3 +3506,16 @@ body.map-workspace .topbar .feature-search-open{pointer-events:auto;background:#
 :root[data-openrf-theme="daylight"] #page-settings .panel input,:root[data-openrf-theme="daylight"] #page-settings .panel select,:root[data-openrf-theme="daylight"] #page-settings .panel textarea{color-scheme:light}
 @media(min-width:1500px){#page-settings .settings-tabs{grid-template-columns:repeat(8,minmax(0,1fr))}}
 @media(max-width:600px){#page-settings .settings-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#page-settings .settings-tabs .btn{padding:8px}#page-settings .settings-section .panel{padding:12px}#page-settings .panel .button-line .btn{flex:1 1 130px}}
+
+/* Phase 15N — target touchscreen: preserve the sidebar, increase selected
+   control hit areas without scaling the entire map or changing its data. */
+#page-settings .panel .btn,#page-settings .panel input:not([type="checkbox"]):not([type="radio"]),#page-settings .panel select,#page-settings .panel label:has(> input[type="checkbox"]),#page-settings .panel label:has(> input[type="radio"]){min-height:44px}
+#page-settings .settings-tabs .btn:focus-visible{outline-offset:-3px}
+@media (pointer:coarse){
+  .sidebar .nav-btn{min-height:44px}
+  .topbar .feature-search-open{min-width:44px;min-height:44px;flex-basis:44px}
+  #page-map #map-survey-toggle{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
+  #page-map #map-add-observation{right:62px;width:44px;height:44px;min-width:44px;min-height:44px}
+  #page-map #map-survey-panel .map-sheet-close{min-width:44px;min-height:44px}
+  #page-map #map-survey-panel .map-layer-jumps .btn{min-height:44px}
+}

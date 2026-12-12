@@ -109,14 +109,14 @@
 :where(:root[data-openrf-theme]) .raster-pin.kind-cellular{background:var(--orf-color-9baebd,#9baebd);}
 :where(:root[data-openrf-theme]) .raster-pin.kind-infrastructure{background:var(--orf-color-e9f0f1,#e9f0f1);}
 :where(:root[data-openrf-theme]) .raster-pin.demo{background:var(--orf-color-efa947,#efa947);}
-@media (max-width:900px), (max-width:1400px) and (max-height:850px) and (pointer:coarse){
+@media (max-width:900px){
 :where(:root[data-openrf-theme]) .sidebar{border-right:0;border-top:1px solid var(--orf-color-28535c,#28535c);border-bottom:0;background:var(--orf-color-081720fa,#081720fa);box-shadow:0 -8px 30px var(--orf-color-00000088,#00000088);}
 :where(:root[data-openrf-theme]) .nav-btn{color:var(--orf-color-9fb9c4,#9fb9c4);}
 }
-@media (max-width:900px), (max-width:1400px) and (max-height:850px) and (pointer:coarse){
+@media (max-width:900px){
 :where(:root[data-openrf-theme]) .map-sheet-tools label{border:1px solid var(--orf-color-30505c,#30505c);background:var(--orf-color-112c36,#112c36);}
 }
-@media (max-width:900px), (max-width:1400px) and (max-height:850px) and (pointer:coarse){
+@media (max-width:900px){
 :where(:root[data-openrf-theme]) .menu-toggle{border:1px solid var(--orf-color-35616b,#35616b);background:var(--orf-color-12313b,#12313b);color:var(--orf-color-d5fff5,#d5fff5);}
 :where(:root[data-openrf-theme]) .menu-close{border:1px solid var(--orf-color-33535d,#33535d);background:var(--orf-color-152f39,#152f39);color:var(--orf-color-e0f1f3,#e0f1f3);}
 :where(:root[data-openrf-theme]) .menu-backdrop{background:var(--orf-color-02080bc9,#02080bc9);border:0;}
@@ -131,7 +131,7 @@
 :where(:root[data-openrf-theme]) .map-survey-save-help{color:var(--orf-color-9db9c5,#9db9c5);}
 :where(:root[data-openrf-theme]) .sensor-row{border:1px solid var(--orf-color-2f4a54,#2f4a54);background:var(--orf-color-0c202a,#0c202a);}
 :where(:root[data-openrf-theme]) .sensor-row .tiny{color:var(--orf-color-8faebc,#8faebc);}
-@media (max-width:900px), (max-width:1400px) and (max-height:850px) and (pointer:coarse){
+@media (max-width:900px){
 :where(:root[data-openrf-theme]) .sidebar{box-shadow:-12px 0 34px var(--orf-color-00000088,#00000088);border-right:0;border-left:1px solid var(--orf-color-34535c,#34535c);}
 }
 :where(:root[data-openrf-theme]) .map-credits{color:var(--orf-color-dcf4f1,#dcf4f1);}

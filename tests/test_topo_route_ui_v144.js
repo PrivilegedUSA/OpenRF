@@ -19,8 +19,8 @@ assert(app.includes("api('/api/maps/topographic/cancel','POST'"));
 assert(app.includes("api('/api/navigation/elevation-profile','POST'"));
 assert(app.includes('confirm(') && app.includes('USGS'), 'Elevation and tile requests need explicit consent');
 assert(css.includes('body.map-workspace .topbar .menu-toggle{display:none!important}'));
-assert(css.includes('(min-width:901px) and (pointer:fine)'),
-  '1280x800 mouse layout has an open sidebar: map hamburger must be hidden');
+assert(css.includes('(min-width:901px)'),
+  '1280x800 mouse and touch layout has an open sidebar: map hamburger must be hidden');
 assert(css.includes('min-height:44px;max-height:44px'), 'Altitude card should match 44px clock height');
 assert(!html.includes('map-altimeter-detail'), 'No third line on altitude badge');
 

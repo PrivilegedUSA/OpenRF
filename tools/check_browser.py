@@ -438,6 +438,7 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
             press(page.locator('#' + tab))
             expect(page.locator('#' + panel)).to_be_visible()
         choose('settings')
+        press(page.locator('#settings-tab-system'))
         press(page.locator('#app-features-refresh'))
         expect(page.locator('#app-features-results [role=listitem]').first).to_be_visible()
         choose('field-toolkit')
@@ -621,10 +622,110 @@ def smoke(browser, base, password, *, touch=False, fallback=False):
         context.close()
 
 
+def check_platform_workspaces(browser, base, password):
+    """Real authenticated shell, local API reads, no external traffic or writes."""
+    from playwright.sync_api import expect
+    for width, height, touch in ((1280, 800, True), (1280, 800, False), (1920, 1080, False), (390, 700, True)):
+        context = browser.new_context(viewport={'width': width, 'height': height}, has_touch=touch,
+                                      http_credentials={'username': 'openrf', 'password': password}, service_workers='allow')
+        blocked, errors, requests = [], [], []
+        try:
+            context.add_init_script(path=ROOT / 'tools/browser_service_worker_guard.js')
+            context.add_init_script(script=f"if (window.top === window && location.origin === {json.dumps(base)}) localStorage.setItem('openrf.map.vector-preference.v1','offline');")
+            context.route('**/*', lambda route: guard_fixture_request(route, base, [], blocked))
+            page = context.new_page()
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.on('request', lambda req: requests.append(urlsplit(req.url).path))
+            page.goto(base + '/', wait_until='load')
+            expect(page.locator('html')).to_have_attribute('data-openrf-startup', 'ready')
+            sidebar, menu = page.locator('#main-sidebar'), page.locator('#menu-toggle')
+            def press(loc):
+                loc.tap() if touch else loc.click()
+            def choose(name):
+                if sidebar.evaluate('el=>el.inert'):
+                    press(menu)
+                press(page.locator(f'.nav-btn[data-page="{name}"]'))
+                expect(page.locator(f'#page-{name}')).to_be_visible()
+            if width <= 900:
+                assert sidebar.evaluate('el=>el.inert')
+                press(menu)
+                expect(menu).to_have_attribute('aria-expanded', 'true')
+                assert page.locator('.main').evaluate('el=>el.inert')
+                page.keyboard.press('Escape')
+                expect(menu).to_be_focused()
+            else:
+                expect(sidebar).to_be_visible()
+                assert not sidebar.evaluate('el=>el.inert')
+                expect(menu).to_be_hidden()
+            choose('settings')
+            expect(page.locator('#appearance-theme')).to_have_value('classic')
+            for theme in ('classic', 'daylight', 'contrast', 'night-vision'):
+                press(page.locator('#settings-tab-appearance'))
+                page.locator('#appearance-theme').select_option(theme)
+                assert page.evaluate("document.documentElement.dataset.openrfTheme || 'classic'") == theme
+                for name in ('appearance','system','storage','devices','exchange','vault','automation','notifications'):
+                    tab = page.locator('#settings-tab-'+name)
+                    press(tab)
+                    expect(tab).to_have_attribute('aria-selected','true')
+                    expect(page.locator('#settings-section-'+name)).to_be_visible()
+                    assert page.locator('#settings-tabs [aria-selected=true]').count()==1
+                    assert tab.bounding_box()['height'] >= 44
+                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), (width, theme, name)
+                print(f'PASS platform settings {width}x{height} touch={touch} theme={theme}', flush=True)
+            # Opening tabs must not start the explicit diagnostics.
+            assert '/api/device/field-readiness' not in requests
+            press(page.locator('#settings-tab-appearance'))
+            page.locator('#settings-tab-appearance').press('ArrowRight')
+            expect(page.locator('#settings-tab-system')).to_be_focused()
+            press(page.locator('#self-test-run'))
+            expect(page.locator('#self-test-results .app-field-row')).to_have_count(13)
+            press(page.locator('#app-field-check'))
+            expect(page.locator('#app-field-results .app-field-row')).to_have_count(14, timeout=35000)
+            press(page.locator('#settings-tab-storage'))
+            expect(page.locator('#self-test-results .app-field-row')).to_have_count(0)
+            expect(page.locator('#app-field-results .app-field-row')).to_have_count(0)
+            press(page.locator('#storage-inventory-run'))
+            expect(page.locator('#storage-inventory-results .app-field-row').first).to_be_visible(timeout=35000)
+            press(page.locator('#settings-tab-system'))
+            expect(page.locator('#storage-inventory-results .app-field-row')).to_have_count(0)
+            # Inject an unavailable endpoint without changing the production server.
+            page.route('**/api/device/field-readiness', lambda route: route.fulfill(status=503, content_type='application/json', body='{}'))
+            press(page.locator('#app-field-check'))
+            expect(page.locator('#app-field-status')).to_contain_text('unavailable or timed out')
+            expect(page.locator('#app-field-results .app-field-row')).to_have_count(0)
+            page.unroute('**/api/device/field-readiness')
+            # Close search clears private input even when no record request is made.
+            press(page.locator('#feature-search-open'))
+            page.locator('#feature-search-scope').select_option('journal')
+            page.locator('#feature-search-input').fill('private fixture query')
+            page.keyboard.press('Escape')
+            expect(page.locator('#feature-search-input')).to_have_value('')
+            expect(page.locator('#feature-search-open')).to_be_focused()
+            choose('map')
+            expect(page.locator('#map')).to_be_visible()
+            press(page.locator('#map-survey-toggle'))
+            panel=page.locator('#map-survey-panel')
+            expect(panel).to_be_visible()
+            bounds=panel.bounding_box(); map_bounds=page.locator('#map').bounding_box()
+            assert bounds['x'] >= map_bounds['x']-1 and bounds['x']+bounds['width'] <= min(width,map_bounds['x']+map_bounds['width'])+1, (bounds,map_bounds)
+            press(page.locator('#map-survey-close'))
+            expect(panel).to_be_hidden()
+            if touch:
+                for selector in ('#map-survey-toggle','#map-add-observation','#feature-search-open'):
+                    rect=page.locator(selector).bounding_box()
+                    assert min(rect['width'],rect['height'])>=44, (selector,rect)
+            assert not blocked, blocked
+            assert not errors, errors
+            print(f'PASS platform integration {width}x{height} touch={touch}: diagnostics, privacy, failure, map bounds', flush=True)
+        finally:
+            context.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--chromium', help='Use installed Chromium instead of Playwright-managed Chromium')
     parser.add_argument('--http-only', action='store_true', help='Run only the HTTP contract checks; not a browser pass')
+    parser.add_argument('--platform-only', action='store_true', help='Run the authenticated Phase 15 workspace acceptance matrix with raster fallback')
     args = parser.parse_args()
     from playwright.sync_api import sync_playwright
     # Keep the browser installation discoverable after isolating application HOME.
@@ -690,6 +791,12 @@ def main():
                     client.dispose()
                 if args.http_only:
                     print('HTTP-only mode: rendered browser tests NOT RUN', flush=True)
+                elif args.platform_only:
+                    browser = playwright.chromium.launch(executable_path=args.chromium, args=['--disable-webgl'])
+                    try:
+                        check_platform_workspaces(browser, base, server.admin_token)
+                    finally:
+                        browser.close()
                 else:
                     # Explicit software WebGL for headless CI; no physical GPU required.
                     browser = playwright.chromium.launch(executable_path=args.chromium,

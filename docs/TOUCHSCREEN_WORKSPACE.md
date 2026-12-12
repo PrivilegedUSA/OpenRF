@@ -37,3 +37,8 @@ Choosing a destination by tapping the map now collapses the bulky search panel w
 MapTiler HTTP 400 means an invalid/overlong query or parameters according to its published API. It should not be automatically diagnosed as a bad API key or exhausted quota; authentication restrictions normally use 403 and rate/quota often use 429. The interface now distinguishes these cases and preserves local map-point selection when address search is unavailable. The user's provider account and specific request have not been tested.
 
 Screen-size checks use an **isolated** Chromium DOM/CSS test with a visibly placeholder map; they do not verify a live MapLibre basemap, GNSS hardware, or actual Raspberry Pi touch. For full test steps see `docs/releases/000-099/RELEASE_0.2.51_TESTS.md`.
+
+
+### v0.3.127 — 7-inch 1280×800 target (Phase 15N)
+
+Supersedes earlier coarse-pointer drawer guidance: the permanent sidebar stays open at widths above 900 CSS pixels even with touch input. Smaller layouts retain the drawer. Selected map/search controls and Settings form controls have 44 CSS pixel minimum hit areas; Layers remains contained in the existing map area. See [platform validation](RELEASE_0.3.127_TESTS.md). Physical touch, kiosk and authenticated browser acceptance remain separate gates.

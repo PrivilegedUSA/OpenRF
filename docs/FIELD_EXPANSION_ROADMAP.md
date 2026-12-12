@@ -1,6 +1,6 @@
 # Approved remaining master roadmap — December 12, 2026
 
-Planned, not implemented. Complete Phase 15 first, one cumulative patch per subphase. Audit existing tools before extending them; preserve offline-first operation, privacy, optional downloads and independent Pocket, RoamRF and OpenAutoDiag projects. This extends the [master roadmap](../ROADMAP.md); existing deferred work and acceptance registers remain active.
+Phases 16–21 are planned, not implemented. Phase 15 initial implementation batches were delivered through v0.3.127; acceptance gates remain in the platform plan. Begin 16A, one cumulative patch per subphase. Audit existing tools before extending them; preserve offline-first operation, privacy, optional downloads and independent Pocket, RoamRF and OpenAutoDiag projects. This extends the [master roadmap](../ROADMAP.md); existing deferred work and acceptance registers remain active.
 
 ## Phase 16 — Everyday and Emergency Field Tools
 

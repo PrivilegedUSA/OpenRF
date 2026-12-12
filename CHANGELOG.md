@@ -11,6 +11,11 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.127 — Phase 15N touchscreen polish and integration checks
+
+- Keep the sidebar open at the 1280×800 touchscreen target and all viewports above 900 CSS pixels; retain the narrow drawer. Increase selected Settings, search and map touch target sizes without changing map data or the default appearance.
+- Add isolated platform layout/controller checks and a separate authenticated browser acceptance matrix. Correct the older smoke test to select System health before checking modules. Close Phase 15 initial implementation with acceptance and deferred requirements retained. See [platform plan](docs/PLATFORM_IMPROVEMENTS.md) and [validation](docs/RELEASE_0.3.127_TESTS.md).
+
 ## OpenRF v0.3.126 — Phase 15M unified offline readiness
 
 - Expand App Settings → System health → Offline field readiness into a single explicit private snapshot covering maps, saved regions, loopback routing, terrain, reference freshness, library storage, main data capacity, battery and historical Emergency checklist confirmations.
