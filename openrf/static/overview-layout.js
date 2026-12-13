@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const key = 'openrf.overview-layout.v1';
-  const widgets = Object.freeze({welcome:'Welcome and survey tools',metrics:'Saved record totals',console:'Development console',export:'Quick export',shortcuts:'Quick shortcuts'});
+  const widgets = Object.freeze({welcome:'Welcome and survey tools',metrics:'Saved record totals',console:'Development console',export:'Quick export',shortcuts:'Quick shortcuts',upcoming:'Upcoming events'});
   const shortcuts = Object.freeze({map:'Survey map','field-journal':'Field Journal',emergency:'Emergency',messages:'Meshtastic',hardware:'Hardware','field-toolkit':'Field Toolkit','animal-tracking':'Animal Tracking',vehicle:'Vehicle Diagnostics',settings:'App Settings'});
   const ids = Object.keys(widgets);
   const shortcutIds = Object.keys(shortcuts);

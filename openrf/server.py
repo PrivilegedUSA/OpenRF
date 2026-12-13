@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import __version__
+from . import __version__, medical_id
 from .router import Router
 from .static_resources import STATIC_RESOURCES, read_resource
 from .request_errors import RequestValidationError
@@ -200,7 +200,7 @@ class OpenRFHTTPServer(ThreadingHTTPServer):
             if not self._closed:
                 self._closed = True
                 # Stop producers before dependencies in the established order.
-                for name in ('personal_vault', 'animal_monitor', 'automation_scheduler', 'survival_education', 'survival_migration', 'survival_sharing',
+                for name in ('personal_vault', 'animal_monitor', 'trip_monitor', 'field_schedule_monitor', 'automation_scheduler', 'survival_education', 'survival_migration', 'survival_sharing',
                              'survival_downloads', 'survival_catalog', 'survival_reader', 'coverage_transfers',
                              'cellular_catalog',
                              'mesh_monitor', 'surveillance_schedules', 'surveillance_previews',
@@ -393,6 +393,17 @@ class Handler(BaseHTTPRequestHandler):
         if not self._allowed_host():
             return self._error(HTTPStatus.FORBIDDEN, 'Loopback-only service')
         path = self._request_path()
+        # A single inert, explicitly enabled, loopback-only emergency document.
+        if path == medical_id.PUBLIC_PATH:
+            if self.path != medical_id.PUBLIC_PATH or not self._same_origin_request():
+                return self._error(403, 'Medical ID request not allowed')
+            if any(value in ('iframe', 'frame', 'object', 'embed')
+                   for value in self.headers.get_all('Sec-Fetch-Dest', [])):
+                return self._error(403, 'Medical ID cannot be embedded')
+            raw = medical_id.document(self.repo, public=True)
+            if raw is None:
+                return self._error(404, 'Medical ID not available')
+            return self._send(200, raw, 'text/html; charset=utf-8')
         if (path.startswith('/api/') or path in ('/', '/index.html')) and not self._same_origin_request():
             return self._error(403, 'Cross-origin API requests are not allowed')
         # A privileged document must never be loaded as an embedded reader.
@@ -473,6 +484,10 @@ def _initialize_server(server, repository):
     server.repository = repository
     from .automation_scheduler import StorageScheduler
     server.automation_scheduler = StorageScheduler(repository)
+    from .trip_planning import TripMonitor
+    server.trip_monitor = TripMonitor(repository)
+    from .field_schedule import ScheduleMonitor
+    server.field_schedule_monitor = ScheduleMonitor(repository)
     from .animal_tracking.alerts import AnimalMonitor
     server.animal_monitor = AnimalMonitor(repository)
     from .personal_vault import PersonalVault

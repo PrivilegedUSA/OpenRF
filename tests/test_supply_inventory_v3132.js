@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {transfer}=require('../openrf/static/field-inventory.js');
+const water={quantity:2,category:'Water',unit:'galUS',expiration_state:'later'};
+assert.equal(transfer(water)[0].tool,'camp-water');assert.equal(transfer(water)[0].quantity,7.570823568);
+assert.equal(transfer({...water,unit:'L'})[0].quantity,2);
+assert.equal(transfer({...water,unit:'bottles'}).length,1);
+assert.equal(transfer({...water,category:'Food',unit:'kcal'})[0].tool,'camp-food');
+for(const expiration_state of ['overdue','due_today'])assert.deepEqual(transfer({...water,expiration_state}),[]);
+assert.deepEqual(transfer({...water,category:'Medical supplies'}),[]);
+assert.deepEqual(transfer({...water,quantity:NaN}),[]);
+assert.deepEqual(transfer({...water,quantity:-1}),[]);
+console.log('PASS inventory calculator transfer and expiry guard');

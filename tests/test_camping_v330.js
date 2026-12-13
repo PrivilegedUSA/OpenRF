@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict'), C=require('../openrf/static/field-calculations.js');
+let checks=0;
+const near=(actual,expected,tol=1e-9)=>{assert.ok(Math.abs(actual-expected)<=tol,`${actual} != ${expected}`);checks++;};
+const fail=(fn,...args)=>{assert.throws(()=>fn(...args));checks++;};
+const p=C.campPlan(2,3,4,25,20);
+for(const [key,value] of Object.entries({daily:8,base:24,total:30,extra:6,shortage:10,surplus:0,daysAvailable:2.5}))near(p[key],value);
+near(C.campPlan(2,3,2500,25,20000).surplus,1250);
+near(C.campPlan(1,0.5,4,0,0).total,2);
+near(C.campEndurance(24,6,25).days,3);near(C.campEndurance(24,6,100).days,0);near(C.campEndurance(0,6,0).hours,0);
+const f=C.campFuel(150,25,10,25,'US (mi, mpg, gal)');near(f.used,6);near(f.total,7.5);near(f.range,250);near(f.shortage,0);
+const m=C.campFuel(200,8,10,25,'Metric (km, L/100 km, L)');near(m.used,16);near(m.total,20);near(m.shortage,10);near(m.range,125);
+near(C.campFuel(0,25,0,0,'US (mi, mpg, gal)').total,0);
+const stove=C.campStove(230,100,.5,3,25);near(stove.daily,50);near(stove.total,187.5);near(stove.daysAvailable,4.6);
+const travel=C.campTravel(8,2,30);near(travel.moving,4);near(travel.total,4.5);near(travel.pace,30);near(travel.average,8/4.5);near(C.campPace(5,120).pace,24);near(C.campPace(5,120).speed,2.5);
+const e=C.campEnergy(10,2,2,12,10,80,90,30,4,75);near(e.daily,64);near(e.delivered,86.4);near(e.noSunDays,1.35);near(e.dailySolar,90);near(e.balance,26);
+near(C.campEnergy(10,0,2,12,10,80,90,0,0,75).daily,20);near(C.campEnergy(10,2,24,12,10,80,90,0,0,75).daily,240);near(C.campEnergy(10,2,0,12,10,80,90,0,0,75).balance,-48);
+// NWS chart rounded reference values and WPC reference examples, including humidity branches.
+near(C.windChill(0,15),-19,0.5);near(C.windChill(40,5),36,0.5);near(C.windChill(50,60),39,0.5);near(C.heatIndex(90,60),99.6777179,0.00001);near(C.heatIndex(95,10),89.4490263,0.001);near(C.heatIndex(85,90),101.7808036,0.001);near(C.heatIndex(80,0),78.85,0.00001);
+for(const args of [[0,3,4,25,20],[1.5,3,4,25,20],[2,0,4,25,20],[2,3,0,25,20],[2,3,4,-1,20],[2,3,4,101,20],[2,3,4,25,-1],[2,3,NaN,25,20]])fail(C.campPlan,...args);
+fail(C.campEndurance,1,0,0);fail(C.campFuel,1,0,1,0,'US (mi, mpg, gal)');fail(C.campFuel,1,1,1,0,'bad');fail(C.campStove,1,1,25,1,0);fail(C.campTravel,1,0,0);fail(C.campTravel,1,1,-1);fail(C.campPace,1,0);fail(C.campEnergy,0,0,2,12,10,80,90,0,0,75);fail(C.campEnergy,10,2,25,12,10,80,90,0,0,75);fail(C.windChill,51,10);fail(C.windChill,30,3);fail(C.windChill,30,61);fail(C.heatIndex,79,50);fail(C.heatIndex,90,101);fail(C.heatIndex,112,100);
+console.log(`PASS ${checks} camping calculator assertions`);

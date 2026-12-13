@@ -37,7 +37,7 @@ def render(root=ROOT):
              'This is a source navigation aid, not a public API or schema contract. '
              'See [API guide](API.md) before using any endpoint.', '',
              f'{len(rows)} declarations; {sum(bool(r[4].get("pattern")) for r in rows)} full-match patterns. '
-             'Only GET /api/health is unauthenticated on loopback. Do not bulk-call endpoints.', '']
+             'Only GET /api/health is an unauthenticated API on loopback; the separately handled opt-in /medical-id document is not an API. Do not bulk-call endpoints.', '']
     for module in sorted({row[0] for row in rows}):
         lines.extend([f'## {module}', '', f'[Handler source](../openrf/routes/{module})', '',
                       '| Method | Path or full-match regex | Handler | Dispatch |', '|---|---|---|---|'])

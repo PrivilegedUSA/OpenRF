@@ -52,3 +52,5 @@ All phases preserve the private admin boundary. Existing module alerts continue 
 ## Phase 14G extension (v0.3.106)
 
 The [animal tracking monitor](ROAMRF_INTEGRATION.md) may explicitly arm sampled local zone-transition and report-gap notices. The inbox source constraint is transactionally extended to `animal_monitor`, preserving prior IDs, acknowledgment and sequence. The original preview rules remain inert. No external notifications.
+
+Phase 16E adds explicitly requested supply date reminders through the [private supply inventory](FIELD_TOOLKIT.md). The existing bounded inbox stores these with source `supply_inventory`; no inventory background schedule or remote delivery is enabled.

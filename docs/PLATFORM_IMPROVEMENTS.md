@@ -124,4 +124,4 @@ All 14 planned initial implementation batches have been delivered. This is not c
 - Third-party plugin execution, isolation, trust and real hardware adapters remain deferred; no synthetic sample constitutes real hardware evidence.
 - Verify actual offline map/route coverage, documents, communications, navigation, sensors, power, touchscreen, kiosk operation and battery/thermal endurance on the physical device. Preserve all earlier phase-specific outstanding items.
 
-Next: [Phase 16A — standard and scientific calculators](FIELD_EXPANSION_ROADMAP.md), reusing Field Toolkit.
+Phase 16A initial delivery followed in v0.3.128; see [field expansion roadmap](FIELD_EXPANSION_ROADMAP.md).

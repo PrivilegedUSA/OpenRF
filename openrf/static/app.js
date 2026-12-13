@@ -204,6 +204,7 @@ window.OpenRFAnimalMapBridge={redraw:()=>updateMap(),
   if(state.mapReady&&state.map){const c=state.map.getCenter();return [((c.lng+540)%360+360)%360-180,c.lat];}
   return null;
 }};
+window.OpenRFTideMapBridge={redraw:()=>updateMap(),focus:(lon,lat)=>!animalRecoveryBlocked()&&Math.abs(lat)<=85&&snapToMapFeature(lon,lat),open:()=>{if(animalRecoveryBlocked())return false;showPage('weather',{autoLocate:false});$('weather-tab-tides').click();return true;}};
 window.OpenRFJournalMapBridge={redraw:()=>updateMap(),canOpen:()=>document.body.classList.contains('map-workspace')&&!state.navPicking&&!state.areaChoosing&&!state.navAvoidPicking&&!state.navFollowId&&!state.navDemoActive,
   open:()=>showPage('field-journal',{autoLocate:false})};
 // Journal source navigation opens the existing workspace, never starts GPS.

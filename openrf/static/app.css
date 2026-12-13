@@ -3220,7 +3220,7 @@ body.map-workspace .topbar button {border:0!important;}
 #page-hamradio #ham-mic-level::-moz-meter-bar{background:#34c9b1;border-radius:3px}
 
 /* Field Toolkit: same workspace tab treatment, scoped form and result grid. */
-#page-field-toolkit .field-toolkit-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+#page-field-toolkit .field-toolkit-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
   gap:8px;padding:0;margin:0 0 16px;position:sticky;top:4px;z-index:45;
   background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none}
 #page-field-toolkit .field-toolkit-tabs>button{display:flex;align-items:center;justify-content:center;
@@ -3231,7 +3231,6 @@ body.map-workspace .topbar button {border:0!important;}
 #page-field-toolkit .field-toolkit-tabs>button[aria-selected="true"]{background:#173e46;
   border-color:#38bcae;color:#c5fff1;box-shadow:inset 0 -3px 0 #34c9b1}
 #page-field-toolkit .field-toolkit-tabs>button:focus-visible{outline:2px solid #34c9b1;outline-offset:2px}
-#page-field-toolkit .field-toolkit-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
 #field-toolkit-heading{margin-top:20px}
 #field-toolkit-selector{width:100%;margin-top:6px;max-width:460px}
 #field-toolkit-form,#field-toolkit-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
@@ -3519,3 +3518,72 @@ body.map-workspace .topbar .feature-search-open{pointer-events:auto;background:#
   #page-map #map-survey-panel .map-sheet-close{min-width:44px;min-height:44px}
   #page-map #map-survey-panel .map-layer-jumps .btn{min-height:44px}
 }
+
+/* Phase 16A: stacked, theme-compatible calculator. */
+#field-toolkit-context[hidden],#radio-terrain-panel[hidden],#field-toolkit-specialized[hidden],#field-toolkit-calculator[hidden],#field-toolkit-conversions[hidden]{display:none}
+#field-calculator-form{max-width:560px;display:grid;gap:10px;min-width:0}
+#field-calculator-expression{font-size:20px;min-height:48px}
+#field-calculator-result{min-height:48px;padding:10px;border:1px solid var(--line);border-radius:7px;font-size:18px;font-weight:700;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.field-calculator-keypad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.field-calculator-keypad .btn{min-height:46px;min-width:0;padding:6px 2px;font-size:16px}
+.field-calculator-equals{grid-column:span 2}
+.field-calculator-scientific{min-width:0;padding:10px 0}
+.field-calculator-scientific summary{min-height:44px;cursor:pointer;padding:12px 0}
+.field-calculator-scientific select{margin:6px 0 10px;min-height:44px}
+@media(max-width:480px){.field-calculator-keypad .btn{font-size:14px}}
+
+/* Phase 16B conversion controls */
+#field-conversion-form{display:grid;gap:8px;max-width:680px}
+#field-conversion-form .field,#field-conversion-form button{min-height:44px}
+.field-conversion-actions{display:flex;flex-wrap:wrap;gap:8px}
+#field-conversion-result{overflow-wrap:anywhere}
+
+/* Phase 16C: stack camping inputs/results and retain touch-sized controls. */
+#field-toolkit-panel:is([aria-labelledby="field-toolkit-tab-camping"],[aria-labelledby="field-toolkit-tab-construction"],[aria-labelledby="field-toolkit-tab-natural-building"]) :is(#field-toolkit-form,#field-toolkit-results){grid-template-columns:1fr}
+#field-toolkit-panel:is([aria-labelledby="field-toolkit-tab-camping"],[aria-labelledby="field-toolkit-tab-construction"],[aria-labelledby="field-toolkit-tab-natural-building"]) :is(.field,.btn){min-height:44px}
+@media (min-width:481px) and (max-width:900px){#page-field-toolkit .field-toolkit-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Phase 16D local media */
+#field-toolkit-media { min-width:0; overflow-wrap:anywhere; }
+#field-toolkit-media video { display:block; width:100%; max-height: min(42vh, 380px); background:#000; margin:8px 0; }
+#field-media-art { display:block; max-width: min(100%,180px); max-height:180px; object-fit:contain; }
+#field-media-art[hidden] { display:none; }
+#field-toolkit-media .btn, #field-toolkit-media .field { min-height:44px; max-width:100%; }
+#field-media-queue { width:100%; }
+
+/* Phase 16E — stacked private inventory. */
+#field-inventory-form { display:grid; gap:8px; max-width:100%; }
+#field-toolkit-inventory .field { width:100%; min-width:0; min-height:44px; box-sizing:border-box; }
+#field-toolkit-inventory button { min-height:44px; white-space:normal; }
+.field-inventory-item { padding:12px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.field-inventory-item h4,.field-inventory-item p { margin:4px 0; }
+
+/* Private trip planner: stacked touchscreen controls. */
+#field-trip-form { display:grid; gap:8px; max-width:100%; }
+#field-toolkit-trip-planner { min-width:0; overflow-wrap:anywhere; }
+#field-toolkit-trip-planner .field { width:100%; min-width:0; min-height:44px; box-sizing:border-box; }
+#field-toolkit-trip-planner button { min-height:44px; white-space:normal; }
+
+/* Phase 16G: bounded weather radio sample and local SAME analysis. */
+#weather-same-card{display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
+#weather-same-card .btn,#weather-same-card .field{min-height:44px;max-width:100%}
+#weather-same-audio{width:100%;max-width:560px}
+#weather-same-audio[hidden]{display:none}
+#weather-same-results{display:grid;gap:8px;min-width:0}
+#field-schedule-form,#field-schedule-timer-form { display:grid; gap:8px; max-width:100%; }
+#field-toolkit-schedule .btn { min-height:44px; }
+#field-schedule-calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin:12px 0; }
+#field-schedule-calendar .field-calendar-day { min-height:44px; min-width:0; padding:3px; overflow-wrap:anywhere; }
+
+#medical-id-form { display:grid; gap:12px; max-width:100%; }
+#medical-id-form[hidden] { display:none; }
+.medical-id-field { display:grid; gap:5px; min-width:0; }
+#field-toolkit-medical-id .btn { min-height:44px; }
+
+/* Phase 16J: archive estimates and one-shot lightning bridge. */
+#weather-storm-card,#weather-storm-lightning-card{display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
+#weather-storm-card .btn,#weather-storm-card .field,#weather-storm-lightning-card .btn,#weather-storm-lightning-card .field{min-height:44px;max-width:100%}
+#weather-tides-card{display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
+#weather-tides-card .field,#weather-tides-card .btn{min-height:44px;max-width:100%}
+#weather-tides-results,#weather-tides-curve{min-width:0}
+#weather-tides-curve svg{max-width:640px;display:block}

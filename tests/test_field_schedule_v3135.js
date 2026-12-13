@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');const {occurrence,events,parseICS,ics}=require('../openrf/static/field-schedule.js');
+const d=s=>Date.parse(s);const item={id:1,title:'Camp, café; \\ check',kind:'event',start_utc:'2026-12-13T17:00:00Z',repeat:'daily',completed:0};
+assert.equal(occurrence(item,d('2026-12-14T17:00Z')),d('2026-12-14T17:00Z'));
+assert.equal(occurrence(item,d('2026-12-14T17:01Z')),d('2026-12-15T17:00Z'));
+assert.equal(events([item],d('2026-12-13T00:00Z'),d('2026-12-20T00:00Z')).length,7);
+assert.equal(events([{...item,completed:1}],d('2026-12-13T00:00Z'),d('2026-12-20T00:00Z')).length,0);
+assert.equal(occurrence({...item,start_utc:'2024-02-29T12:00:00Z',repeat:'yearly'},d('2026-01-01T00:00Z')),d('2028-02-29T12:00Z'));
+const content=ics([item],d('2026-12-13T00:00Z'));assert.deepEqual(parseICS(content),[{title:item.title,start:item.start_utc,repeat:'daily'}]);
+assert.throws(()=>parseICS(content.replace('FREQ=DAILY','FREQ=MONTHLY')));assert.throws(()=>parseICS(content.replace('DTSTART:','DTSTART;TZID=America/Los_Angeles:')));assert.throws(()=>parseICS(content.replace('DTSTART:20261213T170000Z','DTSTART:20260230T170000Z')));assert.throws(()=>parseICS(content.replace('END:VEVENT','BEGIN:VALARM\nEND:VALARM\nEND:VEVENT')));
+const long={...item,title:'é'.repeat(80)};assert.equal(parseICS(ics([long],Date.now()))[0].title,long.title);
+console.log('field schedule recurrence and ICS passed');

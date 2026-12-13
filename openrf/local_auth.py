@@ -21,7 +21,7 @@ USERNAME = 'openrf'
 
 
 def private_get(path: str) -> bool:
-    """Only the health probe and allowlisted static source are public on loopback."""
+    """Private API and shell gate; the opt-in Medical ID document has a separate exact-path gate."""
     return path in ('/', '/index.html') or (path.startswith('/api/') and path != '/api/health')
 
 

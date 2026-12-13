@@ -23,9 +23,9 @@ for(const m of html.matchAll(/data-overview-widget="([^"]+)"/g)){const node=new 
 for(const m of html.matchAll(/data-jump="([^"]+)" data-overview-shortcut="([^"]+)"/g)){assert.equal(m[1],m[2]);assert(validPages.has(m[1]));const node=new Node('button');node.dataset.overviewShortcut=m[2];grid.children.at(-1).append(node);}
 function boot(){const ctx={window:{},document,OpenRFCore:{preferences:{read(){if(blocked)throw Error('blocked');return saved;},write(_w,_s,_k,value){if(blocked)throw Error('blocked');saved=value;}}}};vm.runInNewContext(source,ctx);return ctx.window.OpenRFOverviewLayout;}
 (async()=>{
-const api=boot(),d=asPlain(api.defaults());assert.equal(d.order.length,5);
+const api=boot(),d=asPlain(api.defaults());assert.equal(d.order.length,6);
 assert.deepEqual(asPlain(api.normalize({version:2})),d);
-const normalized=asPlain(api.normalize({version:1,order:['export','export','unknown'],hidden:['evil','metrics'],shortcuts:['vehicle','vehicle','bad'],secret:'ignored'}));assert.deepEqual(normalized,{version:1,order:['export','welcome','metrics','console','shortcuts'],hidden:['metrics'],shortcuts:['vehicle']});
+const normalized=asPlain(api.normalize({version:1,order:['export','export','unknown'],hidden:['evil','metrics'],shortcuts:['vehicle','vehicle','bad'],secret:'ignored'}));assert.deepEqual(normalized,{version:1,order:['export','welcome','metrics','console','shortcuts','upcoming'],hidden:['metrics'],shortcuts:['vehicle']});
 assert.deepEqual(asPlain(api.move(d,'welcome',-1)),d);assert.equal(api.move(d,'welcome',1).order[0],'metrics');
 api.bind();const original=grid.children.slice();assert(original[4].hidden);assert(!original[0].hidden);
 get('overview-customize').click();assert.equal(get('overview-layout-editor').hidden,false);

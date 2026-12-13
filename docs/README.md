@@ -47,3 +47,5 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 - [Platform Improvements (Phase 15)](PLATFORM_IMPROVEMENTS.md): current-platform audit and ordered implementation batches.
 
 - [Approved remaining roadmap (Phases 16–21)](FIELD_EXPANSION_ROADMAP.md): planned everyday tools, RF, communication, camp features, review, hardware and deferred expansion.
+
+- [Offline tide tables](OFFLINE_TIDE_TABLES.md) — NOAA predictions and local station-year packs.

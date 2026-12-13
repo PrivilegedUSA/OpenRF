@@ -109,6 +109,26 @@
       "mode": "classic-defer"
     },
     {
+      "path": "/static/field-media.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/field-inventory.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/field-trip-planner.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/field-schedule.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/medical-id.js",
+      "mode": "classic-defer"
+    },
+    {
       "path": "/static/field-journal.js",
       "mode": "classic-defer"
     },
@@ -246,6 +266,18 @@
     },
     {
       "path": "/static/weather.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/weather-same.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/weather-storm.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/weather-tides.js",
       "mode": "classic-defer"
     },
     {

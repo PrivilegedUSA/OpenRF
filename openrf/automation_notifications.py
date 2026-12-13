@@ -11,7 +11,7 @@ SEVERITIES = ('info', 'warning', 'critical')
 def _create(db):
     db.execute('''CREATE TABLE IF NOT EXISTS automation_notifications (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        source TEXT NOT NULL CHECK(source IN ('operator','rule_test','scheduled_storage','animal_monitor')),
+        source TEXT NOT NULL CHECK(source IN ('operator','rule_test','scheduled_storage','animal_monitor','supply_inventory','trip_plan','weather_same','field_schedule')),
         severity TEXT NOT NULL CHECK(severity IN ('info','warning','critical')),
         title TEXT NOT NULL, message TEXT NOT NULL,
         rule_id INTEGER, created_at_utc TEXT NOT NULL,
@@ -24,7 +24,7 @@ def init(db):
     db.execute('SAVEPOINT notification_source_upgrade')
     try:
         old = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='automation_notifications'").fetchone()
-        if old is not None and "'animal_monitor'" not in old[0]:
+        if old is not None and "'field_schedule'" not in old[0]:
             sequence = db.execute("SELECT seq FROM sqlite_sequence WHERE name='automation_notifications'").fetchone()
             db.execute('ALTER TABLE automation_notifications RENAME TO automation_notifications_previous')
             _create(db)
@@ -58,6 +58,42 @@ def insert_animal_notice(db, title, message, severity, checked):
         return False
     db.execute('INSERT INTO automation_notifications(source,severity,title,message,created_at_utc) VALUES(?,?,?,?,?)',
                ('animal_monitor', severity, title, message, checked))
+    return True
+
+
+def insert_supply_notice(db, title, message, checked):
+    """Explicit inventory check only; caller owns transaction."""
+    if db.execute('SELECT count(*) FROM automation_notifications').fetchone()[0] >= LIMIT:
+        return False
+    db.execute('INSERT INTO automation_notifications(source,severity,title,message,created_at_utc) VALUES(?,?,?,?,?)',
+               ('supply_inventory', 'warning', title, message, checked))
+    return True
+
+
+def insert_trip_notice(db, title, message, checked):
+    """Armed trip monitor only; caller owns the transaction."""
+    if db.execute('SELECT count(*) FROM automation_notifications').fetchone()[0] >= LIMIT:
+        return False
+    db.execute('INSERT INTO automation_notifications(source,severity,title,message,created_at_utc) VALUES(?,?,?,?,?)',
+               ('trip_plan', 'warning', title, message, checked))
+    return True
+
+
+def insert_same_notice(db, title, message, checked):
+    """Experimental sampled SAME notice only; caller owns transaction."""
+    if db.execute('SELECT count(*) FROM automation_notifications').fetchone()[0] >= LIMIT:
+        return False
+    db.execute('INSERT INTO automation_notifications(source,severity,title,message,created_at_utc) VALUES(?,?,?,?,?)',
+               ('weather_same', 'warning', title, message, checked))
+    return True
+
+
+def insert_schedule_notice(db, title, message, checked):
+    """Explicitly armed local reminders; caller owns the transaction."""
+    if db.execute('SELECT count(*) FROM automation_notifications').fetchone()[0] >= LIMIT:
+        return False
+    db.execute('INSERT INTO automation_notifications(source,severity,title,message,created_at_utc) VALUES(?,?,?,?,?)',
+               ('field_schedule', 'info', title, message, checked))
     return True
 
 

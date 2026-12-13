@@ -11,6 +11,58 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.140 — Phase 16N natural-building materials and mix planning
+
+- Add six offline tools for ingredient ratios, adobe and compressed earth block trial yields, cob and plaster finished-volume planning and measured linear shrinkage. Include source-attributed reference notes, explicit mass/loose-volume basis and blank trial measurements. Close Phase 16 initial batches; retain deferred items and acceptance requirements. [Guide](docs/FIELD_TOOLKIT.md), [validation](docs/RELEASE_0.3.140_TESTS.md).
+
+## OpenRF v0.3.139 — Phase 16M construction geometry and material estimators
+
+- Add 13 offline construction calculators to Field Toolkit using explicit decimal feet/meters, editable product coverage/yield, waste allowance and rounded purchase quantities. Simple geometry and quantity planning only; no structural or cut-list design. [Guide](docs/FIELD_TOOLKIT.md), [validation](docs/RELEASE_0.3.139_TESTS.md).
+
+## OpenRF v0.3.138 — Phase 16K offline tide tables
+
+- Add explicitly downloaded NOAA high/low and optional hourly station-year prediction packs, favorites, daily UTC tables and charts, saved-station map markers and approximate solar/lunar context. Atomic refresh, bounded downloads, no live water-level claim. See [guide](docs/OFFLINE_TIDE_TABLES.md), [validation](docs/RELEASE_0.3.138_TESTS.md).
+
+## OpenRF v0.3.137 — Phase 16J storm and fire-weather estimates
+
+- Add on-demand source-tagged pressure change, atmospheric vapor pressure deficit, combined user-defined temperature/humidity/sustained-wind threshold checks, optional local chime and explicit operator inbox notice. Reuse existing pressure chart and authorized one-shot lightning bridge. No official warning, fire detection, background monitoring or new sensor protocol. See [guide](docs/STORM_FIRE_WEATHER.md), [validation](docs/RELEASE_0.3.137_TESTS.md).
+
+## OpenRF v0.3.136 — Phase 16I Emergency Medical ID
+
+- Add an explicitly enabled, loopback-only emergency document and private selected-field editor, disable/delete controls and authenticated wallet-width print view. Disabled by default; no guest or Vault integration, no QR or native lock-screen access. See [guide](docs/FIELD_TOOLKIT.md), [validation](docs/RELEASE_0.3.136_TESTS.md).
+
+## OpenRF v0.3.135 — Phase 16H local calendar and scheduling
+
+- Add private UTC event, task, alarm, rotation, birthday/anniversary and countdown records; month/week/agenda views, optional active-view chime, stopwatch, limited UTC ICS exchange, dashboard preview and opt-in daily inventory reminders. Persist due times and notice markers, coalesce missed recurrences, preserve original inbox IDs and retry on full inbox. No external messages, automatic sunrise-relative alarms or native audio. See [guide](docs/FIELD_TOOLKIT.md), [validation](docs/RELEASE_0.3.135_TESTS.md).
+
+## OpenRF v0.3.134 — Phase 16G experimental NOAA Weather Radio
+
+- Reuse existing bounded RTL-FM capture/receiver locking for seven NOAA channels; add explicit SAME PCM analysis, two-distinct-burst confirmation, geographic code filtering, UTC validity/freshness checks, persistent deduplication and opt-in browser chime. Continuous monitoring, robust decoding, actual radio validation and forwarding remain outstanding. See [guide](docs/NOAA_WEATHER_RADIO.md), [validation](docs/RELEASE_0.3.134_TESTS.md).
+
+## OpenRF v0.3.133 — Phase 16F private trip planning and overdue alerts
+
+- Add local trip plans, explicit persistent arming, operator check-ins and reported location, sampled backend overdue notices with persistent deduplication and bounded inbox retry, manual contact-message preview; no automatic transport or independent monitor. Add 16M construction geometry/material takeoffs and 16N natural-building reference and mix calculators to the roadmap. See [guide](docs/FIELD_TOOLKIT.md), [validation](docs/RELEASE_0.3.133_TESTS.md).
+
+## OpenRF v0.3.132 — Phase 16E private supply inventory
+
+- Add persistent private supply records with quantities, custom categories, expiration and maintenance dates, notes, search and category filtering. Explicit date checks create deduplicated local inbox notices; no scheduler or remote delivery. Explicit compatible stock handoff to camping calculators. Additive main database table and compatible notification source migration. See [guide](docs/FIELD_TOOLKIT.md) and [validation](docs/RELEASE_0.3.132_TESTS.md).
+
+## OpenRF v0.3.131 — Phase 16D local music and video
+
+- Add browser-local Media tab, explicit file selection, ordered queue, shuffle/repeat, resume, private playlist import/export, bounded MP3 tags/artwork and navigation speech pause hook. No new API, dependency, database migration or server filesystem access. See [guide](docs/FIELD_TOOLKIT.md) and [validation](docs/RELEASE_0.3.131_TESTS.md).
+
+## OpenRF v0.3.130 — Phase 16C camping and survival calculators
+
+- Add a stacked, offline Camping tab with ten manual planning tools, reuse existing battery and solar calculators, clear quantities on unit changes, and bound weather estimates using NOAA/NWS equations. No live weather, data persistence, API, migration or dependency changes. See [guide](docs/FIELD_TOOLKIT.md) and [validation](docs/RELEASE_0.3.130_TESTS.md).
+
+## OpenRF v0.3.129 — Phase 16B expanded conversion calculators
+
+- Add an offline Conversions tab in Field Toolkit with 16 categories, explicit US customary/Imperial units, temperature validation, reversible unit selection, live results and touch-friendly controls. Preserve existing specialized calculators and session-only inputs. No API, migration or new dependency. See [guide](docs/FIELD_TOOLKIT.md) and [validation](docs/RELEASE_0.3.129_TESTS.md).
+
+## OpenRF v0.3.128 — Phase 16A standard and scientific calculators
+
+- Add a dedicated offline Calculator tab in Field Toolkit with a touch keypad, typed expression input, arithmetic, fractions, percentages, scientific functions and degree/radian selection. Bounded arithmetic parser, approximate numeric results and session-only previous answer; no network, persistence, API, migration or new dependency. Preserve existing specialized calculators. See [guide](docs/FIELD_TOOLKIT.md) and [validation](docs/RELEASE_0.3.128_TESTS.md).
+
 ## OpenRF v0.3.127 — Phase 15N touchscreen polish and integration checks
 
 - Keep the sidebar open at the 1280×800 touchscreen target and all viewports above 900 CSS pixels; retain the narrow drawer. Increase selected Settings, search and map touch target sizes without changing map data or the default appearance.

@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {CHANNELS,validRecord,parseCodes}=require('../openrf/static/weather-same.js');
+assert.deepEqual(CHANNELS,[162.4,162.425,162.45,162.475,162.5,162.525,162.55]);
+assert.deepEqual(parseCodes('006005, 106005\n006009'),['006005','106005','006009']);
+for(const x of ['', '6005','006005,006005','abc','006005;006009'])assert.throws(()=>parseCodes(x));
+const clip={id:'a'.repeat(16),settings:{frequency_mhz:162.55,mode:'nfm'}};
+assert(validRecord(clip));assert(!validRecord({...clip,id:'../bad'}));assert(!validRecord({...clip,settings:{...clip.settings,mode:'am'}}));assert(!validRecord({...clip,settings:{...clip.settings,frequency_mhz:162.56}}));
+const code=fs.readFileSync('openrf/static/weather-same.js','utf8'),html=fs.readFileSync('openrf/static/index.html','utf8');
+assert(html.includes('id="weather-tab-same"'));assert(html.includes('/static/weather-same.js?v='));assert(html.includes('absence of a decoded message does not mean conditions are safe'));
+assert(code.includes('duration_seconds:15'));assert(code.includes('confirmed:true'));assert(code.includes('OpenRFMediaPriority?.pause()'));assert(code.includes('pollUntil=Date.now()+30000'));assert(!/setInterval\(|getUserMedia\(|geolocation|WebSocket\(/.test(code));
+console.log('PASS NOAA radio bounded selection, geographic inputs, explicit analysis, polling and priority audio');

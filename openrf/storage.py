@@ -227,6 +227,14 @@ class Repository:
             automation.init(db)
             automation_notifications.init(db)
             automation_scheduler.init(db)
+            from . import supply_inventory, trip_planning, weather_same, field_schedule, medical_id
+            supply_inventory.init(db)
+            trip_planning.init(db)
+            weather_same.init(db)
+            field_schedule.init(db)
+            medical_id.init(db)
+            from . import tide_tables
+            tide_tables.init(db)
             from . import satellite_queue
             satellite_queue.init(db)
             from . import remote_profiles

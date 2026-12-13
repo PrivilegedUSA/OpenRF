@@ -1,8 +1,8 @@
-/* OpenRF v0.3.127 weather hub — opt-in local recording and source-tagged history. */
+/* OpenRF v0.3.140 weather hub — opt-in local recording and source-tagged history. */
 (() => {
   'use strict';
   const el = id => document.getElementById(id);
-  const groups = ['dashboard', 'sensors', 'history'];
+  const groups = ['dashboard', 'sensors', 'history', 'same', 'storm', 'tides'];
   const state = {stations:[], selected:null, readings:[], historyEpoch:0, comparisonEpoch:0, overviewEpoch:0,
     alertEpoch:0, alertsStation:null, alerts:null, recording:null, serverClock:null, receivedAt:null,
     active:'dashboard', latest:null, visible:false};

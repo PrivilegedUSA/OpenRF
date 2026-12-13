@@ -42,6 +42,7 @@ function cameraApproachSpeak(text){
     navigationSilence();
     const phrase=new window.SpeechSynthesisUtterance(text.slice(0,250));
     phrase.lang='en-US';phrase.rate=0.95;phrase.volume=1;
+    window.OpenRFMediaPriority?.pause();
     window.speechSynthesis.speak(phrase);
     state.navCameraAlertLastVoice=Date.now();
     return true;

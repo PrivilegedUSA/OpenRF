@@ -114,3 +114,24 @@ Authenticated `GET /api/device/storage-inventory` takes no query parameters and 
 
 
 Authenticated `GET /api/device/field-readiness` accepts no query parameters. Explicit read-only inventory, schema version 1, 14 fixed rows with reported/attention/unknown states. No private record content, paths, coordinates, or manual-check timestamps; no GPS, RF action, acquisition, or remote HTTP. The existing strict loopback router status probe is the sole HTTP request made by the backend. No readiness certification; see [platform plan](PLATFORM_IMPROVEMENTS.md).
+
+### Private supply inventory (16E)
+
+Authenticated GET/POST `/api/field/supplies` accepts no query parameters. GET returns up to 1,000 records, categories, server-local date and seven-day reminder window. POST requires `confirmed: true` and exact fields: `action: create` plus `name`, `category`, `quantity` (finite 0–1e9), `unit`, `expiration`, `maintenance` (ISO date or empty/null), `notes`; `update` adds integer `id` and `revision`; `delete` requires only `action`, `confirmed`, `id`, `revision`; `check_reminders` requires only `action`, `confirmed`. Mutations are transactional. Reminder checks produce private local inbox notices (source `supply_inventory`), with duplicate suppression by item/date/type and no automatic eviction. Optional scheduled checks are enabled separately via `/api/field/schedule`. See [Field Toolkit](FIELD_TOOLKIT.md).
+
+### Private trip plans (16F)
+
+Authenticated GET/POST `/api/field/trip-plans`, no query parameters. GET returns up to 100 plans, UTC server snapshot, derived overdue flags and local monitor status. POST requires exact fields and `confirmed: true`: `create` with `name`, `destination`, `route`, `contact`, `departure`, `expected_return`, `interval_minutes`, `grace_minutes`; `update` adds `id` and `revision` and is draft-only; `arm`, `complete`, `cancel`, `delete` require `id` and `revision`; `checkin` also requires `location` (operator-reported text, possibly empty). UTC offset required for dates; return must follow departure within 365 days. No remote delivery; worker creates private `trip_plan` notices only for armed plans. See [Field Toolkit](FIELD_TOOLKIT.md).
+
+
+### Experimental NOAA Weather Radio sample (16G)
+
+`POST /api/weather/same/analyze` (private loopback only) accepts exactly `id` (current completed NOAA-channel NFM capture), `counties` (array of 1–31 unique six-digit strings), `confirmed` (true). Capture and audio use the existing radio endpoints. Analysis is bounded and may create a private inbox notice only for a recent, matched, in-window non-test header with at least two distinct identical bursts and no conflicting decoded header. Does not accept raw header strings or arbitrary audio. Returns candidate headers with source, event code, geographic codes, issue/purge UTC, repeat count, match and notice state; no live monitoring, authenticity guarantee or remote delivery. See [NOAA Radio guide](NOAA_WEATHER_RADIO.md).
+
+### Private field schedule (16H)
+
+Authenticated GET/POST `/api/field/schedule`, no query parameters. GET returns up to 500 entries, server UTC snapshot, inventory settings and monitor status. POST requires `confirmed: true` and exact fields: `create` with `title`, `kind` (event/task/alarm/birthday/anniversary/rotation), `start` (ISO date/time with explicit offset, 2000–2099), `repeat` (none/daily/weekly/yearly), `notify` (boolean); `update` adds `id`, `revision` and cannot edit a timer or completed task. `delete`, `complete` (task only), `disarm` require `id`, `revision`. `timer` requires title and integer `seconds` (1–604800). `import` accepts 1–100 objects with title/start/repeat, saved unarmed. `inventory` requires boolean `enabled`. Worker writes private `field_schedule` inbox notices and advances due marker atomically. No remote delivery; repeats are fixed UTC, and inventory checks use server local dates. See [Field Toolkit](FIELD_TOOLKIT.md).
+
+### Emergency Medical ID
+
+Authenticated GET/POST `/api/field/medical-id` with no query parameters. GET returns `revision`, `enabled`, and `fields`. POST requires exact `action`, integer `revision`, and `confirmed: true`; `save` additionally requires boolean `enabled` and a bounded `fields` object (allowed keys name, birth_year, allergies, medications, conditions, contact, other). `disable` retains fields, `delete` clears them; stale revisions are rejected. Authenticated GET `/api/field/medical-id/print` returns an inert printable HTML document if fields exist. Separately, exact GET `/medical-id` returns the selected document only when explicitly enabled, with loopback host and same-origin request checks, no embedding, and no-store. No public JSON endpoint or guest listener registration. See [Field Toolkit](FIELD_TOOLKIT.md) for privacy boundaries.

@@ -4,6 +4,9 @@
           <button class="weather-tab" id="weather-tab-dashboard" type="button" role="tab" aria-selected="true" aria-controls="weather-panel-dashboard" tabindex="0" data-weather-tab="dashboard">Dashboard</button>
           <button class="weather-tab" id="weather-tab-sensors" type="button" role="tab" aria-selected="false" aria-controls="weather-panel-sensors" tabindex="-1" data-weather-tab="sensors">Stations &amp; Sensors</button>
           <button class="weather-tab" id="weather-tab-history" type="button" role="tab" aria-selected="false" aria-controls="weather-panel-history" tabindex="-1" data-weather-tab="history">History</button>
+          <button class="weather-tab" id="weather-tab-same" type="button" role="tab" aria-selected="false" aria-controls="weather-panel-same" tabindex="-1" data-weather-tab="same">NOAA Radio</button>
+          <button class="weather-tab" id="weather-tab-storm" type="button" role="tab" aria-selected="false" aria-controls="weather-panel-storm" tabindex="-1" data-weather-tab="storm">Storm &amp; fire weather</button>
+          <button class="weather-tab" id="weather-tab-tides" type="button" role="tab" aria-selected="false" aria-controls="weather-panel-tides" tabindex="-1" data-weather-tab="tides">Tide tables</button>
         </div>
         <section class="weather-tab-panel" id="weather-panel-dashboard" role="tabpanel" aria-labelledby="weather-tab-dashboard">
           <div class="panel weather-head-panel">
@@ -181,6 +184,75 @@
             <div class="weather-chart-wrap"><canvas id="weather-chart" width="880" height="260" role="img" aria-label="Historical observations trend. The readings table below contains the exact values.">Historical weather chart requires canvas support. Use the data table below.</canvas><p id="weather-chart-empty" class="small muted">No saved data for this period and metric.</p></div>
             <div class="weather-history-actions"><span id="weather-history-status" class="small muted" role="status" aria-live="polite">Choose a station to view history.</span><a id="weather-export" class="btn outline" href="#" download="openrf-weather-history.csv" aria-disabled="true" title="Exports up to 50,000 most recent saved records, even beyond the chart window">Export CSV · up to 50k</a></div>
             <div class="weather-table-wrap"><table class="weather-history-table"><thead><tr><th>Recorded UTC</th><th>Origin</th><th>Temperature</th><th>Wind</th><th>Humidity</th><th>Rain interval</th><th>Pressure</th><th>PM2.5</th><th>PM10</th><th>CO₂</th></tr></thead><tbody id="weather-history-rows"><tr><td colspan="10">No weather observations saved.</td></tr></tbody></table></div>
+          </div>
+        </section>
+        <section class="weather-tab-panel" id="weather-panel-storm" role="tabpanel" aria-labelledby="weather-tab-storm" hidden>
+          <div class="panel weather-section" id="weather-storm-card">
+            <div class="panel-title"><h3>Local storm &amp; fire-weather estimates</h3><span class="pill">ON DEMAND · UNVERIFIED</span></div>
+            <p>Check saved station observations. Not an official forecast, wildfire detector, Red Flag Warning or safety system. Missing data or no warning is not an all-clear. No automatic checks or receiver starts.</p>
+            <button class="btn outline" type="button" id="weather-storm-stations">Refresh saved stations</button>
+            <label>Station<select class="field" id="weather-storm-station"><option value="">Select saved station</option></select></label>
+            <p class="small muted">Pressure compares the latest sample with a matching reported source and session 2.5–3.5 hours earlier. Use a stationary calibrated instrument with unchanged pressure reference. VPD estimates atmospheric drying demand, not fuel moisture.</p>
+            <div class="weather-input-grid">
+              <label>Pressure drop (hPa)<input class="field" id="weather-storm-drop" type="number" min="0.1" max="50" step="0.1" value="3"></label>
+              <label>Temperature at least (°F)<input class="field" id="weather-storm-temp" type="number" min="32" max="122" step="any" value="85"></label>
+              <label>Humidity at most (%)<input class="field" id="weather-storm-rh" type="number" min="0" max="100" step="any" value="20"></label>
+              <label>Sustained wind at least (mph)<input class="field" id="weather-storm-wind" type="number" min="0" max="268.43" step="any" value="20"></label>
+              <label>Maximum sample age (minutes)<input class="field" id="weather-storm-age" type="number" min="1" max="120" step="any" value="15"></label>
+            </div>
+            <p class="small muted">Illustrative editable thresholds only; fire-weather check requires all three conditions in one sample. Warnings require an active matching recorder and recent eligible samples. Settings are temporary, not scheduled.</p>
+            <label class="weather-alerts-toggle"><input type="checkbox" id="weather-storm-enabled"> Evaluate local thresholds on explicit check</label>
+            <label class="weather-alerts-toggle"><input type="checkbox" id="weather-storm-sound"> Optional local chime for a threshold match</label>
+            <div class="button-line"><button class="btn primary" type="button" id="weather-storm-check">Check saved observations</button><button class="btn outline" type="button" id="weather-storm-history">Open pressure history chart</button><button class="btn outline" type="button" id="weather-storm-save" disabled>Save reviewed warning to inbox</button></div>
+            <p id="weather-storm-status" role="status" aria-live="polite">Select a saved station.</p><p id="weather-storm-report">No analysis performed.</p><p id="weather-storm-warning" role="status" aria-live="polite"></p>
+          </div>
+          <div class="panel weather-section" id="weather-storm-lightning-card">
+            <h3>Lightning bridge snapshot</h3><p>Compatible OpenRF Hazard Serial v1 hardware only. One explicitly authorized read; no continuous lightning detection or alerts. Reported distances and identity are unverified.</p>
+            <button class="btn outline" type="button" id="weather-storm-ports">Refresh USB port inventory</button>
+            <label>USB serial port<select class="field" id="weather-storm-port"><option value="">Select authorized port</option></select></label>
+            <label class="weather-alerts-toggle"><input type="checkbox" id="weather-storm-consent"> Authorize one read from selected bridge</label>
+            <button class="btn primary" type="button" id="weather-storm-lightning">Read lightning snapshot</button><p id="weather-storm-lightning-result" role="status" aria-live="polite">No snapshot requested.</p>
+          </div>
+        </section>
+        <section class="weather-tab-panel" id="weather-panel-same" role="tabpanel" aria-labelledby="weather-tab-same" hidden>
+          <div class="panel weather-section" id="weather-same-card">
+            <div class="panel-title"><h3>NOAA Weather Radio / SAME</h3><span class="pill">EXPERIMENTAL · SAMPLE ONLY</span></div>
+            <p>Receive a short NFM audio sample using a compatible local RTL-SDR and rtl_fm. No continuous monitoring. Use a dedicated emergency weather radio for actual warnings; absence of a decoded message does not mean conditions are safe.</p>
+            <label for="weather-same-frequency">NOAA channel (MHz)</label>
+            <select class="field" id="weather-same-frequency">
+              <option>162.400</option><option>162.425</option><option>162.450</option><option>162.475</option><option>162.500</option><option>162.525</option><option>162.550</option>
+            </select>
+            <p class="small muted">Select the transmitter designated for your area. Coverage and receiver identity are not established by this tool. Shared receiver: stop other SDR/radio operations first.</p>
+            <div class="button-line"><button class="btn primary" type="button" id="weather-same-start">Capture 15-second sample</button><button class="btn outline" type="button" id="weather-same-refresh">Refresh receiver</button></div>
+            <p id="weather-same-status" role="status" aria-live="polite">Receiver not checked. Nothing starts automatically.</p>
+            <audio id="weather-same-audio" controls preload="none" hidden aria-label="Recorded weather radio audio"></audio>
+            <label for="weather-same-counties">SAME location codes (six digits, separated by commas or spaces)</label>
+            <input class="field" id="weather-same-counties" type="text" maxlength="247" placeholder="Enter official codes, including leading zeros" autocomplete="off" spellcheck="false">
+            <p class="small muted">Use official NOAA county/area codes. Leading zero matches a whole county. Code matching is not GPS-based and cannot verify transmitter coverage.</p>
+            <label class="weather-alerts-toggle"><input type="checkbox" id="weather-same-sound"> Play a short local chime for a newly recorded notice (browser audio permission required)</label>
+            <div class="button-line"><button class="btn primary" type="button" id="weather-same-analyze" disabled>Analyze sample / create matching local notice</button><button class="btn outline" type="button" id="weather-same-clear">Clear display</button></div>
+            <p class="small muted">Requires two identical complete headers in distinct bursts, a matching location, valid message time and a recent capture. Test codes do not create warning notices. No automatic forwarding. Message purge time does not indicate the danger is over.</p>
+            <p id="weather-same-analysis-status" role="status" aria-live="polite">No analysis performed.</p><div id="weather-same-results"></div>
+          </div>
+        </section>
+        <section class="weather-tab-panel" id="weather-panel-tides" role="tabpanel" aria-labelledby="weather-tab-tides" hidden>
+          <div class="panel" id="weather-tides-card">
+            <div class="panel-title"><h3>Offline tide tables</h3><span class="pill">NOAA PREDICTIONS</span></div>
+            <p>Predicted astronomical tides, not measured water levels. Storms and local conditions can differ substantially. Not a primary navigation aid.</p>
+            <label for="weather-tides-id">NOAA station ID (seven digits)</label><input class="field" id="weather-tides-id" maxlength="7" inputmode="numeric" placeholder="e.g. 9414290">
+            <label for="weather-tides-year">Prediction year (UTC)</label><input class="field" type="number" min="1900" max="2100" id="weather-tides-year">
+            <label><input type="checkbox" id="weather-tides-hourly"> Also request hourly predictions (eligible stations only)</label>
+            <label><input type="checkbox" id="weather-tides-confirm"> Allow an online NOAA download and replacement of this station-year pack (including its hourly series)</label>
+            <button class="btn primary" type="button" id="weather-tides-download">Download / refresh pack</button>
+            <p class="small muted">Build a regional collection by saving station IDs and years individually. If hourly retrieval fails, retry high/low only. A failed download retains the old pack.</p>
+            <button class="btn outline" type="button" id="weather-tides-refresh">Load saved packs (offline)</button>
+            <label for="weather-tides-pack">Saved station and year</label><select class="field" id="weather-tides-pack"><option value="">Load saved packs</option></select>
+            <p id="weather-tides-meta" class="small muted"></p>
+            <div class="button-line"><button class="btn outline" type="button" id="weather-tides-favorite" disabled>Toggle favorite</button><button class="btn outline" type="button" id="weather-tides-delete" disabled>Delete pack</button><button class="btn outline" type="button" id="weather-tides-map" disabled>Show station on map</button></div>
+            <label for="weather-tides-date">UTC date</label><input class="field" id="weather-tides-date" type="date">
+            <button class="btn primary" type="button" id="weather-tides-show" disabled>Show daily predictions</button>
+            <p id="weather-tides-status" role="status" aria-live="polite">No pack loaded.</p>
+            <div id="weather-tides-results"></div><div id="weather-tides-curve"></div><p id="weather-tides-astro" class="small muted"></p>
           </div>
         </section>
       </section>

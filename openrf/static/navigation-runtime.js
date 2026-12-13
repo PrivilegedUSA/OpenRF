@@ -495,6 +495,7 @@ function cameraApproachSpeak(text){
     navigationSilence();
     const phrase=new window.SpeechSynthesisUtterance(text.slice(0,250));
     phrase.lang='en-US';phrase.rate=0.95;phrase.volume=1;
+    window.OpenRFMediaPriority?.pause();
     window.speechSynthesis.speak(phrase);
     state.navCameraAlertLastVoice=Date.now();
     return true;
@@ -1729,6 +1730,7 @@ function navigationSpeak(text){
     const phrase=new window.SpeechSynthesisUtterance(text.slice(0,300));
     phrase.lang='en-US';phrase.rate=0.95;phrase.volume=1;
     phrase.onerror=()=>{$('map-voice-status').textContent='Speech playback failed; use the on-screen directions.';};
+    window.OpenRFMediaPriority?.pause();
     window.speechSynthesis.speak(phrase);
     state.navVoiceLastTurnAt=Date.now();
     return true;
@@ -3912,6 +3914,7 @@ function updateMap() {
   window.OpenRFAprsMap?.vector(state.map);
   window.OpenRFJournalMap?.vector(state.map);
   window.OpenRFAnimalMap?.vector(state.map);
+  window.OpenRFTideMap?.vector(state.map);
   window.OpenRFMapIntelligence?.vector(state.map);
 }
 function switchToRasterMap(reason) {
@@ -4145,6 +4148,7 @@ function startRasterMap(reason, view = null) {
       window.OpenRFAprsMap?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFJournalMap?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFAnimalMap?.raster(nextPins,raster,width,height,worldPixel);
+      window.OpenRFTideMap?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFMapIntelligence?.raster(nextPins,raster,width,height,worldPixel);
       pins.replaceChildren(nextPins);
       renderAreaOverlay();

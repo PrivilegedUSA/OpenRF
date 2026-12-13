@@ -5,6 +5,8 @@ from urllib.parse import parse_qs, urlparse
 from ..router import Route
 from ..optional_features import service_running
 from ..weather import WeatherError
+from .. import weather_same, tide_tables
+from ..radio import RadioError
 from ..weather_recording import WeatherRecordingError
 from ..weather_rtl433 import WeatherReceiverError
 
@@ -164,7 +166,43 @@ def post_rtl433_save(self, body, path):
         return self._error(exc.status, str(exc), exc.code)
 
 
+def post_same_analyze(self, body, path):
+    if self.server.radio_receiver is None:
+        return self._error(503, 'Optional service unavailable: radio_receiver', 'feature_unavailable')
+    if urlparse(self.path).query:
+        raise RequestValidationError('SAME analysis takes no query parameters.')
+    try:
+        return self._json(200, weather_same.analyze(self.repo, self.server.radio_receiver, body))
+    except RadioError as exc:
+        return self._error(exc.status, str(exc), exc.code)
+    except ValueError as exc:
+        return self._error(400, str(exc))
+
+
+def get_tide_packs(self, body, path):
+    if urlparse(self.path).query:
+        raise RequestValidationError('Tide pack list takes no query parameters')
+    return self._json(200, {'packs': tide_tables.listing(self.repo)})
+
+
+def get_tide_day(self, body, path):
+    params = parse_qs(urlparse(self.path).query, keep_blank_values=True)
+    if set(params) != {'station','year','date'} or any(len(v) != 1 for v in params.values()):
+        raise RequestValidationError('Choose one station, year and date')
+    return self._json(200, tide_tables.day(self.repo, params['station'][0], request_int(params['year'][0], 'Invalid year'), params['date'][0]))
+
+
+def post_tide_packs(self, body, path):
+    if urlparse(self.path).query:
+        raise RequestValidationError('Tide pack operation takes no query parameters')
+    return self._json(200, tide_tables.change(self.repo, body))
+
+
 ROUTES = (
+    Route('GET', '/api/weather/tides/packs', get_tide_packs),
+    Route('GET', '/api/weather/tides/day', get_tide_day),
+    Route('POST', '/api/weather/tides/packs', post_tide_packs),
+    Route('POST', '/api/weather/same/analyze', partial(post_same_analyze, path='/api/weather/same/analyze')),
     Route('GET', '/api/weather/status', partial(get_status, path='/api/weather/status')),
     Route('GET', '/api/weather/stations', partial(get_stations, path='/api/weather/stations')),
     Route('GET', '/api/weather/alerts', partial(get_alerts, path='/api/weather/alerts')),

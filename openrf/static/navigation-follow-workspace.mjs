@@ -16,6 +16,7 @@ function navigationSpeak(text){
     const phrase=new window.SpeechSynthesisUtterance(text.slice(0,300));
     phrase.lang='en-US';phrase.rate=0.95;phrase.volume=1;
     phrase.onerror=()=>{$('map-voice-status').textContent='Speech playback failed; use the on-screen directions.';};
+    window.OpenRFMediaPriority?.pause();
     window.speechSynthesis.speak(phrase);
     state.navVoiceLastTurnAt=Date.now();
     return true;
