@@ -68,6 +68,25 @@
             <div class="table-scroll"><table class="data-table sdr-analysis-table" aria-label="Recorded RF baseline changes"><thead><tr><th>Frequency MHz</th><th>Baseline dB*</th><th>Later dB*</th><th>Change dB</th><th>Threshold result</th></tr></thead><tbody id="sdr-anomaly-rows"></tbody></table></div>
             <p class="muted small">* Arithmetic means of reported uncalibrated dB. Only cutoff crossings also meeting the change threshold are labeled. No missing bins are treated as absent signals. The report is private and explicitly exported; it includes the setup note, not automatic coordinates. No background monitoring or alerts.</p>
           </details>
+          <details class="sdr-compare-details sdr-history-details" id="rf-bearing-panel"><summary>Authorized beacon bearing exercise</summary>
+            <p class="muted small">Use only a fixed exercise beacon you own or have explicit authorization to locate. Enter measured true antenna headings, not RSSI-derived bearings. Observer coordinates and angular/position bounds are operator reports. No automatic scanning, GPS, tracking or transmission. Online map tiles may disclose the viewed area.</p>
+            <label class="switchline"><input type="checkbox" id="rf-bearing-authorized"> I confirm this is an authorized fixed-beacon exercise.</label>
+            <div class="sdr-history-controls">
+              <label>Observer latitude<input class="field" id="rf-bearing-latitude" type="number" min="-80" max="80" step="any" inputmode="decimal"></label>
+              <label>Observer longitude<input class="field" id="rf-bearing-longitude" type="number" min="-179.8" max="179.8" step="any" inputmode="decimal"></label>
+              <label>Measured true heading (°)<input class="field" id="rf-bearing-heading" type="number" min="0" max="360" step="any" inputmode="decimal"></label>
+              <label>Antenna offset from heading (°; signed)<input class="field" id="rf-bearing-offset" type="number" min="-180" max="180" step="any" inputmode="decimal"></label>
+              <label>Angular uncertainty (±°, include compass/antenna error)<input class="field" id="rf-bearing-uncertainty" type="number" min="1" max="45" step="any" inputmode="decimal"></label>
+              <label>Observer position uncertainty (m)<input class="field" id="rf-bearing-accuracy" type="number" min="1" max="500" step="any" inputmode="decimal"></label>
+              <label>Measured frequency (MHz)<input class="field" id="rf-bearing-frequency" type="number" min="0.001" max="30000" step="any" inputmode="decimal"></label>
+              <label>Observation UTC (YYYY-MM-DDTHH:MM:SSZ)<input class="field" id="rf-bearing-utc" maxlength="20" placeholder="2026-12-13T12:00:00Z"></label>
+            </div>
+            <div class="sdr-actions"><button class="btn outline" type="button" id="rf-bearing-add">Add measured observation</button></div>
+            <div class="table-scroll"><table class="data-table" aria-label="Operator bearing observations"><thead><tr><th>UTC</th><th>Observer coordinates &amp; uncertainty</th><th>True bearing</th><th>Frequency</th><th>Action</th></tr></thead><tbody id="rf-bearing-rows"></tbody></table></div>
+            <label>Plot half-width around first observer (m; 100–10000, not a range estimate)<input class="field" type="number" id="rf-bearing-extent" min="100" max="10000" step="any"></label>
+            <div class="sdr-actions"><button class="btn primary" type="button" id="rf-bearing-run">Compare bearing bounds</button><button class="btn outline" type="button" id="rf-bearing-show" disabled>Show on existing map</button><button class="btn outline" type="button" id="rf-bearing-export" disabled>Export private JSON</button><button class="btn outline" type="button" id="rf-bearing-clear">Clear exercise</button></div>
+            <p class="small muted" id="rf-bearing-status" role="status">Add two or more measured bearings for the same fixed beacon.</p><p class="small muted">Conditional geometric overlap only; not a confidence region, verified source position or estimated distance. Blue dots are observers. Amber dashed lines show bearings and plotting boundary; amber shading shows overlap. Data stays in page memory unless explicitly exported. Exports include private coordinates.</p>
+          </details>
           <details class="sdr-compare-details sdr-history-details" id="sdr-history-details"><summary>Recorded frequency history across saved sweeps</summary>
             <p class="muted small">Review one <strong>exact frequency-bin center</strong> across completed, locally saved RTL-SDR captures. This loads historical recordings only when you press Analyze. No receiver scanning, signal classification, source tracking, interpolation, or location estimation.</p>
             <div class="sdr-history-controls">

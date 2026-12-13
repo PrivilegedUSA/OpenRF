@@ -90,6 +90,8 @@ function updateMap() {
   window.OpenRFJournalMap?.vector(state.map);
   window.OpenRFAnimalMap?.vector(state.map);
   window.OpenRFTideMap?.vector(state.map);
+  window.OpenRFBearingMap?.vector(state.map);
+  window.OpenRFDroneSample?.vector(state.map);
   window.OpenRFMapIntelligence?.vector(state.map);
 }
 function switchToRasterMap(reason) {
@@ -324,6 +326,8 @@ function startRasterMap(reason, view = null) {
       window.OpenRFJournalMap?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFAnimalMap?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFTideMap?.raster(nextPins,raster,width,height,worldPixel);
+      window.OpenRFBearingMap?.raster(nextPins,raster,width,height,worldPixel);
+      window.OpenRFDroneSample?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFMapIntelligence?.raster(nextPins,raster,width,height,worldPixel);
       pins.replaceChildren(nextPins);
       renderAreaOverlay();

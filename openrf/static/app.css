@@ -3200,7 +3200,7 @@ body.map-workspace .topbar button {border:0!important;}
 .ham-operating h4{margin:14px 0 6px}.ham-operating .button-line{flex-wrap:wrap}
 @media(max-width:480px){.ham-op-grid,.ham-frequency-display{grid-template-columns:1fr}}
 
-@media(min-width:881px){#page-hamradio .ham-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:881px){#page-hamradio .ham-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .ham-aprs-results{max-height:26rem;overflow:auto}.ham-aprs-results>div{padding:.65rem 0;border-bottom:1px solid var(--line, #29414a);overflow-wrap:anywhere;white-space:pre-wrap}
 
 /* Explicit, unverified APRS snapshot (no tracking). */
@@ -3587,3 +3587,7 @@ body.map-workspace .topbar .feature-search-open{pointer-events:auto;background:#
 #weather-tides-card .field,#weather-tides-card .btn{min-height:44px;max-width:100%}
 #weather-tides-results,#weather-tides-curve{min-width:0}
 #weather-tides-curve svg{max-width:640px;display:block}
+
+.winlink-stack{display:grid;gap:12px;min-width:0;margin-block:12px}.winlink-panel label{display:grid;gap:6px;min-width:0}.winlink-panel input[type=checkbox]{justify-self:start}.winlink-panel .field{width:100%;min-width:0}.winlink-panel .button-line{flex-wrap:wrap}.winlink-panel button{min-height:44px}.winlink-panel .winlink-record{border:1px solid currentColor;border-radius:8px;padding:12px;min-width:0;overflow-wrap:anywhere}.winlink-panel pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin-block:8px}.winlink-panel details{overflow-wrap:anywhere}
+
+#hamstudy-answers>.btn{white-space:normal;text-align:left;min-height:44px;overflow-wrap:anywhere} #ham-panel-study p{overflow-wrap:anywhere}

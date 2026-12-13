@@ -29,7 +29,21 @@
           <p class="muted small">LE-only BlueZ scan requires a Linux-visible Bluetooth controller. WSL normally cannot use Windows built-in Bluetooth. Scan results may include cached BlueZ properties and randomized device addresses. No pairing, connecting or automatic recording.</p>
           <button type="button" class="btn outline" id="scan-ble-once">Scan nearby LE devices once</button>
           <p class="muted small" id="ble-scan-status" role="status" aria-live="polite">No BLE scan requested. Addresses and RSSI will only appear from an actual Linux BlueZ scan.</p>
+          <div class="panel" id="tracker-safety-panel" aria-label="Unwanted tracker safety review">
+            <div class="panel-title"><h3>Unwanted tracker safety review</h3></div>
+            <p class="small muted">Experimental: checks a reported FCB2 tracker-accessory service-data marker, not a confirmed tracker or owner. Cached properties, rotating addresses and unsupported devices limit detection. No scan result proves safety or stalking.</p>
+            <div class="capture-actions"><button type="button" class="btn outline" id="tracker-safety-start">Start private review</button><button type="button" class="btn outline" id="tracker-safety-clear" disabled>Clear / stop review</button></div>
+            <p class="small" id="tracker-safety-status" role="status" aria-live="polite">Review off. Use Start, then request individual LE scans above.</p>
+            <p class="small muted">Review retains only aggregate scan counts in memory for up to 30 minutes; no device identifiers, routes, exports or automatic scans. For a suspected unwanted tracker, use your phone's built-in safety alerts, seek a safe place and contact local authorities if needed. Do not confront a suspected person.</p>
+          </div>
           <div id="live-ble-results" class="wifi-results"><div class="empty">No BLE devices retrieved. Results are not saved or mapped until you choose Save.</div></div>
         </div>
+        <div class="panel" id="rid-panel"><div class="panel-title"><h3>Drone Remote ID — Nearby Drones</h3><span class="pill amber">EXPERIMENTAL SAMPLE</span></div>
+          <p class="small muted">Aircraft location reports from compatible legacy BLE service-data property events. Not authenticated or confirmed live. BlueZ may return cached data, omit messages or use unsupported formatting. Does not decode pilot locations or identifiers, connect to drones, or detect all aircraft.</p>
+          <label class="switchline"><input type="checkbox" id="rid-confirm"> Enable a private on-demand aircraft-only sample</label>
+          <div class="capture-actions"><button type="button" class="btn outline" id="rid-scan" disabled>Sample Remote ID once</button><button type="button" class="btn outline" id="rid-show" disabled>Show sample on existing map</button><button type="button" class="btn outline" id="rid-clear">Clear / stop</button></div>
+          <p class="small" id="rid-status" role="status">Off. No sample.</p>
+          <div class="table-scroll"><table class="data-table"><thead><tr><th>Reported aircraft position</th><th>Geodetic altitude</th><th>Barometric altitude</th><th>Ground speed</th><th>Ground track</th><th>Reported seconds into hour</th></tr></thead><tbody id="rid-rows"></tbody></table></div>
+          <p class="small muted">No persistent records, exports, tracks or automated alerts. Samples expire two minutes after retrieval; a negative result does not establish clear airspace. Do not use as a collision avoidance or flight safety system.</p></div>
         <div class="panel scanner-records"><div class="panel-title"><h3>Available measurement records</h3><span id="scan-count" class="pill">0 readings</span></div><div id="signal-table" class="table-scroll"></div></div>
       </section>

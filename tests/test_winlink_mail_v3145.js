@@ -1,0 +1,3 @@
+const assert=require('node:assert/strict');const {labels,handoffText,template}=require('../openrf/static/winlink-mail.js');
+assert.match(labels.queued_not_sent,/not sent/);assert.match(labels.handed_off_unverified,/unverified/);assert.match(labels.received_operator_reported,/operator reported/);
+assert.equal(handoffText({address:'TEST',subject:'Subject',message:'Body\n2'}),'To: TEST\nSubject: Subject\n\nBody\n2');assert.match(template('checkin'),/Next planned check-in/);assert.match(template('incident'),/Assistance requested/);console.log('PASS local Winlink labels, handoff and blank templates');

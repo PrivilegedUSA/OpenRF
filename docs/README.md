@@ -12,7 +12,7 @@ Start with the [project README](../README.md), [roadmap](../ROADMAP.md), [featur
 | Maps and navigation | [Offline maps](OFFLINE_MAPS.md), [tile imports](TILE_ZIP_IMPORT.md), [Valhalla](LOCAL_VALHALLA_WSL.md), [routing regions](VALHALLA_ROUTING_REGIONS.md) |
 | Cellular data | [Reference](CELLULAR_REFERENCE.md), [FCC nationwide](FCC_NATIONWIDE.md), [compiler](FCC_COVERAGE_COMPILER.md), [downloads](COVERAGE_DOWNLOADS.md), [distribution](COVERAGE_DISTRIBUTION.md) |
 | Messaging and network | [Meshtastic](MESHTASTIC_SETUP.md), [MeshCore](MESHCORE_INTEGRATION_PLAN.md), [Reticulum](RETICULUM_LAN_AND_REPOSITORIES.md), [Wi-Fi driver](NATIVE_WIFI_DRIVER.md), [Bluetooth sharing](BLUETOOTH_FILE_SHARING.md) |
-| Radio and hardware | [Sensor connections](SENSOR_CONNECTIONS.md), [USB protocol](USB_SERIAL_PROTOCOL.md), [Ham radio](AMATEUR_RADIO_ROADMAP.md), [CAT](HAM_CAT.md), [APRS](HAM_APRS.md), [operating](HAM_OPERATING.md), [hardware validation](HAM_HARDWARE_VALIDATION.md), [radar roadmap](RADAR_RECEIVER_ROADMAP.md) |
+| Radio and hardware | [Sensor connections](SENSOR_CONNECTIONS.md), [USB protocol](USB_SERIAL_PROTOCOL.md), [Ham radio](AMATEUR_RADIO_ROADMAP.md), [Logbook](HAM_LOGBOOK.md), [Exam and Morse](HAM_STUDY.md), [CAT](HAM_CAT.md), [APRS](HAM_APRS.md), [operating](HAM_OPERATING.md), [hardware validation](HAM_HARDWARE_VALIDATION.md), [radar roadmap](RADAR_RECEIVER_ROADMAP.md) |
 | Emergency and field tools | [Survival Library](SURVIVAL_LIBRARY.md), [library validation](SURVIVAL_LIBRARY_VALIDATION.md), [emergency roadmap](EMERGENCY_AND_BROADCAST_ROADMAP.md), [Field Toolkit](FIELD_TOOLKIT.md) |
 | Plans and legal | [Phase 0](PHASE_0_ROADMAP.md), [expansion](EXPANSION_ROADMAP.md), [third-party notices](THIRD_PARTY.md), [map attribution](OPENRF_MAP_STYLE_NOTICES.md), [legacy Android](../legacy/README.md) |
 
@@ -50,4 +50,9 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 
 - [Offline tide tables](OFFLINE_TIDE_TABLES.md) — NOAA predictions and local station-year packs.
 
+- [Bluetooth unwanted-tracker safety review](TRACKER_SAFETY.md): experimental on-demand aggregate marker checks.
+- [Authorized beacon bearing exercises](RF_BEARING.md): manual observations and conditional overlap on the existing map.
 - [RF baseline comparisons](RF_BASELINE.md): strict recorded sweep comparisons and limits.
+
+- [Winlink radio email](WINLINK_MAIL.md): private local mailbox and manual Pat handoff.
+- [Drone Remote ID](DRONE_REMOTE_ID.md): experimental aircraft-only legacy BLE samples and temporary map overlay.

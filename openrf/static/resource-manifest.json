@@ -114,6 +114,7 @@
   "/static/reticulum-files.js": "reticulum-files.js",
   "/static/reticulum-tabs.js": "reticulum-tabs.js",
   "/static/reticulum.js": "reticulum.js",
+  "/static/rf-bearing.js": "rf-bearing.js",
   "/static/road-planning-workspace.mjs": "road-planning-workspace.mjs",
   "/static/route-elevation.js": "route-elevation.js",
   "/static/route_guidance.js": "route_guidance.js",
@@ -135,6 +136,8 @@
   "/static/survival-tabs.js": "survival-tabs.js",
   "/static/tab-session.js": "tab-session.js",
   "/static/thermal.js": "thermal.js",
+  "/static/tracker-safety.js": "tracker-safety.js",
+  "/static/drone-remote-id.js": "drone-remote-id.js",
   "/static/trip-map.js": "trip-map.js",
   "/static/vector-map-renderer.mjs": "vector-map-renderer.mjs",
   "/static/vector-map-workspace.mjs": "vector-map-workspace.mjs",
@@ -149,5 +152,8 @@
   "/static/wifi-quick.js": "wifi-quick.js",
   "/static/wifi_halow.js": "wifi_halow.js",
   "/static/wireless-results.mjs": "wireless-results.mjs",
-  "/static/wireless_channels.js": "wireless_channels.js"
+  "/static/wireless_channels.js": "wireless_channels.js",
+  "/static/winlink-mail.js": "winlink-mail.js",
+  "/static/ham-logbook.js": "ham-logbook.js",
+  "/static/ham-study.js": "ham-study.js"
 }

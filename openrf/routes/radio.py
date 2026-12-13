@@ -8,7 +8,7 @@ from .. import chirp_channels
 from .. import ham_aprs_plan
 from .. import ham_bluetooth
 from .. import ham_cat
-from .. import ham_operating
+from .. import ham_operating, winlink_mail, ham_logbook
 from urllib.parse import urlparse
 
 def get_radio_cat_readiness(self, body, path):
@@ -230,7 +230,35 @@ def post_aprs_action(self, body, route_match):
         return self._json(200, manager.stop() if action == 'stop' else manager.clear())
     return self._error(400, 'Unsupported APRS operation')
 
+def get_winlink_mail(self, body):
+    if urlparse(self.path).query:
+        raise RequestValidationError('Winlink mailbox accepts no query parameters')
+    return self._json(200, winlink_mail.listing(self.repo))
+
+
+def post_winlink_mail(self, body):
+    if urlparse(self.path).query:
+        raise RequestValidationError('Winlink mailbox accepts no query parameters')
+    return self._json(200, winlink_mail.change(self.repo, body))
+
+
+def get_ham_logbook(self, body):
+    if urlparse(self.path).query:
+        raise RequestValidationError('Ham logbook accepts no query parameters')
+    return self._json(200, ham_logbook.listing(self.repo))
+
+
+def post_ham_logbook(self, body):
+    if urlparse(self.path).query:
+        raise RequestValidationError('Ham logbook accepts no query parameters')
+    return self._json(200, ham_logbook.change(self.repo, body))
+
+
 ROUTES = (
+    Route('GET', '/api/radio/ham-logbook', get_ham_logbook),
+    Route('POST', '/api/radio/ham-logbook', post_ham_logbook, requires_object=True),
+    Route('GET', '/api/radio/winlink', get_winlink_mail),
+    Route('POST', '/api/radio/winlink', post_winlink_mail, requires_object=True),
     Route('GET', '/api/radio/cat/readiness', partial(get_radio_cat_readiness, path='/api/radio/cat/readiness')),
     Route('GET', '/api/radio/aprs/plan', partial(get_radio_aprs_plan, path='/api/radio/aprs/plan')),
     Route('GET', '/api/radio/aprs/status', partial(get_radio_aprs_status, path='/api/radio/aprs/status')),

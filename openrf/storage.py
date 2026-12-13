@@ -237,6 +237,10 @@ class Repository:
             tide_tables.init(db)
             from . import satellite_queue
             satellite_queue.init(db)
+            from . import winlink_mail
+            winlink_mail.init(db)
+            from . import ham_logbook
+            ham_logbook.init(db)
             from . import remote_profiles
             remote_profiles.init(db)
             from . import remote_layouts

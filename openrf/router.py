@@ -63,6 +63,7 @@ JSON_LIMITS: Mapping[str, int] = MappingProxyType({
     '/api/journal/entries/update': 128 * 1024,
     '/api/emergency/backup/inspect': 25 * 1024 * 1024,
     '/api/radio/profiles/import': 300000,
+    '/api/radio/ham-logbook': 128 * 1024,
     '/api/emergency/packs/install': 200000,
     '/api/emergency/library': 24576,
     '/api/radio/aprs/import': 200000,

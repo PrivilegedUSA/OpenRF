@@ -11,6 +11,30 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.147 — Phase 17G ham study and Morse trainer
+
+- Offline original practice examples for three classes, optional bounded NCVEC text import, progress counter exchange and local Morse audio practice. Complete official pools and figure support outstanding. [Guide](docs/HAM_STUDY.md), [validation](docs/RELEASE_0.3.147_TESTS.md). All seven Phase 17 initial batches delivered; next 18A.
+
+## OpenRF v0.3.146 — Phase 17F ham logbook and net control
+
+- Add persistent operator-reported QSO, net participant and ICS-213-style records, search, edits, deletion and bounded ASCII ADI import/export. No transmission or callsign lookup. [Guide](docs/HAM_LOGBOOK.md), [validation](docs/RELEASE_0.3.146_TESTS.md). Next: 17G.
+
+## OpenRF v0.3.145 — Phase 17E local Winlink mailbox
+
+- Private persistent drafts, staged unsent outbox, operator-reported incoming messages and manual Pat handoff; no client execution or transmission. [Guide](docs/WINLINK_MAIL.md), [validation](docs/RELEASE_0.3.145_TESTS.md). Next: 17F.
+
+## OpenRF v0.3.144 — Phase 17D aircraft-only Remote ID sample
+
+- Opt-in legacy BLE location-property decoding and short-lived existing-map overlay; no operator data, identifiers or tracking history. Shared scan lock/rate limit and no save receipt. See [guide](docs/DRONE_REMOTE_ID.md) and [validation](docs/RELEASE_0.3.144_TESTS.md). Next: 17E Winlink radio email.
+
+## OpenRF v0.3.143 — Phase 17C Bluetooth tracker safety review
+
+- Add experimental aggregate FCB2 service-data marker reporting from the existing user-requested BlueZ discovery and a bounded private review. No identifier correlation, background scans, location history, automatic saves or tracker identity claims. [Guide](docs/TRACKER_SAFETY.md), [validation](docs/RELEASE_0.3.143_TESTS.md).
+
+## OpenRF v0.3.142 — Phase 17B authorized bearing exercises
+
+- Add private manual fixed-beacon exercise with true heading, antenna offset, angular and positional uncertainty, frequency and UTC observations. Compare two to eight bearings in a bounded local plotting window; display observer positions, bearing lines and conditional overlap on the existing map, without source pins or confidence claims. Explicit JSON export; no receiver or GPS actions. [Guide](docs/RF_BEARING.md), [validation](docs/RELEASE_0.3.142_TESTS.md).
+
 ## OpenRF v0.3.141 — Phase 17A saved RF baseline comparisons
 
 - Add strict, on-demand pairwise comparison of completed saved RTL-SDR sweeps with matching settings, frame counts and exact grids; require operator-confirmed conditions and explicit thresholds. Report cutoff crossings and relative dB changes, not signal identification or absence. Export private JSON including settings and setup note. Existing general comparison and history retained. [Guide](docs/RF_BASELINE.md), [validation](docs/RELEASE_0.3.141_TESTS.md).

@@ -33,6 +33,18 @@
       "mode": "classic-defer"
     },
     {
+      "path": "/static/rf-bearing.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/tracker-safety.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/drone-remote-id.js",
+      "mode": "classic-defer"
+    },
+    {
       "path": "/static/survey_map.js",
       "mode": "classic-defer"
     },
@@ -386,6 +398,18 @@
     },
     {
       "path": "/static/ham-tabs.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/winlink-mail.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/ham-logbook.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/ham-study.js",
       "mode": "classic-defer"
     },
     {

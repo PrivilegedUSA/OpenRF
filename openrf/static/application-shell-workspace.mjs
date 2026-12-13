@@ -281,6 +281,8 @@ function showPage(page, options = {}) {
   closeMapFeatureInfo();
   if(page!=='map' && !$('map-survey-panel').hidden)setMapSurveyOpen(false);
   if(!VALID_PAGES.has(page))page='map';
+  if(page !== 'scanner' && typeof window !== 'undefined') window.OpenRFTrackerSafety?.clear();
+  if(typeof window !== 'undefined') window.OpenRFDroneSample?.leave(page);
   closeHeaderMessageMenu();
   rememberPage(page);
   if(page!=='map' && state.navFollowId!==null) stopNavigationFollow();

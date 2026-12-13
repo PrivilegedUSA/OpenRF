@@ -1034,6 +1034,7 @@
 :where(:root[data-openrf-theme]) #page-settings .panel fieldset{border:1px solid var(--line);}
 :where(:root[data-openrf-theme]) #field-calculator-result{border:1px solid var(--line);}
 :where(:root[data-openrf-theme]) .field-inventory-item{border-bottom:1px solid var(--line);}
+:where(:root[data-openrf-theme]) .winlink-panel .winlink-record{border:1px solid currentColor;}
 :where(:root[data-openrf-theme]) .surveillance-feed{background:var(--orf-color-101d27,#101d27);border:1px solid var(--orf-color-35616b,#35616b);}
 :where(:root[data-openrf-theme]) .surveillance-feed img{background:var(--orf-color-080d13,#080d13);}
 :where(:root[data-openrf-theme]) .surveillance-feed:fullscreen{background:var(--orf-color-101d27,#101d27);}

@@ -1,0 +1,2 @@
+const assert=require('node:assert/strict');const {fields,describe}=require('../openrf/static/ham-logbook.js');
+assert.equal(Object.keys(fields).length,3);assert(fields.qso.some(f=>f[0]==='rst_rcvd'));assert(fields.net.some(f=>f[0]==='status'));assert(fields.message.some(f=>f[0]==='reply'));assert(describe({kind:'message',content:{message:'<b>literal</b>'}}).includes('<b>literal</b>'));console.log('PASS logbook form contract');

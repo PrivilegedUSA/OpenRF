@@ -57,7 +57,7 @@ class RouteRegistryTests(unittest.TestCase):
         self.assertEqual(ROUTER.json_limit('/api/hardware/hazard/preview'),16384)
         self.assertEqual(ROUTER.json_limit('/api/hardware/power/preview'),16384)
         self.assertEqual(ROUTER.json_limit('/api/hardware/power/read'),4096)
-        self.assertEqual(len(ROUTER.routes),424)  # v0.3.138 adds private tide pack routes.
+        self.assertEqual(len(ROUTER.routes),428)  # v0.3.146 adds private ham logbook routes.
         self.assertEqual(ROUTER.json_limit('/api/animals/profiles'),8192)
         self.assertEqual(ROUTER.json_limit('/api/hardware/remote-profiles'),4096)
         self.assertEqual(ROUTER.json_limit('/api/hardware/remote-layouts'),4096)

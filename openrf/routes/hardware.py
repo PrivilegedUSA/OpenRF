@@ -368,7 +368,8 @@ def ble_scan(self, body):
     from ..drivers.ble_bluez import BleScanUnavailable
     from ..drivers.ble_bluez import scan_once as ble_scan_once
     import time
-    if body:
+    remote_id = body == {'remote_id': True} and type(body.get('remote_id')) is bool
+    if body and not remote_id:
         raise RequestValidationError('BLE scan request takes no client-provided RF data')
     if not self.server.ble_scan_lock.acquire(blocking=False):
         return self._error(409, 'Another BLE scan is already in progress.', 'scan_busy')
@@ -378,7 +379,7 @@ def ble_scan(self, body):
             return self._error(429, 'Wait 15 seconds before another BLE scan.', 'scan_rate_limited')
         self.server.ble_scan_last = now
         try:
-            reply = self.server.ble_receipts.remember(ble_scan_once())
+            reply = ble_scan_once(remote_id=True) if remote_id else self.server.ble_receipts.remember(ble_scan_once())
             status_code = 200
         except BleScanUnavailable as exc:
             reply = {'error': str(exc), 'error_code': exc.code}

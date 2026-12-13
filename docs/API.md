@@ -135,3 +135,7 @@ Authenticated GET/POST `/api/field/schedule`, no query parameters. GET returns u
 ### Emergency Medical ID
 
 Authenticated GET/POST `/api/field/medical-id` with no query parameters. GET returns `revision`, `enabled`, and `fields`. POST requires exact `action`, integer `revision`, and `confirmed: true`; `save` additionally requires boolean `enabled` and a bounded `fields` object (allowed keys name, birth_year, allergies, medications, conditions, contact, other). `disable` retains fields, `delete` clears them; stale revisions are rejected. Authenticated GET `/api/field/medical-id/print` returns an inert printable HTML document if fields exist. Separately, exact GET `/medical-id` returns the selected document only when explicitly enabled, with loopback host and same-origin request checks, no embedding, and no-store. No public JSON endpoint or guest listener registration. See [Field Toolkit](FIELD_TOOLKIT.md) for privacy boundaries.
+
+## Drone Remote ID sample (experimental)
+
+Authenticated `POST /api/ble/scan` with exactly `{"remote_id":true}` requests a bounded aircraft-only sample rather than a normal survey receipt. No client-provided measurements are accepted. See [Remote ID guide](DRONE_REMOTE_ID.md) for limitations.

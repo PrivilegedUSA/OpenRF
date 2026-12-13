@@ -103,10 +103,11 @@ const inventory={
     "lines": 10
   },
   // v0.3.101: intentional Animal Tracking title registration; only title map changed.
+  // v0.3.143: clear private tracker review when leaving Signal analysis.
   "showPage": {
     "file": "application-shell-workspace.mjs",
-    "sha256": "0946c92df0a5c264bd72cf15d13967a47a495325f13680538e3f037969dd906e",
-    "lines": 38
+    "sha256": "7d5acb8a3432f1743f3c51d76d247a77609a4ac277fba3806a87812f09436b04",
+    "lines": 40
   },
   "refresh": {
     "file": "application-shell-workspace.mjs",
@@ -163,10 +164,11 @@ const inventory={
     "sha256": "6f33d9d7049ca5658a1a3ce337fa12033107ed01348650826d31789db0c5d12d",
     "lines": 8
   },
+  // v0.3.143: forward aggregate review result on success or failure.
   "scanBleOnce": {
     "file": "scan-capture-workspace.mjs",
-    "sha256": "2c3a180a6b363f96c483be37733a6e1b91096c9fac666f08c7554dddf909b2f6",
-    "lines": 19
+    "sha256": "5dc9c3986827c1057ffbc6d3141e01f330d93ee3c5ffc11fd266e327404c8e47",
+    "lines": 22
   },
   "saveBleReading": {
     "file": "scan-capture-workspace.mjs",

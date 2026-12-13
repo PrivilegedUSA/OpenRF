@@ -3915,6 +3915,8 @@ function updateMap() {
   window.OpenRFJournalMap?.vector(state.map);
   window.OpenRFAnimalMap?.vector(state.map);
   window.OpenRFTideMap?.vector(state.map);
+  window.OpenRFBearingMap?.vector(state.map);
+  window.OpenRFDroneSample?.vector(state.map);
   window.OpenRFMapIntelligence?.vector(state.map);
 }
 function switchToRasterMap(reason) {
@@ -4149,6 +4151,8 @@ function startRasterMap(reason, view = null) {
       window.OpenRFJournalMap?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFAnimalMap?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFTideMap?.raster(nextPins,raster,width,height,worldPixel);
+      window.OpenRFBearingMap?.raster(nextPins,raster,width,height,worldPixel);
+      window.OpenRFDroneSample?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFMapIntelligence?.raster(nextPins,raster,width,height,worldPixel);
       pins.replaceChildren(nextPins);
       renderAreaOverlay();
@@ -6379,6 +6383,8 @@ function showPage(page, options = {}) {
   closeMapFeatureInfo();
   if(page!=='map' && !$('map-survey-panel').hidden)setMapSurveyOpen(false);
   if(!VALID_PAGES.has(page))page='map';
+  if(page !== 'scanner' && typeof window !== 'undefined') window.OpenRFTrackerSafety?.clear();
+  if(typeof window !== 'undefined') window.OpenRFDroneSample?.leave(page);
   closeHeaderMessageMenu();
   rememberPage(page);
   if(page!=='map' && state.navFollowId!==null) stopNavigationFollow();
@@ -6621,6 +6627,7 @@ function renderBleScan() {
 }
 // Source function: scanBleOnce
 async function scanBleOnce() {
+  const review = typeof window !== 'undefined' ? window.OpenRFTrackerSafety?.beginScan() : null;
   const btn = $('scan-ble-once'); btn.disabled = true; btn.textContent = 'Scanning LE…';
   $('ble-scan-status').textContent = 'Running a short Linux BlueZ LE-only scan; no results saved automatically…';
   const atRequest = state.browserLocation;
@@ -6630,10 +6637,12 @@ async function scanBleOnce() {
   try {
     state.bleScan = await api('/api/ble/scan', 'POST', {});
     state.bleScan.observerAtRequest = position;
+    if (typeof window !== 'undefined') window.OpenRFTrackerSafety?.finishScan(review, state.bleScan);
     $('ble-scan-status').textContent = `${state.bleScan.records.length} LE device event(s) from BlueZ. Retrieval time is not exact advertisement time; nothing saved or mapped.`;
     renderBleScan(); renderMapSurveyPanel();
   } catch(error) {
     state.bleScan = null;
+    if (typeof window !== 'undefined') window.OpenRFTrackerSafety?.finishScan(review, null);
     $('ble-scan-status').textContent = `BLE unavailable: ${error.message}`;
     $('live-ble-results').innerHTML = '<div class="empty">No confirmed LE scan results. Check Bluetooth readiness in Hardware; WSL may lack a Linux-visible controller.</div>';
     flash(error.message, true); renderMapSurveyPanel();

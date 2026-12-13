@@ -60,8 +60,32 @@ def parse_le_scan(text: str) -> list[dict]:
     return list(seen.values())
 
 
+# IETF draft-ietf-dult-accessory-protocol-01: location-enabled service data.
+# Only a literal BlueZ property event counts; device names, manufacturer IDs,
+# RSSI and arbitrary UUID lists are not evidence. No payload or address kept.
+TRACKER_KEY = re.compile(r'^\[CHG\]\s+Device\s+' + ADDRESS +
+                         r'\s+ServiceData(?:\s+|\.)Key:\s*'
+                         r'(?:0000fcb2-0000-1000-8000-00805f9b34fb|0xfcb2|fcb2)\s*$', re.I)
+
+
+def tracker_marker_report(text: str) -> dict:
+    """Report only aggregate presence in bounded BlueZ discovery output."""
+    active = False
+    reported = False
+    for line in ANSI.sub('', text[:250000]).splitlines()[:2000]:
+        line = line.strip()
+        if re.fullmatch(r'(?:Discovery started|Started discovery|\[CHG\] Controller ' + ADDRESS + r' Discovering: yes|Discovering: yes)', line, re.I):
+            active = True
+        elif re.fullmatch(r'(?:Discovery stopped|Stopped discovery|\[CHG\] Controller ' + ADDRESS + r' Discovering: no|Discovering: no)', line, re.I):
+            active = False
+        elif active and TRACKER_KEY.fullmatch(line):
+            reported = True
+    return {'schema': 1, 'marker': 'FCB2_SERVICE_DATA',
+            'reported': reported, 'freshness': 'UNVERIFIED_CACHED_PROPERTIES_POSSIBLE'}
+
+
 def scan_once(*, root: Path = Path('/sys/class/bluetooth'), which=shutil.which,
-              run=subprocess.run, duration_seconds: int = 8) -> dict:
+              run=subprocess.run, duration_seconds: int = 8, remote_id: bool = False) -> dict:
     """Run a single LE-only scan with a fixed command and strict duration.
 
     Discovery stops when the bounded bluetoothctl process exits. The caller
@@ -92,6 +116,11 @@ def scan_once(*, root: Path = Path('/sys/class/bluetooth'), which=shutil.which,
         raise BleScanUnavailable('BlueZ LE discovery could not complete (exit ' + str(response.returncode) + ').', 'scan_failure')
     if not re.search(r'(?:Discovery started|Discovering:\s*yes|Started discovery)', output, re.I):
         raise BleScanUnavailable('BlueZ did not confirm discovery started; no BLE devices can be reported.', 'scan_not_started')
+    if remote_id:
+        from .drone_remote_id import location_report
+        return {'source': 'BLUEZ_REMOTE_ID_SAMPLE',
+                'retrieved_at_utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+                **location_report(response.stdout or '')}
     return {
         'source': 'BLUEZ_BLE', 'controller': availability['controllers'][0],
         'retrieved_at_utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
@@ -102,4 +131,5 @@ def scan_once(*, root: Path = Path('/sys/class/bluetooth'), which=shutil.which,
         'coordinate_meaning': 'No transmitter coordinates; optional saved location is observer position only',
         'privacy': 'LE-only read-only scan. Addresses may rotate; nothing saved automatically. No pairing or connections.',
         'records': parse_le_scan(output),
+        'tracker_safety': tracker_marker_report(response.stdout or ''),
     }

@@ -7,6 +7,9 @@
           <button type="button" role="tab" id="ham-tab-interfaces" aria-controls="ham-panel-interfaces" aria-selected="false" tabindex="-1">Interfaces</button>
           <button type="button" role="tab" id="ham-tab-aprs" aria-controls="ham-panel-aprs" aria-selected="false" tabindex="-1">APRS</button>
           <button type="button" role="tab" id="ham-tab-channels" aria-controls="ham-panel-channels" aria-selected="false" tabindex="-1">Channel Lists</button>
+          <button type="button" role="tab" id="ham-tab-winlink" aria-controls="ham-panel-winlink" aria-selected="false" tabindex="-1">Winlink</button>
+          <button type="button" role="tab" id="ham-tab-logbook" aria-controls="ham-panel-logbook" aria-selected="false" tabindex="-1">Logbook &amp; nets</button>
+          <button type="button" role="tab" id="ham-tab-study" aria-controls="ham-panel-study" aria-selected="false" tabindex="-1">Exam &amp; Morse</button>
         </nav>
         <section class="ham-tab-panel" id="ham-panel-console" role="tabpanel" aria-labelledby="ham-tab-console">
         <div class="panel ham-operating" aria-label="Offline radio operating console">
@@ -184,5 +187,67 @@
           <p id="chirp-status" class="small muted" role="status" aria-live="polite">No radio connection attempted. No channel list imported.</p>
           <div id="chirp-profiles" class="chirp-profiles"></div>
         </div>
+        </section>
+        <section class="ham-tab-panel" id="ham-panel-winlink" role="tabpanel" aria-labelledby="ham-tab-winlink" hidden>
+          <div class="panel winlink-panel">
+            <div class="panel-title"><h3>Winlink radio email</h3><span class="pill">LOCAL ONLY · TX LOCKED</span></div>
+            <p class="small muted">Prepare private messages offline. Pat is a separate optional Winlink client; OpenRF never starts it, connects to a gateway or sends mail. Records are unencrypted and included in database backups.</p>
+            <div class="button-line"><button type="button" class="btn outline" id="winlink-refresh">Load private mailbox / check Pat</button></div>
+            <p id="winlink-status" role="status" class="small muted">Load to view private records.</p>
+            <details><summary>Pat setup and manual handoff</summary><p>Install and configure Pat from its official site (getpat.io). Keep its HTTP interface bound to 127.0.0.1, then start it separately with <code>pat http</code> (or the installed executable name). Open its configured local address, commonly http://127.0.0.1:8080, in a separate browser. Copy reviewed fields into Pat's Compose form; use Pat's Inbox, Outbox and connection status. Confirm callsign/account, authorization, permitted content, gateway, modem and radio settings before connecting. Telnet needs internet; RF modes need compatible equipment and a reachable gateway. No delivery or emergency monitoring is guaranteed.</p></details>
+            <form id="winlink-form" class="winlink-stack">
+              <h4 id="winlink-form-title">New local message</h4>
+              <label>Record type<select class="field" id="winlink-type"><option value="create">Outgoing draft</option><option value="record_incoming">Manually recorded incoming message</option></select></label>
+              <label>Address / callsign (to or from)<input class="field" id="winlink-address" maxlength="160" required></label>
+              <label>Subject<input class="field" id="winlink-subject" maxlength="160" required></label>
+              <div class="button-line"><button type="button" id="winlink-template" class="btn outline">Check-in template</button><button type="button" id="winlink-incident" class="btn outline">Incident message template</button></div>
+              <label>Message<textarea class="field" id="winlink-message" rows="7" maxlength="8000" required></textarea></label>
+              <label>Planned or reported gateway / mode (optional)<input class="field" id="winlink-gateway" maxlength="160"></label>
+              <label><input type="checkbox" id="winlink-confirm" required> Save this unencrypted local record (no transmission).</label>
+              <div class="button-line"><button type="submit" class="btn primary">Save local record</button><button type="button" id="winlink-cancel" class="btn outline">Clear form</button></div>
+            </form>
+            <label>Show<select class="field" id="winlink-filter"><option value="all">All records</option><option value="draft">Drafts</option><option value="queued_not_sent">Local outbox — not sent</option><option value="handed_off_unverified">Reported handoffs — unverified</option><option value="received_operator_reported">Manual inbox — unverified</option></select></label>
+            <div id="winlink-list" class="winlink-stack"></div>
+          </div>
+        </section>
+        <section class="ham-tab-panel" id="ham-panel-logbook" role="tabpanel" aria-labelledby="ham-tab-logbook" hidden>
+          <div class="panel winlink-panel">
+            <h3>Ham logbook &amp; net control</h3>
+            <p class="small muted">Private, unencrypted operator-entered records. No radio transmission, callsign lookup or delivery verification. Use UTC dates and times. ICS-213-style text is not an official signed form.</p>
+            <div class="button-line"><button type="button" class="btn outline" id="hamlog-refresh">Load private log</button></div>
+            <p id="hamlog-status" role="status">Load to view private records.</p>
+            <form id="hamlog-form" class="winlink-stack">
+              <h4 id="hamlog-form-title">New local record</h4>
+              <label>Record type<select class="field" id="hamlog-kind"><option value="qso">Radio contact (QSO)</option><option value="net">Net participant check-in</option><option value="message">ICS-213-style general message</option></select></label>
+              <div id="hamlog-fields" class="winlink-stack"></div>
+              <label><input type="checkbox" id="hamlog-confirm" required> Save unencrypted local record.</label>
+              <div class="button-line"><button class="btn primary" type="submit">Save record</button><button class="btn outline" type="button" id="hamlog-cancel">Clear form</button></div>
+            </form>
+            <details><summary>ADIF contact import / export</summary><p class="small muted">ASCII ADI subset: CALL, QSO_DATE, TIME_ON, FREQ (MHz), MODE, RST_SENT, RST_RCVD, COMMENT. Other record fields are rejected to prevent silent loss. Up to 100 records and 50,000 characters per import; repeated imports append duplicates. Net and message records are not exported.</p>
+              <label>Paste ADI text<textarea class="field" id="hamlog-import-text" rows="5" maxlength="50000"></textarea></label>
+              <div class="button-line"><button class="btn outline" type="button" id="hamlog-import">Import contacts</button><button class="btn outline" type="button" id="hamlog-export">Export all contacts (.adi)</button></div>
+            </details>
+            <label>Show<select id="hamlog-filter" class="field"><option value="all">All records</option><option value="qso">Contacts</option><option value="net">Net participants</option><option value="message">General messages</option></select></label>
+            <label>Search saved records<input class="field" id="hamlog-search" maxlength="160"></label><div class="winlink-stack" id="hamlog-list"></div>
+          </div>
+        </section>
+        <section class="ham-tab-panel" id="ham-panel-study" role="tabpanel" aria-labelledby="ham-tab-study" hidden>
+          <div class="panel winlink-panel winlink-stack">
+            <h3>Amateur radio study</h3><p class="small muted">Offline learning only. Original examples are not official pool questions. Imported content is not authenticated. No radio operation.</p>
+            <label>License class<select class="field" id="hamstudy-class"><option value="T">Technician</option><option value="G">General</option><option value="E">Amateur Extra</option></select></label>
+            <p id="hamstudy-period" class="small"></p>
+            <details><summary>Import official pool text (optional)</summary><p class="small muted">Obtain the latest public-domain question pool and errata from NCVEC (ncvec.org). Copy the question section as plain text, with question IDs and answer keys on separate lines, A.–D. options and ~~ separators. Diagrams are not included; questions referring to them are excluded. Check completeness and withdrawn questions yourself. Reimport after page reload.</p>
+              <label>Pool text<textarea class="field" id="hamstudy-pool-text" rows="6" maxlength="2000000"></textarea></label><button type="button" class="btn outline" id="hamstudy-import">Validate and import</button></details>
+            <p id="hamstudy-status" role="status" aria-live="polite"></p><details><summary>Offline radio fundamentals</summary><p>Ohm’s law: V = I × R. Resistive power: P = V × I = V²/R. Free-space wavelength (m) ≈ 300 / frequency (MHz). Power ratio (dB) = 10 × log10(P2/P1). Verify current privileges and band plans before transmitting.</p></details>
+            <div class="button-line"><button type="button" class="btn primary" id="hamstudy-start">Start practice</button><button type="button" class="btn outline" id="hamstudy-next" disabled>Next question</button></div>
+            <p id="hamstudy-question"></p><div id="hamstudy-answers" class="winlink-stack"></div><p id="hamstudy-feedback" role="status"></p><p id="hamstudy-progress"></p>
+            <div class="button-line"><button type="button" class="btn outline" id="hamstudy-export">Export progress JSON</button></div><label>Restore progress counters (replaces current)<input type="file" class="field" id="hamstudy-progress-file" accept=".json,application/json"></label>
+          </div>
+          <div class="panel winlink-panel winlink-stack"><h3>Morse listening practice</h3><p class="small muted">International Morse letters and digits. Local speaker tones only; start at a comfortable volume. Playback stops on leaving this workspace.</p>
+            <label>Speed (words per minute)<input class="field" type="number" min="5" max="30" step="1" value="15" id="hamstudy-wpm"></label><label>Text (letters and digits)<input class="field" maxlength="40" id="hamstudy-morse-text" placeholder="e.g. CQ TEST"></label>
+            <div class="button-line"><button type="button" class="btn primary" id="hamstudy-play">Play text</button><button type="button" class="btn outline" id="hamstudy-stop">Stop audio</button><button type="button" class="btn outline" id="hamstudy-challenge">New listening challenge</button><button type="button" class="btn outline" id="hamstudy-replay">Replay challenge</button></div>
+            <label>Your answer<input class="field" maxlength="5" id="hamstudy-guess"></label><button type="button" class="btn outline" id="hamstudy-check">Check answer</button><p id="hamstudy-morse-result" role="status"></p><details><summary>Morse alphabet reference</summary><p id="hamstudy-alphabet" style="overflow-wrap:anywhere"></p></details>
+            <p id="hamstudy-audio-status" role="status" aria-live="polite"></p>
+          </div>
         </section>
       </section>
