@@ -70,17 +70,20 @@ class BrowserSessions:
         except (ValueError, UnicodeError):
             return None
 
-    def page(self, signed_in: bool, failed: bool = False):
-        if signed_in:
+    def page(self, signed_in: bool, failed: bool = False, *, pin_enabled: bool = False, open_mode: bool = False):
+        if open_mode:
+            content = '<h1>Open mode</h1><p>Anyone using this local browser can access the owner console. Stop the server and select Personal mode to require sign-in.</p><a class="button" href="/">Return to field console</a>'
+        elif signed_in:
             content = f'''<h1>Owner session</h1><p>You are signed in on this browser.</p>
 <a class="button" href="/">Return to field console</a>
 <form method="post" action="/logout"><input type="hidden" name="csrf" value="{self.form_token}">
 <button type="submit">Sign out</button></form>'''
         else:
             message = '<p role="alert" class="error">Sign-in failed. Check your password or wait before retrying.</p>' if failed else ''
-            content = f'''<h1>Sign in</h1><p>Use the owner password you chose during setup.</p>{message}
+            credential = 'Owner password or PIN' if pin_enabled else 'Owner password'
+            content = f'''<h1>Sign in</h1><p>Use your configured local credential.</p>{message}
 <form method="post" action="/login"><input type="hidden" name="csrf" value="{self.form_token}">
-<label for="password">Owner password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128" autofocus>
+<label for="password">{credential}</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128" autofocus>
 <button type="submit">Sign in</button></form>'''
         return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenRF — Owner access</title><style>
 *{{box-sizing:border-box}}body{{margin:0;background:#101d27;color:#e6eef5;font:17px system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}}main{{width:min(100%,440px);background:#192b38;border:1px solid #3b5060;border-radius:16px;padding:28px}}img{{width:180px;max-width:100%;height:auto}}h1{{font-size:26px}}p{{line-height:1.5;color:#bacbd8}}label{{display:block;margin:18px 0 8px}}input,button,.button{{width:100%;min-height:48px;border:1px solid #536879;border-radius:8px;padding:12px;font:inherit}}input{{background:#101d27;color:#fff}}button,.button{{display:block;text-align:center;background:#27b7a0;color:#082622;font-weight:700;margin-top:16px;text-decoration:none;cursor:pointer}}:focus-visible{{outline:3px solid #f4bf68;outline-offset:3px}}.error{{color:#ffb7ae}}small{{display:block;margin-top:24px;color:#bacbd8}}

@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import __version__, medical_id, browser_password, browser_sessions
+from . import __version__, medical_id, browser_password, browser_sessions, browser_policy
 from .router import Router
 from .static_resources import STATIC_RESOURCES, read_resource
 from .request_errors import RequestValidationError
@@ -377,7 +377,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/logout':
             cookie = sessions.revoke(self.headers)
             return self._send(303, b'', 'text/plain', {'Location': '/login', 'Set-Cookie': cookie})
-        if not self.server.browser_password.verify_password(value):
+        if self.server.browser_mode == 'open':
+            return self._error(403, 'Open mode does not accept credential forms')
+        verifier = self.server.browser_pin if browser_policy.is_pin(value) else self.server.browser_password
+        if verifier is None or not verifier.verify_password(value):
             return self._send(303, b'', 'text/plain', {'Location': '/login?failed=1'})
         cookie = sessions.issue(self.headers)
         return self._send(303, b'', 'text/plain', {'Location': '/', 'Set-Cookie': cookie})
@@ -447,7 +450,12 @@ class Handler(BaseHTTPRequestHandler):
             if (self.path not in ('/login', '/login?failed=1') or not self._same_origin_request()
                     or any(v in ('iframe', 'frame', 'object', 'embed') for v in self.headers.get_all('Sec-Fetch-Dest', []))):
                 return self._error(403, 'Owner login request not allowed')
-            return self._send(200, sessions.page(sessions.valid(self.headers), self.path.endswith('?failed=1')), 'text/html; charset=utf-8')
+            signed_in = sessions.valid(self.headers)
+            if self.server.browser_mode == 'open' and not signed_in:
+                if self.path != '/login' or self.headers.get_all('Sec-Fetch-Dest', []) not in ([], ['document']):
+                    return self._error(403, 'Open mode requires local browser navigation')
+                return self._send(303, b'', 'text/plain', {'Location': '/', 'Set-Cookie': sessions.issue(self.headers)})
+            return self._send(200, sessions.page(signed_in, self.path.endswith('?failed=1'), pin_enabled=self.server.browser_pin is not None, open_mode=self.server.browser_mode == 'open'), 'text/html; charset=utf-8')
         # A single inert, explicitly enabled, loopback-only emergency document.
         if path == medical_id.PUBLIC_PATH:
             if self.path != medical_id.PUBLIC_PATH or not self._same_origin_request():
@@ -486,7 +494,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error(503, 'Local MapLibre runtime missing')
             return self._error(500, 'Static resource missing or unreadable')
         if path in ('/', '/index.html') and self.server.browser_sessions is not None and self.server.browser_sessions.valid(self.headers):
-            raw = raw.replace(b'<!-- OWNER_SESSION_LINK -->', b'<a class="btn outline" href="/login">Owner session / sign out</a>')
+            label = b'Open mode / security' if self.server.browser_mode == 'open' else b'Owner session / sign out'
+            raw = raw.replace(b'<!-- OWNER_SESSION_LINK -->', b'<a class="btn outline" href="/login">' + label + b'</a>')
         return self._send(200, raw, resource.mime, cache_control=resource.cache_control)
 
     def do_POST(self):
@@ -530,6 +539,8 @@ def create_server(repository: Repository, port: int = 8765, *, require_auth: boo
         server.admin_token = new_token() if require_auth else None
         server.browser_password = None
         server.browser_sessions = None
+        server.browser_pin = None
+        server.browser_mode = 'personal'
         server.journal_capture_key = secrets.token_bytes(32)
         lock = restore_exclusive_lock(repository.path)
         lock.__enter__()
@@ -665,7 +676,13 @@ def main():
     parser.add_argument('--db', type=Path, default=DEFAULT_DB, help='Local SQLite database path')
     parser.add_argument('--setup-browser-password', action='store_true', help='Choose a reusable local browser password if not configured')
     parser.add_argument('--reset-browser-password', action='store_true', help='Replace browser password as the local Linux owner')
+    pin_options = parser.add_mutually_exclusive_group()
+    pin_options.add_argument('--set-browser-pin', action='store_true', help='Set optional local PIN interactively')
+    pin_options.add_argument('--clear-browser-pin', action='store_true', help='Remove optional local PIN')
+    parser.add_argument('--browser-mode', choices=('personal', 'open'), help='Persist local browser security mode')
     args = parser.parse_args()
+    if args.reset_browser_password and (args.set_browser_pin or args.browser_mode == 'open'):
+        parser.error('Reset restores Personal mode and removes PIN; configure other options separately')
     if not 1 <= args.port <= 65535:
         parser.error('--port must be between 1 and 65535')
     repo = Repository(args.db)
@@ -676,11 +693,31 @@ def main():
     try:
         password_file = browser_password.password_path(token_path)
         interactive = sys.stdin.isatty() and sys.stderr.isatty()
-        if (args.setup_browser_password or args.reset_browser_password) and not interactive:
+        if (args.setup_browser_password or args.reset_browser_password or args.set_browser_pin or args.clear_browser_pin or args.browser_mode) and not interactive:
             parser.error('Browser password setup/reset requires an interactive terminal')
-        server.browser_password = browser_password.load(password_file)
+        pin_file, mode_file = browser_policy.paths(password_file)
+        # Explicit OS-owner reset is also recovery from an unreadable verifier.
+        if not args.reset_browser_password:
+            server.browser_password = browser_password.load(password_file)
+            server.browser_mode = browser_policy.load_mode(mode_file)
+            if not args.clear_browser_pin:
+                server.browser_pin = browser_password.load(pin_file)
+            if server.browser_password is None and (server.browser_pin is not None or server.browser_mode == 'open'):
+                raise ValueError('Owner password missing; explicit reset required')
         if args.reset_browser_password or (server.browser_password is None and interactive):
             server.browser_password = browser_password.prompt(password_file)
+        if args.reset_browser_password:
+            browser_policy.save_mode(mode_file, 'personal')
+            browser_policy.clear_pin(pin_file)
+        if args.clear_browser_pin:
+            browser_policy.clear_pin(pin_file)
+        if args.set_browser_pin:
+            server.browser_pin = browser_policy.prompt_pin(pin_file)
+        if args.browser_mode:
+            if args.browser_mode == 'open' and input('Open mode allows anyone on this local OS/browser to use the owner console. Type OPEN to confirm: ') != 'OPEN':
+                raise ValueError('Open mode not confirmed')
+            browser_policy.save_mode(mode_file, args.browser_mode)
+            server.browser_mode = args.browser_mode
         if server.browser_password is not None:
             server.browser_sessions = browser_sessions.BrowserSessions(server.server_port)
         publish_token(token_path, server.admin_token)
@@ -695,7 +732,7 @@ def main():
         print(f'OpenRF v{__version__} — http://localhost:{args.port}')
         print(f'Private database: {repo.path}')
         if server.browser_password is not None:
-            print('OpenRF sign-in page: use your chosen reusable owner password.', flush=True)
+            print('OpenRF browser mode: ' + server.browser_mode + (' (PIN enabled)' if server.browser_pin is not None else ''), flush=True)
         else:
             print(f'Non-interactive launch without browser password; developer credential file: {token_path}', flush=True)
             print('For normal browser testing, start interactively once to choose a reusable password.', flush=True)

@@ -31,9 +31,21 @@ Select Owner session / sign out in the sidebar. Sign-out does not lock the devic
 | Batch | Acceptance target |
 |---|---|
 | B | Initial native login/session delivered; first-run graphical provisioning and device name remain outstanding. |
-| C | Owner credential changes, PIN policy, offline recovery and restart behavior; no recoverable plaintext passwords. Open mode explicit and loopback-only, Personal mode default; no weaker fallback after setup. |
+| C | Initial optional PIN, explicit persisted Open/Personal mode and OS-owner recovery delivered in v0.3.160; in-app credential changes remain pending. |
 | D | Manual/startup/idle locking, clock screen, and explicit limited Medical ID access. Block private API use by locked browser sessions; background services continue. |
 | E | Shared mode, user management, role permissions and audited per-resource authorization/data boundaries. Do not enable Shared mode until all private routes and stores are scoped or restricted. |
 | F | Kiosk/display dim and sleep interfaces, credential migration/backup boundaries, end-to-end security and recovery checks; physical power behavior remains hardware-blocked. |
 
 These batches are planning boundaries, not claims of implementation. Review session design and the complete route inventory before B; do not replace the current gate with UI-only protection. The first acceptance milestone is a reusable testing login; the final milestone is no terminal credential retrieval or setup during routine finished-device use. Keep Feature Completion & Integration after this workstream.
+
+## C — Owner PIN and browser modes (v0.3.160)
+
+Stop OpenRF before each command; commands configure the private browser listener for its selected port and then launch it. Run interactively in the source directory. Existing owner passwords are unchanged unless explicitly reset.
+
+- `python3 -m openrf --set-browser-pin` — choose and confirm an optional 8–10 digit PIN; enter it in the same sign-in field as the owner password. The password remains usable. Obvious sequences/repetition are rejected; prefer a random PIN, or password-only for stronger protection.
+- `python3 -m openrf --clear-browser-pin` — remove the PIN.
+- `python3 -m openrf --browser-mode open` — type OPEN to confirm; subsequent normal browser launches automatically establish a local session without asking for a credential. Anyone with local OS/browser access can use owner functionality. Do not use this mode on an untrusted/shared OS or expose the listener. It is not a guest mode.
+- `python3 -m openrf --browser-mode personal` — require owner password or optional PIN again.
+- `python3 -m openrf --reset-browser-password` — OS-owner recovery: choose a new password, restore Personal mode and clear the PIN. Explicit reset can replace an invalid verifier. Restart invalidates all existing sessions.
+
+Personal is the default. Mode and PIN verifier live beside the password verifier in the private runtime directory, not the database or release. Both credentials have independent in-memory failed-attempt throttles; PIN entropy is materially lower than password entropy, and offline attacks on a copied verifier or repeated process restarts are not prevented by throttling. No hardware-backed secret storage or full disk encryption is provided. Missing owner verifier with a configured PIN/Open mode fails closed. Mode records are checked for owner-only access and exact values. Open mode issues the same bounded session cookie via local top-level login navigation; private API requests without a session or developer token still fail, cross-origin writes remain blocked, and the guest listener is unchanged. Sign-out is not a security boundary in Open mode. In-app credential changes, GUI first-run provisioning, lock screen, individual users and permission enforcement remain outstanding.

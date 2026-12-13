@@ -112,6 +112,10 @@ def provision(path: Path, password: str) -> BrowserPassword:
     raw = password.encode('utf-8')
     if not 12 <= len(password) or len(raw) > 128 or not password.strip() or any(ord(c) < 32 or ord(c) == 127 for c in password):
         raise ValueError('Choose at least 12 characters, at most 128 UTF-8 bytes, without control characters')
+    return _provision_bytes(path, raw)
+
+
+def _provision_bytes(path: Path, raw: bytes) -> BrowserPassword:
     salt = secrets.token_bytes(16)
     digest = derive(raw, salt)
     publish_token(path, json.dumps({'version': 1, 'salt': salt.hex(), 'digest': digest.hex()}, separators=(',', ':')))

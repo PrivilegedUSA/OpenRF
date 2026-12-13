@@ -11,6 +11,10 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.160 — Device Security C: PIN and browser modes
+
+- Optional local PIN, explicit persisted Open/Personal modes, OS-owner recovery resets PIN and mode; retain private sessions and developer token. Rename Camp Community to Community and plan browser/PWA/native companion guest access. [Security guide](docs/DEVICE_SECURITY_PLAN.md), [validation](docs/RELEASE_0.3.160_TESTS.md).
+
 ## OpenRF v0.3.159 — Device Security B: native owner sign-in
 
 - Branded local sign-in page, bounded revocable cookie sessions, same-origin form protection and sign-out; reuse existing verifier and preserve separate developer token. Graphical provisioning, device naming and lock screens remain pending. Add camp community feed, posts/comments, media, host polls/slideshows and optional direct messaging to [Feature Completion](docs/FEATURE_COMPLETION_PLAN.md). [Validation](docs/RELEASE_0.3.159_TESTS.md).
