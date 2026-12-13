@@ -49,6 +49,18 @@ class BrowserPassword:
                 return False
         except ValueError:
             return False
+        return self._verify_bytes(password)
+
+    def verify_password(self, password: str) -> bool:
+        try:
+            raw = password.encode('utf-8')
+        except UnicodeError:
+            return False
+        if not 1 <= len(raw) <= 128:
+            return False
+        return self._verify_bytes(raw)
+
+    def _verify_bytes(self, password: bytes) -> bool:
         fingerprint = hmac.digest(self._cache_key, password, 'sha256')
         with self._lock:
             if self._accepted is not None and hmac.compare_digest(fingerprint, self._accepted):

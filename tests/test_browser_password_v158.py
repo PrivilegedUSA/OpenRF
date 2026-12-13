@@ -106,7 +106,7 @@ class PasswordTests(unittest.TestCase):
                 try:
                     for url in ('/', '/api/meta', '/api/device/storage'):
                         self.assertEqual(request('GET', url), 401)
-                        self.assertEqual(request('GET', url, basic(PASSWORD)), 200)
+                        self.assertEqual(request('GET', url, basic(PASSWORD)), 401)  # Owner passwords are session-only from v0.3.159.
                     self.assertEqual(request('GET', '/api/meta', 'Bearer '+PASSWORD), 401)
                     self.assertEqual(request('GET', '/api/meta', 'Bearer '+server.admin_token), 200)
                     self.assertEqual(request('GET', '/api/meta', basic(PASSWORD), **{'Sec-Fetch-Site':'cross-site'}), 403)

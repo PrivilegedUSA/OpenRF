@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import __version__, medical_id, browser_password
+from . import __version__, medical_id, browser_password, browser_sessions
 from .router import Router
 from .static_resources import STATIC_RESOURCES, read_resource
 from .request_errors import RequestValidationError
@@ -328,15 +328,59 @@ class Handler(BaseHTTPRequestHandler):
         token = self.server.admin_token
         if token is None or authorized(self.headers, token):
             return True
-        browser = self.server.browser_password
-        if browser is not None and browser.authorized(self.headers):
-            return True
+        sessions = self.server.browser_sessions
+        if sessions is not None:
+            if sessions.valid(self.headers):
+                if self.command == 'GET' or self._browser_form_origin():
+                    return True
+                self._error(403, 'Same-origin session request required')
+                return False
+            self.close_connection = True
+            if self.command == 'GET' and self._request_path() in ('/', '/index.html'):
+                self._send(303, b'', 'text/plain', {'Location': '/login'})
+            else:
+                self._error(401, 'OpenRF owner sign-in required')
+            return False
         self.close_connection = True
         # Basic challenge supports normal navigation, images, media and downloads;
         # command-line clients can send a Bearer header instead.
         self._send(401, b'OpenRF local authentication required.', 'text/plain; charset=utf-8',
                    {'WWW-Authenticate': f'Basic realm="{REALM}", charset="UTF-8"'})
         return False
+
+    def _browser_form_origin(self):
+        origins = self.headers.get_all('Origin', [])
+        sites = self.headers.get_all('Sec-Fetch-Site', [])
+        return (not sites or sites == ['same-origin']) and (
+            origins == ['http://' + self.headers.get('Host', '').lower()]
+            or (sites == ['same-origin'] and origins in ([], ['null'])))
+
+    def _browser_session_post(self, path):
+        sessions = self.server.browser_sessions
+        if sessions is None:
+            return self._error(404, 'Native owner login not configured')
+        if not self._browser_form_origin() or self.path != path:
+            return self._error(403, 'Same-origin owner form required')
+        lengths = self.headers.get_all('Content-Length', [])
+        if (len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdigit()
+                or len(lengths[0]) > 4 or not 1 <= int(lengths[0]) <= 4096
+                or self.headers.get_all('Transfer-Encoding', [])
+                or self.headers.get_all('Content-Type', []) != ['application/x-www-form-urlencoded']):
+            return self._error(400, 'Invalid owner form')
+        self.connection.settimeout(5)
+        raw = self.rfile.read(int(lengths[0]))
+        if len(raw) != int(lengths[0]):
+            return self._error(400, 'Incomplete owner form')
+        value = sessions.form(raw, login=path == '/login')
+        if value is None:
+            return self._error(403, 'Invalid owner form token')
+        if path == '/logout':
+            cookie = sessions.revoke(self.headers)
+            return self._send(303, b'', 'text/plain', {'Location': '/login', 'Set-Cookie': cookie})
+        if not self.server.browser_password.verify_password(value):
+            return self._send(303, b'', 'text/plain', {'Location': '/login?failed=1'})
+        cookie = sessions.issue(self.headers)
+        return self._send(303, b'', 'text/plain', {'Location': '/', 'Set-Cookie': cookie})
 
     def send_response(self, code, message=None):
         # Streaming routes also call this directly. Once a response has begun,
@@ -396,6 +440,14 @@ class Handler(BaseHTTPRequestHandler):
         if not self._allowed_host():
             return self._error(HTTPStatus.FORBIDDEN, 'Loopback-only service')
         path = self._request_path()
+        if path == '/login':
+            sessions = self.server.browser_sessions
+            if sessions is None:
+                return self._error(404, 'Native owner login not configured')
+            if (self.path not in ('/login', '/login?failed=1') or not self._same_origin_request()
+                    or any(v in ('iframe', 'frame', 'object', 'embed') for v in self.headers.get_all('Sec-Fetch-Dest', []))):
+                return self._error(403, 'Owner login request not allowed')
+            return self._send(200, sessions.page(sessions.valid(self.headers), self.path.endswith('?failed=1')), 'text/html; charset=utf-8')
         # A single inert, explicitly enabled, loopback-only emergency document.
         if path == medical_id.PUBLIC_PATH:
             if self.path != medical_id.PUBLIC_PATH or not self._same_origin_request():
@@ -433,12 +485,16 @@ class Handler(BaseHTTPRequestHandler):
             if resource.override:
                 return self._error(503, 'Local MapLibre runtime missing')
             return self._error(500, 'Static resource missing or unreadable')
+        if path in ('/', '/index.html') and self.server.browser_sessions is not None and self.server.browser_sessions.valid(self.headers):
+            raw = raw.replace(b'<!-- OWNER_SESSION_LINK -->', b'<a class="btn outline" href="/login">Owner session / sign out</a>')
         return self._send(200, raw, resource.mime, cache_control=resource.cache_control)
 
     def do_POST(self):
         return self._request_boundary(self._handle_post)
 
     def _handle_post(self):
+        if self._allowed_host() and self._request_path() in ('/login', '/logout'):
+            return self._browser_session_post(self._request_path())
         if not self._allowed_host() or not self._same_origin_request():
             return self._error(HTTPStatus.FORBIDDEN, 'Cross-origin requests are not allowed')
         path = self._request_path()
@@ -473,6 +529,7 @@ def create_server(repository: Repository, port: int = 8765, *, require_auth: boo
     try:
         server.admin_token = new_token() if require_auth else None
         server.browser_password = None
+        server.browser_sessions = None
         server.journal_capture_key = secrets.token_bytes(32)
         lock = restore_exclusive_lock(repository.path)
         lock.__enter__()
@@ -624,6 +681,8 @@ def main():
         server.browser_password = browser_password.load(password_file)
         if args.reset_browser_password or (server.browser_password is None and interactive):
             server.browser_password = browser_password.prompt(password_file)
+        if server.browser_password is not None:
+            server.browser_sessions = browser_sessions.BrowserSessions(server.server_port)
         publish_token(token_path, server.admin_token)
         published = True
         # The Electron child launcher stops only the backend process it owns.
@@ -636,7 +695,7 @@ def main():
         print(f'OpenRF v{__version__} — http://localhost:{args.port}')
         print(f'Private database: {repo.path}')
         if server.browser_password is not None:
-            print('Browser login: username openrf; use your chosen reusable password.', flush=True)
+            print('OpenRF sign-in page: use your chosen reusable owner password.', flush=True)
         else:
             print(f'Non-interactive launch without browser password; developer credential file: {token_path}', flush=True)
             print('For normal browser testing, start interactively once to choose a reusable password.', flush=True)

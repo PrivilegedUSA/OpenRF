@@ -11,6 +11,10 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.159 — Device Security B: native owner sign-in
+
+- Branded local sign-in page, bounded revocable cookie sessions, same-origin form protection and sign-out; reuse existing verifier and preserve separate developer token. Graphical provisioning, device naming and lock screens remain pending. Add camp community feed, posts/comments, media, host polls/slideshows and optional direct messaging to [Feature Completion](docs/FEATURE_COMPLETION_PLAN.md). [Validation](docs/RELEASE_0.3.159_TESTS.md).
+
 ## OpenRF v0.3.158 — Device Security A: reusable browser password and architecture
 
 - Interactive source launch provisions a reusable local browser password; subsequent starts use the private salted verifier. Existing tooling token and loopback/guest boundaries retained. No manual token retrieval for configured browser testing. Device setup, session login, PIN and lock-screen authorization remain planned. [Plan](docs/DEVICE_SECURITY_PLAN.md), [validation](docs/RELEASE_0.3.158_TESTS.md).

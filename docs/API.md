@@ -12,7 +12,7 @@ curl --fail -u openrf http://127.0.0.1:8765/api/meta
 curl --fail -u openrf http://127.0.0.1:8765/api/device/features
 ```
 
-The username is `openrf`; use the current per-launch token from the console's password-file path. Never include tokens in URLs, logs or examples. A Bearer authorization header is also supported. Health returns `status` and `version`. Meta reports release/platform/mode and scan state. Optional feature status describes initialization, not physical readiness. See [security](PHASE_0G_SECURITY.md) for Host/Origin/Fetch Metadata restrictions and the native reader caveat. A 401 means missing/invalid credentials; 403 can mean wrong origin, Host or embedding restrictions. Do not disable authentication or expose the private server to debug a client.
+For developer tooling, the Basic username is `openrf`; use the current per-launch token in the private runtime credential file. Normal browser users sign in with the reusable owner password at `/login` when configured; their session cookie authenticates private requests. See [device security](DEVICE_SECURITY_PLAN.md). Never include tokens in URLs, logs or examples. A Bearer authorization header is also supported. Health returns `status` and `version`. Meta reports release/platform/mode and scan state. Optional feature status describes initialization, not physical readiness. See [security](PHASE_0G_SECURITY.md) for Host/Origin/Fetch Metadata restrictions and the native reader caveat. A 401 means missing/invalid credentials; 403 can mean wrong origin, Host or embedding restrictions. Do not disable authentication or expose the private server to debug a client.
 
 ## Routing contract
 
