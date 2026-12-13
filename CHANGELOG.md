@@ -11,6 +11,46 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.157 — Phase 19C initial camp games
+
+- Offline chess and tic-tac-toe, manual direct-message invitations, numbered moves, acknowledgments, replay validation and explicit save/resume. No automatic radio sends or peer authentication. [Guide](docs/CAMP_GAMES.md), [validation](docs/RELEASE_0.3.157_TESTS.md). All three Phase 19 initial batches delivered; next Device Security & User Management.
+
+## OpenRF v0.3.156 — Phase 19B host-controlled camp movie night
+
+- Local video candidates with public titles, explicit poll notice, matching ballot tallies from the existing authenticated HTTPS guest board, playlist selection and fullscreen video. No automatic publication, per-person vote identity, remote commands or phone streaming. [Guide](docs/CAMP_MOVIE_NIGHT.md), [validation](docs/RELEASE_0.3.156_TESTS.md). Next 19C.
+
+## OpenRF v0.3.155 — Phase 19A host-reviewed camp album
+
+- Local photo review, re-encoding, timed slideshow, bounded album export/import and muted short-clip preview. Guest uploads and persistent/video albums remain outstanding. [Guide](docs/CAMP_ALBUM.md), [validation](docs/RELEASE_0.3.155_TESTS.md). Owner approved [Feature Completion & Integration](docs/FEATURE_COMPLETION_PLAN.md) after Device Security and before Phase 20. Next 19B.
+
+## OpenRF v0.3.154 — Phase 18G offline translation
+
+- Built-in English–Spanish phrasebook, reviewed transcript handoff and optional bounded local Argos CLI translation. No engine/model bundled or automatic download. [Guide](docs/OFFLINE_TRANSLATION.md), [validation](docs/RELEASE_0.3.154_TESTS.md), [maturity assessment](docs/RECENT_FEATURE_MATURITY.md). All seven Phase 18 initial batches delivered; next 19A.
+
+## OpenRF v0.3.153 — Phase 18F reviewed voice commands
+
+- Exact allowlisted command review and confirmation, workspace shortcuts, local clock and Linux battery responses, and explicit playback through browser-reported local English voices only. No transmission, deletion, arbitrary command execution or remote voice fallback. [Guide](docs/VOICE_COMMANDS.md), [validation](docs/RELEASE_0.3.153_TESTS.md). Next 18G.
+
+## OpenRF v0.3.152 — Phase 18E experimental offline speech recognition
+
+- Adds optional configured whisper.cpp CLI adapter, bounded microphone capture and explicit local transcription; no cloud fallback, model download, history or command execution. [Guide](docs/OFFLINE_SPEECH.md), [validation](docs/RELEASE_0.3.152_TESTS.md). Next 18F.
+
+## OpenRF v0.3.151 — Phase 18D experimental private group calls
+
+- Adds a bounded three-participant manual WebRTC room, invitation envelopes, individual peer controls and shared muted capture. No authenticated signaling, guest access or recording. [Guide](docs/LOCAL_VOICE.md), [validation](docs/RELEASE_0.3.151_TESTS.md). Next 18E.
+
+## OpenRF v0.3.150 — Phase 18C experimental local video calls
+
+- Extends manual local WebRTC pairing with bilateral video opt-in, separate camera send/preview and peer viewing controls, reduced capture resolution/frame rate and cleanup on exit. Audio-only and guest isolation preserved. [Guide](docs/LOCAL_VOICE.md), [validation](docs/RELEASE_0.3.150_TESTS.md). Next 18D.
+
+## OpenRF v0.3.149 — Phase 18B experimental local voice calls
+
+- Explicitly paired audio-only WebRTC between two authorized browser sessions, manual offer/answer, host-only private IPv4/mDNS candidate exchange, muted microphone on start and explicit playback, no recording or configured relay. Guest access unchanged. [Guide](docs/LOCAL_VOICE.md), [validation](docs/RELEASE_0.3.149_TESTS.md). Next 18C.
+
+## OpenRF v0.3.148 — Phase 18A local team check-ins
+
+- Temporary participant-approved manual check-ins and agreed meeting points on existing Map, report accuracy/time, freshness and clearing; no live tracking or peer exchange. [Guide](docs/TEAM_CHECKINS.md), [validation](docs/RELEASE_0.3.148_TESTS.md). Approved [Device Security & User Management](docs/DEVICE_SECURITY_PLAN.md) workstream added before Phase 20. Next: 18B.
+
 ## OpenRF v0.3.147 — Phase 17G ham study and Morse trainer
 
 - Offline original practice examples for three classes, optional bounded NCVEC text import, progress counter exchange and local Morse audio practice. Complete official pools and figure support outstanding. [Guide](docs/HAM_STUDY.md), [validation](docs/RELEASE_0.3.147_TESTS.md). All seven Phase 17 initial batches delivered; next 18A.

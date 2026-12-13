@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {validate,put,quality,TTL,STALE,LIMIT}=require('../openrf/static/team-checkins.js');
+const now=Date.parse('2026-12-13T12:00:00Z');
+const base={kind:'checkin',alias:'  Alpha  ',latitude:38,longitude:-120,accuracy:null,reported:'2026-12-13T11:59:00Z',consent:true};
+const r=validate(base,now);assert.equal(r.alias,'Alpha');assert.equal(r.accuracy,null);assert.equal(quality(r,now),'recent report');assert.equal(quality(r,r.reported+STALE),'last known');assert.equal(quality(r,r.reported+TTL),'expired');
+for(const change of [{consent:false},{consent:1},{alias:''},{alias:'x\nq'},{alias:'x'.repeat(49)},{latitude:86},{longitude:-181},{latitude:'38'},{accuracy:-1},{accuracy:NaN},{kind:'other'},{reported:'2026-12-13T12:00:01Z'},{reported:'2026-12-13T11:00:00Z'},{reported:'2026-02-30T11:00:00Z'},{reported:'bad'}])assert.throws(()=>validate({...base,...change},now));
+const newer=validate({...base,alias:'alpha',reported:'2026-12-13T12:00:00Z',accuracy:4},now);assert.throws(()=>put([r],r,now));assert.deepEqual(put([r],newer,now),[newer]);assert.throws(()=>put([r],newer,now+TTL));
+const w=validate({...base,kind:'waypoint'},now);assert.equal(put([r],w,now).length,2);const full=Array.from({length:LIMIT},(_,i)=>({...r,alias:`person ${i}`}));assert.throws(()=>put(full,r,now));assert.equal(put(full,newer,r.reported+TTL).length,1);
+const fs=require('node:fs');const runtime=fs.readFileSync('openrf/static/navigation-runtime.js','utf8');for(const token of ['OpenRFTeamMap?.vector(state.map)','OpenRFTeamMap?.raster(nextPins,raster,width,height,worldPixel)','OpenRFTeamMap?.leave(page)'])assert(runtime.includes(token));console.log('Team check-in validation and integration checks passed');

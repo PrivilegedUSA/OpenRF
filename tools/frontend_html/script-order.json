@@ -45,6 +45,10 @@
       "mode": "classic-defer"
     },
     {
+      "path": "/static/team-checkins.js",
+      "mode": "classic-defer"
+    },
+    {
       "path": "/static/survey_map.js",
       "mode": "classic-defer"
     },
@@ -122,6 +126,14 @@
     },
     {
       "path": "/static/field-media.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/camp-album.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/camp-games.js",
       "mode": "classic-defer"
     },
     {
@@ -326,6 +338,18 @@
     },
     {
       "path": "/static/field_network.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/local-voice.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/offline-speech.js",
+      "mode": "classic-defer"
+    },
+    {
+      "path": "/static/offline-translation.js",
       "mode": "classic-defer"
     },
     {

@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {localAddress,validateDescription,parse}=require('../openrf/static/local-voice.js');
+for(const ip of ['192.168.0.3','10.0.0.2','172.31.0.1','169.254.1.2','127.0.0.1','abcd-123.local'])assert(localAddress(ip));
+for(const ip of ['8.8.8.8','172.32.0.1','192.168.0.999','192.168.00.1','::1','public.example','0.0.0.0','192.168.1.2.evil.local'])assert(!localAddress(ip));
+const fingerprint=Array(32).fill('AA').join(':');
+const lines=['v=0','o=- 123 1 IN IP4 127.0.0.1','s=-','t=0 0','m=audio 9 UDP/TLS/RTP/SAVPF 111','c=IN IP4 0.0.0.0','a=rtcp:9 IN IP4 0.0.0.0','a=rtcp-mux','a=fingerprint:sha-256 '+fingerprint,'a=ice-ufrag:abc','a=ice-pwd:abcdefgh12345678','a=candidate:1 1 udp 123 192.168.1.2 50001 typ host','a=sendrecv'];
+const desc=(ls=lines,type='offer')=>({type,sdp:ls.join('\r\n')+'\r\n'});
+assert.deepEqual(parse(JSON.stringify(desc()),'offer'),desc());
+assert.throws(()=>parse(JSON.stringify(desc()),'answer'));
+assert.throws(()=>parse('x','offer'));assert.throws(()=>parse('x'.repeat(70000),'offer'));
+assert.throws(()=>parse(JSON.stringify({...desc(),extra:true}),'offer'));
+for(const x of ['a=candidate:2 1 udp 123 8.8.8.8 50001 typ host','a=candidate:2 1 udp 123 192.168.1.2 50001 typ relay','a=candidate:2 1 tcp 123 192.168.1.2 50001 typ host','a=candidate:2 1 udp 123 192.168.1.2 0 typ host','a=remote-candidates:1 8.8.8.8 5000','m=video 9 UDP/TLS/RTP/SAVPF 111','c=IN IP4 8.8.8.8','a=rtcp:5000 IN IP4 8.8.8.8'])assert.throws(()=>validateDescription(desc([...lines,x]),'offer'),undefined,x);
+assert.throws(()=>validateDescription(desc(lines.filter(x=>!x.startsWith('a=candidate'))),'offer'));
+assert.throws(()=>validateDescription(desc(lines.filter(x=>!x.startsWith('a=fingerprint'))),'offer'));
+const mixed=desc([...lines,'a=candidate:2 1 udp 123 8.8.8.8 50001 typ host']);assert.deepEqual(validateDescription(mixed,'offer',true),desc());
+console.log('Local voice SDP and address checks passed');

@@ -204,6 +204,7 @@ window.OpenRFAnimalMapBridge={redraw:()=>updateMap(),
   if(state.mapReady&&state.map){const c=state.map.getCenter();return [((c.lng+540)%360+360)%360-180,c.lat];}
   return null;
 }};
+window.OpenRFTeamMapBridge={redraw:()=>updateMap(),open:(lon,lat)=>!animalRecoveryBlocked()&&snapToMapFeature(lon,lat)};
 window.OpenRFDroneBridge={sample:()=>api('/api/ble/scan','POST',{remote_id:true}),redraw:()=>updateMap(),open:(lon,lat)=>!animalRecoveryBlocked()&&snapToMapFeature(lon,lat)};
 window.OpenRFBearingBridge={redraw:()=>updateMap(),open:(lon,lat)=>!animalRecoveryBlocked()&&snapToMapFeature(lon,lat)};
 window.OpenRFTideMapBridge={redraw:()=>updateMap(),focus:(lon,lat)=>!animalRecoveryBlocked()&&Math.abs(lat)<=85&&snapToMapFeature(lon,lat),open:()=>{if(animalRecoveryBlocked())return false;showPage('weather',{autoLocate:false});$('weather-tab-tides').click();return true;}};

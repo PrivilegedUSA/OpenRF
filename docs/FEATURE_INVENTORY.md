@@ -21,3 +21,6 @@ This inventory describes the software present in v0.2.330, not independently ver
 | App Settings | Preferences and feature configuration | Local/session storage is explicit; not a single export of all data |
 
 See the [guide index](README.md) for feature-specific setup and [expansion roadmap](EXPANSION_ROADMAP.md) for planned work. Existing hotspot, sharing and network functions do not establish the planned Phase 7 multi-hop network or portable relay hardware. Public and private data must remain separate; no automatic uploads of investigation records.
+
+- [Camp album & slideshow (19A)](CAMP_ALBUM.md): temporary host-reviewed photos, local clip preview and explicit album export/import; no guest uploads yet.
+- [Feature Completion & Integration](FEATURE_COMPLETION_PLAN.md): approved full-module audit and essential integration work before Phase 20.

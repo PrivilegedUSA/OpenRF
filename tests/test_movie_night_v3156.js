@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {movieBallots,movieTitle}=require('../openrf/static/field-media.js');
+const code='A123456B',sid='a'.repeat(32),id=n=>n.toString(16).padStart(32,'0');
+const msg=(n,text)=>({id:id(n),text});
+const data={state:'running',transport:'https',board:{session_id:sid,messages:[msg(1,`MOVIE ${code} 1`),msg(2,`MOVIE ${code} 2`),msg(2,`MOVIE ${code} 2`),msg(3,`MOVIE ${code} 6`),msg(4,'MOVIE 00000000 2'),msg(5,`MOVIE ${code} 2 pause`),msg(6,`MOVIE ${code} 2`),msg(7,'pause'),{id:'bad',text:`MOVIE ${code} 2`}]}};
+assert.deepEqual(movieBallots(data,code,2),{session:sid,counts:[1,2]});
+assert.deepEqual(movieBallots({...data,board:{...data.board,messages:[]}},code,2,sid).counts,[0,0]);
+for(const bad of [{...data,state:'stopped'},{...data,transport:'http'},{...data,board:null},{...data,board:{...data.board,messages:Array(41).fill(msg(1,'x'))}}])assert.throws(()=>movieBallots(bad,code,2));
+assert.throws(()=>movieBallots(data,code,2,'b'.repeat(32)));assert.throws(()=>movieBallots(data,code,7));assert.throws(()=>movieBallots(data,'bad',2));
+assert(movieTitle('A film'));assert(!movieTitle(''));assert(!movieTitle('a\nb'));assert(!movieTitle('x'.repeat(49)));
+console.log('PASS movie-night bounded poll, session binding, exact ballot syntax, deduplication and title checks');

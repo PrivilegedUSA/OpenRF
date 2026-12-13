@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {parseCommand,batteryResponse,localVoice}=require('../openrf/static/offline-speech.js');
+const pages={'open overview':'overview','open map':'map','open weather':'weather','open animal tracking':'animal-tracking','open meshtastic':'messages','open reticulum':'reticulum','open meshcore':'meshcore','open field toolkit':'field-toolkit'};
+for(const [phrase,target] of Object.entries(pages))assert.equal(parseCommand(phrase.toUpperCase()+'!').target,target);
+assert.equal(parseCommand(' battery  status. ').kind,'battery');assert.equal(parseCommand('what time is it?').kind,'clock');assert.equal(parseCommand('voice help').kind,'help');
+for(const phrase of ['send message','open map and send message','delete records','shutdown','open map; shutdown','open map\n','open map...','constructor','__proto__','open map 1','open map\u00a0','',null,{},'a'.repeat(121)])assert.equal(parseCommand(phrase),null,String(phrase));
+const data=(...batteries)=>({source:'linux-sysfs-power-supply',battery:{batteries}});
+for(const capacity_percent of [0,42,100])assert.match(batteryResponse(data({capacity_percent})),new RegExp(`${capacity_percent} percent`));
+for(const capacity_percent of [null,'42',-1,101,10.5])assert.match(batteryResponse(data({capacity_percent})),/unavailable/);
+for(const invalid of [null,{},data(),data({capacity_percent:42},{capacity_percent:12}),{battery:{batteries:[{capacity_percent:99}]}}])assert.match(batteryResponse(invalid),/not available/);
+const remote={lang:'en-US',localService:false},local={lang:'en-GB',localService:true};assert.equal(localVoice([remote,local]),local);
+for(const voices of [null,[],[remote],[{lang:'en-US',localService:1}],[{lang:'fr',localService:true}],[{lang:'english',localService:true}]])assert.equal(localVoice(voices),null);
+console.log('Reviewed voice command allowlist, gauge and local voice tests passed');

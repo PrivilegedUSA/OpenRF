@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {LANGUAGES,PHRASES,payload}=require('../openrf/static/offline-translation.js');
+assert.equal(Object.keys(LANGUAGES).length,12);
+assert.equal(PHRASES.length,16);
+assert.ok(PHRASES.every(p=>p.length===2&&p.every(s=>typeof s==='string'&&s.length)));
+assert.deepEqual(payload('en','es','Hello',true),{source:'en',target:'es',text:'Hello',consent:true});
+for(const args of [['en','en','Hi',true],['en','es','',true],['en','es','  ',true],['en','es','x'.repeat(2001),true],['en','es','x\0',true],['en','es','Hi',1],['constructor','es','Hi',true],['en','--help','Hi',true]])assert.equal(payload(...args),null);
+assert.ok(payload('es','en','¿Dónde está el baño?',true));
+console.log('PASS: offline translation payload and phrasebook');

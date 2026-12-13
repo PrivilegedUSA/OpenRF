@@ -1,0 +1,11 @@
+# Approved Device Security & User Management workstream
+
+Approved December 13, 2026. Schedule after Phase 19 and before Phase 20 without renumbering existing phases. This is a plan, not implemented authentication or security certification. Preserve existing loopback admin authentication until a reviewed replacement is ready. The normal finished Pi touchscreen experience should not require retrieving a per-launch token from a developer terminal.
+
+- Offline first-run setup, device name, local owner/admin, password or PIN, optional additional standard and guest accounts. Open, Personal (recommended single owner) and Shared modes; Open mode must not expose administration on the network. No external account requirement.
+- Server-side authorization on every private route and data store; enforce real user data boundaries, including search, backups, media, maps, notifications, devices, guest services and shared resources. Do not equate UI hiding with access control. Separate developer/API authentication from normal device login and separate guest portal access from admin sessions.
+- Manual lock, configurable automatic and startup lock, clock screensaver, display dim and sleep, optional limited emergency access including opt-in Medical ID. Background services continue when locked if device remains running; no private data displayed on lock screen except explicitly approved fields. Suspend/power-off are separate states.
+- Established credential hashing, rate limiting, session expiry and revocation, offline recovery without backdoor, secure owner provisioning and reset procedures; evaluate at-rest/device encryption and backup key/recovery handling. No secrets in source or release packages.
+- Validate owner/standard/guest separation, direct API authorization, restart and recovery, locked background notifications, emergency access, kiosk/physical controls, upgrade and rollback, and unauthorized network access before Phase 20 review. Physical screen/power behavior must be validated on Pi hardware. Document residual risks.
+
+Implementation order to be refined after source review; preserve approved scope and all existing deferred requirements. Do not interrupt Phase 18/19 development.

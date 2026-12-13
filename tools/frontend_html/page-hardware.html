@@ -133,6 +133,78 @@
       <section class="panel field-network-panel" id="field-network-panel" aria-label="Field network and gateway planning">
         <div class="panel-title"><h3>Field network · gateway foundation</h3><span class="pill">LOCAL HOTSPOT · OPT-IN</span></div>
         <p class="small muted">OpenRF can now request a password-protected local hotspot using a compatible, disconnected ordinary Linux Wi-Fi adapter. HaLow long-range networking and Reticulum transport remain separate. Inspecting the network is passive; hotspot activation requires your explicit action.</p>
+        <section class="field-hotspot-box" id="local-voice-panel" aria-label="Local voice and video calls">
+          <h3>Local voice &amp; video calls · experimental</h3>
+          <p class="small muted">Two authorized OpenRF browser sessions on the same trusted local IP network. No internet relay configured, no recording, no automatic signaling. Exchange offers and answers privately in person or over a trusted local channel. They contain network details and session credentials; do not post them publicly. Browser permissions and compatible audio hardware are required.</p>
+          <p class="small muted">Caller: create an offer, send the text to your peer. Receiver: paste the offer and create an answer. Caller: paste the returned answer and connect. Both must explicitly enable their microphone and listen. Use headphones. Closing or leaving this workspace ends the call. The peer is not authenticated by OpenRF.</p>
+          <label><input type="checkbox" id="local-voice-consent" autocomplete="off"> I authorize a call session with my intended peer on a trusted local network.</label>
+          <label><input type="checkbox" id="local-voice-video-consent" autocomplete="off"> Include video (both peers must select this before setup; requests camera access, even while video sending is disabled).</label>
+          <p class="small muted">Video targets at most 640×480 and 15 fps. Camera hardware may remain active until End call. Video sending and viewing are separately enabled after connection. Use audio-only for lower power use.</p>
+          <label for="local-voice-input">Received offer or answer</label><textarea class="field" id="local-voice-input" rows="4" maxlength="65536" autocomplete="off" spellcheck="false"></textarea>
+          <div class="button-line"><button class="btn outline" id="local-voice-offer" type="button" disabled>Create offer</button><button class="btn outline" id="local-voice-answer" type="button" disabled>Create answer</button><button class="btn outline" id="local-voice-apply" type="button" disabled>Connect with answer</button></div>
+          <label for="local-voice-output">Your offer or answer (select and copy privately)</label><textarea class="field" id="local-voice-output" rows="4" readonly spellcheck="false"></textarea>
+          <div class="button-line"><button class="btn outline" id="local-voice-mic" type="button" disabled>Enable microphone</button><button class="btn outline" id="local-voice-listen" type="button" disabled>Listen</button><button class="btn danger-outline" id="local-voice-hangup" type="button" disabled>End call</button></div>
+          <div class="button-line"><button class="btn outline" id="local-voice-camera" type="button" disabled>Send camera video</button><button class="btn outline" id="local-voice-view" type="button" disabled>View peer video</button></div>
+          <video id="local-voice-preview" aria-label="Local camera preview" muted playsinline hidden style="max-width:100%;width:320px;height:auto"></video>
+          <video id="local-voice-remote-video" aria-label="Peer video" muted playsinline hidden style="max-width:100%;width:640px;height:auto"></video>
+          <audio id="local-voice-audio" hidden></audio><p class="small muted" id="local-voice-status" role="status" aria-live="polite">Idle. No microphone or network access requested.</p>
+          <p class="small muted">Not emergency communications. Requires suitable local IP connectivity, not ordinary LoRa mesh. Guest portal calling, automatic invitations and background operation are not available.</p>
+        </section>
+        <section class="field-hotspot-box" id="local-room-panel" aria-label="Private group calls">
+          <h3>Private group calls · experimental</h3>
+          <p class="small muted">Up to three authorized OpenRF sessions on a trusted local IP network. Generate one room code, share it privately and assign each participant a different slot. All select the same audio or video mode. Each lower-numbered slot creates an offer for each higher-numbered slot; return answers privately. Room codes and slot labels are not identity authentication. No guest access, relay, recording or automatic signaling.</p>
+          <label for="local-room-code">Shared room code</label><input class="field" id="local-room-code" maxlength="32" autocomplete="off" spellcheck="false">
+          <button class="btn outline" id="local-room-generate" type="button">Generate room code</button>
+          <label for="local-room-self">Your participant slot</label><select class="field" id="local-room-self"><option value="1">Participant 1</option><option value="2">Participant 2</option><option value="3">Participant 3</option></select>
+          <label><input type="checkbox" id="local-room-consent" autocomplete="off"> All intended participants agreed; I will exchange connection details privately.</label>
+          <label><input type="checkbox" id="local-room-video" autocomplete="off"> Include video (requests camera access during setup).</label>
+          <div class="button-line"><button class="btn outline" id="local-room-join" type="button" disabled>Prepare room</button><button class="btn danger-outline" id="local-room-leave" type="button" disabled>Leave &amp; clear room</button></div>
+          <p class="small muted" id="local-room-status" role="status" aria-live="polite">Idle. No capture requested.</p>
+          <p class="small muted">Microphone and camera start disabled and are muted again whenever adding or removing a peer. Use headphones. Sending applies to all connected peers. Each peer must be explicitly paired and played. Leaving or hiding this workspace clears the room.</p>
+          <div class="button-line"><button class="btn outline" id="local-room-mic" type="button" disabled>Enable microphone</button><button class="btn outline" id="local-room-camera" type="button" disabled>Send camera video</button></div>
+          <div id="local-room-peers"></div>
+        </section>
+        <section class="field-hotspot-box" id="offline-speech-panel" aria-label="Offline speech recognition">
+          <h3>Offline speech recognition · experimental</h3>
+          <p class="small muted">Optional local whisper.cpp engine and model configured by the device administrator. English transcription only. No cloud fallback. End voice/video calls before recording. Record at most 12 seconds, then explicitly transcribe. Review all results; speech is not a command.</p>
+          <div class="button-line"><button class="btn outline" type="button" id="offline-speech-check">Check local engine</button></div>
+          <p class="small muted" id="offline-speech-engine" role="status">Not checked.</p>
+          <label><input type="checkbox" id="offline-speech-consent" autocomplete="off"> I authorize microphone capture and local processing of this sample.</label>
+          <div class="button-line"><button class="btn outline" type="button" id="offline-speech-start" disabled>Start recording</button><button class="btn outline" type="button" id="offline-speech-stop" disabled>Stop recording</button><button class="btn outline" type="button" id="offline-speech-run" disabled>Transcribe sample</button><button class="btn danger-outline" type="button" id="offline-speech-clear">Discard &amp; clear</button></div>
+          <p class="small muted" id="offline-speech-status" role="status" aria-live="polite">Idle. No microphone access requested.</p>
+          <label for="offline-speech-text">Review transcription (select and copy if needed)</label><textarea class="field" rows="5" id="offline-speech-text" readonly spellcheck="false" autocomplete="off"></textarea>
+          <p class="small muted">No audio or transcript is saved by OpenRF. Temporary backend files are removed after processing; clearing the browser does not cancel inference already submitted. Leaving or hiding the workspace discards the local sample and result.</p>
+          <div class="field-hotspot-box" aria-label="Reviewed voice commands">
+            <h4>Voice commands &amp; spoken responses · experimental</h4>
+            <p class="small muted">Use a reviewed transcript or type an exact command. Nothing runs automatically. Commands only open existing workspaces or read local information. End calls before using speech.</p>
+            <p class="small muted">Try: open overview, open map, open weather, open animal tracking, open meshtastic, open reticulum, open meshcore, open field toolkit, battery status, what time is it, voice help.</p>
+            <label for="offline-speech-command">Command to review</label><input class="field" type="text" id="offline-speech-command" maxlength="120" autocomplete="off" spellcheck="false">
+            <div class="button-line"><button type="button" class="btn outline" id="offline-speech-use-transcript" disabled>Use transcription</button><button type="button" class="btn outline" id="offline-speech-preview-command" disabled>Review command</button><button type="button" class="btn outline" id="offline-speech-confirm-command" disabled>Confirm command</button></div>
+            <p id="offline-speech-command-preview" class="small muted" role="status">No reviewed command.</p>
+            <p id="offline-speech-command-response" role="status" aria-live="polite">No response.</p>
+            <div class="button-line"><button type="button" class="btn outline" id="offline-speech-speak-response" disabled>Speak response locally</button><button type="button" class="btn outline" id="offline-speech-stop-response" disabled>Stop speech</button></div>
+            <p id="offline-speech-tts-status" class="small muted" role="status">Speech not requested.</p>
+            <p class="small muted">Requires a browser-reported local English voice. No remote voice fallback. Verify disconnected playback on your device. Spoken responses are audible to people nearby. No radio transmission, sending, deletion or settings changes by voice.</p>
+          </div>
+        </section>
+        <section class="field-hotspot-box" id="offline-translation-panel" aria-label="Offline translation">
+          <h3>Offline translation · experimental</h3>
+          <p class="small muted">Built-in English–Spanish phrasebook works without models. Optional local Argos Translate requires a trusted installed engine and language packs. No automatic downloads or cloud fallback. Verify disconnected operation before using sensitive text. Translations can be wrong; do not rely on them for critical medical or emergency decisions.</p>
+          <label for="offline-translation-phrase">Emergency and everyday phrases</label><select class="field" id="offline-translation-phrase"></select>
+          <div id="offline-translation-phrase-result" role="status" class="offline-translation-phrase-result" dir="auto"></div>
+          <div class="button-line"><button class="btn outline" type="button" id="offline-translation-check">Check configured engine</button></div>
+          <p class="small muted" id="offline-translation-engine" role="status">Not checked.</p>
+          <label for="offline-translation-source">Source language</label><select class="field" id="offline-translation-source"></select>
+          <label for="offline-translation-target">Target language</label><select class="field" id="offline-translation-target"></select>
+          <label for="offline-translation-input">Text to translate</label><textarea class="field" id="offline-translation-input" rows="5" maxlength="2000" autocomplete="off" dir="auto"></textarea>
+          <div class="button-line"><button class="btn outline" type="button" id="offline-translation-transcript">Use reviewed English transcription</button></div>
+          <label><input type="checkbox" id="offline-translation-consent" autocomplete="off"> I authorize local processing of this text.</label>
+          <div class="button-line"><button class="btn outline" id="offline-translation-run" type="button" disabled>Translate locally</button><button class="btn danger-outline" id="offline-translation-clear" type="button">Clear</button></div>
+          <p class="small muted" id="offline-translation-status" role="status">Idle.</p>
+          <label for="offline-translation-result">Review translation (select to copy)</label><textarea class="field" id="offline-translation-result" rows="5" readonly autocomplete="off" dir="auto"></textarea>
+          <label><input type="checkbox" id="offline-translation-large" autocomplete="off"> Large-text display</label>
+          <p class="small muted">No translation history is saved by OpenRF. Clearing or leaving discards the displayed text, not an already submitted engine request. Do not automatically send translated text.</p>
+        </section>
         <section aria-label="Network Toolkit local inventory" class="field-hotspot-box" id="network-inventory-panel">
           <h4>Network Toolkit · local connection inventory</h4>
           <p class="small muted">Inspect Linux-visible interfaces, local IP addresses, default routes and configured resolver addresses. No network packets, scans or configuration changes. WSL shows its Linux network namespace, not necessarily the Windows host. Results may contain private network information; history is off unless selected.</p>

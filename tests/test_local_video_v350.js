@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {parse,validateDescription}=require('../openrf/static/local-voice.js');
+const fp='a=fingerprint:sha-256 '+Array(32).fill('AA').join(':');
+const session=['v=0','o=- 123 1 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE 0 1'];
+const audio=['m=audio 9 UDP/TLS/RTP/SAVPF 111','c=IN IP4 0.0.0.0','a=mid:0','a=rtcp-mux',fp,'a=candidate:1 1 udp 123 192.168.1.2 50001 typ host'];
+const video=['m=video 9 UDP/TLS/RTP/SAVPF 96','c=IN IP4 0.0.0.0','a=mid:1','a=rtcp-mux',fp];
+const make=(lines,type='offer')=>({type,sdp:lines.join('\r\n')+'\r\n'});
+const good=make([...session,...audio,...video]);
+assert.deepEqual(parse(JSON.stringify(good),'offer',true),good);
+assert.throws(()=>parse(JSON.stringify(good),'offer'));
+assert.throws(()=>parse(JSON.stringify(make([...session,...audio])),'offer',true));
+for(const bad of [video.filter(x=>x!==fp),video.filter(x=>x!=='a=rtcp-mux'),video.map(x=>x==='a=mid:1'?'a=mid:0':x),video.map(x=>x.startsWith('m=')?'m=video 0 UDP/TLS/RTP/SAVPF 96':x),[...video,'a=candidate:2 1 udp 123 8.8.8.8 50001 typ host'],[...video,'c=IN IP4 8.8.8.8'],[...video,'m=application 9 UDP/DTLS/SCTP webrtc-datachannel']])assert.throws(()=>validateDescription(make([...session,...audio,...bad]),'offer',false,true));
+assert.throws(()=>validateDescription(make([...session.filter(x=>!x.startsWith('a=group')),...audio,...video]),'offer',false,true));
+assert.deepEqual(validateDescription(make([...session,...audio,...video,'a=candidate:2 1 udp 123 8.8.8.8 50001 typ host']),'offer',true,true),good);
+assert.deepEqual(parse(JSON.stringify(make([...session,...audio,...video],'answer')),'answer',true),make([...session,...audio,...video],'answer'));
+console.log('Video mode SDP and consent-mode checks passed');

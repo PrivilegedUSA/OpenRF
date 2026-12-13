@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {roomEnvelope}=require('../openrf/static/local-voice.js');
+const room='a'.repeat(32), nonce='b'.repeat(32);
+const sdp=['v=0','o=- 123 1 IN IP4 127.0.0.1','s=-','t=0 0','m=audio 9 UDP/TLS/RTP/SAVPF 111','c=IN IP4 0.0.0.0','a=rtcp-mux','a=fingerprint:sha-256 '+Array(32).fill('AA').join(':'),'a=candidate:1 1 udp 123 192.168.1.2 50001 typ host','a=sendrecv'].join('\r\n')+'\r\n';
+const offer={v:1,room,from:1,to:2,video:false,nonce,description:{type:'offer',sdp}};
+const answer={...offer,from:2,to:1,description:{type:'answer',sdp}};
+assert.deepEqual(roomEnvelope(JSON.stringify(offer),room,2,1,'offer',false),{nonce,description:offer.description});
+assert.deepEqual(roomEnvelope(JSON.stringify(answer),room,1,2,'answer',false,nonce),{nonce,description:answer.description});
+for(const change of [{v:2},{v:true},{room:'c'.repeat(32)},{from:3},{to:3},{video:true},{nonce:'x'},{nonce:null},{extra:1},{description:{type:'answer',sdp}},{description:{type:'offer',sdp:sdp.replace('192.168.1.2','8.8.8.8')}}])assert.throws(()=>roomEnvelope(JSON.stringify({...offer,...change}),room,2,1,'offer',false),undefined,JSON.stringify(change));
+assert.throws(()=>roomEnvelope(JSON.stringify(answer),room,1,2,'answer',false,'c'.repeat(32)));
+assert.throws(()=>roomEnvelope(JSON.stringify({...offer,from:2,to:1}),room,1,2,'offer',false));
+assert.throws(()=>roomEnvelope(JSON.stringify({...offer,from:4}),room,2,4,'offer',false));
+assert.throws(()=>roomEnvelope(JSON.stringify({...offer,from:2}),room,2,2,'offer',false));
+assert.throws(()=>roomEnvelope('x'.repeat(65537),room,2,1,'offer',false));
+console.log('Room envelope checks passed');

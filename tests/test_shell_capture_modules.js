@@ -104,10 +104,11 @@ const inventory={
   },
   // v0.3.101: intentional Animal Tracking title registration; only title map changed.
   // v0.3.143: clear private tracker review when leaving Signal analysis.
+  // v0.3.148: clear participant-approved check-ins when leaving Map.
   "showPage": {
     "file": "application-shell-workspace.mjs",
-    "sha256": "7d5acb8a3432f1743f3c51d76d247a77609a4ac277fba3806a87812f09436b04",
-    "lines": 40
+    "sha256": "4784a0b20d63aed39f3133f00a53f5186143ac37ebef86f5a6add1f24381f06e",
+    "lines": 41
   },
   "refresh": {
     "file": "application-shell-workspace.mjs",

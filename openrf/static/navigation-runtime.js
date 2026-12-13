@@ -3917,6 +3917,7 @@ function updateMap() {
   window.OpenRFTideMap?.vector(state.map);
   window.OpenRFBearingMap?.vector(state.map);
   window.OpenRFDroneSample?.vector(state.map);
+  window.OpenRFTeamMap?.vector(state.map);
   window.OpenRFMapIntelligence?.vector(state.map);
 }
 function switchToRasterMap(reason) {
@@ -4153,6 +4154,7 @@ function startRasterMap(reason, view = null) {
       window.OpenRFTideMap?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFBearingMap?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFDroneSample?.raster(nextPins,raster,width,height,worldPixel);
+      window.OpenRFTeamMap?.raster(nextPins,raster,width,height,worldPixel);
       window.OpenRFMapIntelligence?.raster(nextPins,raster,width,height,worldPixel);
       pins.replaceChildren(nextPins);
       renderAreaOverlay();
@@ -6385,6 +6387,7 @@ function showPage(page, options = {}) {
   if(!VALID_PAGES.has(page))page='map';
   if(page !== 'scanner' && typeof window !== 'undefined') window.OpenRFTrackerSafety?.clear();
   if(typeof window !== 'undefined') window.OpenRFDroneSample?.leave(page);
+  if(typeof window !== 'undefined') window.OpenRFTeamMap?.leave(page);
   closeHeaderMessageMenu();
   rememberPage(page);
   if(page!=='map' && state.navFollowId!==null) stopNavigationFollow();

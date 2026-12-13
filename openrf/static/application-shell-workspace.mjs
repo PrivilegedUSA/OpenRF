@@ -283,6 +283,7 @@ function showPage(page, options = {}) {
   if(!VALID_PAGES.has(page))page='map';
   if(page !== 'scanner' && typeof window !== 'undefined') window.OpenRFTrackerSafety?.clear();
   if(typeof window !== 'undefined') window.OpenRFDroneSample?.leave(page);
+  if(typeof window !== 'undefined') window.OpenRFTeamMap?.leave(page);
   closeHeaderMessageMenu();
   rememberPage(page);
   if(page!=='map' && state.navFollowId!==null) stopNavigationFollow();

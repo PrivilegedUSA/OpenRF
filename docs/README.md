@@ -46,6 +46,13 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 - [Unified offline readiness (15M)](PLATFORM_IMPROVEMENTS.md#15m--unified-offline-readiness-v03126): explicit local inventory and historical checklist summary.
 - [Platform Improvements (Phase 15)](PLATFORM_IMPROVEMENTS.md): current-platform audit and ordered implementation batches.
 
+- [Offline translation](OFFLINE_TRANSLATION.md): built-in phrases and optional local translation.
+- [Recent feature maturity](RECENT_FEATURE_MATURITY.md): documentation-based assessment of Phases 16–18.
+- [Reviewed voice commands and spoken responses](VOICE_COMMANDS.md): restricted workspace shortcuts, clock/battery status and explicitly requested local speech.
+- [Offline speech recognition](OFFLINE_SPEECH.md): optional local engine, bounded authorized microphone samples and review-only transcription.
+- [Local voice and video calls](LOCAL_VOICE.md): experimental manual pairing over trusted local IP, optional explicitly authorized video and bounded private group rooms.
+- [Team check-ins](TEAM_CHECKINS.md): temporary consent-scoped local map reports and agreed meeting points.
+- [Device Security & User Management plan](DEVICE_SECURITY_PLAN.md): approved after Phase 19, before Phase 20.
 - [Approved remaining roadmap (Phases 16–21)](FIELD_EXPANSION_ROADMAP.md): planned everyday tools, RF, communication, camp features, review, hardware and deferred expansion.
 
 - [Offline tide tables](OFFLINE_TIDE_TABLES.md) — NOAA predictions and local station-year packs.
@@ -56,3 +63,9 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 
 - [Winlink radio email](WINLINK_MAIL.md): private local mailbox and manual Pat handoff.
 - [Drone Remote ID](DRONE_REMOTE_ID.md): experimental aircraft-only legacy BLE samples and temporary map overlay.
+
+- [Camp movie night (19B)](CAMP_MOVIE_NIGHT.md): local video candidates, guest-board ballot posts and host-controlled shared-screen playback.
+- [Camp album & slideshow (19A)](CAMP_ALBUM.md): temporary host-reviewed photos, local clip preview and explicit album export/import; no guest uploads yet.
+- [Feature Completion & Integration](FEATURE_COMPLETION_PLAN.md): approved full-module audit and essential integration work before Phase 20.
+
+- [Camp games](CAMP_GAMES.md): initial chess and tic-tac-toe, manual direct-message exchange and explicit saves.

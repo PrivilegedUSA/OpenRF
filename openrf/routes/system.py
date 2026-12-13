@@ -108,7 +108,41 @@ def get_ecosystem_diagnostics(self, body):
     return self._json(200, device_diagnostics.snapshot(self.repo))
 
 
+def get_offline_speech(self, body):
+    from ..offline_speech import status
+    if urlparse(self.path).query:
+        raise RequestValidationError('Speech status accepts no query parameters')
+    return self._json(200, status())
+
+
+def post_offline_speech(self, body):
+    from ..offline_speech import transcribe
+    if urlparse(self.path).query:
+        raise RequestValidationError('Speech transcription accepts no query parameters')
+    code, result = transcribe(body)
+    return self._json(code, result)
+
+
+def get_offline_translation(self, body):
+    from ..offline_translation import status
+    if urlparse(self.path).query:
+        raise RequestValidationError('Translation status accepts no query parameters')
+    return self._json(200, status())
+
+
+def post_offline_translation(self, body):
+    from ..offline_translation import translate
+    if urlparse(self.path).query:
+        raise RequestValidationError('Translation accepts no query parameters')
+    code, result = translate(body)
+    return self._json(code, result)
+
+
 ROUTES = (
+    Route('GET', '/api/device/offline-translation', get_offline_translation),
+    Route('POST', '/api/device/offline-translation', post_offline_translation, requires_object=True),
+    Route('GET', '/api/device/offline-speech', get_offline_speech),
+    Route('POST', '/api/device/offline-speech', post_offline_speech, requires_object=True),
     Route('POST', '/api/device/record-search', post_record_search, requires_object=True),
     Route('GET', '/api/device/ecosystem-diagnostics', get_ecosystem_diagnostics),
     Route('POST', '/api/device/peer-sensor', post_peer_sensor, requires_object=True),

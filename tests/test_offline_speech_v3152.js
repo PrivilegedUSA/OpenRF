@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const {pcm16,encode}=require('../openrf/static/offline-speech.js');
+const samples=new Float32Array(48000).fill(.5);const pcm=pcm16(samples,48000);
+assert.equal(pcm.length,32000);assert.equal(new DataView(pcm.buffer).getInt16(0,true),16384);
+assert.equal(Buffer.from(encode(pcm),'base64').length,32000);
+assert.equal(new DataView(pcm16(new Float32Array(4000).fill(-1),16000).buffer).getInt16(0,true),-32768);
+assert.equal(pcm16(new Float32Array(8000).fill(.25),8000).length,32000);
+assert.equal(pcm16(new Float32Array(44100*12),44100).length,384000);
+for(const [s,r] of [[new Float32Array(1),16000],[new Float32Array(192001),16000],[new Float32Array(4000).fill(NaN),16000],[new Float32Array(4000),0],[[],16000]])assert.throws(()=>pcm16(s,r));
+console.log('offline speech PCM tests passed');
