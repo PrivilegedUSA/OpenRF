@@ -11,6 +11,10 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.141 — Phase 17A saved RF baseline comparisons
+
+- Add strict, on-demand pairwise comparison of completed saved RTL-SDR sweeps with matching settings, frame counts and exact grids; require operator-confirmed conditions and explicit thresholds. Report cutoff crossings and relative dB changes, not signal identification or absence. Export private JSON including settings and setup note. Existing general comparison and history retained. [Guide](docs/RF_BASELINE.md), [validation](docs/RELEASE_0.3.141_TESTS.md).
+
 ## OpenRF v0.3.140 — Phase 16N natural-building materials and mix planning
 
 - Add six offline tools for ingredient ratios, adobe and compressed earth block trial yields, cob and plaster finished-volume planning and measured linear shrinkage. Include source-attributed reference notes, explicit mass/loose-volume basis and blank trial measurements. Close Phase 16 initial batches; retain deferred items and acceptance requirements. [Guide](docs/FIELD_TOOLKIT.md), [validation](docs/RELEASE_0.3.140_TESTS.md).

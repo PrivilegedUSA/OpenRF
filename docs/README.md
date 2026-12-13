@@ -49,3 +49,5 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 - [Approved remaining roadmap (Phases 16–21)](FIELD_EXPANSION_ROADMAP.md): planned everyday tools, RF, communication, camp features, review, hardware and deferred expansion.
 
 - [Offline tide tables](OFFLINE_TIDE_TABLES.md) — NOAA predictions and local station-year packs.
+
+- [RF baseline comparisons](RF_BASELINE.md): strict recorded sweep comparisons and limits.

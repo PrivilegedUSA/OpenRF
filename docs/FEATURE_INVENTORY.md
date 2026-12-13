@@ -6,7 +6,7 @@ This inventory describes the software present in v0.2.330, not independently ver
 |---|---|---|
 | Overview / Analysis / Sessions / Saved | Local observation, survey and session management, history and exports | Receiver location and signal measurements do not establish emitter identity/location |
 | Map / Trips & Maps | MapLibre offline regional vectors, fallback renderer, overlay catalog, routing and offline map tooling | Full regional data/routing requires installed data or explicit online provider; no guaranteed camera avoidance or route accuracy |
-| Signal Viewer / Radio Receiver | Spectrum/capture/survey and bounded receive tools | Compatible SDR, native utilities and drivers required; not all frequencies or live hardware validated |
+| Signal Viewer / Radio Receiver | Spectrum/capture/survey, strict saved-sweep baseline comparison and bounded receive tools | Compatible SDR, native utilities and drivers required; not all frequencies or live hardware validated |
 | Ham Radio | Profiles, CAT, APRS, audio/operating interfaces and safety controls | Native hardware, transmit permissions, calibration and bench tests still required |
 | Hardware | Inventory, optional driver and sensor connections | WSL does not inherently expose built-in Windows radios or monitor mode |
 | Meshtastic / MeshCore / Reticulum | Independent messaging managers, histories and supported connection workflows | Actual delivery needs compatible transport and acknowledgement; no invented delivery |

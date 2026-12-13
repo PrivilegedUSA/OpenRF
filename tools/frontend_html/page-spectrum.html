@@ -53,6 +53,21 @@
             <div class="table-scroll"><table class="data-table sdr-analysis-table" aria-label="Largest changes between aligned frequency bins"><thead><tr><th>Frequency</th><th>Current dB*</th><th>Baseline dB*</th><th>Δ current − baseline</th></tr></thead><tbody id="sdr-compare-bins"></tbody></table></div>
             <p class="muted small">* Arithmetic mean of reported dB bins, not calibrated power. Differences are not proof of a new transmitter: antenna placement, receiver gain, conditions, capture timing, and measurement settings can change the readings. No GPS, identity, location inference, upload, or automatic scanning.</p>
           </details>
+          <details class="sdr-compare-details sdr-history-details" id="sdr-anomaly-details"><summary>Saved RF baseline &amp; changes</summary>
+            <p class="muted small">RECORDED ONLY. Compare two completed saved sweeps with identical tuning, duration, frame counts and exact bin grids. An operator must confirm comparable receiver, gain mode, antenna, placement and measurement conditions. Receiver identity and gain are not verified. A cutoff crossing is not proof of a transmitter appearing or disappearing.</p>
+            <div class="sdr-history-controls">
+              <label>Earlier baseline<select class="field" id="sdr-anomaly-baseline"><option value="">Select saved sweep</option></select></label>
+              <label>Later comparison<select class="field" id="sdr-anomaly-current"><option value="">Select saved sweep</option></select></label>
+              <label>Reported dB cutoff (not dBm)<input class="field" id="sdr-anomaly-level" type="number" min="-300" max="150" step="any" inputmode="decimal" placeholder="Enter your survey cutoff"></label>
+              <label>Minimum change (dB)<input class="field" id="sdr-anomaly-change" type="number" min="1" max="100" step="any" inputmode="decimal" placeholder="Enter change threshold"></label>
+              <label style="grid-column:1/-1">Comparable setup note (no coordinates needed)<textarea class="field" id="sdr-anomaly-conditions" maxlength="300" rows="3" placeholder="Receiver, gain mode, antenna, placement and conditions"></textarea></label>
+              <label class="switchline"><input type="checkbox" id="sdr-anomaly-confirmed"> I confirm comparable setup and conditions for these recordings (operator report only)</label>
+            </div>
+            <div class="sdr-actions"><button class="btn outline" type="button" id="sdr-anomaly-refresh">Refresh saved sweeps</button><button class="btn primary" type="button" id="sdr-anomaly-run">Compare saved surveys</button><button class="btn outline" type="button" id="sdr-anomaly-export" disabled>Export private JSON report</button><button class="btn outline" type="button" id="sdr-anomaly-clear">Clear report &amp; note</button></div>
+            <p class="muted small" id="sdr-anomaly-status" role="status" aria-live="polite">Choose two completed sweeps and confirm matching conditions.</p>
+            <div class="table-scroll"><table class="data-table sdr-analysis-table" aria-label="Recorded RF baseline changes"><thead><tr><th>Frequency MHz</th><th>Baseline dB*</th><th>Later dB*</th><th>Change dB</th><th>Threshold result</th></tr></thead><tbody id="sdr-anomaly-rows"></tbody></table></div>
+            <p class="muted small">* Arithmetic means of reported uncalibrated dB. Only cutoff crossings also meeting the change threshold are labeled. No missing bins are treated as absent signals. The report is private and explicitly exported; it includes the setup note, not automatic coordinates. No background monitoring or alerts.</p>
+          </details>
           <details class="sdr-compare-details sdr-history-details" id="sdr-history-details"><summary>Recorded frequency history across saved sweeps</summary>
             <p class="muted small">Review one <strong>exact frequency-bin center</strong> across completed, locally saved RTL-SDR captures. This loads historical recordings only when you press Analyze. No receiver scanning, signal classification, source tracking, interpolation, or location estimation.</p>
             <div class="sdr-history-controls">

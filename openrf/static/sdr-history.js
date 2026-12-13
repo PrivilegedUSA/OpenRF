@@ -84,7 +84,64 @@
       row.browserAccuracyM, row.tuning].map(csvField).join(','));
     return header.join('\r\n')+'\r\n';
   }
-  const core = {MAX_HISTORY, targetHz, exactBinMean, analyzeHistory, historyCsv};
+  // Phase 17A: strict comparison of two completed saved sweeps, not a live detector.
+  function strictSweep(pair) {
+    const c = pair?.capture, d = pair?.data, s = c?.settings;
+    if (!validCapture(c) || !s || !Number.isInteger(s.duration_seconds) || s.duration_seconds < 5 || s.duration_seconds > 30 ||
+        s.start_mhz < 24 || s.stop_mhz > 1766 || s.start_mhz >= s.stop_mhz || s.step_khz < 25 || s.step_khz > 500 ||
+        typeof c.finished_at_utc !== 'string' || !/(?:Z|[+-]\d\d:\d\d)$/.test(c.finished_at_utc) ||
+        !Number.isFinite(Date.parse(c.finished_at_utc)) || Date.parse(c.finished_at_utc) < Date.parse(c.started_at_utc))
+      throw Error('Only completed saved sweeps with valid timing and capture settings qualify.');
+    if (!d || d.kind !== 'RTL_POWER_CSV_HISTORICAL' || !Array.isArray(d.frames) || d.frames.length < 2 || d.frames.length >= 160 ||
+        d.rejectedRows !== 0 || !c.summary || c.summary.frames !== d.frames.length ||
+        c.summary.accepted_rows !== d.acceptedRows || c.summary.reported_bins !== d.binsRead)
+      throw Error('Incomplete, truncated, invalid or insufficient recorded frames; capture at least two complete frames.');
+    let grid = null, sums = [], count = 0;
+    for (const f of d.frames) {
+      if (!Array.isArray(f.bins) || f.bins.length < 3 || f.bins.length > 4096) throw Error('Incomplete frame grid.');
+      const hz = f.bins.map(b => {
+        if (!validNumber(b?.mhz) || !validNumber(b?.db) || b.db < -300 || b.db > 150) throw Error('Invalid measured bin.');
+        const h = Math.round(b.mhz * 1e6);
+        if (!Number.isSafeInteger(h) || h < 1000 || h > 3e10) throw Error('Invalid frequency bin.');
+        return h;
+      });
+      if (hz.some((h,i)=>i && h <= hz[i-1])) throw Error('Duplicate or unsorted frequency bins.');
+      if (!grid) { grid = hz; sums = hz.map(()=>0); }
+      if (hz.length !== grid.length || hz.some((h,i)=>h!==grid[i])) throw Error('Incomplete or changing frame grid; no missing-signal inference.');
+      f.bins.forEach((b,i)=>sums[i]+=b.db); count += hz.length;
+    }
+    if (count !== d.binsRead) throw Error('Recorded bin totals disagree.');
+    return {grid, means:sums.map(n=>n/d.frames.length), frames:d.frames.length,
+      metadata:{id:c.id, startedAtUtc:c.started_at_utc, finishedAtUtc:c.finished_at_utc,
+        settings:{start_mhz:s.start_mhz, stop_mhz:s.stop_mhz, step_khz:s.step_khz, duration_seconds:s.duration_seconds},
+        frames:d.frames.length, binsPerFrame:grid.length}};
+  }
+  function compareSavedSurveys(baseline, current, options) {
+    if (options?.confirmed !== true || typeof options.conditions !== 'string' || !options.conditions.trim() || options.conditions.length > 300)
+      throw Error('Confirm comparable equipment and conditions and enter a short setup note.');
+    const level = options.levelDb, change = options.changeDb;
+    if (!validNumber(level) || level < -300 || level > 150 || !validNumber(change) || change < 1 || change > 100)
+      throw Error('Enter a reported-dB cutoff (-300 to 150) and change threshold (1 to 100 dB).');
+    const a = strictSweep(baseline), b = strictSweep(current);
+    if (a.metadata.id === b.metadata.id || Date.parse(a.metadata.finishedAtUtc) > Date.parse(b.metadata.startedAtUtc))
+      throw Error('Choose distinct sweeps, with the baseline completed before the comparison sweep.');
+    if (JSON.stringify(a.metadata.settings) !== JSON.stringify(b.metadata.settings)) throw Error('Capture settings differ (including duration).');
+    if (a.frames !== b.frames || a.grid.length !== b.grid.length || a.grid.some((h,i)=>h!==b.grid[i]))
+      throw Error('Frame counts or frequency grids differ; comparison refused.');
+    const counts = {ABOVE_CUTOFF:0, BELOW_CUTOFF:0, INCREASED:0, DECREASED:0, WITHIN_THRESHOLD:0};
+    const rows = a.grid.map((hz,i)=>{
+      const baselineDb = a.means[i], currentDb = b.means[i], deltaDb = currentDb - baselineDb;
+      let status = 'WITHIN_THRESHOLD';
+      if (deltaDb >= change) status = baselineDb < level && currentDb >= level ? 'ABOVE_CUTOFF' : 'INCREASED';
+      else if (deltaDb <= -change) status = baselineDb >= level && currentDb < level ? 'BELOW_CUTOFF' : 'DECREASED';
+      counts[status]++;
+      return {hz, baselineDb, currentDb, deltaDb, status};
+    });
+    return {format:'OpenRF saved RF baseline report v1', provenance:'RECORDED_NOT_LIVE',
+      warning:'Arithmetic means of uncalibrated reported dB, not dBm. Operator-confirmed conditions only; receiver identity, gain and antenna are not verified. Cutoff crossings and changes are bin observations, not transmitter presence, absence or identity.',
+      baseline:a.metadata, current:b.metadata, conditions:options.conditions.trim(), levelDb:level, changeDb:change, counts, rows};
+  }
+  const core = {compareSavedSurveys, MAX_HISTORY, targetHz, exactBinMean, analyzeHistory, historyCsv};
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   global.OpenRFSDRHistory = core;
   if (!global.document) return;
@@ -205,6 +262,73 @@
     for(const id of ['sdr-history-session','sdr-history-same-tuning']) $(id).addEventListener('change',()=>clear('History settings changed. Analyze again.'));
     doc.addEventListener('openrf:sdr-sites-changed',()=>clear('Saved recordings may have changed. Analyze again to refresh history.'));
     global.addEventListener('resize',()=>{if(last)draw(last);});
+    // Independent strict saved-survey comparison; never starts a receiver.
+    if ($('sdr-anomaly-run')) {
+      let report = null, epoch = 0, running = false;
+      const byId = id => $(`sdr-anomaly-${id}`);
+      function invalidate(message='Choose two completed sweeps and confirm matching conditions.') {
+        epoch++; report=null; byId('export').disabled=true;
+        byId('rows').replaceChildren(); byId('status').textContent=message;
+      }
+      async function choices() {
+        invalidate('Loading saved sweep choices…');
+        const rev=epoch;
+        try {
+          const listing=await api('/api/sdr/captures');
+          if(rev!==epoch)return;
+          const records=(listing.captures||[]).filter(validCapture).slice(0,50);
+          for(const id of ['baseline','current']) {
+            const select=byId(id), old=select.value; select.replaceChildren();
+            const first=doc.createElement('option');first.value='';first.textContent='Select saved sweep';select.appendChild(first);
+            for(const c of records){const opt=doc.createElement('option');opt.value=c.id;
+              opt.textContent=`${c.started_at_utc} · ${c.settings.start_mhz}–${c.settings.stop_mhz} MHz · ${c.settings.step_khz} kHz · ${c.settings.duration_seconds} s · ${c.id}`;select.appendChild(opt);}
+            select.value=records.some(c=>c.id===old)?old:'';
+          }
+          byId('status').textContent=`${records.length} completed sweeps listed. Select an earlier baseline and later sweep.`;
+        }catch(e){if(rev===epoch)invalidate(`Saved sweeps unavailable: ${e.message}`);}
+      }
+      byId('details').addEventListener('toggle',()=>{if(byId('details').open)choices();else invalidate();});
+      byId('refresh').addEventListener('click',choices);
+      for(const id of ['baseline','current','level','change','conditions','confirmed'])byId(id).addEventListener('input',()=>{
+        if(id==='baseline'||id==='current'||id==='conditions')byId('confirmed').checked=false;
+        invalidate('Comparison inputs changed. Run again.');
+      });
+      doc.addEventListener('openrf:sdr-sites-changed',()=>{if(byId('details').open){byId('confirmed').checked=false;choices();}else invalidate();});
+      byId('clear').addEventListener('click',()=>{byId('conditions').value='';byId('confirmed').checked=false;invalidate();});
+      byId('run').addEventListener('click',async()=>{
+        if(running)return;
+        invalidate('Reading two saved recordings locally…');const rev=epoch;
+        running=true;byId('run').disabled=true;
+        try{
+          const ids=['baseline','current'].map(id=>byId(id).value);
+          if(ids.some(id=>!ID.test(id))||ids[0]===ids[1])throw Error('Select two distinct completed saved sweeps.');
+          const options={confirmed:byId('confirmed').checked,conditions:byId('conditions').value,
+            levelDb:byId('level').valueAsNumber,changeDb:byId('change').valueAsNumber};
+          if(!options.confirmed||!options.conditions.trim())throw Error('Confirm comparable conditions and enter a setup note.');
+          const listing=await api('/api/sdr/captures');
+          const pairs=[];
+          for(const id of ids){if(rev!==epoch)return;const capture=(listing.captures||[]).find(c=>c.id===id&&validCapture(c));
+            if(!capture)throw Error('Selected capture unavailable. Refresh choices.');
+            const response=await OpenRFCore.request(`/api/sdr/captures/${id}.csv`,{cache:'no-store'});
+            if(!response.ok)throw Error('Saved CSV unavailable.');
+            pairs.push({capture,data:global.OpenRFSpectrum.parseRtlPowerCsv(await response.text())});}
+          if(rev!==epoch)return;
+          report=core.compareSavedSurveys(pairs[0],pairs[1],options);
+          const c=report.counts, notable=report.rows.filter(r=>r.status!=='WITHIN_THRESHOLD').sort((a,b)=>Math.abs(b.deltaDb)-Math.abs(a.deltaDb)||a.hz-b.hz);
+          const names={ABOVE_CUTOFF:'Crossed above cutoff',BELOW_CUTOFF:'Crossed below cutoff',INCREASED:'Increased',DECREASED:'Decreased'};
+          for(const r of notable.slice(0,100))cells(byId('rows'),[(r.hz/1e6).toFixed(6),r.baselineDb.toFixed(2),r.currentDb.toFixed(2),r.deltaDb.toFixed(2),names[r.status]]);
+          byId('status').textContent=`RECORDED · NOT LIVE · ${report.rows.length} exact bins; ${report.current.frames} frames each. ${c.ABOVE_CUTOFF} crossed above, ${c.BELOW_CUTOFF} crossed below, ${c.INCREASED} increased, ${c.DECREASED} decreased, ${c.WITHIN_THRESHOLD} within change threshold. Showing ${Math.min(100,notable.length)} of ${notable.length} changed bins. Not transmitter detection.`;
+          byId('export').disabled=false;
+        }catch(e){if(rev===epoch)invalidate(`Comparison unavailable: ${e.message}`);}
+        finally{running=false;byId('run').disabled=false;}
+      });
+      byId('export').addEventListener('click',()=>{
+        if(!report)return;
+        const url=global.URL.createObjectURL(new global.Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'}));
+        const a=doc.createElement('a');a.href=url;a.download='openrf-recorded-rf-baseline.json';doc.body.appendChild(a);a.click();a.remove();global.setTimeout(()=>global.URL.revokeObjectURL(url),1000);
+      });
+    }
+
   }
   if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',start);else start();
 })(typeof window==='undefined'?globalThis:window);
