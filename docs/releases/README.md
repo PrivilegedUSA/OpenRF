@@ -5,8 +5,9 @@ Records before v0.2.320 are grouped by patch range; newer records stay in `docs/
 Missing version numbers are intentional; the source history did not contain a record for every version.
 See the [current changelog](../../CHANGELOG.md) and [documentation index](../README.md).
 
-**426 release validation records.**
+**427 release validation records.**
 
+- [v0.3.158](../RELEASE_0.3.158_TESTS.md)
 - [v0.3.157](../RELEASE_0.3.157_TESTS.md)
 - [v0.3.156](../RELEASE_0.3.156_TESTS.md)
 - [v0.3.155](../RELEASE_0.3.155_TESTS.md)

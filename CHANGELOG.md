@@ -11,6 +11,10 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.158 — Device Security A: reusable browser password and architecture
+
+- Interactive source launch provisions a reusable local browser password; subsequent starts use the private salted verifier. Existing tooling token and loopback/guest boundaries retained. No manual token retrieval for configured browser testing. Device setup, session login, PIN and lock-screen authorization remain planned. [Plan](docs/DEVICE_SECURITY_PLAN.md), [validation](docs/RELEASE_0.3.158_TESTS.md).
+
 ## OpenRF v0.3.157 — Phase 19C initial camp games
 
 - Offline chess and tic-tac-toe, manual direct-message invitations, numbered moves, acknowledgments, replay validation and explicit save/resume. No automatic radio sends or peer authentication. [Guide](docs/CAMP_GAMES.md), [validation](docs/RELEASE_0.3.157_TESTS.md). All three Phase 19 initial batches delivered; next Device Security & User Management.

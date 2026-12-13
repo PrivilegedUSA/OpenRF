@@ -1,6 +1,6 @@
 # Approved Device Security & User Management workstream
 
-Approved December 13, 2026. Schedule after Phase 19 and before Phase 20 without renumbering existing phases. This is a plan, not implemented authentication or security certification. Preserve existing loopback admin authentication until a reviewed replacement is ready. The normal finished Pi touchscreen experience should not require retrieving a per-launch token from a developer terminal.
+Approved December 13, 2026. Schedule after Phase 19 and before Phase 20 without renumbering existing phases. This is the approved scope; batch A below is implemented, the remaining batches are planned. Not security certification. Preserve existing loopback admin authentication until a reviewed replacement is ready. The normal finished Pi touchscreen experience should not require retrieving a per-launch token from a developer terminal.
 
 - Offline first-run setup, device name, local owner/admin, password or PIN, optional additional standard and guest accounts. Open, Personal (recommended single owner) and Shared modes; Open mode must not expose administration on the network. No external account requirement.
 - Server-side authorization on every private route and data store; enforce real user data boundaries, including search, backups, media, maps, notifications, devices, guest services and shared resources. Do not equate UI hiding with access control. Separate developer/API authentication from normal device login and separate guest portal access from admin sessions.
@@ -9,3 +9,23 @@ Approved December 13, 2026. Schedule after Phase 19 and before Phase 20 without 
 - Validate owner/standard/guest separation, direct API authorization, restart and recovery, locked background notifications, emergency access, kiosk/physical controls, upgrade and rollback, and unauthorized network access before Phase 20 review. Physical screen/power behavior must be validated on Pi hardware. Document residual risks.
 
 Implementation order to be refined after source review; preserve approved scope and all existing deferred requirements. Do not interrupt Phase 18/19 development.
+
+## A — Architecture and transitional browser access (v0.3.158)
+
+The owner explicitly requires normal WSL testing without the Ubuntu `cat` command for a per-launch token. Interactive `python3 -m openrf` now prompts once for a reusable password (12+ characters), with hidden confirmation. Use username `openrf` in the browser's existing Basic dialog. On later starts no prompt is needed. No browser password is stored in plaintext: a random 16-byte salt and PBKDF2-HMAC-SHA256 (600,000 iterations, fixed format version 1) verifier are kept in the existing private Linux runtime directory, `admin-<port>.browser.json` (0600). The path is per Linux user and port, not per database. Successful validation is cached as a process-local keyed fingerprint, never as a raw password. Five failed password checks cause a 30-second cooldown for uncached guesses; the existing cached valid password and developer token remain usable. This is a bounded local safeguard, not a network authentication service.
+
+- A normal interactive start provisions the password; `python3 -m openrf --setup-browser-password` explicitly requires a terminal and provisions only if missing. Non-interactive starts do not prompt; if no password exists, tooling still uses the existing private per-launch token. For WSL terminal setup, use the normal Ubuntu launch once if a Windows launcher does not allocate a TTY.
+- Stop the existing server, then use `python3 -m openrf --reset-browser-password` to set a new password as the Linux OS owner. Reset is OS-owner recovery, not an in-app password reset, and requires the same port. Invalid or insecure verifier records fail closed; inspect/repair the record as OS owner before restarting. Do not copy credential records into Git, releases or shared backups. Backup of this credential is not needed to recover data; re-provision on the destination device. This is independent of Vault and backup encryption passwords.
+- The prior per-launch token remains supported via Basic and Bearer for Electron/automation compatibility. A browser password is Basic-only. The listener is still loopback-only, and existing Host, origin, frame and guest-service restrictions remain intact. There is no default password or unauthenticated bypass. HTTP Basic is not a revocable session or a lock screen; the browser may cache credentials. Local processes/OS owner remain trusted. This is transitional and does not isolate multiple users or protect a compromised OS. Do not expose it via reverse proxy or LAN.
+
+## Remaining implementation batches (proposed order for approved scope)
+
+| Batch | Acceptance target |
+|---|---|
+| B | First-run owner provisioning and browser login page; local sessions with expiry, revocation, CSRF protection and explicit logout. Preserve developer token and guest isolation; migrate transitional credential with explicit owner confirmation. |
+| C | Owner credential changes, PIN policy, offline recovery and restart behavior; no recoverable plaintext passwords. Open mode explicit and loopback-only, Personal mode default; no weaker fallback after setup. |
+| D | Manual/startup/idle locking, clock screen, and explicit limited Medical ID access. Block private API use by locked browser sessions; background services continue. |
+| E | Shared mode, user management, role permissions and audited per-resource authorization/data boundaries. Do not enable Shared mode until all private routes and stores are scoped or restricted. |
+| F | Kiosk/display dim and sleep interfaces, credential migration/backup boundaries, end-to-end security and recovery checks; physical power behavior remains hardware-blocked. |
+
+These batches are planning boundaries, not claims of implementation. Review session design and the complete route inventory before B; do not replace the current gate with UI-only protection. The first acceptance milestone is a reusable testing login; the final milestone is no terminal credential retrieval or setup during routine finished-device use. Keep Feature Completion & Integration after this workstream.

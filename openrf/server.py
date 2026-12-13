@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import __version__, medical_id
+from . import __version__, medical_id, browser_password
 from .router import Router
 from .static_resources import STATIC_RESOURCES, read_resource
 from .request_errors import RequestValidationError
@@ -328,6 +328,9 @@ class Handler(BaseHTTPRequestHandler):
         token = self.server.admin_token
         if token is None or authorized(self.headers, token):
             return True
+        browser = self.server.browser_password
+        if browser is not None and browser.authorized(self.headers):
+            return True
         self.close_connection = True
         # Basic challenge supports normal navigation, images, media and downloads;
         # command-line clients can send a Bearer header instead.
@@ -469,6 +472,7 @@ def create_server(repository: Repository, port: int = 8765, *, require_auth: boo
     server = OpenRFHTTPServer(('127.0.0.1', port), Handler)
     try:
         server.admin_token = new_token() if require_auth else None
+        server.browser_password = None
         server.journal_capture_key = secrets.token_bytes(32)
         lock = restore_exclusive_lock(repository.path)
         lock.__enter__()
@@ -602,6 +606,8 @@ def main():
     parser = argparse.ArgumentParser(description='OpenRF Linux Edition — local investigation dashboard')
     parser.add_argument('--port', type=int, default=8765, help='Local HTTP port (default 8765)')
     parser.add_argument('--db', type=Path, default=DEFAULT_DB, help='Local SQLite database path')
+    parser.add_argument('--setup-browser-password', action='store_true', help='Choose a reusable local browser password if not configured')
+    parser.add_argument('--reset-browser-password', action='store_true', help='Replace browser password as the local Linux owner')
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error('--port must be between 1 and 65535')
@@ -611,6 +617,13 @@ def main():
     previous_sigterm = signal.getsignal(signal.SIGTERM)
     published = False
     try:
+        password_file = browser_password.password_path(token_path)
+        interactive = sys.stdin.isatty() and sys.stderr.isatty()
+        if (args.setup_browser_password or args.reset_browser_password) and not interactive:
+            parser.error('Browser password setup/reset requires an interactive terminal')
+        server.browser_password = browser_password.load(password_file)
+        if args.reset_browser_password or (server.browser_password is None and interactive):
+            server.browser_password = browser_password.prompt(password_file)
         publish_token(token_path, server.admin_token)
         published = True
         # The Electron child launcher stops only the backend process it owns.
@@ -622,8 +635,11 @@ def main():
         print('Valhalla: '+ensure_existing_valhalla(), flush=True)
         print(f'OpenRF v{__version__} — http://localhost:{args.port}')
         print(f'Private database: {repo.path}')
-        print(f'Browser login: username openrf; password from {token_path}', flush=True)
-        print(f'Retrieve password in Linux/WSL: cat {str(token_path)!r}', flush=True)
+        if server.browser_password is not None:
+            print('Browser login: username openrf; use your chosen reusable password.', flush=True)
+        else:
+            print(f'Non-interactive launch without browser password; developer credential file: {token_path}', flush=True)
+            print('For normal browser testing, start interactively once to choose a reusable password.', flush=True)
         print('Loopback only; press Ctrl+C to stop. On-demand Linux Wi-Fi scans require a visible compatible adapter; RTL-SDR scans are user-triggered, bounded and require compatible Linux-visible hardware.', flush=True)
         server.serve_forever(poll_interval=0.25)
     except KeyboardInterrupt:

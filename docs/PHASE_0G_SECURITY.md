@@ -1,5 +1,7 @@
 # Phase 0G — local administration security (v0.2.301)
 
+> Historical security foundation. As of v0.3.158, normal interactive launches use a reusable browser password after one-time setup. Follow the [current device security plan](DEVICE_SECURITY_PLAN.md) rather than retrieving the developer token for normal testing. The token instructions below remain relevant to legacy tooling.
+
 ## Starting and logging in
 
 The private server remains bound to `127.0.0.1`. Start OpenRF as usual with
