@@ -71,6 +71,28 @@ class BrowserSessions:
             self._sessions.pop(self._key(headers), None)
         return f'{self.cookie_name}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'
 
+    def revoke_all(self):
+        with self._lock:
+            self._sessions.clear()
+
+    def account_form(self, raw: bytes):
+        try:
+            values = parse_qs(raw.decode('ascii'), strict_parsing=True, keep_blank_values=True,
+                              errors='strict', max_num_fields=5)
+            if any(len(v) != 1 for v in values.values()):
+                return None
+            data = {k: v[0] for k, v in values.items()}
+            if not hmac.compare_digest(data.get('csrf', '').encode(), self.form_token.encode()):
+                return None
+            expected = {'csrf', 'action', 'current'}
+            if data.get('action') in ('pin', 'password'):
+                expected |= {'new', 'confirm'}
+            elif data.get('action') != 'remove-pin':
+                return None
+            return data if set(data) == expected else None
+        except (ValueError, UnicodeError):
+            return None
+
     def form(self, raw: bytes, *, login: bool):
         try:
             values = parse_qs(raw.decode('ascii'), strict_parsing=True,
@@ -97,10 +119,29 @@ class BrowserSessions:
             credential = 'Owner password or PIN' if pin_enabled else 'Owner password'
             heading = 'Device locked' if locked else 'Sign in'
             medical = '<a class="button secondary" href="/medical-id">Emergency Medical ID</a>' if medical_enabled else ''
+            keypad = ''
+            if pin_enabled:
+                keys = ''.join(f'<button type="button" data-pin-key="{n}">{n}</button>' for n in range(1, 10))
+                keypad = f'<div id="pin-pad" hidden><div class="pin-keys">{keys}<button type="button" data-pin-key="clear">Clear</button><button type="button" data-pin-key="0">0</button><button type="button" data-pin-key="back" aria-label="Delete last digit">⌫</button></div><p class="hint">Enter 4–10 digits, then select Unlock or Sign in.</p></div><button type="button" class="secondary" id="pin-toggle" hidden>Use password instead</button>'
             content = f'''<div class="clock" id="owner-clock" aria-label="Device local time"></div><div id="owner-date"></div><h1>{heading}</h1><p>Use your configured local credential.</p>{message}
 <form method="post" action="/login"><input type="hidden" name="csrf" value="{self.form_token}">
-<label for="password">{credential}</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128" autofocus>
-<button type="submit">{'Unlock' if locked else 'Sign in'}</button></form>{medical}'''
+<label id="credential-label" for="password">{credential}</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128" autofocus>
+{keypad}<button type="submit">{'Unlock' if locked else 'Sign in'}</button></form>{medical}'''
+        return self.document(content)
+
+    def account_page(self, pin_enabled, open_mode, error=''):
+        from html import escape
+        notice = f'<p role="alert" class="error">{escape(error)}</p>' if error else ''
+        forms = []
+        for action, title, label, hint in [('pin', 'Set or change PIN', 'New PIN', '4–10 digits; 6 or more recommended. Avoid obvious sequences and repeated patterns.'), ('password', 'Change owner password', 'New password', 'At least 12 characters, maximum 128 UTF-8 bytes.')]:
+            attrs = 'inputmode="numeric" pattern="[0-9]{4,10}" minlength="4" maxlength="10"' if action == 'pin' else 'minlength="12" maxlength="128"'
+            forms.append(f'''<details><summary>{title}</summary><p>{hint}</p><form action="/account" method="post"><input type="hidden" name="csrf" value="{self.form_token}"><input type="hidden" name="action" value="{action}"><label>Current owner password<input type="password" name="current" maxlength="128" autocomplete="current-password" required></label><label>{label}<input type="password" name="new" {attrs} autocomplete="new-password" required></label><label>Confirm {label.lower()}<input type="password" name="confirm" {attrs} autocomplete="new-password" required></label><button type="submit">Save</button></form></details>''')
+        if pin_enabled:
+            forms.append(f'''<details><summary>Remove PIN</summary><form action="/account" method="post"><input type="hidden" name="csrf" value="{self.form_token}"><input type="hidden" name="action" value="remove-pin"><label>Current owner password<input type="password" name="current" maxlength="128" autocomplete="current-password" required></label><button type="submit">Remove PIN</button></form></details>''')
+        mode = 'Open — no routine sign-in' if open_mode else 'Personal — credential required'
+        return self.document(f'<h1>My Account</h1><p>{mode}. PIN {"enabled" if pin_enabled else "not configured"}.</p><p>Changes require the owner password and revoke all browser sessions. Open mode remains open.</p>{notice}' + ''.join(forms) + '<a class="button secondary" href="/">Return to OpenRF</a>')
+
+    def document(self, content):
         return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenRF — Owner access</title><style>
-*{{box-sizing:border-box}}body{{margin:0;background:#101d27;color:#e6eef5;font:17px system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}}main{{width:min(100%,440px);background:#192b38;border:1px solid #3b5060;border-radius:16px;padding:28px}}img{{width:180px;max-width:100%;height:auto}}h1{{font-size:26px}}p{{line-height:1.5;color:#bacbd8}}label{{display:block;margin:18px 0 8px}}input,button,.button{{width:100%;min-height:48px;border:1px solid #536879;border-radius:8px;padding:12px;font:inherit}}input{{background:#101d27;color:#fff}}button,.button{{display:block;text-align:center;background:#27b7a0;color:#082622;font-weight:700;margin-top:16px;text-decoration:none;cursor:pointer}}:focus-visible{{outline:3px solid #f4bf68;outline-offset:3px}}.clock{{font-size:clamp(36px,9vw,64px);font-variant-numeric:tabular-nums;font-weight:600;margin-top:18px}}.secondary{{background:transparent;color:#e6eef5}}.error{{color:#ffb7ae}}small{{display:block;margin-top:24px;color:#bacbd8}}
+*{{box-sizing:border-box}}body{{margin:0;background:#101d27;color:#e6eef5;font:17px system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}}main{{width:min(100%,440px);background:#192b38;border:1px solid #3b5060;border-radius:16px;padding:28px}}img{{width:180px;max-width:100%;height:auto}}h1{{font-size:26px}}p{{line-height:1.5;color:#bacbd8}}label{{display:block;margin:18px 0 8px}}input,button,.button{{width:100%;min-height:48px;border:1px solid #536879;border-radius:8px;padding:12px;font:inherit}}input{{background:#101d27;color:#fff}}button,.button{{display:block;text-align:center;background:#27b7a0;color:#082622;font-weight:700;margin-top:16px;text-decoration:none;cursor:pointer}}:focus-visible{{outline:3px solid #f4bf68;outline-offset:3px}}.clock{{font-size:clamp(36px,9vw,64px);font-variant-numeric:tabular-nums;font-weight:600;margin-top:18px}}.secondary{{background:transparent;color:#e6eef5}}.error{{color:#ffb7ae}}[hidden]{{display:none!important}}.pin-keys{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}}.pin-keys button{{margin:0;min-height:48px;padding:6px;background:#233746;color:#e6eef5;font-size:22px}}.pin-keys button[data-pin-key=clear]{{font-size:15px}}.hint{{font-size:14px;margin:8px 0}}details{{border-top:1px solid #3b5060;padding:14px 0}}summary{{cursor:pointer;min-height:32px;font-weight:700}}#pin-toggle{{margin-top:8px}}small{{display:block;margin-top:24px;color:#bacbd8}}
 </style></head><body><main><img src="/static/assets/openrf-wordmark-light.png" alt="OpenRF">{content}<small>Local device · No online account · Owner access only</small></main><script src="/static/owner-lock.js" defer></script></body></html>'''.encode('utf-8')

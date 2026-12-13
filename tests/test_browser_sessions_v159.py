@@ -95,7 +95,7 @@ class SessionTests(unittest.TestCase):
                     cookie=headers['Set-Cookie'].split(';')[0]
                     auth={'Cookie':cookie}
                     self.assertEqual(request('GET','/api/meta',auth)[0],200)
-                    self.assertIn(b'Owner session / sign out',request('GET','/',auth)[2])
+                    self.assertIn(b'My Account',request('GET','/',auth)[2])
                     self.assertEqual(request('GET','/api/meta',{'Cookie':cookie,'Sec-Fetch-Site':'cross-site'})[0],403)
                     self.assertEqual(request('DELETE','/api/unknown',auth)[0],403)
                     self.assertEqual(request('POST','/api/unknown',{**auth,'Origin':origin,'Content-Type':'application/json'},'{}')[0],404)

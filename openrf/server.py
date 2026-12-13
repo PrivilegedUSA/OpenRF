@@ -372,6 +372,8 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(int(lengths[0]))
         if len(raw) != int(lengths[0]):
             return self._error(400, 'Incomplete owner form')
+        if path == '/account':
+            return self._account_change(sessions, raw)
         value = sessions.form(raw, login=path == '/login')
         if value is None:
             return self._error(403, 'Invalid owner form token')
@@ -386,11 +388,44 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, b'', 'text/plain')
         if self.server.browser_mode == 'open':
             return self._error(403, 'Open mode does not accept credential forms')
-        verifier = self.server.browser_pin if browser_policy.is_pin(value) else self.server.browser_password
-        if verifier is None or not verifier.verify_password(value):
-            return self._send(303, b'', 'text/plain', {'Location': '/login?failed=1'})
-        cookie = sessions.issue(self.headers)
+        with self.server.browser_credential_lock:
+            verifier = self.server.browser_pin if browser_policy.is_pin(value) else self.server.browser_password
+            if verifier is None or not verifier.verify_password(value):
+                return self._send(303, b'', 'text/plain', {'Location': '/login?failed=1'})
+            cookie = sessions.issue(self.headers)
         return self._send(303, b'', 'text/plain', {'Location': '/', 'Set-Cookie': cookie})
+
+    def _account_change(self, sessions, raw):
+        data = sessions.account_form(raw)
+        with self.server.browser_credential_lock:
+            if not sessions.valid(self.headers):
+                return self._error(401, 'Owner session expired')
+            path = self.server.browser_password_file
+            if path is None or self.server.browser_password is None:
+                return self._error(403, 'Owner credential management unavailable')
+            if data is None:
+                return self._error(403, 'Invalid owner account form')
+            def failure(message):
+                return self._send(200, sessions.account_page(self.server.browser_pin is not None,
+                    self.server.browser_mode == 'open', message), 'text/html; charset=utf-8')
+            if not self.server.browser_password.verify_password(data['current']):
+                return failure('Owner password not accepted. Check it or wait before retrying.')
+            pin_path, _ = browser_policy.paths(path)
+            try:
+                if data['action'] == 'remove-pin':
+                    browser_policy.clear_pin(pin_path)
+                    self.server.browser_pin = None
+                elif data['new'] != data['confirm']:
+                    return failure('New credentials do not match. Try again.')
+                elif data['action'] == 'pin':
+                    self.server.browser_pin = browser_policy.provision_pin(pin_path, data['new'])
+                else:
+                    self.server.browser_password = browser_password.provision(path, data['new'])
+            except (ValueError, UnicodeError):
+                return failure('Invalid new credential. Use a 4–10 digit non-obvious PIN or a password of at least 12 characters.')
+            sessions.revoke_all()
+            cookie = sessions.revoke(self.headers)
+            return self._send(303, b'', 'text/plain', {'Location': '/login', 'Set-Cookie': cookie})
 
     def send_response(self, code, message=None):
         # Streaming routes also call this directly. Once a response has begun,
@@ -457,6 +492,15 @@ class Handler(BaseHTTPRequestHandler):
             if sessions is None or not sessions.valid(self.headers):
                 return self._error(401, 'Owner session expired')
             return self._send(200, b'', 'text/plain')
+        if path == '/account':
+            sessions = self.server.browser_sessions
+            if self.path != path or not self._same_origin_request() or any(v in ('iframe', 'frame', 'object', 'embed') for v in self.headers.get_all('Sec-Fetch-Dest', [])):
+                return self._error(403, 'Owner account request not allowed')
+            if sessions is None or not sessions.valid(self.headers):
+                return self._send(303, b'', 'text/plain', {'Location': '/login'})
+            if self.server.browser_password_file is None:
+                return self._error(403, 'Owner credential management unavailable')
+            return self._send(200, sessions.account_page(self.server.browser_pin is not None, self.server.browser_mode == 'open'), 'text/html; charset=utf-8')
         if path == '/login':
             sessions = self.server.browser_sessions
             if sessions is None:
@@ -514,12 +558,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error(503, 'Local MapLibre runtime missing')
             return self._error(500, 'Static resource missing or unreadable')
         if path in ('/', '/index.html') and self.server.browser_sessions is not None and self.server.browser_sessions.valid(self.headers):
-            label = b'Open mode / security' if self.server.browser_mode == 'open' else b'Owner session / sign out'
-            controls = b'<a class="btn outline" href="/login">' + label + b'</a>'
+            csrf = self.server.browser_sessions.form_token.encode('ascii')
+            controls = (b'<details class="header-account-menu"><summary aria-label="My Account" title="My Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div class="header-account-panel"><strong>My Account</strong>')
+            if self.server.browser_password_file is not None:
+                controls += b'<a class="btn outline" href="/account">Password &amp; PIN settings</a>'
             if self.server.browser_mode == 'personal':
-                csrf = self.server.browser_sessions.form_token.encode('ascii')
-                controls += (b'<form id="owner-lock-form" method="post" action="/lock"><input type="hidden" name="csrf" value="' + csrf + b'"><button class="btn outline" style="min-height:44px;width:100%;margin-top:4px" type="submit">Lock device</button></form>'
+                controls += (b'<form id="owner-lock-form" method="post" action="/lock"><input type="hidden" name="csrf" value="' + csrf + b'"><button class="btn outline" type="submit">Lock device</button></form>'
+                             b'<form method="post" action="/logout"><input type="hidden" name="csrf" value="' + csrf + b'"><button class="btn outline" type="submit">Sign out</button></form>'
                              b'<script src="/static/owner-lock.js" defer></script>')
+            else:
+                controls += b'<p>Open mode: no sign-in required.</p>'
+            controls += b'</div></details>'
+            if self.server.browser_mode == 'open':
+                controls += b'<script src="/static/owner-lock.js" defer></script>'
             raw = raw.replace(b'<!-- OWNER_SESSION_LINK -->', controls)
         return self._send(200, raw, resource.mime, cache_control=resource.cache_control)
 
@@ -527,7 +578,7 @@ class Handler(BaseHTTPRequestHandler):
         return self._request_boundary(self._handle_post)
 
     def _handle_post(self):
-        if self._allowed_host() and self._request_path() in ('/login', '/logout', '/lock', '/session-activity'):
+        if self._allowed_host() and self._request_path() in ('/login', '/logout', '/lock', '/session-activity', '/account'):
             return self._browser_session_post(self._request_path())
         if not self._allowed_host() or not self._same_origin_request():
             return self._error(HTTPStatus.FORBIDDEN, 'Cross-origin requests are not allowed')
@@ -564,6 +615,8 @@ def create_server(repository: Repository, port: int = 8765, *, require_auth: boo
         server.admin_token = new_token() if require_auth else None
         server.browser_password = None
         server.browser_sessions = None
+        server.browser_credential_lock = threading.Lock()
+        server.browser_password_file = None
         server.browser_pin = None
         server.browser_mode = 'personal'
         server.journal_capture_key = secrets.token_bytes(32)
@@ -720,6 +773,7 @@ def main():
     published = False
     try:
         password_file = browser_password.password_path(token_path)
+        server.browser_password_file = password_file
         interactive = sys.stdin.isatty() and sys.stderr.isatty()
         if (args.setup_browser_password or args.reset_browser_password or args.set_browser_pin or args.clear_browser_pin or args.browser_mode or args.browser_idle_minutes is not None) and not interactive:
             parser.error('Browser password setup/reset requires an interactive terminal')
@@ -735,7 +789,7 @@ def main():
             server.browser_password = browser_password.load(password_file)
             server.browser_mode = browser_policy.load_mode(mode_file)
             if not args.clear_browser_pin:
-                server.browser_pin = browser_password.load(pin_file)
+                server.browser_pin = browser_policy.load_pin(pin_file)
             if server.browser_password is None and (server.browser_pin is not None or server.browser_mode == 'open'):
                 raise ValueError('Owner password missing; explicit reset required')
         if args.reset_browser_password or (server.browser_password is None and interactive):

@@ -11,6 +11,10 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.162 — Device Security D follow-up: PIN keypad and My Account
+
+- Allow 4–10 digit PINs (six or more recommended), reject simple patterns, and apply five-minute PIN cooldown after five failed checks. Add dedicated touchscreen numeric keypad with password fallback and friendly terminal validation retries. Move account actions to a top-right My Account menu and add authenticated password/PIN changes without restarting; reauthenticate with owner password and revoke all browser sessions after successful changes. App Settings is the last sidebar control and no longer has an active stripe. [Security guide](docs/DEVICE_SECURITY_PLAN.md), [validation](docs/RELEASE_0.3.162_TESTS.md). Shared mode and multi-user authorization remain next.
+
 ## OpenRF v0.3.161 — Device Security D: browser session lock
 
 - Manual session revocation, configurable server-enforced idle expiration, local clock lock screen and opt-in Medical ID link. Open mode stays credential-free; native kiosk/display power controls remain pending. [Security guide](docs/DEVICE_SECURITY_PLAN.md), [validation](docs/RELEASE_0.3.161_TESTS.md).

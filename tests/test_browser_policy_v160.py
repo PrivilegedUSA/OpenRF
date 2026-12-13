@@ -32,11 +32,11 @@ class BrowserPolicyTests(unittest.TestCase):
     def test_pin_validation_and_reset(self):
         with tempfile.TemporaryDirectory() as tmp:
             pin = Path(tmp) / 'runtime' / 'pin.json'
-            for value in ('12345678', '123123123', '11111111', '1234567', '12345678901', '１２３４５６７８', 'abcdefgh'):
+            for value in ('12345678', '123123123', '11111111', '123', '12345678901', '１２３４５６７８', 'abcdefgh'):
                 with self.subTest(value=value), self.assertRaises(ValueError): policy.provision_pin(pin, value)
-            with patch.object(policy.getpass, 'getpass', side_effect=['03847291', '93847291']):
-                with self.assertRaises(ValueError): policy.prompt_pin(pin)
-            self.assertFalse(pin.exists())
+            with patch.object(policy.getpass, 'getpass', side_effect=['03847291', '93847291', '03847291', '03847291']):
+                policy.prompt_pin(pin)
+            self.assertTrue(pin.exists())
             policy.provision_pin(pin, '03847291')
             self.assertNotIn('03847291', pin.read_text())
             self.assertEqual(pin.stat().st_mode & 0o777, 0o600)

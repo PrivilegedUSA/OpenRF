@@ -1040,6 +1040,12 @@
 :where(:root[data-openrf-theme]) .camp-game-square.dark{background:var(--orf-color-8eaa8d,#8eaa8d);}
 :where(:root[data-openrf-theme]) .camp-game-square.selected{outline:3px solid var(--orf-color-1468c4,#1468c4);}
 :where(:root[data-openrf-theme]) .camp-game-square:focus-visible{outline:3px solid var(--orf-color-1468c4,#1468c4);}
+:where(:root[data-openrf-theme]) .topbar .header-account-menu{color:var(--accent);}
+:where(:root[data-openrf-theme]) .header-account-menu summary:focus-visible{outline:2px solid var(--accent);}
+:where(:root[data-openrf-theme]) .header-account-menu[open] summary{background:var(--panel);box-shadow:0 0 0 1px var(--line);}
+:where(:root[data-openrf-theme]) .header-account-panel{background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 16px var(--orf-color-00000055,#00000055);color:inherit;}
+:where(:root[data-openrf-theme]) .header-account-panel p{color:var(--muted);}
+:where(:root[data-openrf-theme]) body.map-workspace .topbar .header-account-menu summary{background:var(--panel);}
 :where(:root[data-openrf-theme]) .surveillance-feed{background:var(--orf-color-101d27,#101d27);border:1px solid var(--orf-color-35616b,#35616b);}
 :where(:root[data-openrf-theme]) .surveillance-feed img{background:var(--orf-color-080d13,#080d13);}
 :where(:root[data-openrf-theme]) .surveillance-feed:fullscreen{background:var(--orf-color-101d27,#101d27);}

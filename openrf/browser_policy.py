@@ -62,23 +62,36 @@ def save_mode(path: Path, mode: str) -> None:
 
 
 def is_pin(value: str) -> bool:
-    return 8 <= len(value) <= 10 and value.isascii() and value.isdigit()
+    return 4 <= len(value) <= 10 and value.isascii() and value.isdigit()
 
 
 def provision_pin(path: Path, pin: str):
     if not is_pin(pin) or len(set(pin)) < 3 or pin in '01234567890123456789' or pin in '98765432109876543210' or any(pin == (pin[:n] * (len(pin) // n)) for n in range(1, len(pin) // 2 + 1) if len(pin) % n == 0):
-        raise ValueError('Choose an 8–10 digit PIN that is not a simple sequence or repeated pattern')
-    return browser_password._provision_bytes(path, pin.encode('ascii'))
+        raise ValueError('Choose a 4–10 digit PIN that is not a simple sequence or repeated pattern')
+    verifier = browser_password._provision_bytes(path, pin.encode('ascii'))
+    verifier.cooldown = 300
+    return verifier
+
+
+def load_pin(path: Path):
+    verifier = browser_password.load(path)
+    if verifier is not None:
+        verifier.cooldown = 300
+    return verifier
 
 
 def prompt_pin(path: Path):
     with warnings.catch_warnings():
         warnings.simplefilter('error', getpass.GetPassWarning)
-        first = getpass.getpass('Choose an 8–10 digit local PIN: ')
-        second = getpass.getpass('Confirm local PIN: ')
-    if first != second:
-        raise ValueError('PINs do not match')
-    return provision_pin(path, first)
+        while True:
+            first = getpass.getpass('Choose a 4–10 digit local PIN (6+ recommended): ')
+            second = getpass.getpass('Confirm local PIN: ')
+            try:
+                if first != second:
+                    raise ValueError('PINs do not match')
+                return provision_pin(path, first)
+            except ValueError as exc:
+                print(str(exc) + '. Try again, or press Ctrl+C to cancel.')
 
 
 def clear_pin(path: Path) -> None:

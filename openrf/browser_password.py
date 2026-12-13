@@ -35,6 +35,7 @@ class BrowserPassword:
         self._accepted: bytes | None = None
         self._failures = 0
         self._blocked_until = 0.0
+        self.cooldown = 30
 
     def authorized(self, headers) -> bool:
         values = headers.get_all('Authorization', [])
@@ -63,9 +64,11 @@ class BrowserPassword:
     def _verify_bytes(self, password: bytes) -> bool:
         fingerprint = hmac.digest(self._cache_key, password, 'sha256')
         with self._lock:
+            now = time.monotonic()
+            if self.cooldown > 30 and now < self._blocked_until:
+                return False
             if self._accepted is not None and hmac.compare_digest(fingerprint, self._accepted):
                 return True
-            now = time.monotonic()
             if now < self._blocked_until:
                 return False
             if hmac.compare_digest(derive(password, self.salt), self.digest):
@@ -74,7 +77,7 @@ class BrowserPassword:
                 return True
             self._failures += 1
             if self._failures >= 5:
-                self._blocked_until = time.monotonic() + 30
+                self._blocked_until = time.monotonic() + self.cooldown
                 self._failures = 0
             return False
 

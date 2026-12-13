@@ -10,6 +10,42 @@
     };
     update(); setInterval(update, 1000);
   }
+  const pad = document.getElementById('pin-pad');
+  if (pad) {
+    const input = document.getElementById('password');
+    const toggle = document.getElementById('pin-toggle');
+    const label = document.getElementById('credential-label');
+    let pinMode = false;
+    const switchMode = value => {
+      pinMode = value; input.value = ''; pad.hidden = !value;
+      input.maxLength = value ? 10 : 128;
+      input.inputMode = value ? 'none' : 'text';
+      input.pattern = value ? '[0-9]{4,10}' : '.*';
+      label.textContent = value ? 'Security PIN' : 'Owner password';
+      toggle.textContent = value ? 'Use password instead' : 'Use PIN instead';
+    };
+    toggle.hidden = false; switchMode(true);
+    toggle.addEventListener('click', () => { switchMode(!pinMode); input.focus(); });
+    input.addEventListener('input', () => { if (pinMode) input.value = input.value.replace(/[^0-9]/g, '').slice(0, 10); });
+    pad.addEventListener('click', event => {
+      const key = event.target.closest('button[data-pin-key]')?.dataset.pinKey;
+      if (!pinMode || !key) return;
+      if (key === 'clear') input.value = '';
+      else if (key === 'back') input.value = input.value.slice(0, -1);
+      else if (/^[0-9]$/.test(key) && input.value.length < 10) input.value += key;
+    });
+  }
+  const accountMenu = document.querySelector?.('.header-account-menu');
+  if (accountMenu) {
+    document.addEventListener('pointerdown', event => {
+      if (!accountMenu.contains(event.target)) accountMenu.open = false;
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && accountMenu.open) {
+        accountMenu.open = false; accountMenu.querySelector('summary').focus();
+      }
+    });
+  }
   const form = document.getElementById('owner-lock-form');
   if (!form) return;
   const csrf = form.elements.csrf.value;

@@ -35,6 +35,17 @@ def main():
                     assert page.locator('button[type=submit]').bounding_box()['height'] >= 44
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                     assert page.locator('a[href="/medical-id"]').count() == (mode=='locked')
+                    if mode != 'password':
+                        expect(page.locator('#pin-pad')).to_be_visible()
+                        for key in '0384':
+                            page.locator(f'[data-pin-key="{key}"]').click()
+                        assert page.locator('#password').input_value() == '0384'
+                        page.locator('[data-pin-key=back]').click()
+                        assert page.locator('#password').input_value() == '038'
+                        page.locator('[data-pin-key=clear]').click()
+                        assert page.locator('#password').input_value() == ''
+                        page.locator('#pin-toggle').click()
+                        expect(page.locator('#pin-pad')).not_to_be_visible()
                     if touch:
                         page.locator('input[type=password]').tap()
                     page.locator('input[type=password]').fill('fixture-only')

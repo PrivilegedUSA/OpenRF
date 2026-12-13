@@ -16,7 +16,10 @@ assert(positions.every(position=>position>=0),'Every requested sidebar entry mus
 assert(positions.every((position,i)=>i===0||position>positions[i-1]),'Sidebar order must match user selection');
 assert(nav.trim().endsWith('<span class="nav-label">Web Browser</span></button>'),'Browser is the final scrollable workspace');
 assert(!nav.includes('data-page="settings"'),'App Settings stays outside the workspace list');
-assert(/<div class="sidebar-bottom">\s*<button class="nav-btn sidebar-settings-btn" data-page="settings"/.test(html),'App Settings remains in the fixed footer');
+const footer=html.split('<div class="sidebar-bottom">')[1]?.split('</aside>')[0];
+assert(footer&&/data-page="settings"[^>]*>.*?App Settings<\/span><\/button>\s*<\/div>\s*$/.test(footer.trim()),'App Settings is the final footer control');
+assert(!footer.includes('OWNER_SESSION_LINK'),'Account actions no longer occupy the sidebar');
+assert(html.indexOf('<!-- OWNER_SESSION_LINK -->')>html.indexOf('id="header-messages-menu"'),'Account menu follows messaging');
 assert.equal((nav.match(/id="messages-nav-toggle"/g)||[]).length,1);
 for (const protocol of ['Meshtastic','Reticulum','MeshCore']){
   assert(nav.includes(`<span class="nav-label">${protocol}</span>`));
