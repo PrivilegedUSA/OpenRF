@@ -7,6 +7,7 @@ import logging
 import secrets
 import signal
 import socket
+import sqlite3
 import sys
 import threading
 from http import HTTPStatus
@@ -374,9 +375,15 @@ class Handler(BaseHTTPRequestHandler):
         value = sessions.form(raw, login=path == '/login')
         if value is None:
             return self._error(403, 'Invalid owner form token')
-        if path == '/logout':
+        if path in ('/logout', '/lock'):
+            if path == '/lock' and self.server.browser_mode == 'open':
+                return self._error(403, 'Locking requires Personal mode')
             cookie = sessions.revoke(self.headers)
-            return self._send(303, b'', 'text/plain', {'Location': '/login', 'Set-Cookie': cookie})
+            return self._send(303, b'', 'text/plain', {'Location': '/login?locked=1' if path == '/lock' else '/login', 'Set-Cookie': cookie})
+        if path == '/session-activity':
+            if not sessions.activity(self.headers):
+                return self._error(401, 'Owner session expired')
+            return self._send(200, b'', 'text/plain')
         if self.server.browser_mode == 'open':
             return self._error(403, 'Open mode does not accept credential forms')
         verifier = self.server.browser_pin if browser_policy.is_pin(value) else self.server.browser_password
@@ -443,11 +450,18 @@ class Handler(BaseHTTPRequestHandler):
         if not self._allowed_host():
             return self._error(HTTPStatus.FORBIDDEN, 'Loopback-only service')
         path = self._request_path()
+        if path == '/session-status':
+            if self.path != path or not self._same_origin_request():
+                return self._error(403, 'Session status request not allowed')
+            sessions = self.server.browser_sessions
+            if sessions is None or not sessions.valid(self.headers):
+                return self._error(401, 'Owner session expired')
+            return self._send(200, b'', 'text/plain')
         if path == '/login':
             sessions = self.server.browser_sessions
             if sessions is None:
                 return self._error(404, 'Native owner login not configured')
-            if (self.path not in ('/login', '/login?failed=1') or not self._same_origin_request()
+            if (self.path not in ('/login', '/login?failed=1', '/login?locked=1') or not self._same_origin_request()
                     or any(v in ('iframe', 'frame', 'object', 'embed') for v in self.headers.get_all('Sec-Fetch-Dest', []))):
                 return self._error(403, 'Owner login request not allowed')
             signed_in = sessions.valid(self.headers)
@@ -455,7 +469,13 @@ class Handler(BaseHTTPRequestHandler):
                 if self.path != '/login' or self.headers.get_all('Sec-Fetch-Dest', []) not in ([], ['document']):
                     return self._error(403, 'Open mode requires local browser navigation')
                 return self._send(303, b'', 'text/plain', {'Location': '/', 'Set-Cookie': sessions.issue(self.headers)})
-            return self._send(200, sessions.page(signed_in, self.path.endswith('?failed=1'), pin_enabled=self.server.browser_pin is not None, open_mode=self.server.browser_mode == 'open'), 'text/html; charset=utf-8')
+            medical_enabled = False
+            if not signed_in:
+                try:
+                    medical_enabled = medical_id.listing(self.repo)['enabled']
+                except (ValueError, OSError, sqlite3.Error):
+                    pass
+            return self._send(200, sessions.page(signed_in, self.path.endswith('?failed=1'), pin_enabled=self.server.browser_pin is not None, open_mode=self.server.browser_mode == 'open', locked=self.path.endswith('?locked=1'), medical_enabled=medical_enabled), 'text/html; charset=utf-8')
         # A single inert, explicitly enabled, loopback-only emergency document.
         if path == medical_id.PUBLIC_PATH:
             if self.path != medical_id.PUBLIC_PATH or not self._same_origin_request():
@@ -495,14 +515,19 @@ class Handler(BaseHTTPRequestHandler):
             return self._error(500, 'Static resource missing or unreadable')
         if path in ('/', '/index.html') and self.server.browser_sessions is not None and self.server.browser_sessions.valid(self.headers):
             label = b'Open mode / security' if self.server.browser_mode == 'open' else b'Owner session / sign out'
-            raw = raw.replace(b'<!-- OWNER_SESSION_LINK -->', b'<a class="btn outline" href="/login">' + label + b'</a>')
+            controls = b'<a class="btn outline" href="/login">' + label + b'</a>'
+            if self.server.browser_mode == 'personal':
+                csrf = self.server.browser_sessions.form_token.encode('ascii')
+                controls += (b'<form id="owner-lock-form" method="post" action="/lock"><input type="hidden" name="csrf" value="' + csrf + b'"><button class="btn outline" style="min-height:44px;width:100%;margin-top:4px" type="submit">Lock device</button></form>'
+                             b'<script src="/static/owner-lock.js" defer></script>')
+            raw = raw.replace(b'<!-- OWNER_SESSION_LINK -->', controls)
         return self._send(200, raw, resource.mime, cache_control=resource.cache_control)
 
     def do_POST(self):
         return self._request_boundary(self._handle_post)
 
     def _handle_post(self):
-        if self._allowed_host() and self._request_path() in ('/login', '/logout'):
+        if self._allowed_host() and self._request_path() in ('/login', '/logout', '/lock', '/session-activity'):
             return self._browser_session_post(self._request_path())
         if not self._allowed_host() or not self._same_origin_request():
             return self._error(HTTPStatus.FORBIDDEN, 'Cross-origin requests are not allowed')
@@ -680,7 +705,10 @@ def main():
     pin_options.add_argument('--set-browser-pin', action='store_true', help='Set optional local PIN interactively')
     pin_options.add_argument('--clear-browser-pin', action='store_true', help='Remove optional local PIN')
     parser.add_argument('--browser-mode', choices=('personal', 'open'), help='Persist local browser security mode')
+    parser.add_argument('--browser-idle-minutes', type=int, help='Persist Personal browser idle timeout in minutes (0 disables; default 10)')
     args = parser.parse_args()
+    if args.browser_idle_minutes is not None and not 0 <= args.browser_idle_minutes <= 120:
+        parser.error('--browser-idle-minutes must be between 0 and 120')
     if args.reset_browser_password and (args.set_browser_pin or args.browser_mode == 'open'):
         parser.error('Reset restores Personal mode and removes PIN; configure other options separately')
     if not 1 <= args.port <= 65535:
@@ -693,9 +721,15 @@ def main():
     try:
         password_file = browser_password.password_path(token_path)
         interactive = sys.stdin.isatty() and sys.stderr.isatty()
-        if (args.setup_browser_password or args.reset_browser_password or args.set_browser_pin or args.clear_browser_pin or args.browser_mode) and not interactive:
+        if (args.setup_browser_password or args.reset_browser_password or args.set_browser_pin or args.clear_browser_pin or args.browser_mode or args.browser_idle_minutes is not None) and not interactive:
             parser.error('Browser password setup/reset requires an interactive terminal')
         pin_file, mode_file = browser_policy.paths(password_file)
+        idle_file = password_file.with_suffix('.idle')
+        if args.reset_browser_password:
+            browser_policy.save_idle_minutes(idle_file, 10)
+        if args.browser_idle_minutes is not None:
+            browser_policy.save_idle_minutes(idle_file, args.browser_idle_minutes)
+        idle_minutes = browser_policy.load_idle_minutes(idle_file)
         # Explicit OS-owner reset is also recovery from an unreadable verifier.
         if not args.reset_browser_password:
             server.browser_password = browser_password.load(password_file)
@@ -719,7 +753,7 @@ def main():
             browser_policy.save_mode(mode_file, args.browser_mode)
             server.browser_mode = args.browser_mode
         if server.browser_password is not None:
-            server.browser_sessions = browser_sessions.BrowserSessions(server.server_port)
+            server.browser_sessions = browser_sessions.BrowserSessions(server.server_port, 0 if server.browser_mode == 'open' else idle_minutes * 60)
         publish_token(token_path, server.admin_token)
         published = True
         # The Electron child launcher stops only the backend process it owns.

@@ -20,6 +20,10 @@ class StaticResourcesTests(unittest.TestCase):
         contract = json.loads((root / 'tools/frontend_html/script-order.json').read_text())
         expected = {item['path'] for item in contract['scripts']}
         expected.update('/static/' + name for name in contract['workspace_modules'] + event_dependencies() + ['navigation-workspaces.mjs'])
+        # The owner lock clock is loaded by server-rendered login/session documents, not the static startup graph.
+        self.assertIn('/static/owner-lock.js', (root / 'openrf/browser_sessions.py').read_text())
+        self.assertIn('/static/owner-lock.js', (root / 'openrf/server.py').read_text())
+        expected.add('/static/owner-lock.js')
         self.assertEqual(expected, {url for url in STATIC_RESOURCES if url.endswith(('.js', '.mjs'))})
         for resource in STATIC_RESOURCES.values():
             self.assertTrue(read_resource(STATIC_DIR, resource.file))

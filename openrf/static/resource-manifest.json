@@ -114,6 +114,7 @@
   "/static/offline-translation.js": "offline-translation.js",
   "/static/offline_readiness.js": "offline_readiness.js",
   "/static/overview-layout.js": "overview-layout.js",
+  "/static/owner-lock.js": "owner-lock.js",
   "/static/power-monitor.js": "power-monitor.js",
   "/static/public-mesh.js": "public-mesh.js",
   "/static/radio.js": "radio.js",

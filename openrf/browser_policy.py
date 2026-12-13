@@ -15,26 +15,44 @@ def paths(password_file: Path) -> tuple[Path, Path]:
     return password_file.with_suffix('.pin.json'), password_file.with_suffix('.mode')
 
 
-def load_mode(path: Path) -> str:
+def _load_private_record(path: Path, default: bytes) -> bytes:
     try:
         directory = _runtime_fd(path.parent)
     except FileNotFoundError:
-        return 'personal'
+        return default
     try:
         try:
             fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
         except FileNotFoundError:
-            return 'personal'
+            return default
         with os.fdopen(fd, 'rb') as stream:
             info = os.fstat(stream.fileno())
             if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077 or info.st_size > 16:
                 raise PermissionError('Browser mode record must be private and regular')
             value = stream.read(17)
-        if value not in (b'personal\n', b'open\n'):
-            raise ValueError('Invalid browser mode record; refusing fallback')
-        return value.decode('ascii').strip()
+        return value
     finally:
         os.close(directory)
+
+
+def load_mode(path: Path) -> str:
+    value = _load_private_record(path, b'personal\n')
+    if value not in (b'personal\n', b'open\n'):
+        raise ValueError('Invalid browser mode record; refusing fallback')
+    return value.decode('ascii').strip()
+
+
+def load_idle_minutes(path: Path) -> int:
+    value = _load_private_record(path, b'10\n')
+    if not value.endswith(b'\n') or not value[:-1].isdigit() or not 0 <= int(value[:-1]) <= 120:
+        raise ValueError('Invalid browser idle timeout record; refusing fallback')
+    return int(value[:-1])
+
+
+def save_idle_minutes(path: Path, minutes: int) -> None:
+    if type(minutes) is not int or not 0 <= minutes <= 120:
+        raise ValueError('Invalid browser idle timeout')
+    publish_token(path, str(minutes))
 
 
 def save_mode(path: Path, mode: str) -> None:
