@@ -19,7 +19,7 @@ DOCUMENT_MEDIA_POLICY = "sandbox; " + INERT_POLICY
 def response_policy(path: str, mime: str, status: int) -> str:
     kind = mime.split(';', 1)[0].strip().lower()
     if status == 200 and kind == 'text/html':
-        if path in ('/login', '/account'):
+        if path in ('/login', '/account', '/users', '/profile'):
             return REPORT_POLICY.replace("form-action 'none'", "form-action 'self'").replace("default-src 'none'", "default-src 'none'; img-src 'self'; script-src 'self'")
         return SHELL_POLICY if path in ('/', '/index.html') else REPORT_POLICY
     if kind in ('text/javascript', 'application/javascript'):

@@ -21,10 +21,15 @@
       input.maxLength = value ? 10 : 128;
       input.inputMode = value ? 'none' : 'text';
       input.pattern = value ? '[0-9]{4,10}' : '.*';
-      label.textContent = value ? 'Security PIN' : 'Owner password';
+      label.textContent = value ? 'Security PIN' : (document.getElementById('username') ? 'Account password' : 'Owner password');
       toggle.textContent = value ? 'Use password instead' : 'Use PIN instead';
     };
     toggle.hidden = false; switchMode(true);
+    const username = document.getElementById('username');
+    if (username) username.addEventListener('input', () => {
+      switchMode(username.value === 'owner');
+      toggle.hidden = username.value !== 'owner';
+    });
     toggle.addEventListener('click', () => { switchMode(!pinMode); input.focus(); });
     input.addEventListener('input', () => { if (pinMode) input.value = input.value.replace(/[^0-9]/g, '').slice(0, 10); });
     pad.addEventListener('click', event => {

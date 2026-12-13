@@ -66,7 +66,18 @@ def main():
                     bounds=menu.locator('.header-account-panel').bounding_box()
                     assert bounds['x'] >= 0 and bounds['x']+bounds['width'] <= width+1, bounds
                     assert page.evaluate('getComputedStyle(document.querySelector(".sidebar-settings-btn"),"::before").display === "none"')
-                    assert page.evaluate('document.querySelector(".sidebar-bottom").lastElementChild.matches(".sidebar-settings-btn")')
+                    assert page.evaluate('document.querySelector(".sidebar-bottom").firstElementChild.matches(".sidebar-settings-btn")')
+                    if width >= 1280:
+                        assert page.evaluate("""() => {
+                          const nav = document.querySelector('.sidebar .nav');
+                          const settings = document.querySelector('.sidebar-settings-btn');
+                          const status = document.querySelector('.sidebar-bottom .status-chip');
+                          const before = settings.getBoundingClientRect().top;
+                          nav.scrollTop = nav.scrollHeight;
+                          const after = settings.getBoundingClientRect().top;
+                          return before === after && settings.getBoundingClientRect().bottom <= status.getBoundingClientRect().top &&
+                            (nav.scrollHeight <= nav.clientHeight || nav.scrollTop > 0);
+                        }""")
                     assert page.locator('.sidebar .header-account-menu').count() == 0
                     page.close(); print(f'PASS {width}x{height} {theme} account header', flush=True)
                 page=browser.new_page(viewport={'width':width,'height':height},has_touch=touch)

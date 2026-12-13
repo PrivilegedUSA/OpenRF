@@ -37,7 +37,7 @@ def _load_private_record(path: Path, default: bytes) -> bytes:
 
 def load_mode(path: Path) -> str:
     value = _load_private_record(path, b'personal\n')
-    if value not in (b'personal\n', b'open\n'):
+    if value not in (b'personal\n', b'open\n', b'shared\n'):
         raise ValueError('Invalid browser mode record; refusing fallback')
     return value.decode('ascii').strip()
 
@@ -56,7 +56,7 @@ def save_idle_minutes(path: Path, minutes: int) -> None:
 
 
 def save_mode(path: Path, mode: str) -> None:
-    if mode not in ('personal', 'open'):
+    if mode not in ('personal', 'open', 'shared'):
         raise ValueError('Unsupported browser mode')
     publish_token(path, mode)
 

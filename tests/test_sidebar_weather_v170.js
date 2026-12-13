@@ -17,7 +17,8 @@ assert(positions.every((position,i)=>i===0||position>positions[i-1]),'Sidebar or
 assert(nav.trim().endsWith('<span class="nav-label">Web Browser</span></button>'),'Browser is the final scrollable workspace');
 assert(!nav.includes('data-page="settings"'),'App Settings stays outside the workspace list');
 const footer=html.split('<div class="sidebar-bottom">')[1]?.split('</aside>')[0];
-assert(footer&&/data-page="settings"[^>]*>.*?App Settings<\/span><\/button>\s*<\/div>\s*$/.test(footer.trim()),'App Settings is the final footer control');
+assert(footer&&footer.trim().startsWith('<button class="nav-btn sidebar-settings-btn"'),'App Settings is the first fixed footer control');
+assert(footer.indexOf('data-page="settings"') < footer.indexOf('Local server connected') && footer.indexOf('Local server connected') < footer.indexOf('RF capture not configured') && footer.indexOf('RF capture not configured') < footer.indexOf('Local-first'),'Status text is below Settings');
 assert(!footer.includes('OWNER_SESSION_LINK'),'Account actions no longer occupy the sidebar');
 assert(html.indexOf('<!-- OWNER_SESSION_LINK -->')>html.indexOf('id="header-messages-menu"'),'Account menu follows messaging');
 assert.equal((nav.match(/id="messages-nav-toggle"/g)||[]).length,1);

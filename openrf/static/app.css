@@ -3622,7 +3622,7 @@ body.map-workspace .topbar .feature-search-open{pointer-events:auto;background:#
 .camp-game-square:focus-visible { outline: 3px solid #1468c4; outline-offset: -3px; }
 .camp-game-square:disabled { cursor: default; opacity: 1; }
 
-/* Owner account quick access: keep App Settings at the bottom without an active stripe. */
+/* Owner account quick access: fixed Settings above status, outside scrolling navigation, without an active stripe. */
 .sidebar .sidebar-bottom .sidebar-settings-btn.active:before{content:none;display:none}
 .topbar .header-account-menu{position:relative;flex:0 0 44px;min-width:44px;z-index:75;color:var(--accent)}
 .header-account-menu summary{list-style:none;display:grid;place-items:center;width:44px;height:44px;border-radius:9px;cursor:pointer}
@@ -3635,5 +3635,6 @@ body.map-workspace .topbar .feature-search-open{pointer-events:auto;background:#
 .header-account-panel p{margin:0;color:var(--muted)}
 body.map-workspace .topbar .header-account-menu{pointer-events:auto}
 
-.sidebar .sidebar-bottom .sidebar-settings-btn{margin-bottom:0}
+.sidebar .sidebar-bottom{flex-shrink:0}
+.sidebar .sidebar-bottom .sidebar-settings-btn{margin-bottom:13px}
 body.map-workspace .topbar .header-account-menu summary{background:var(--panel)}
