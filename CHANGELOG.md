@@ -11,6 +11,12 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.182 — Owner feedback: Community layout and login polish
+
+- Feed-first owner Community workspace with separate Manage view, responsive card spacing, author cards, comments, reaction totals and on-demand approved photo previews. Owner participation remains unimplemented; guest browser interactions unchanged.
+- Filled three-person Community sidebar icon, filled account silhouette, and a clock/battery group centered over the main content area on ordinary pages; preserve the map overlay layout.
+- Expired login form returns to a fresh sign-in page without authenticating; external top-level browser navigation to the Personal/Shared owner shell and login permitted without relaxing API, form or embedding guards. [Validation](docs/RELEASE_0.3.182_TESTS.md).
+
 ## OpenRF v0.3.181 — Feature Completion F4: Community game invitations
 
 - Add persistent, participant-scoped chess and tic-tac-toe invitations using the existing ORF1 game codes, explicit recipient consent, cancellation and cleanup. Respect Community grants and message blocks; expose only aggregate invitation count in owner status.

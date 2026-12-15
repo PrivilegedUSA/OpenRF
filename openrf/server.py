@@ -325,6 +325,16 @@ class Handler(BaseHTTPRequestHandler):
         sites = self.headers.get_all('Sec-Fetch-Site', [])
         return self._allowed_origin() and (not sites or (len(sites) == 1 and sites[0] in ('same-origin', 'none')))
 
+    def _external_owner_navigation(self):
+        # Only a real top-level GET navigation to the owner shell/login, never
+        # fetch, an embedded document, a form POST or Open-mode auto sign-in.
+        return (self.command == 'GET' and self.server.browser_sessions is not None
+                and self.server.browser_mode in ('personal', 'shared')
+                and self.headers.get_all('Sec-Fetch-Site', []) in (['cross-site'], ['same-site'])
+                and self.headers.get_all('Sec-Fetch-Mode', []) == ['navigate']
+                and self.headers.get_all('Sec-Fetch-Dest', []) == ['document']
+                and self._allowed_origin())
+
     def _require_local_auth(self):
         token = self.server.admin_token
         if token is None or authorized(self.headers, token):
@@ -395,6 +405,9 @@ class Handler(BaseHTTPRequestHandler):
         else:
             value = sessions.form(raw, login=path == '/login')
         if value is None:
+            if (path == '/login' and self.server.browser_mode != 'open'
+                    and sessions.expired_login_form(raw, shared=self.server.browser_mode == 'shared')):
+                return self._send(303, b'', 'text/plain', {'Location': '/login?expired=1'})
             return self._error(403, 'Invalid owner form token')
         if path in ('/logout', '/lock'):
             if path == '/lock' and self.server.browser_mode == 'open':
@@ -671,7 +684,7 @@ class Handler(BaseHTTPRequestHandler):
             sessions = self.server.browser_sessions
             if sessions is None:
                 return self._error(404, 'Native owner login not configured')
-            if (self.path not in ('/login', '/login?failed=1', '/login?locked=1') or not self._same_origin_request()
+            if (self.path not in ('/login', '/login?failed=1', '/login?locked=1', '/login?expired=1') or not (self._same_origin_request() or self._external_owner_navigation())
                     or any(v in ('iframe', 'frame', 'object', 'embed') for v in self.headers.get_all('Sec-Fetch-Dest', []))):
                 return self._error(403, 'Owner login request not allowed')
             with self.server.browser_credential_lock:
@@ -694,7 +707,7 @@ class Handler(BaseHTTPRequestHandler):
                     medical_enabled = medical_id.listing(self.repo)['enabled']
                 except (ValueError, OSError, sqlite3.Error):
                     pass
-            return self._send(200, sessions.page(signed_in, self.path.endswith('?failed=1'), pin_enabled=self.server.browser_pin is not None, open_mode=self.server.browser_mode == 'open', locked=self.path.endswith('?locked=1'), medical_enabled=medical_enabled, shared_mode=self.server.browser_mode == 'shared', device_name=self.server.browser_device_name, dim_minutes=self.server.browser_dim_minutes), 'text/html; charset=utf-8')
+            return self._send(200, sessions.page(signed_in, self.path.endswith('?failed=1'), pin_enabled=self.server.browser_pin is not None, open_mode=self.server.browser_mode == 'open', locked=self.path.endswith('?locked=1'), medical_enabled=medical_enabled, shared_mode=self.server.browser_mode == 'shared', device_name=self.server.browser_device_name, dim_minutes=self.server.browser_dim_minutes, expired=self.path.endswith('?expired=1')), 'text/html; charset=utf-8')
         # A single inert, explicitly enabled, loopback-only emergency document.
         if path == medical_id.PUBLIC_PATH:
             if self.path != medical_id.PUBLIC_PATH or not self._same_origin_request():
@@ -706,7 +719,7 @@ class Handler(BaseHTTPRequestHandler):
             if raw is None:
                 return self._error(404, 'Medical ID not available')
             return self._send(200, raw, 'text/html; charset=utf-8')
-        if (path.startswith('/api/') or path in ('/', '/index.html')) and not self._same_origin_request():
+        if not self._same_origin_request() and (path.startswith('/api/') or (path in ('/', '/index.html') and not self._external_owner_navigation())):
             return self._error(403, 'Cross-origin API requests are not allowed')
         # A privileged document must never be loaded as an embedded reader.
         if path in ('/', '/index.html') and any(
@@ -734,7 +747,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._error(500, 'Static resource missing or unreadable')
         if path in ('/', '/index.html') and self.server.browser_sessions is not None and self.server.browser_sessions.valid(self.headers):
             csrf = self.server.browser_sessions.form_token.encode('ascii')
-            controls = (b'<details class="header-account-menu"><summary aria-label="My Account" title="My Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></summary><div class="header-account-panel"><strong>My Account</strong>')
+            controls = (b'<details class="header-account-menu"><summary aria-label="My Account" title="My Account"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="6" r="5"/><path d="M2.5 23v-2.8a9.5 9.5 0 0 1 19 0V23z"/></svg></summary><div class="header-account-panel"><strong>My Account</strong>')
             if self.server.browser_password_file is not None:
                 controls += b'<a class="btn outline" href="/account">Password &amp; PIN settings</a>'
             if self.server.browser_users is not None:

@@ -61,3 +61,5 @@ Phase 13A reviewed the supplied OpenAutoDiag v0.31.8 source. See the [integratio
 
 
 OpenAutoDiag is Phase 13; RoamRF is Phase 14 ([native animal tracking and interoperability](docs/ROAMRF_INTEGRATION.md), existing-map layer; per-file license checks before reuse). See [hardware expansion](docs/HARDWARE_EXPANSION.md).
+
+**v0.3.182 owner feedback checkpoint:** feed-first Community and separate management, header/icon polish and safe login navigation. G1 group events remains next; owner-side social participation remains unfinished and is not Companion-only. See [Community](docs/COMMUNITY.md).

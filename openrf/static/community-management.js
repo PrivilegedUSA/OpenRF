@@ -5,23 +5,46 @@
   const endpoint='/api/emergency/survival-library/sharing';
   let session=null,enabled=false,preview=null,busy=false;
   const controls=()=>{
+    $('manage-status').textContent=$('status').textContent;
     for(const id of ['toggle','export'])$(id).disabled=busy||!session;
     if($('poll-create'))$('poll-create').disabled=busy||!session||!enabled;
-    $('refresh').disabled=busy;$('days').disabled=busy;$('preview').disabled=busy||!session||enabled;
+    $('refresh').disabled=busy;$('manage-refresh').disabled=busy;$('days').disabled=busy;$('preview').disabled=busy||!session||enabled;
     $('apply').disabled=busy||!session||enabled||!preview;
   };
   const invalidate=()=>{preview=null;$('retention-status').textContent='No preview prepared.';};
-  const clear=()=>{session=null;enabled=false;invalidate();$('counts').textContent='';$('posts').replaceChildren();$('photos').replaceChildren();$('polls')?.replaceChildren();controls();};
+  const clear=()=>{session=null;enabled=false;invalidate();$('counts').textContent='No activity loaded.';$('feed-empty').hidden=false;$('feed-empty').textContent='No active participant session. Start pairing to view the local feed.';$('posts').replaceChildren();$('photos').replaceChildren();$('polls')?.replaceChildren();controls();};
   const describe=c=>`${c.posts} posts, ${c.comments} comments, ${c.reactions} reactions, ${c.messages} direct messages${c.photos?`, ${c.photos} photos`:""}`;
   function render(data){
     clear();const p=data.state==='running'&&data.pairing;
-    if(!p?.community){$('status').textContent='No active participant session. Start pairing to manage Community.';return;}
+    if(!p?.community){$('status').textContent='No active participant session. Start pairing to manage Community.';controls();return;}
     session=p.session_id;enabled=p.community.enabled;
     $('status').textContent=enabled?'Community enabled for granted participants.':'Community paused; saved content remains.';
     $('toggle').textContent=enabled?'Pause Community':'Enable Community';
     const counts=p.community.counts;
     if(counts)$('counts').textContent=describe(counts)+`, ${counts.reports} pending reports`+(Number.isInteger(p.community.game_invite_count)?`, ${p.community.game_invite_count} game invitations`: '');
-    for(const post of p.community.posts||[]){const row=document.createElement('p');row.textContent=`#${post.id} · ${post.author_name} · ${post.created_at}: ${post.text}`;$('posts').append(row);}
+    const posts=p.community.posts||[];
+    $('feed-empty').hidden=posts.length>0;
+    $('feed-empty').textContent=enabled?'No posts yet. Invite participants to start the conversation.':'Community is paused. Enable sharing in Manage when ready.';
+    const el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+    for(const post of posts){
+      const row=el('article','panel community-post');
+      const head=el('div','community-post-head');
+      const avatar=el('span','community-avatar',(post.author_name||'?').trim().slice(0,1).toUpperCase()||'?');
+      const identity=el('div','community-identity');
+      identity.append(el('strong','',post.author_name),el('small','muted',post.created_at+(post.edited_at?' · Edited':'')));
+      head.append(avatar,identity);row.append(head,el('p','community-post-body',post.text));
+      const photo=(p.community.photos||[]).find(x=>x.post_id===post.id&&x.approved);
+      if(photo){
+        const image=el('img','community-feed-photo');image.alt='Approved shared photo';image.hidden=true;
+        const view=el('button','btn outline','View shared photo');view.type='button';
+        view.addEventListener('click',()=>run(async()=>{const result=await api({action:'community_photo_preview',value:photo.id});if(result.photo.id!==photo.id||!/^([A-Za-z0-9+/]+={0,2})$/.test(result.photo.jpeg_base64))throw Error('Invalid photo preview');image.src='data:image/jpeg;base64,'+result.photo.jpeg_base64;image.hidden=false;view.hidden=true;}));
+        row.append(view,image);
+      }
+      const reactions=post.reactions||{},comments=post.comments||[];
+      row.append(el('div','community-post-stats',`${reactions.like||0} Likes · ${reactions.thanks||0} Thanks · ${reactions.support||0} Support · ${comments.length} Comments`));
+      if(comments.length){const list=el('div','community-comments');for(const c of comments){const item=el('div','community-comment');item.append(el('strong','',c.author_name),el('p','',c.text));list.append(item);}row.append(list);}
+      $('posts').append(row);
+    }
     if(p.community.photo_upload_available===false)$('photos').append(Object.assign(document.createElement('p'),{textContent:'Photo uploads unavailable: install optional Pillow support on the base.'}));
     for(const photo of p.community.photos||[]){
       const row=document.createElement('div'),label=document.createElement('p'),image=document.createElement('img');
@@ -55,6 +78,12 @@
   const api=body=>OpenRFCore.requestJSON(endpoint+(body?'/moderate':''),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true,session_id:session,...body})}:{cache:'no-store'});
   async function run(task){if(busy)return;busy=true;controls();try{await task();}catch(e){clear();$('status').textContent='Community action failed: '+e.message;}finally{busy=false;controls();}}
   const refresh=()=>run(async()=>render(await api()));
+  $('manage-refresh').addEventListener('click',refresh);
+  const switchView=manage=>{
+    $('feed-view').hidden=manage;$('manage-view').hidden=!manage;
+    $('feed-tab').setAttribute?.('aria-pressed',String(!manage));$('manage-tab').setAttribute?.('aria-pressed',String(manage));
+  };
+  $('feed-tab').addEventListener('click',()=>switchView(false));$('manage-tab').addEventListener('click',()=>switchView(true));
   $('refresh').addEventListener('click',refresh);
   document.addEventListener('openrf:community-shown',refresh);
   $('toggle').addEventListener('click',()=>{if(!session||busy||!confirm(enabled?'Pause Community?':'Share saved content with all granted participants?'))return;run(async()=>render(await api({action:'community_enable',value:!enabled})));});

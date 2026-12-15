@@ -3638,3 +3638,49 @@ body.map-workspace .topbar .header-account-menu{pointer-events:auto}
 .sidebar .sidebar-bottom{flex-shrink:0}
 .sidebar .sidebar-bottom .sidebar-settings-btn{margin-bottom:13px}
 body.map-workspace .topbar .header-account-menu summary{background:var(--panel)}
+
+/* v0.3.182 — feed-first Community, scoped spacing and body-centered status. */
+.sidebar .nav-btn[data-page="community"] .nav-icon svg{display:block;width:22px;height:22px}
+.header-center,.header-actions{display:flex;align-items:center;gap:8px;min-width:0}
+.header-actions{justify-content:flex-end}
+body:not(.map-workspace) .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+body:not(.map-workspace) .topbar .top-right{grid-column:1;grid-row:1;flex-wrap:wrap;margin:0}
+body:not(.map-workspace) .topbar .header-center{grid-column:2;grid-row:1;justify-content:center}
+body:not(.map-workspace) .topbar .header-actions{grid-column:3;grid-row:1;justify-self:end}
+body:not(.map-workspace) .topbar .header-center .field-clock-wrap{position:relative;left:auto;right:auto;transform:none}
+body.map-workspace .topbar .header-center .field-clock-wrap{pointer-events:auto}
+body.map-workspace .topbar .header-actions{gap:7px}
+@media(max-width:1100px) and (min-width:901px),(max-width:790px){
+  body:not(.map-workspace) .topbar{grid-template-columns:minmax(0,1fr);gap:6px}
+  body:not(.map-workspace) .topbar .top-right{display:none}
+  body:not(.map-workspace) .topbar .header-center{grid-column:1;grid-row:1;justify-self:center}
+  body:not(.map-workspace) .topbar .header-actions{grid-column:1;grid-row:2;justify-self:end;flex-wrap:wrap;gap:4px}
+}
+#page-community .community-tabs{display:flex;gap:8px;margin:0 0 16px}
+#page-community .community-tabs .btn{min-width:110px;min-height:44px}
+#page-community .community-tabs [aria-pressed="true"]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
+#page-community .community-view[hidden],#page-community [hidden]{display:none!important}
+#page-community .community-stack{display:grid;gap:16px;min-width:0;align-content:start}
+#page-community .community-feed-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(210px,1fr);gap:16px;align-items:start}
+#page-community .panel{min-width:0;margin:0;overflow-wrap:anywhere;padding:16px}
+#page-community .panel-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#page-community .panel-title h3{margin:0}
+#page-community .panel p{line-height:1.5}
+#page-community .panel label{display:grid;gap:6px;margin:12px 0;min-width:0}
+#page-community .panel .btn{min-height:44px;white-space:normal}
+#page-community .panel .button-line{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#page-community .emergency-records{display:grid;gap:10px;margin-top:12px;min-width:0}
+#page-community .emergency-records:empty,#page-community #community-posts:empty{display:none}
+#page-community .emergency-records>div{border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+#page-community .emergency-records>div .btn{margin:4px 6px 4px 0}
+#page-community .community-post-head{display:flex;align-items:center;gap:10px;min-width:0}
+#page-community .community-avatar{display:grid;place-items:center;flex:0 0 42px;height:42px;border:1px solid var(--line);border-radius:50%;color:var(--accent);font-weight:800;font-size:18px}
+#page-community .community-identity{display:grid;gap:3px;min-width:0}
+#page-community .community-post-body,#page-community .community-comment p{white-space:pre-wrap;overflow-wrap:anywhere}
+#page-community .community-post-body{font-size:15px;margin:15px 0}
+#page-community .community-feed-photo{display:block;max-width:100%;max-height:420px;object-fit:contain;border-radius:8px;margin:12px auto}
+#page-community .community-post-stats{border-top:1px solid var(--line);padding:12px 0 0;color:var(--muted);font-size:12px}
+#page-community .community-comments{display:grid;gap:8px;margin-top:12px}
+#page-community .community-comment{border:1px solid var(--line);border-radius:8px;padding:10px}
+#page-community .community-comment p{margin:5px 0 0}
+@media(max-width:700px){#page-community .community-feed-grid{grid-template-columns:minmax(0,1fr)}#page-community .panel{padding:13px}}

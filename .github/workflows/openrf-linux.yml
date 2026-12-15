@@ -59,6 +59,9 @@ jobs:
       - name: Run isolated calculator layout and keypad matrix
         if: matrix.python == '3.11'
         run: python tools/check_calculator_layout.py
+      - name: Run isolated Community and shared header layout matrix
+        if: matrix.python == '3.11'
+        run: python tools/check_community_layout.py
       - name: Run authenticated browser smoke tests
         if: matrix.python == '3.11'
         run: python tools/check_browser.py

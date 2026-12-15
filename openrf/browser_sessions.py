@@ -148,7 +148,18 @@ class BrowserSessions:
         except (ValueError, UnicodeError):
             return None
 
-    def page(self, signed_in: bool, failed: bool = False, *, pin_enabled: bool = False, open_mode: bool = False, locked: bool = False, medical_enabled: bool = False, shared_mode: bool = False, device_name: str = "OpenRF", dim_minutes: int = 0):
+    def expired_login_form(self, raw: bytes, *, shared: bool = False) -> bool:
+        """Recognize a well-shaped but stale login form without accepting it."""
+        try:
+            values = parse_qs(raw.decode('ascii'), strict_parsing=True,
+                              keep_blank_values=True, errors='strict', max_num_fields=3)
+            expected = {'csrf', 'password', 'username'} if shared else {'csrf', 'password'}
+            return (set(values) == expected and all(len(v) == 1 for v in values.values())
+                    and not hmac.compare_digest(values['csrf'][0].encode('utf-8'), self.form_token.encode('ascii')))
+        except (ValueError, UnicodeError):
+            return False
+
+    def page(self, signed_in: bool, failed: bool = False, *, pin_enabled: bool = False, open_mode: bool = False, locked: bool = False, medical_enabled: bool = False, shared_mode: bool = False, device_name: str = "OpenRF", dim_minutes: int = 0, expired: bool = False):
         from html import escape
         if open_mode:
             content = '<h1>Open mode</h1><p>Anyone using this local browser can access the owner console. Choose Personal mode in Security &amp; users to require sign-in.</p><a class="button" href="/">Return to field console</a>'
@@ -159,6 +170,8 @@ class BrowserSessions:
 <button type="submit">Sign out</button></form>'''
         else:
             message = '<p role="alert" class="error">Sign-in failed. Check your password or wait before retrying.</p>' if failed else ''
+            if expired:
+                message = '<p role="alert" class="error">Your sign-in form expired. Please enter your credential again.</p>'
             credential = 'Owner password or PIN' if pin_enabled else 'Owner password'
             heading = 'Device locked' if locked else 'Sign in'
             medical = '<a class="button secondary" href="/medical-id">Emergency Medical ID</a>' if medical_enabled else ''

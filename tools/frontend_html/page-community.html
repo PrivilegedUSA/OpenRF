@@ -1,11 +1,32 @@
-      <section class="page" id="page-community" aria-label="Local Community management">
-        <div class="section-heading"><div><h2>Community</h2><p>Manage the local participant feed and retention. No Internet account or cloud service.</p></div><span class="pill">LOCAL · OWNER</span></div>
+      <section class="page" id="page-community" aria-label="Local Community">
+        <div class="section-heading"><div><h2>Community</h2><p>Connect with your local group. No internet account or cloud service.</p></div><span class="pill">LOCAL · OWNER</span></div>
+        <div class="community-tabs" role="group" aria-label="Community views">
+          <button class="btn outline" type="button" id="community-feed-tab" aria-pressed="true" aria-controls="community-feed-view">Feed</button>
+          <button class="btn outline" type="button" id="community-manage-tab" aria-pressed="false" aria-controls="community-manage-view">Manage</button>
+        </div>
+        <div class="community-view" id="community-feed-view">
+          <div class="community-feed-grid">
+            <div class="community-stack">
+              <div class="panel community-feed-intro"><div class="panel-title"><h3>Local feed</h3><button class="btn outline" type="button" id="community-refresh">Refresh</button></div>
+                <p id="community-status" role="status" class="small">Checking the participant service…</p>
+                <p class="small muted">This is the owner's shared-feed view. Posting, reactions and direct messages currently use a paired participant browser; owner participation is not yet implemented.</p>
+                <div class="button-line"><button class="btn outline" type="button" id="community-setup" data-jump="emergency">Set up / invite participants</button></div>
+              </div>
+              <div id="community-feed-empty" class="panel empty">No feed loaded yet.</div>
+              <div id="community-posts" class="community-stack" aria-label="Recent shared posts"></div>
+            </div>
+            <aside class="community-stack" aria-label="Community overview">
+              <div class="panel"><div class="panel-title"><h3>Group activity</h3></div><p id="community-counts" class="small muted">No activity loaded.</p><p class="small muted">Latest 50 posts. Refresh to retrieve changes.</p></div>
+              <div class="panel"><div class="panel-title"><h3>About Community</h3></div><p class="small muted">Participants can already share posts, photos, comments, albums, polls and game invitations from their phone browser. The future Companion apps will use the same local service.</p></div>
+            </aside>
+          </div>
+        </div>
+        <div class="community-view community-stack" id="community-manage-view" hidden>
         <div class="panel">
-          <div class="panel-title"><h3>Community management</h3></div>
+          <div class="panel-title"><h3>Community management</h3><button class="btn outline" type="button" id="community-manage-refresh">Refresh</button></div>
+          <p id="community-manage-status" class="small" role="status">Checking the participant service…</p>
           <p class="small muted">Start the HTTPS participant service and invite guests in Emergency → Survival Library → Offline information portal, participant pairing &amp; portable library. Access remains opt-in for each session and each participant.</p>
-          <div class="button-line"><button class="btn outline" type="button" data-jump="emergency">Open Emergency / pairing</button><button class="btn outline" type="button" id="community-refresh">Refresh</button><button class="btn outline" type="button" id="community-toggle" disabled>Enable Community</button></div>
-          <p id="community-status" role="status" class="small">Refresh to check the participant service.</p>
-          <p id="community-counts" class="small"></p>
+          <div class="button-line"><button class="btn outline" type="button" data-jump="emergency">Open Emergency / pairing</button><button class="btn outline" type="button" id="community-toggle" disabled>Enable Community</button></div>
           <div class="button-line"><button class="btn outline" type="button" id="community-export" disabled>Export shared feed (JSON)</button></div>
           <p class="small muted">Export includes shared posts, comments, author names and aggregate reactions only. It is plaintext, not a restorable backup; it excludes photos, direct messages, reports and credentials. Keep it private.</p>
         </div>
@@ -19,5 +40,5 @@
         <div class="panel"><div class="panel-title"><h3>Photo review</h3></div><p class="small muted">Guests attach JPEG or PNG photos to their own posts. View each normalized photo before approving it for Community. Remove unwanted photos here. Shared photos are not private or encrypted at rest.</p><div id="community-photos" class="emergency-records"></div></div>
         <div class="panel"><div class="panel-title"><h3>Camp game invitations</h3></div><p class="small muted">Paired Community guests can invite another player from their phone portal using an existing Camp games ORF1 code. Invitation consent is separate from board acceptance; use Field Toolkit → Media → Camp games for the manual direct-message move exchange. No automatic radio traffic or guest board playback.</p></div>
         <div class="panel"><div class="panel-title"><h3>Polls &amp; movie night</h3></div><p class="small muted">Publish a local poll for granted participants. One changeable ballot per paired identity; aggregate results are shared. Close or remove polls here. Movie playback stays host controlled.</p><label>Question<input id="community-poll-title" class="field" maxlength="80"></label><label>Choices (2–6, one per line)<textarea id="community-poll-choices" class="field" rows="6" maxlength="300"></textarea></label><button id="community-poll-create" type="button" class="btn primary" disabled>Publish poll</button><div id="community-polls" class="emergency-records"></div></div>
-        <div class="panel"><div class="panel-title"><h3>Recent shared posts</h3></div><p class="small muted">Most recent 50 posts. For participant management and reported-message moderation, use the pairing controls.</p><div id="community-posts" class="emergency-records"></div></div>
+        </div>
       </section>
