@@ -9,6 +9,7 @@ import secrets
 from .community import Community
 from .community_media import Media
 from .request_errors import RequestValidationError
+from .shared_route_revision import route_revision
 
 MAX_EVENTS = 32
 MAX_RSVPS = 128
@@ -46,6 +47,13 @@ class Events:
             db.execute('''CREATE TABLE IF NOT EXISTS community_event_rsvps (
                 event_id TEXT NOT NULL, participant_id TEXT NOT NULL, choice TEXT NOT NULL,
                 PRIMARY KEY(event_id,participant_id))''')
+            db.execute('''CREATE TABLE IF NOT EXISTS community_rsvp_revisions (
+                event_id TEXT NOT NULL, participant_id TEXT NOT NULL, revision TEXT NOT NULL,
+                PRIMARY KEY(event_id,participant_id))''')
+            db.execute('''CREATE TRIGGER IF NOT EXISTS community_rsvp_revision_event_cleanup AFTER DELETE ON community_events
+                BEGIN DELETE FROM community_rsvp_revisions WHERE event_id=OLD.id; END''')
+            db.execute('''CREATE TRIGGER IF NOT EXISTS community_rsvp_revision_participant_cleanup AFTER DELETE ON guest_participants_v2
+                BEGIN DELETE FROM community_rsvp_revisions WHERE participant_id=OLD.id; END''')
             db.execute('CREATE TABLE IF NOT EXISTS community_event_windows (event_id TEXT PRIMARY KEY)')
             db.execute('''CREATE TABLE IF NOT EXISTS community_event_checkins (
                 event_id TEXT NOT NULL, participant_id TEXT NOT NULL,
@@ -155,7 +163,10 @@ class Events:
                 item = dict(id=eid,title=title,kind=kind,start_utc=start,meeting=meeting,details=details,created_at=created,cancelled=bool(cancelled),counts=counts)
                 route = db.execute('SELECT route_json FROM community_event_routes WHERE event_id=?',(eid,)).fetchone()
                 if route and (ident is None or not cancelled):
-                    item['route'] = {k:v for k,v in json.loads(route[0]).items() if k!='segments'}
+                    shared = json.loads(route[0])
+                    item['route'] = {k:v for k,v in shared.items() if k!='segments'}
+                    if ident is not None:
+                        item['route']['revision'] = route_revision(shared)
                 item['checkins_open'] = not cancelled and bool(db.execute(
                     'SELECT 1 FROM community_event_windows WHERE event_id=?',(eid,)).fetchone())
                 if ident is not None:
@@ -172,23 +183,37 @@ class Events:
                 result.append(item)
             return result
 
+    def _rsvp_state(self, db, ident, eid):
+        """Current own RSVP version, including withdrawal tombstones."""
+        if not self.community._allowed(db, ident):
+            raise PermissionError('Community access required')
+        row = db.execute('SELECT cancelled FROM community_events WHERE id=?',(eid,)).fetchone()
+        if not row or row[0]:
+            raise RequestValidationError('Event unavailable or cancelled')
+        row = db.execute('SELECT choice FROM community_event_rsvps WHERE event_id=? AND participant_id=?',(eid,ident)).fetchone()
+        version = db.execute('SELECT revision FROM community_rsvp_revisions WHERE event_id=? AND participant_id=?',(eid,ident)).fetchone()
+        return row[0] if row else None, version[0] if version else '0'*32
+
+    def _rsvp_apply(self, db, ident, eid, choice):
+        # Caller has validated choice and obtained a write transaction.
+        current, _revision = self._rsvp_state(db, ident, eid)
+        if choice == 'withdraw':
+            db.execute('DELETE FROM community_event_rsvps WHERE event_id=? AND participant_id=?',(eid,ident))
+        else:
+            if current is None and db.execute('SELECT count(*) FROM community_event_rsvps WHERE event_id=?',(eid,)).fetchone()[0] >= MAX_RSVPS:
+                raise RequestValidationError('Event RSVP capacity reached')
+            db.execute('INSERT INTO community_event_rsvps VALUES (?,?,?) ON CONFLICT(event_id,participant_id) DO UPDATE SET choice=excluded.choice',(eid,ident,choice))
+        revision = secrets.token_hex(16)
+        db.execute('INSERT INTO community_rsvp_revisions VALUES (?,?,?) ON CONFLICT(event_id,participant_id) DO UPDATE SET revision=excluded.revision',(eid,ident,revision))
+        return revision
+
     def rsvp(self, ident, eid, choice):
         Media.validate_id(eid)
         if choice not in (*CHOICES, 'withdraw'):
             raise RequestValidationError('Invalid RSVP')
         with closing(self.store.connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
-            if not self.community._allowed(db, ident):
-                raise PermissionError('Community access required')
-            row = db.execute('SELECT cancelled FROM community_events WHERE id=?',(eid,)).fetchone()
-            if not row or row[0]:
-                raise RequestValidationError('Event unavailable or cancelled')
-            if choice == 'withdraw':
-                db.execute('DELETE FROM community_event_rsvps WHERE event_id=? AND participant_id=?',(eid,ident))
-            else:
-                if not db.execute('SELECT 1 FROM community_event_rsvps WHERE event_id=? AND participant_id=?',(eid,ident)).fetchone() and db.execute('SELECT count(*) FROM community_event_rsvps WHERE event_id=?',(eid,)).fetchone()[0] >= MAX_RSVPS:
-                    raise RequestValidationError('Event RSVP capacity reached')
-                db.execute('INSERT INTO community_event_rsvps VALUES (?,?,?) ON CONFLICT(event_id,participant_id) DO UPDATE SET choice=excluded.choice',(eid,ident,choice))
+            self._rsvp_apply(db, ident, eid, choice)
             return {'updated':True}
 
     def checkin_window(self, eid, opened):

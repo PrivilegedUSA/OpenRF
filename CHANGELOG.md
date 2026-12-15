@@ -11,6 +11,18 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.195 — H6 explicit RSVP synchronization and atomic receipts
+
+- Add a narrow participant-only RSVP prepare/submit/receipt protocol with server-generated, credential-bound five-minute intent proofs, expected own RSVP revisions including withdrawal, one active session epoch and atomic RSVP/revision/receipt commit. Exact duplicate submissions return matching historical receipts while authorized; changed intents, stale revisions, expired/fenced operations and invalid credentials fail closed.
+- Add a private one-slot Linux reference tool that requires explicit retention and send confirmation, records unknown status durably before a single submit, and supports explicit receipt lookup and local status/clear. No automatic retry, background queue, arrival/check-in, message delivery or native application.
+- Add bounded ledger retention and new-session fencing, including stopped-app restore/recovery behavior. A new listener deliberately invalidates old receipt lookups and intents; current RSVP can be inspected, but previous unknown outcomes must not be assumed. Existing direct browser and guest RSVP APIs still work. See [RSVP protocol](docs/COMPANION_RSVP.md) and [validation](docs/RELEASE_0.3.195_TESTS.md).
+
+## OpenRF v0.3.194 — H5 offline shared hike geometry and synchronization design
+
+- Add optional, separately consented caching of one selected shared hike geometry in the existing scoped and expiring reference cache. Preserve route segment gaps and unverified source labels; validate point count, bounds, distance, source, revision and association with a current authorized event. Offline schedule output stays geometry-free; explicit offline-route read is historical only.
+- Add opaque content revisions to authorized guest event summaries and route response envelopes, with no new endpoints or database migration. Compare the listing, downloaded route and rechecked listing; avoid retaining geometry across changed, cancelled, removed or unavailable routes. Earlier event-only snapshots stay readable.
+- Specify future durable [action idempotency, conflict and acknowledgement protocol](docs/COMPANION_ACTION_SYNC.md) without enabling a mutation queue, automatic replay, live navigation or a native app. See [route cache](docs/COMPANION_ROUTE_CACHE.md) and [validation](docs/RELEASE_0.3.194_TESTS.md).
+
 ## OpenRF v0.3.193 — H4 opt-in offline Companion event snapshot
 
 - Add a Linux reference cache and explicit refresh/offline/clear workflow for a bounded group event schedule and unverified shared-route labels. Scope to the independently verified base IP/certificate and participant; retain no bearer keys, route geometry, messages, media, attendance or check-ins.

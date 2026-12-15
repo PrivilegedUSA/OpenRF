@@ -1,4 +1,4 @@
-"""H4: opt-in, bounded, read-only Companion event schedule snapshot (Linux).
+"""H4/H5: opt-in, bounded, read-only Companion event and hike snapshot (Linux).
 
 Private plaintext reference storage, not a native secure credential store.
 Only explicit refresh/read/clear; never queues or sends a guest mutation.
@@ -13,10 +13,12 @@ import stat
 import time
 
 from .companion_trust import CompanionError, CompanionHTTPError, _json
+from .companion_routes import match_event, selected_revision, validate_event_id, validate_shared
 
 FORMAT = 'openrf-companion-event-cache'
 TTL_SECONDS = 24 * 60 * 60
 MAX_BYTES = 256 * 1024
+MAX_ROUTE_CACHE_BYTES = 512 * 1024
 MAX_EVENTS = 32
 FILENAME = 'events-v1.json'
 TEMPFILE = '.events-v1.tmp'
@@ -116,10 +118,14 @@ def _load(fd):
         return None
     with os.fdopen(file, 'rb') as stream:
         _private(os.fstat(stream.fileno()), directory=False)
-        value = _json(stream.read(MAX_BYTES + 1), MAX_BYTES)
+        raw = stream.read(MAX_ROUTE_CACHE_BYTES + 1)
+        value = _json(raw, MAX_ROUTE_CACHE_BYTES)
     if (not isinstance(value, dict)
-            or set(value) != {'format', 'version', 'scope', 'retrieved_at', 'expires_at', 'events'}
-            or value['format'] != FORMAT or type(value['version']) is not int or value['version'] != 1
+            or value.get('format') != FORMAT or type(value.get('version')) is not int
+            or value['version'] not in (1, 2)
+            or set(value) != ({'format', 'version', 'scope', 'retrieved_at', 'expires_at', 'events'}
+                              | ({'shared_route'} if value['version'] == 2 else set()))
+            or (value['version'] == 1 and len(raw) > MAX_BYTES)
             or not isinstance(value['scope'], dict)
             or set(value['scope']) != {'host', 'certificate_sha256', 'participant_id'}
             or any(not isinstance(v, str) for v in value['scope'].values())
@@ -128,6 +134,9 @@ def _load(fd):
             or value['expires_at'] != value['retrieved_at'] + TTL_SECONDS):
         raise CompanionError('Invalid event cache format; clear it explicitly')
     value['events'] = _project_events(value['events'], stored=True)
+    if value['version'] == 2:
+        validate_shared(value['shared_route'])
+        match_event(value['shared_route'], value['events'])
     return value
 
 
@@ -143,7 +152,7 @@ def _remove(fd):
 
 def _save(fd, value):
     raw = json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode('utf-8')
-    if len(raw) > MAX_BYTES:
+    if len(raw) > (MAX_ROUTE_CACHE_BYTES if value['version'] == 2 else MAX_BYTES):
         raise CompanionError('Event snapshot exceeds cache size limit')
     # At most one temporary name; recover an interrupted prior write while
     # holding the directory lock. Unlinking a symlink does not follow it.
@@ -192,27 +201,77 @@ def _authorize(client, key, scope):
     if ('community:feed' not in profile['permissions'] or not capabilities['community_available']
             or not capabilities['features']['events']):
         raise _AccessLost('Community events access unavailable')
+    return capabilities
 
 
-def refresh(path, client, key, participant_id, *, consent=False):
-    """Replace the one schedule only after authorized reads and explicit opt-in.
+def _event_listing(client, key):
+    response = client.events(key)
+    if not isinstance(response, dict) or set(response) != {'events'}:
+        raise CompanionError('Unexpected event schedule response')
+    return response['events'], _project_events(response['events'])
 
-    A verified access denial removes the selected snapshot. Network failure
-    cannot prove revocation; a previously saved snapshot stays historical.
+
+def _schedule_only(snapshot):
+    return {**{key: value for key, value in snapshot.items() if key != 'shared_route'}, 'version': 1}
+
+
+def refresh(path, client, key, participant_id, *, consent=False, route_id=None, route_consent=False):
+    """Explicit read synchronization; one selected route with separate consent.
+
+    After verifying identity/access, forget any previous geometry before refreshing.
+    A pre-authorization transport failure leaves only the old historical status.
     """
     if consent is not True:
         raise CompanionError('Explicit consent to private plaintext event retention is required')
+    if route_id is not None:
+        validate_event_id(route_id)
+        if route_consent is not True:
+            raise CompanionError('Separate explicit consent to plaintext route geometry is required')
+    elif route_consent is not False:
+        raise CompanionError('Select exactly one hike for route retention')
     scope = _scope(client, participant_id)
     with _locked(path, create=True) as fd:
-        _match(_load(fd), scope)
+        previous = _load(fd)
+        _match(previous, scope)
         started = int(time.time())
+        shared = None
+        route_state = 'NOT_REQUESTED'
         try:
-            _authorize(client, key, scope)
-            response = client.events(key)
-            if not isinstance(response, dict) or set(response) != {'events'}:
-                raise CompanionError('Unexpected event schedule response')
-            events = _project_events(response['events'])
-            _authorize(client, key, scope)
+            capabilities = _authorize(client, key, scope)
+            if previous is not None and previous['version'] == 2:
+                # Do not preserve stale geometry once a new authorized refresh starts.
+                _save(fd, _schedule_only(previous))
+            raw, events = _event_listing(client, key)
+            if route_id is not None:
+                route_state = 'UNAVAILABLE'
+                revision = selected_revision(raw, events, route_id) if capabilities['features']['event_routes'] else None
+                if revision is not None:
+                    try:
+                        response = client.event_route(key, route_id)
+                    except CompanionHTTPError as exc:
+                        if exc.status != 404:
+                            raise
+                    else:
+                        if not isinstance(response, dict) or set(response) != {'route', 'revision'}:
+                            raise CompanionError('Unexpected shared route response')
+                        candidate = validate_shared({'event_id': route_id, **response})
+                        if candidate['revision'] == revision:
+                            # Read current listing again to detect replacement/removal/cancellation.
+                            shared = candidate
+                        else:
+                            route_state = 'CHANGED'
+                raw, events = _event_listing(client, key)
+                if shared is not None:
+                    if selected_revision(raw, events, route_id) != shared['revision']:
+                        shared = None
+                        route_state = 'CHANGED'
+                    else:
+                        match_event(shared, events)
+                        route_state = 'SAVED_UNVERIFIED'
+            final_capabilities = _authorize(client, key, scope)
+            if shared is not None and not final_capabilities['features']['event_routes']:
+                shared = None
+                route_state = 'UNAVAILABLE'
         except _AccessLost:
             _remove(fd)
             raise
@@ -225,25 +284,48 @@ def refresh(path, client, key, participant_id, *, consent=False):
             raise CompanionError('Device clock changed during refresh')
         snapshot = {'format': FORMAT, 'version': 1, 'scope': scope,
                     'retrieved_at': now, 'expires_at': now + TTL_SECONDS, 'events': events}
+        if shared is not None:
+            snapshot.update(version=2, shared_route=shared)
         _save(fd, snapshot)
         return {'state': 'SAVED_SNAPSHOT', 'event_count': len(events), 'retrieved_at': now,
-                'expires_at': snapshot['expires_at']}
+                'expires_at': snapshot['expires_at'], 'route_state': route_state}
+
+
+def _read_snapshot(fd, scope):
+    snapshot = _load(fd) if fd is not None else None
+    _match(snapshot, scope)
+    if snapshot is None:
+        raise CompanionError('No saved event snapshot')
+    now = int(time.time())
+    if not snapshot['retrieved_at'] <= now < snapshot['expires_at']:
+        _remove(fd)
+        raise CompanionError('Cached event schedule expired or device clock moved backward; refresh online')
+    return snapshot
 
 
 def offline(path, client, participant_id):
-    """Read only local historical data; never authenticate or contact a base."""
+    """Read only local historical schedule data; no route geometry or network."""
     scope = _scope(client, participant_id)
     with _locked(path) as fd:
-        snapshot = _load(fd) if fd is not None else None
-        _match(snapshot, scope)
-        if snapshot is None:
-            raise CompanionError('No saved event snapshot')
-        now = int(time.time())
-        if not snapshot['retrieved_at'] <= now < snapshot['expires_at']:
-            _remove(fd)
-            raise CompanionError('Cached event schedule expired or device clock moved backward; refresh online')
-        return {**snapshot, 'state': 'OFFLINE_STALE', 'access_verified_now': False,
+        snapshot = _read_snapshot(fd, scope)
+        shared = snapshot.get('shared_route')
+        return {**_schedule_only(snapshot), 'state': 'OFFLINE_STALE', 'access_verified_now': False,
+                'cached_route_event_id': shared['event_id'] if shared is not None else None,
                 'warning': 'Historical snapshot only; events, access and cancellations may have changed.'}
+
+
+def offline_route(path, client, participant_id, event_id):
+    """Explicit read of the one selected route, marked stale and unverified."""
+    validate_event_id(event_id)
+    scope = _scope(client, participant_id)
+    with _locked(path) as fd:
+        snapshot = _read_snapshot(fd, scope)
+        shared = snapshot.get('shared_route')
+        if shared is None or shared['event_id'] != event_id:
+            raise CompanionError('No saved route for the selected hike')
+        return {**shared, 'state': 'OFFLINE_STALE_UNVERIFIED', 'access_verified_now': False,
+                'retrieved_at': snapshot['retrieved_at'], 'expires_at': snapshot['expires_at'],
+                'warning': 'Historical unverified GPX only. Route, access and conditions may have changed.'}
 
 
 def clear(path):

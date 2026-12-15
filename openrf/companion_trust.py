@@ -20,6 +20,10 @@ PROFILE_FORMAT = 'openrf-companion-base'
 PROFILE_LIMIT = 8192
 RESPONSE_LIMIT = 65536
 EVENT_RESPONSE_LIMIT = 512 * 1024
+ROUTE_RESPONSE_LIMIT = 256 * 1024
+EVENT_ROUTE_PATH = re.compile(r'/api/guest/v1/community/event_route/[0-9a-f]{32}')
+RSVP_RECEIPT_PATH = re.compile(r'/api/guest/v1/community/rsvp_receipt/[0-9a-f]{32}/[0-9a-f]{32}')
+RSVP_POST_PATHS = {'/api/guest/v1/community/rsvp_prepare','/api/guest/v1/community/rsvp_submit'}
 FINGERPRINT = re.compile(r'(?:[0-9a-fA-F]{2}:){31}[0-9a-fA-F]{2}|[0-9a-fA-F]{64}')
 PEM = re.compile(r'-----BEGIN CERTIFICATE-----\n[A-Za-z0-9+/=\n]+-----END CERTIFICATE-----\n?')
 ORIGIN = re.compile(r'https://([0-9.]{7,15}):([1-9][0-9]{0,4})/')
@@ -216,16 +220,22 @@ class CompanionClient:
     def _call(self, method, path, *, key=None, data=None, status=200):
         # Fixed, local guest API paths only. No proxy, redirect, arbitrary path,
         # automatic retries, owner endpoint or ambient credential forwarding.
-        if (method, path) not in {('POST', '/api/guest/v1/pair'),
+        route_read = method == 'GET' and EVENT_ROUTE_PATH.fullmatch(path) is not None
+        receipt_read = method == 'GET' and RSVP_RECEIPT_PATH.fullmatch(path) is not None
+        rsvp_post = method == 'POST' and path in RSVP_POST_PATHS
+        if not (route_read or receipt_read or rsvp_post) and (method, path) not in {('POST', '/api/guest/v1/pair'),
                                   ('GET', '/api/guest/v1/me'),
                                   ('GET', '/api/guest/v1/capabilities'),
                                   ('GET', '/api/guest/v1/community/events')}:
             raise CompanionError('Unsupported guest reference client operation')
         if method == 'GET' and (key is None or data is not None):
             raise CompanionError('Authenticated guest read requires a participant key')
-        if method == 'POST' and (key is not None or data is None):
+        if rsvp_post and (key is None or data is None):
+            raise CompanionError('Authenticated RSVP operation requires participant key and intent')
+        if method == 'POST' and not rsvp_post and (key is not None or data is None):
             raise CompanionError('Pairing requires only an invitation')
-        limit = EVENT_RESPONSE_LIMIT if path == '/api/guest/v1/community/events' else RESPONSE_LIMIT
+        limit = (ROUTE_RESPONSE_LIMIT if route_read else EVENT_RESPONSE_LIMIT
+                 if path == '/api/guest/v1/community/events' else RESPONSE_LIMIT)
         headers = {'Accept': 'application/json'}
         body = None
         if key is not None:
@@ -247,7 +257,7 @@ class CompanionClient:
                 # The reference API deliberately uses exact application/json.
                 raise CompanionError('Unexpected guest response type')
             lengths = [v for k,v in response.getheaders() if k.lower() == 'content-length']
-            length_pattern = r'[0-9]{1,6}' if limit == EVENT_RESPONSE_LIMIT else r'[0-9]{1,5}'
+            length_pattern = r'[0-9]{1,6}' if limit > RESPONSE_LIMIT else r'[0-9]{1,5}'
             if len(lengths) != 1 or not re.fullmatch(length_pattern, lengths[0]):
                 raise CompanionError('Invalid guest response length')
             size = int(lengths[0])
@@ -258,7 +268,7 @@ class CompanionClient:
                 raise CompanionError('Incomplete guest response; do not automatically retry')
             return _json(raw, limit)
         except (OSError, HTTPException):
-            raise CompanionError('Guest connection failed or response lost; do not automatically retry pairing') from None
+            raise CompanionError('Guest connection failed or response lost; do not automatically retry') from None
         finally:
             conn.close()
 
@@ -281,3 +291,58 @@ class CompanionClient:
     def events(self, key):
         """Authenticated event listing; the cache projects only approved fields."""
         return self._call('GET', '/api/guest/v1/community/events', key=key)
+
+    def event_route(self, key, event_id):
+        """Read exactly one selected hike's shared route, never an arbitrary path."""
+        if not isinstance(event_id, str) or not re.fullmatch(r'[0-9a-f]{32}', event_id):
+            raise CompanionError('Invalid shared hike event identifier')
+        return self._call('GET', '/api/guest/v1/community/event_route/'+event_id, key=key)
+
+    def prepare_rsvp(self, key, event_id, choice, operation_id):
+        """Authorize a specific proposed RSVP, without applying it."""
+        from .rsvp_sync import validate_prepare, validate_intent
+        request = {'event_id':event_id,'choice':choice,'operation_id':operation_id}
+        try:
+            validate_prepare(request)
+        except ValueError:
+            raise CompanionError('Invalid RSVP prepare request') from None
+        response = self._call('POST','/api/guest/v1/community/rsvp_prepare',key=key,data=request)
+        try:
+            if not isinstance(response,dict) or set(response)!={'intent'}:
+                raise ValueError
+            intent = validate_intent(response['intent'])
+            if any(intent[k]!=v for k,v in request.items()):
+                raise ValueError
+            return intent
+        except ValueError:
+            raise CompanionError('Unexpected RSVP intent response') from None
+
+    def submit_rsvp(self, key, intent):
+        """One explicit submit; callers must record uncertainty before sending."""
+        from .rsvp_sync import validate_intent
+        try:
+            validate_intent(intent)
+        except ValueError:
+            raise CompanionError('Invalid RSVP intent') from None
+        response = self._call('POST','/api/guest/v1/community/rsvp_submit',key=key,data=intent)
+        return self._rsvp_receipt(response,intent)
+
+    def lookup_rsvp(self, key, intent):
+        """Read a single receipt using the original epoch and operation ID."""
+        from .rsvp_sync import validate_intent
+        try:
+            validate_intent(intent)
+        except ValueError:
+            raise CompanionError('Invalid RSVP intent') from None
+        path = '/api/guest/v1/community/rsvp_receipt/'+intent['epoch']+'/'+intent['operation_id']
+        return self._rsvp_receipt(self._call('GET',path,key=key),intent)
+
+    @staticmethod
+    def _rsvp_receipt(response,intent):
+        from .rsvp_sync import validate_receipt
+        try:
+            if not isinstance(response,dict) or set(response)!={'receipt'}:
+                raise ValueError
+            return validate_receipt(response['receipt'],intent)
+        except ValueError:
+            raise CompanionError('Unexpected or unmatched RSVP receipt; outcome not confirmed') from None

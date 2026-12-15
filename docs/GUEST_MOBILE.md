@@ -47,3 +47,7 @@ No participant IDs, content, server configuration, certificate or owner metadata
 - Fetch capabilities and own profile on reconnect; hide unavailable features and handle 401/403 from each call. Older base versions may return 404 to capabilities; treat them as unsupported for this initial contract, rather than assuming permission.
 - Keep existing guest v1 JSON schemas and bounded paging; do not call owner APIs, proxy arbitrary routes or bypass HTTPS. The base is authoritative for content and permissions. Network errors do not establish mutation success; do not blindly replay non-idempotent requests.
 - H2 adds the [public-only trust profile and verified reference client](COMPANION_TRUST.md); supported phone trust enrollment, native secure storage and discovery remain open. Installation, offline caches and queued writes need their own privacy, revocation and idempotency design before enabling them. Native Android and iOS implementation and distribution remain separate planned work, not included here.
+
+H5 adds an opaque route revision to authorized guest event listing route summaries, and a sibling revision in the existing guest route JSON response. The reference client compares these before retaining [one explicitly selected route](COMPANION_ROUTE_CACHE.md); the browser experience, capability schema and offline action queue flag are unchanged.
+
+H6 adds a separate guest-bearer-only [RSVP prepare, submit and receipt protocol](COMPANION_RSVP.md). Existing direct RSVP and browser forms remain; the general queue capability stays false.

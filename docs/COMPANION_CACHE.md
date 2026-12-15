@@ -1,6 +1,8 @@
 # Companion offline event snapshot (H4)
 
-OpenRF v0.3.193 provides an experimental **Linux reference client** for the planned Android/iOS Companion. It is separate from the owner console and browser guest portal; it is not a native app, PWA offline installation, or background sync daemon.
+OpenRF v0.3.193 introduced an experimental **Linux reference client** for the planned Android/iOS Companion. It is separate from the owner console and browser guest portal; it is not a native app, PWA offline installation, or background sync daemon.
+
+H5 v0.3.194 optionally extends this schedule-only workflow with [one explicitly selected shared hike geometry](COMPANION_ROUTE_CACHE.md). The instructions below still retain only the event schedule unless separate route consent is supplied.
 
 ## What is retained
 
@@ -38,4 +40,4 @@ Use optional `--discover` only with refresh to request H3's remembered-base same
 
 ## Next
 
-H5: bounded offline shared-route geometry lifecycle and explicit idempotency/acknowledgement design for later queued user actions, with specific privacy, revocation and conflict gates. Native platform adapters, real Android/iOS installation, mobile networking and operational acceptance remain open. Existing manually downloaded unverified GPX remains available online where the guest grant permits.
+H5 delivered [bounded shared-route geometry](COMPANION_ROUTE_CACHE.md) and [explicit idempotency/acknowledgement design](COMPANION_ACTION_SYNC.md). H6 v0.3.195 delivers [narrow server-side RSVP receipts and explicit synchronization](COMPANION_RSVP.md) without automatic replay. Native platform adapters, real Android/iOS installation, mobile networking and operational acceptance remain open. Existing manually downloaded unverified GPX remains available online where the guest grant permits.

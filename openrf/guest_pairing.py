@@ -28,6 +28,8 @@ from .community_albums import Albums
 from .community_polls import Polls
 from .community_games import Games
 from .community_events import Events
+from .rsvp_sync import RSVPSync, SyncConflict, SyncUnavailable, SyncCapacity
+from .shared_route_revision import route_revision
 from .guest_mobile import render_page, capabilities
 from .companion_trust import public_profile
 from .companion_discovery import PortDiscovery
@@ -159,6 +161,7 @@ class PairingSession:
         self.polls = Polls(self.community)
         self.games = Games(self.community)
         self.events = Events(self.community)
+        self.rsvp_sync = RSVPSync(self.events,self.clock,self.deadline)
         self.photo_slot = threading.BoundedSemaphore(1)
         self.management = Management(self.store)
         self.retention_preview = None
@@ -787,12 +790,63 @@ class PairingHandler(GuestHandler):
         except sqlite3.Error:
             return self.reply(503,b'Community storage unavailable')
 
+    def rsvp_operation(self, action, receipt=None):
+        """Guest-only bearer-authenticated narrow RSVP protocol."""
+        s = self.server.session
+        try:
+            data = None
+            if action != 'lookup':
+                lengths = self.headers.get_all('Content-Length', [])
+                if (self.headers.get_all('Transfer-Encoding', []) or len(lengths)!=1
+                        or not re.fullmatch(r'[0-9]{1,4}',lengths[0]) or not 0<int(lengths[0])<=2048
+                        or self.headers.get_all('Content-Type',[])!=['application/json']):
+                    return self.reply(400,b'Invalid request')
+                raw = self.rfile.read(int(lengths[0]))
+                if len(raw)!=int(lengths[0]):
+                    return self.reply(400,b'Invalid request')
+                def unique(pairs):
+                    if len(pairs)!=len(dict(pairs)):
+                        raise ValueError()
+                    return dict(pairs)
+                data = json.loads(raw,object_pairs_hook=unique)
+            with s.lock:
+                if not s.alive():
+                    return self.reply(410,b'Session ended')
+                profile = self.participant(True)
+                if not profile:
+                    return self.reply(401,b'Participant credential required')
+                if not s.community_enabled or not s.community.allowed(profile['id']):
+                    return self.reply(403,b'Community access required')
+                ident = profile['id']
+                if action == 'prepare':
+                    result = {'intent':s.rsvp_sync.prepare(ident,data)}
+                elif action == 'submit':
+                    result = {'receipt':s.rsvp_sync.submit(ident,data)}
+                else:
+                    result = {'receipt':s.rsvp_sync.lookup(ident,*receipt)}
+                return self.json_reply(200,result)
+        except PermissionError:
+            return self.reply(403,b'Community access required')
+        except SyncConflict:
+            return self.reply(409,b'RSVP intent conflict or authorization expired')
+        except SyncUnavailable:
+            return self.reply(404,b'RSVP event or receipt unavailable')
+        except SyncCapacity:
+            return self.reply(503,b'RSVP receipt capacity reached')
+        except (ValueError,TypeError,UnicodeError,RecursionError):
+            return self.reply(400,b'Invalid RSVP request')
+        except sqlite3.Error:
+            return self.reply(503,b'RSVP storage unavailable')
+
     def do_GET(self):
         if not self.permitted():
             return
         s = self.server.session
         try:
             path, sep, query = self.path.partition('?')
+            receipt = re.fullmatch(r'/api/guest/v1/community/rsvp_receipt/([0-9a-f]{32})/([0-9a-f]{32})',path)
+            if receipt and not sep:
+                return self.rsvp_operation('lookup',receipt.groups())
             photo = self.photo_route(path,'photo')
             if photo and not sep:
                 return self.photo_get(*photo)
@@ -809,7 +863,7 @@ class PairingHandler(GuestHandler):
                     if route is None:
                         return self.reply(404,b'Shared route unavailable')
                     if api:
-                        return self.json_reply(200,{'route':route})
+                        return self.json_reply(200,{'route':route,'revision':route_revision(route)})
                     return self.reply(200,s.events.gpx(route),[('Content-Disposition','attachment; filename="openrf-shared-hike.gpx"')],mime='application/gpx+xml')
             if path in ('/api/guest/v1/community/polls','/api/guest/v1/community/games','/api/guest/v1/community/events') and not sep:
                 with s.lock:
@@ -891,6 +945,8 @@ class PairingHandler(GuestHandler):
         if not self.permitted():
             return
         s = self.server.session
+        if self.path in ('/api/guest/v1/community/rsvp_prepare','/api/guest/v1/community/rsvp_submit'):
+            return self.rsvp_operation('prepare' if self.path.endswith('_prepare') else 'submit')
         upload = self.photo_route(self.path,'upload')
         if upload:
             return self.photo_upload(*upload)

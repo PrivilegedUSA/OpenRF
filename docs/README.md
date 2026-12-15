@@ -75,5 +75,8 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 
 - [Companion trust and reference client](COMPANION_TRUST.md): H2 public connection profile, explicit pin verification and same-identity reconnect.
 
+- [Companion selected hike cache](COMPANION_ROUTE_CACHE.md): separately consented unverified offline route geometry and current-revision checks.
+- [Companion explicit RSVP receipts](COMPANION_RSVP.md): session-fenced, atomic RSVP synchronization and conservative unknown-outcome reconciliation.
+- [Companion action synchronization design](COMPANION_ACTION_SYNC.md): planned idempotency, authorization, uncertainty and conflict boundaries.
 - [Companion offline event cache](COMPANION_CACHE.md): bounded, optional, private reference snapshots and explicit refresh/read/clear.
 - [Companion discovery and architecture](COMPANION_DISCOVERY.md): per-session remembered-base port hints and certificate-verified reconnection.
