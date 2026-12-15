@@ -11,6 +11,12 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.190 — H1 mobile Community browser and Companion foundation
+
+- Reorganize the isolated guest pages into a responsive, script-free social feed and consistent navigation for messages, albums, polls, games and events; sign out from any participant page. Improve form sizing, card spacing and empty states.
+- Add authenticated guest v1 capabilities discovery reflecting effective per-participant access and optional photo uploads; no owner API routes or changes to grant enforcement, TLS, browser cookie scope, persistence or dependencies. See [mobile guest portal](docs/GUEST_MOBILE.md) and [validation](docs/RELEASE_0.3.190_TESTS.md).
+- Keep PWA caching/installation, native clients, discovery, secure mobile trust enrollment, queued mutations and real-device acceptance open.
+
 ## OpenRF v0.3.189 — CI TLS result typing correction
 
 - Separate the generated TLS context result from the subprocess result variable to eliminate incompatible assignment and return types under strict mypy. No security behavior or quality configuration changes. See [validation](docs/RELEASE_0.3.189_TESTS.md). H1 remains next.

@@ -28,6 +28,7 @@ from .community_albums import Albums
 from .community_polls import Polls
 from .community_games import Games
 from .community_events import Events
+from .guest_mobile import render_page, capabilities
 from .survival_sharing import GuestHandler, GuestServer, private_address, session_clock
 from .survival_qr import connection_qr
 from .survival_tls import session_context, private_directory, public_certificate
@@ -387,10 +388,13 @@ class PairingHandler(GuestHandler):
             return self.reply(410, b'Session ended')
         return self.reply(status, json.dumps(data, ensure_ascii=True).encode(), mime='application/json')
 
-    def page(self, content, extra=()):
+    def page(self, content, extra=(), *, profile=None, community=False, section='', title=None):
         if not self.server.session.alive():
             return self.reply(410, b'Session ended')
-        return self.reply(200, ('''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenRF Guest</title><style>body{font:18px/1.5 system-ui;background:#101820;color:#e9eef4;margin:0}main{max-width:36rem;margin:auto;padding:20px}input,button{box-sizing:border-box;width:100%;font:inherit;padding:12px;margin:6px 0 16px}code{overflow-wrap:anywhere}a{color:#9ee9dc}</style><main><h1>OpenRF Guest</h1>'''+content+'</main></html>').encode(), extra, mime='text/html; charset=utf-8')
+        return self.reply(200, render_page(content, path=self.server.session.path,
+                                          profile=profile, community=community,
+                                          section=section, title=title), extra,
+                          mime='text/html; charset=utf-8', referrer='same-origin')
 
     def cookie_token(self):
         cookies = self.headers.get_all('Cookie', [])
@@ -407,11 +411,13 @@ class PairingHandler(GuestHandler):
     def community_page(self, profile, before=None):
         s = self.server.session
         result = s.community.feed(profile['id'], before)
-        content = '<p>Signed in as <strong>'+escape(profile['name'])+'</strong>.</p><h2>Community</h2><p>Shared with authorized participants on this base. Posts persist after sharing stops. Not emergency dispatch.</p><p><a href="'+s.path+'messages">Direct messages</a> · <a href="'+s.path+'albums">Shared albums</a> · <a href="'+s.path+'polls">Polls &amp; movie night</a> · <a href="'+s.path+'games">Game invitations</a> · <a href="'+s.path+'events">Group events</a></p>'
-        content += '<form method="post" action="'+s.path+'community/post"><label>New post<textarea name="text" required maxlength="1000" rows="4" style="width:100%;font:inherit"></textarea></label><button>Publish to Community</button></form><p><a href="'+s.path+'">Refresh latest posts</a></p>'
+        content = '<h1>Community</h1><p class="notice">Shared with authorized participants on this base. Posts persist after sharing stops. Not emergency dispatch.</p>'
+        content += '<form class="composer" method="post" action="'+s.path+'community/post"><label>New post<textarea name="text" required maxlength="1000" rows="3" placeholder="Share something with the group"></textarea></label><button>Publish to Community</button></form><p><a href="'+s.path+'">Refresh latest posts</a></p>'
+        if not result['posts']:
+            content += '<div class="panel"><p>No posts yet. Share the first update with the group.</p></div>'
         photos = {p['post_id']:p for p in s.media.listing(profile['id'])}
         for post in result['posts']:
-            content += '<article style="border-top:1px solid #53616b;padding:10px 0"><strong>'+escape(post['author_name'])+'</strong> <small>'+escape(post['created_at'])+'</small><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+escape(post['text'])+'</p>'
+            content += '<article><strong>'+escape(post['author_name'])+'</strong> <small>'+escape(post['created_at'])+'</small><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+escape(post['text'])+'</p>'
             hidden = '<input type="hidden" name="id" value="'+post['id']+'">'
             def form(action, fields, label):
                 return '<form method="post" action="'+s.path+'community/'+action+'">'+fields+'<button>'+label+'</button></form>'
@@ -425,7 +431,7 @@ class PairingHandler(GuestHandler):
             if post['edited_at']:
                 content += '<p><small>Edited '+escape(post['edited_at'])+'</small></p>'
             if post['author_id']==profile['id']:
-                content += '<details><summary>Edit or delete my post</summary>'+form('edit',hidden+'<label>Edit post<textarea name="text" required maxlength="1000" rows="3" style="width:100%;font:inherit">'+escape(post['text'])+'</textarea></label>','Save edit')+form('delete',hidden,'Delete my post and its comments')+'</details>'
+                content += '<details><summary>Edit or delete my post</summary>'+form('edit',hidden+'<label>Edit post<textarea name="text" required maxlength="1000" rows="3">'+escape(post['text'])+'</textarea></label>','Save edit')+form('delete',hidden,'Delete my post and its comments')+'</details>'
             content += '<p>Reactions: '+', '.join(r.title()+': '+str(post['reactions'][r]) for r in REACTIONS)+'. Yours: '+escape(post['my_reaction'] or 'none')+'</p>'
             options = ''.join('<option value="'+r+'"'+(' selected' if r==(post['my_reaction'] or 'none') else '')+'>'+r.title()+'</option>' for r in ('none',*REACTIONS))
             content += form('react',hidden+'<label>Reaction <select name="reaction">'+options+'</select></label>','Save reaction')
@@ -434,7 +440,7 @@ class PairingHandler(GuestHandler):
                 content += '<p><strong>'+escape(comment['author_name'])+'</strong> <small>'+escape(comment['created_at'])+'</small></p><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+escape(comment['text'])+'</p>'
                 if comment['author_id']==profile['id']:
                     content += form('delete_comment','<input type="hidden" name="id" value="'+comment['id']+'">','Delete my comment')
-            content += form('comment',hidden+'<label>Comment<textarea name="text" required maxlength="500" rows="2" style="width:100%;font:inherit"></textarea></label>','Add comment')+'</details>'
+            content += form('comment',hidden+'<label>Comment<textarea name="text" required maxlength="500" rows="2"></textarea></label>','Add comment')+'</details>'
             content += '</article>'
         if result['next_before']:
             content += '<p><a href="'+s.path+'?before='+result['next_before']+'">Older posts</a></p>'
@@ -444,14 +450,14 @@ class PairingHandler(GuestHandler):
         s = self.server.session
         ident = profile['id']
         result = s.messages.inbox(ident,before)
-        content = '<p><a href="'+s.path+'">Community feed</a></p><h2>Direct messages</h2><p>Only sender and recipient can view messages through the guest API. Stored unencrypted on the host device, not end-to-end encrypted. Reporting shares the selected message with the host. Not emergency dispatch.</p>'
+        content = '<h1>Direct messages</h1><p>Only sender and recipient can view messages through the guest API. Stored unencrypted on the host device, not end-to-end encrypted. Reporting shares the selected message with the host. Not emergency dispatch.</p>'
         def form(action,fields,label):
             return '<form method="post" action="'+s.path+'community/'+action+'">'+fields+'<button>'+label+'</button></form>'
         def hidden(name,value):
             return '<input type="hidden" name="'+name+'" value="'+escape(value,quote=True)+'">'
         options = ''.join('<option value="'+p['id']+'">'+escape(p['name'])+' · '+p['id'][:8]+'</option>' for p in result['peers'] if p['id'] not in result['blocked'])
         if options:
-            content += form('send_message','<label>Recipient <select name="peer">'+options+'</select></label><label>Message<textarea name="text" required maxlength="1000" rows="4" style="width:100%;font:inherit"></textarea></label>','Send message')
+            content += form('send_message','<label>Recipient <select name="peer">'+options+'</select></label><label>Message<textarea name="text" required maxlength="1000" rows="4"></textarea></label>','Send message')
         content += '<details><summary>Manage blocks</summary><p>Blocking prevents new messages in both directions; existing history remains.</p>'
         for p in result['peers']:
             if p['id'] not in result['blocked']:
@@ -460,8 +466,10 @@ class PairingHandler(GuestHandler):
             name = next((p['name'] for p in result['peers'] if p['id']==peer),peer[:8])
             content += form('unblock',hidden('peer',peer),'Unblock '+escape(name)+' · '+peer[:8])
         content += '</details><p><a href="'+s.path+'messages">Refresh messages</a></p>'
+        if not result['messages']:
+            content += '<div class="panel"><p>No direct messages yet.</p></div>'
         for m in result['messages']:
-            content += '<article style="border-top:1px solid #53616b;padding:10px 0"><strong>'+escape(m['sender_name'])+' → '+escape(m['recipient_name'])+'</strong> <small>'+escape(m['created_at'])+'</small><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+escape(m['text'])+'</p>'
+            content += '<article><strong>'+escape(m['sender_name'])+' → '+escape(m['recipient_name'])+'</strong> <small>'+escape(m['created_at'])+'</small><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+escape(m['text'])+'</p>'
             if m['recipient']==ident:
                 content += '<details><summary>Report to host</summary><p>This discloses this message and both identities to the host.</p>'+form('report_message',hidden('id',m['id']),'Share this message with host')+'</details>'
             else:
@@ -475,7 +483,7 @@ class PairingHandler(GuestHandler):
         s = self.server.session
         ident = profile['id']
         albums = s.albums.listing(ident)
-        content = '<h2>Shared albums</h2><p><a href="'+s.path+'">Community feed</a> · <a href="'+s.path+'albums">All albums</a></p>'
+        content = '<h1>Shared albums</h1>'
         def form(action, fields, label):
             return '<form method="post" action="'+s.path+'community/'+action+'">'+fields+'<button>'+label+'</button></form>'
         if query:
@@ -489,18 +497,20 @@ class PairingHandler(GuestHandler):
             if not album or not 0 <= int(slide) < len(album['photos']):
                 raise ValueError('Slide unavailable')
             i = int(slide)
-            content += '<h3>'+escape(album['title'])+'</h3><p>Photo '+str(i+1)+' of '+str(len(album['photos']))+'</p><img alt="Shared album photo" style="max-width:100%;height:auto" src="'+s.path+'community/photo/'+album['photos'][i]+'"><p>'
+            content += '<p><a href="'+s.path+'albums">All albums</a></p><h3>'+escape(album['title'])+'</h3><p>Photo '+str(i+1)+' of '+str(len(album['photos']))+'</p><img alt="Shared album photo" style="max-width:100%;height:auto" src="'+s.path+'community/photo/'+album['photos'][i]+'"><p>'
             for index,label in ((i-1,'Previous'),(i+1,'Next')):
                 if 0<=index<len(album['photos']):
                     content += '<a style="display:inline-block;padding:12px" href="'+s.path+'albums?id='+aid+'&amp;slide='+str(index)+'">'+label+'</a> '
             return content+'</p>'
         content += form('album_create','<label>Album title<input name="title" required maxlength="80"></label>','Create shared album')
+        if not albums:
+            content += '<div class="panel"><p>No shared albums yet.</p></div>'
         own = s.albums.own_photos(ident)
         own_ids = {p[0] for p in own}
         for album in albums:
             aid = album['id']
             hidden = '<input type="hidden" name="id" value="'+aid+'">'
-            content += '<article style="border-top:1px solid #53616b"><h3>'+escape(album['title'])+'</h3><p>'+str(len(album['photos']))+' approved photos</p>'
+            content += '<article><h3>'+escape(album['title'])+'</h3><p>'+str(len(album['photos']))+' approved photos</p>'
             if album['photos']:
                 content += '<p><a href="'+s.path+'albums?id='+aid+'&amp;slide=0">Start slideshow</a></p>'
             for i,photo in enumerate(album['photos']):
@@ -517,8 +527,11 @@ class PairingHandler(GuestHandler):
 
     def poll_page(self, profile):
         s = self.server.session
-        content = '<h2>Polls &amp; movie night</h2><p><a href="'+s.path+'">Community feed</a></p><p>One ballot per paired identity. Results are shared; the host chooses playback.</p>'
-        for poll in s.polls.listing(profile['id']):
+        content = '<h1>Polls &amp; movie night</h1><p>One ballot per paired identity. Results are shared; the host chooses playback.</p>'
+        polls = s.polls.listing(profile['id'])
+        if not polls:
+            content += '<div class="panel"><p>No polls published by the host yet.</p></div>'
+        for poll in polls:
             content += '<article><h3>'+escape(poll['title'])+'</h3><p>'+('Closed' if poll['closed'] else 'Open')+'</p>'
             for i,choice in enumerate(poll['choices']):
                 content += '<p>'+escape(choice)+' · '+str(poll['counts'][i])+' votes'+(' (your vote)' if poll['my_vote']==i else '')+'</p>'
@@ -531,8 +544,11 @@ class PairingHandler(GuestHandler):
 
     def events_page(self, profile):
         s = self.server.session
-        content = '<h2>Group events</h2><p><a href="'+s.path+'">Community feed</a></p><p>Times are UTC. RSVPs are plans, not verified attendance or location. Ask the host for route and safety information.</p>'
-        for event in s.events.listing(profile['id']):
+        content = '<h1>Group events</h1><p>Times are UTC. RSVPs are plans, not verified attendance or location. Ask the host for route and safety information.</p>'
+        events = s.events.listing(profile['id'])
+        if not events:
+            content += '<div class="panel"><p>No group events published by the host yet.</p></div>'
+        for event in events:
             content += '<article><h3>'+escape(event['title'])+'</h3><p>'+escape(event['kind'])+' · '+escape(event['start_utc'])+' · '+('Cancelled' if event['cancelled'] else 'Scheduled')+'</p><p>Meeting: '+escape(event['meeting'])+'</p><p>'+escape(event['details'])+'</p>'
             content += '<p>'+escape(' · '.join(f'{k}: {v}' for k,v in event['counts'].items()))+'</p><p>Your RSVP: '+escape(event['my_rsvp'] or 'None')+'</p>'
             if event.get('route'):
@@ -561,12 +577,14 @@ class PairingHandler(GuestHandler):
     def games_page(self, profile):
         s = self.server.session
         data = s.games.listing(profile['id'])
-        content = '<h2>Camp game invitations</h2><p><a href="'+s.path+'">Community feed</a></p><p>Coordinate chess or tic-tac-toe with a paired player. Prepare an ORF1 invitation in OpenRF Camp games, paste it here, and wait for consent. After acceptance, the recipient copies the code into Camp games and follows the existing manual direct-message exchange for acceptance and moves. This page does not play games or transmit radio messages.</p>'
+        content = '<h1>Camp game invitations</h1><p>Coordinate chess or tic-tac-toe with a paired player. Prepare an ORF1 invitation in OpenRF Camp games, paste it here, and wait for consent. After acceptance, the recipient copies the code into Camp games and follows the existing manual direct-message exchange for acceptance and moves. This page does not play games or transmit radio messages.</p>'
         def form(action, fields, caption):
             return '<form method="post" action="'+s.path+'community/'+action+'">'+fields+'<button>'+caption+'</button></form>'
         if data['peers']:
             options = ''.join('<option value="'+p['id']+'">'+escape(p['name'])+'</option>' for p in data['peers'])
             content += form('game_invite','<label>Player<select name="peer">'+options+'</select></label><label>ORF1 invitation<input name="code" required maxlength="33" autocapitalize="none" spellcheck="false"></label>','Invite player')
+        if not data['invites']:
+            content += '<div class="panel"><p>No game invitations yet.</p></div>'
         for item in data['invites']:
             content += '<article><h3>'+escape(item['game'])+' · '+('To ' if item['outgoing'] else 'From ')+escape(item['peer_name'])+'</h3><p>'+escape(item['state'])+'</p>'
             hidden = '<input type="hidden" name="id" value="'+item['id']+'">'
@@ -804,12 +822,14 @@ class PairingHandler(GuestHandler):
                     if not s.community_enabled or not s.community.allowed(profile['id']):
                         return self.reply(403,b'Community access required')
                     return self.json_reply(200,{'photos':s.media.listing(profile['id']), 'upload_available':community_media.available()})
-            if path in ('/api/guest/v1/me', '/api/guest/v1/community/feed','/api/guest/v1/community/messages'):
+            if path in ('/api/guest/v1/me', '/api/guest/v1/capabilities', '/api/guest/v1/community/feed','/api/guest/v1/community/messages'):
                 with s.lock:
                     profile = self.participant(True)
                     if not profile:
                         return self.reply(401,b'Participant credential required')
                     allowed = s.community_enabled and s.community.allowed(profile['id'])
+                    if path.endswith('/capabilities') and not sep:
+                        return self.json_reply(200, capabilities(allowed, allowed and community_media.available()))
                     if path.endswith('/me') and not sep:
                         if allowed:
                             profile['permissions'].append(COMMUNITY_GRANT)
@@ -834,17 +854,21 @@ class PairingHandler(GuestHandler):
                             return self.reply(403,b'Community access required')
                         if sep:
                             return self.reply(400,b'Invalid query')
-                        return self.page(self.games_page(profile) if path.endswith('/games') else self.events_page(profile) if path.endswith('/events') else self.poll_page(profile))
+                        section = path[len(s.path):]
+                        content = self.games_page(profile) if section == 'games' else self.events_page(profile) if section == 'events' else self.poll_page(profile)
+                        return self.page(content, profile=profile, community=True, section=section)
                     if path == s.path+'albums':
                         if not s.community_enabled or not s.community.allowed(profile['id']):
                             return self.reply(403,b'Community access required')
-                        return self.page(self.album_page(profile,query))
+                        return self.page(self.album_page(profile,query), profile=profile, community=True, section='albums')
                     before = s.community.post_id(query[7:]) if sep and query.startswith('before=') else None
                     if sep and before is None:
                         return self.reply(400,b'Invalid cursor')
-                    content = (self.message_page(profile,before) if path.endswith('/messages') else self.community_page(profile,before)) if s.community_enabled and s.community.allowed(profile['id']) else '<p>Signed in as <strong>'+escape(profile['name'])+'</strong>.</p><p>Community access is not enabled for this session or participant. Ask the host.</p>'
-                    return self.page(content+'<form method="post" action="'+s.path+'logout"><button>Sign out</button></form>')
-            return self.page('<p>Verify the HTTPS certificate fingerprint with the host before entering any credential. Ask the host for a one-time invitation, including for lost-key recovery, or use your saved participant key. If your saved key no longer works, ask the host to verify your identity in person and issue a recovery invitation. Do not send your old key.</p><form method="post" action="'+s.path+'pair"><label>Invitation code<input name="code" required maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button>Join OpenRF</button></form><form method="post" action="'+s.path+'login"><label>Participant key<input type="password" name="key" required maxlength="43" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button>Reconnect</button></form>')
+                    allowed = s.community_enabled and s.community.allowed(profile['id'])
+                    section = path[len(s.path):]
+                    content = (self.message_page(profile,before) if section == 'messages' else self.community_page(profile,before)) if allowed else '<div class="panel"><h2>Community unavailable</h2><p>Community access is not enabled for this session or participant. Ask the host.</p></div>'
+                    return self.page(content, profile=profile, community=allowed, section=section)
+            return self.page('<p>Verify the HTTPS certificate fingerprint with the host before entering any credential. Ask the host for a one-time invitation, including for lost-key recovery, or use your saved participant key. If your saved key no longer works, ask the host to verify your identity in person and issue a recovery invitation. Do not send your old key.</p><form class="panel" method="post" action="'+s.path+'pair"><h2>New participant</h2><label>Invitation code<input name="code" required maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button>Join OpenRF</button></form><form class="panel" method="post" action="'+s.path+'login"><h2>Returning participant</h2><label>Participant key<input type="password" name="key" required maxlength="43" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button>Reconnect</button></form>')
         except (ValueError, PermissionError):
             return self.reply(400,b'Invalid request')
         except sqlite3.Error:
@@ -906,7 +930,7 @@ class PairingHandler(GuestHandler):
             profile, token = result
             if api:
                 return self.json_reply(201, {'participant': profile, 'key': token})
-            return self.page('<p>Joined as <strong>'+escape(profile['name'])+'</strong>.</p><p>Save this private participant key securely to reconnect after the host restarts the service. It is shown only once. Do not share it.</p><p><code>'+escape(token)+'</code></p><p><a href="'+s.path+'">Open participant profile / Community</a></p>', [('Set-Cookie', s.new_browser(profile))])
+            return self.page('<p>Joined as <strong>'+escape(profile['name'])+'</strong>.</p><p>Save this private participant key securely to reconnect after the host restarts the service. It is shown only once. Do not share it.</p><p><code>'+escape(token)+'</code></p><p><a href="'+s.path+'">Open participant profile / Community</a></p>', [('Set-Cookie', s.new_browser(profile))], profile=profile, title='Joined OpenRF')
         except (ValueError, UnicodeError, TypeError, IndexError, KeyError, OSError):
             return self.reply(400, b'Invalid request')
         except sqlite3.Error:

@@ -70,3 +70,5 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 - [Module maturity audit](FEATURE_COMPLETION_AUDIT.md): source-grounded requirement groups, acceptance gates and proposed completion sequence.
 
 - [Camp games](CAMP_GAMES.md): initial chess and tic-tac-toe, manual direct-message exchange and explicit saves.
+
+- [Community](COMMUNITY.md), [guest pairing](GUEST_PAIRING.md) and [mobile guest/Companion foundation](GUEST_MOBILE.md): isolated local HTTPS participant access and client contract.

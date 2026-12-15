@@ -7,9 +7,9 @@ The register covers every Phase 0–19, Device Security and Community, all curre
 | Classification | Requirement groups |
 |---|---:|
 | Usable bounded core; acceptance open | 3 |
-| Partial; essential software work or validation open | 32 |
+| Partial; essential software work or validation open | 33 |
 | Hardware/provider-dependent; software gates also open | 4 |
-| Requested integration not implemented | 1 |
+| Requested integration not implemented | 0 |
 | Explicitly deferred optional work | 1 |
 
 ## Proposed completion sequence
@@ -25,7 +25,7 @@ The sequence is a dependency-based planning decision, not a fixed patch count. E
 | E | Community feed, profiles, comments, reactions, direct messages and moderation (E1 text feed v0.3.174; E2 comments/reactions/editing v0.3.175; E3 direct messaging/blocking/reporting v0.3.176; E4 owner workspace/export/retention v0.3.177; acceptance open) | F38 |
 | F | Community media, polls, slideshows and existing games integration (F1 photos v0.3.178; F2 shared albums v0.3.179; F3 polls v0.3.180; acceptance open) | F37 |
 | G | Group events, hikes, RSVP, route sharing and check-ins (G1 events v0.3.183; G2 shared trail snapshots v0.3.184; G3 voluntary check-ins v0.3.185; acceptance open) | F39 |
-| H | Mobile browser/PWA acceptance and versioned guest API; Android/iOS companion development | F40 |
+| H | Mobile browser/PWA acceptance and versioned guest API; Android/iOS companion development (H1 responsive portal and capability discovery v0.3.190; acceptance open) | F40 |
 | I | Team consent/location, local calling and rooms | F32, F33 |
 | J | Reliable peer and mesh exchange, Pocket interoperability | F18, F31 |
 | K | Calendar, inventory, trip reminders and emergency notification integration | F15, F25 |
@@ -356,11 +356,11 @@ Phase(s): Community · Batch G · Partial; essential software work or validation
 
 ### F40 — Guest browser/PWA and native companion
 
-Phase(s): Community · Batch H · Requested integration not implemented
+Phase(s): Community · Batch H · Partial; essential software work or validation open
 
-- **Observed:** Temporary guest portal exists; versioned Community guest API, app-like portal and Android/iOS clients not delivered.
-- **Acceptance / disposition:** One base with ordinary phones, QR pairing/manual fallback, per-base identities and offline data lifecycle; browser-first; separate native Android/iOS repo and real device acceptance, no radio hardware requirement or WAN promise.
-- **Source anchors:** [survival_guest_portal.py](../openrf/survival_guest_portal.py), [survival_sharing.py](../openrf/survival_sharing.py), [feature-search.js](../openrf/static/feature-search.js)
+- **Observed:** H1 v0.3.190 reorganizes the isolated paired guest service into a script-free mobile shell with a consistent feed, messages, albums, polls, game invitations, events and sign-out navigation. Guest v1 authenticated capability discovery reports effective Community access and optional photo upload availability.
+- **Acceptance / disposition:** Real loopback HTTPS tests cover current grants, suspension, revocation, restart, browser navigation markup, cookie separation and owner-route isolation. Browser layout runner added; physical mobile TLS trust, native Android/iOS clients, discovery, per-base secure credential storage, PWA viability, offline data lifecycle/queues and real-device acceptance remain open. No native app or WAN promise.
+- **Source anchors:** [survival_guest_portal.py](../openrf/survival_guest_portal.py), [survival_sharing.py](../openrf/survival_sharing.py), [feature-search.js](../openrf/static/feature-search.js), [guest_mobile.py](../openrf/guest_mobile.py), [guest_pairing.py](../openrf/guest_pairing.py), [GUEST_MOBILE.md](../docs/GUEST_MOBILE.md), [test_guest_mobile_v190.py](../tests/test_guest_mobile_v190.py), [check_guest_mobile_layout.py](../tools/check_guest_mobile_layout.py)
 
 ### F41 — Explicitly postponed optional expansion
 

@@ -821,15 +821,20 @@
       "id": "F40",
       "phase": "Community",
       "title": "Guest browser/PWA and native companion",
-      "status": "missing",
+      "status": "partial",
       "batch": "H",
       "sources": [
         "openrf/survival_guest_portal.py",
         "openrf/survival_sharing.py",
-        "openrf/static/feature-search.js"
+        "openrf/static/feature-search.js",
+        "openrf/guest_mobile.py",
+        "openrf/guest_pairing.py",
+        "docs/GUEST_MOBILE.md",
+        "tests/test_guest_mobile_v190.py",
+        "tools/check_guest_mobile_layout.py"
       ],
-      "observed": "Temporary guest portal exists; versioned Community guest API, app-like portal and Android/iOS clients not delivered.",
-      "acceptance": "One base with ordinary phones, QR pairing/manual fallback, per-base identities and offline data lifecycle; browser-first; separate native Android/iOS repo and real device acceptance, no radio hardware requirement or WAN promise.",
+      "observed": "H1 v0.3.190 reorganizes the isolated paired guest service into a script-free mobile shell with a consistent feed, messages, albums, polls, game invitations, events and sign-out navigation. Guest v1 authenticated capability discovery reports effective Community access and optional photo upload availability.",
+      "acceptance": "Real loopback HTTPS tests cover current grants, suspension, revocation, restart, browser navigation markup, cookie separation and owner-route isolation. Browser layout runner added; physical mobile TLS trust, native Android/iOS clients, discovery, per-base secure credential storage, PWA viability, offline data lifecycle/queues and real-device acceptance remain open. No native app or WAN promise.",
       "pages": [],
       "routes": []
     },
