@@ -137,7 +137,7 @@ keyUsage = critical,digitalSignature,keyEncipherment
                             '-config', 'identity.cnf', '-in', 'request.pem',
                             '-out', 'cert.pem', '-startdate', start, '-enddate', end], cwd=directory, check=True, timeout=15,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            result = _context(cert, key)
+            tls_result = _context(cert, key)
             if identity is not None:
                 # Publish atomically without overwriting an existing identity.
                 fd, name = tempfile.mkstemp(prefix='.identity-', dir=identity.parent)
@@ -149,6 +149,6 @@ keyUsage = critical,digitalSignature,keyEncipherment
                     os.link(name, identity)
                 finally:
                     os.unlink(name)
-            return result
+            return tls_result
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
             raise RequestValidationError('Unable to create a local TLS identity. Check OpenSSL; no HTTP fallback was started.') from exc

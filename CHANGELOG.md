@@ -11,6 +11,10 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.189 — CI TLS result typing correction
+
+- Separate the generated TLS context result from the subprocess result variable to eliminate incompatible assignment and return types under strict mypy. No security behavior or quality configuration changes. See [validation](docs/RELEASE_0.3.189_TESTS.md). H1 remains next.
+
 ## OpenRF v0.3.188 — CI TLS typing correction
 
 - Annotate the existing TLS helper with Path inputs and a tuple of SSLContext and fingerprint string. Keep strict mypy scope and pinned development tools unchanged. No runtime behavior or dependency changes. See [validation](docs/RELEASE_0.3.188_TESTS.md). H1 remains next.
