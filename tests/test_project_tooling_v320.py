@@ -18,7 +18,8 @@ class ProjectToolingTests(unittest.TestCase):
         extras = config['project']['optional-dependencies']
         self.assertEqual(set(extras), {'meshtastic', 'meshcore', 'reticulum', 'serial',
                                       'radio-bluetooth', 'encrypted-backup', 'coverage-compiler', 'packaging',
-                                      'personal-vault', 'satellite-orbit', 'offline-update'})
+                                      'personal-vault', 'satellite-orbit', 'offline-update', 'community-media'})
+        self.assertEqual(extras['community-media'], ['Pillow>=12.0,<13'])
         self.assertEqual(extras['personal-vault'], ['cryptography'])
         self.assertEqual(extras['offline-update'], ['cryptography'])
         self.assertEqual(extras['satellite-orbit'], ['sgp4>=2.23,<3'])
