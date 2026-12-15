@@ -166,6 +166,38 @@ class PairingTests(unittest.TestCase):
                 self.assertEqual(owner(endpoint+'/moderate','POST',command,key)[0],401)
                 self.assertEqual(owner(endpoint+'/moderate','POST',command,server.admin_token)[0],200)
             self.assertEqual(json.loads(self.request('/api/guest/v1/community/polls',headers=headers)[1])['polls'],[])
+            event_action={**action,'action':'community_event_create','value':{'title':'Trail walk','kind':'hike','start':'2026-12-20T09:00-08:00','meeting':'Trailhead','details':''}}
+            self.assertEqual(owner(endpoint+'/moderate','POST',event_action,key)[0],401)
+            self.assertEqual(owner(endpoint+'/moderate','POST',{**event_action,'confirm':False},server.admin_token)[0],400)
+            code,raw=owner(endpoint+'/moderate','POST',event_action,server.admin_token);self.assertEqual(code,200,raw)
+            eid=json.loads(raw)['event_id']
+            self.assertEqual(self.request('/api/guest/v1/community/event_rsvp','POST',json.dumps({'id':eid,'choice':'going'}),headers)[0],200)
+            checkin_action={**action,'action':'community_event_checkins_open','value':eid}
+            self.assertEqual(owner(endpoint+'/moderate','POST',checkin_action,key)[0],401)
+            self.assertEqual(owner(endpoint+'/moderate','POST',{**checkin_action,'confirm':False},server.admin_token)[0],400)
+            self.assertEqual(owner(endpoint+'/moderate','POST',checkin_action,server.admin_token)[0],200)
+            self.assertEqual(self.request('/api/guest/v1/community/event_checkin','POST',json.dumps({'id':eid,'choice':'arrive'}),headers)[0],200)
+            close_action={**checkin_action,'action':'community_event_checkins_close'}
+            self.assertEqual(owner(endpoint+'/moderate','POST',close_action,server.admin_token)[0],200)
+            self.assertEqual(self.request('/api/guest/v1/community/event_checkin','POST',json.dumps({'id':eid,'choice':'complete'}),headers)[0],400)
+            trail=server.trail_store.import_gpx({'name':'Test route','attribution':'Test fixture','gpx':'<gpx><trk><trkseg><trkpt lat="38.5" lon="-120.5"/><trkpt lat="38.6" lon="-120.4"/></trkseg></trk></gpx>'})
+            route_action={**action,'action':'community_event_route_set','value':{'id':eid,'trail_id':trail['id']}}
+            self.assertEqual(owner(endpoint+'/moderate','POST',route_action,key)[0],401)
+            self.assertEqual(owner(endpoint+'/moderate','POST',{**route_action,'confirm':False},server.admin_token)[0],400)
+            self.assertEqual(owner(endpoint+'/moderate','POST',route_action,server.admin_token)[0],200)
+            server.trail_store.delete(trail['id'])
+            code,raw,_=self.request('/api/guest/v1/community/event_route/'+eid,headers=headers);self.assertEqual(code,200,raw)
+            self.assertEqual(json.loads(raw)['route']['name'],'Test route')
+            get_action={**action,'action':'community_event_route_get','value':eid}
+            self.assertEqual(owner(endpoint+'/moderate','POST',get_action,key)[0],401)
+            self.assertEqual(owner(endpoint+'/moderate','POST',get_action,server.admin_token)[0],200)
+            self.assertEqual(owner(endpoint+'/moderate','POST',{**get_action,'action':'community_event_route_remove'},server.admin_token)[0],200)
+            self.assertEqual(self.request('/api/guest/v1/community/event_route/'+eid,headers=headers)[0],404)
+            for name in ('community_event_cancel','community_event_remove'):
+                command={**action,'action':name,'value':eid}
+                self.assertEqual(owner(endpoint+'/moderate','POST',command,key)[0],401)
+                self.assertEqual(owner(endpoint+'/moderate','POST',command,server.admin_token)[0],200)
+            self.assertEqual(json.loads(self.request('/api/guest/v1/community/events',headers=headers)[1])['events'],[])
             # E4 management uses the same authenticated owner route, not the guest listener.
             export={**action,'action':'community_export','value':True}
             self.assertEqual(owner(endpoint+'/moderate','POST',export,key)[0],401)

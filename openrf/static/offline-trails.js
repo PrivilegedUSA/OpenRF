@@ -5,7 +5,7 @@
   if (!$('offline-trail-library')) return;
   const endpoint='/api/navigation/trails';
   const empty={type:'FeatureCollection',features:[]};
-  let trails=[],selected=null,selectedData=null,attachedMap=null,busy=false;
+  let trails=[],selected=null,selectedData=null,attachedMap=null,busy=false,sharedFocus=false;
   const status = message => { $('offline-trail-status').textContent=message; };
   const safe = OpenRFCore.escapeString;
   const distance = m => m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(2)} km`;
@@ -16,7 +16,7 @@
   }
 
   function render() {
-    $('offline-trail-clear-map').disabled=selected===null;
+    $('offline-trail-clear-map').disabled=selectedData===null;
     $('offline-trail-import').disabled=busy;
     if (!trails.length) {
       $('offline-trail-list').innerHTML='<p class="small muted">No offline trails saved. Nothing is downloaded automatically.</p>';
@@ -51,7 +51,13 @@
   function draw(event) {
     // style.load permits adding sources even while other source tiles load.
     const map=window.OpenRFMapReadOnly?.();
-    if (!map || !selectedData || (event?.type!=='style.load' && !map.isStyleLoaded?.())) return;
+    if (!map || !selectedData) return;
+    if(event?.type!=='style.load' && !map.isStyleLoaded?.()){
+      // A ready style can still report false while visible tiles are loading.
+      // Retry once at idle rather than leave an explicit shared preview pending.
+      if(sharedFocus)map.once?.('idle',draw);
+      return;
+    }
     try {
       let source=map.getSource('openrf-imported-trail-data');
       if (!source) {
@@ -65,6 +71,7 @@
         source=map.getSource('openrf-imported-trail-data');
       }
       source.setData(mapData());
+      if(sharedFocus){const b=selectedData.bounds;map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:65,maxZoom:15,duration:350});sharedFocus=false;status(`Shared route snapshot: ${selectedData.name} · ${distance(selectedData.distance_m)} · unverified. No GPS or guidance started.`);}
     } catch(error) { status(`Imported trail saved, but map preview failed: ${error.message}`); }
   }
 
@@ -80,7 +87,7 @@
 
   async function showTrail(id) {
     const data=await api(`${endpoint}/${id}`);
-    selected=id;selectedData=data;
+    selected=id;selectedData=data;sharedFocus=false;
     render();attachMap();draw();
     const map=window.OpenRFMapReadOnly?.();
     const bounds=data.bounds;
@@ -90,7 +97,7 @@
   }
 
   function clearPreview() {
-    selected=null;selectedData=null;
+    selected=null;selectedData=null;sharedFocus=false;
     const source=window.OpenRFMapReadOnly?.()?.getSource?.('openrf-imported-trail-data');
     if (source) source.setData(empty);
     render();status('Removed imported trail preview from the map. The local file reference was not deleted.');
@@ -140,6 +147,13 @@
     finally {button.disabled=false;}
   }
 
+  const canPreview=route=>Array.isArray(route?.segments)&&route.segments.length>0&&Array.isArray(route.bounds)&&route.bounds.length===4&&route.bounds.every(Number.isFinite)&&route.bounds[1]>=-85&&route.bounds[3]<=85&&route.bounds[2]-route.bounds[0]<=180;
+  window.OpenRFOfflineTrails={canPreview,previewShared(route){
+    if(!canPreview(route))return false;
+    selected=null;selectedData=route;sharedFocus=true;render();
+    status('Shared route snapshot loaded; waiting for a vector basemap. If unavailable, use the downloaded GPX. No location or guidance started.');
+    attachMap();draw();return true;
+  }};
   $('offline-trail-import-form').addEventListener('submit',importTrail);
   $('offline-trail-file').addEventListener('change',()=>{
     const file=$('offline-trail-file').files?.[0];
@@ -148,6 +162,7 @@
   $('offline-trail-refresh').addEventListener('click',()=>refresh().catch(err=>status(`Could not load offline trails: ${err.message}`)));
   $('offline-trail-clear-map').addEventListener('click',clearPreview);
   $('offline-trail-list').addEventListener('click',onListClick);
+  document.addEventListener('openrf:community-shown',()=>{if(selectedData&&selected===null)clearPreview();});
   document.addEventListener('openrf:vector-map-changed',attachMap);
   attachMap(); // The app shell may already have constructed its map.
   refresh().catch(error=>status(`Could not load private trail library: ${error.message}`));

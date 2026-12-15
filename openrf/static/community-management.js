@@ -3,16 +3,17 @@
   const $=id=>document.getElementById('community-'+id);
   if(!$('refresh'))return;
   const endpoint='/api/emergency/survival-library/sharing';
-  let session=null,enabled=false,preview=null,busy=false;
+  let session=null,enabled=false,preview=null,busy=false,trailChoices=[];
   const controls=()=>{
     $('manage-status').textContent=$('status').textContent;
     for(const id of ['toggle','export'])$(id).disabled=busy||!session;
+    if($('event-create'))$('event-create').disabled=busy||!session||!enabled;
     if($('poll-create'))$('poll-create').disabled=busy||!session||!enabled;
     $('refresh').disabled=busy;$('manage-refresh').disabled=busy;$('days').disabled=busy;$('preview').disabled=busy||!session||enabled;
     $('apply').disabled=busy||!session||enabled||!preview;
   };
   const invalidate=()=>{preview=null;$('retention-status').textContent='No preview prepared.';};
-  const clear=()=>{session=null;enabled=false;invalidate();$('counts').textContent='No activity loaded.';$('feed-empty').hidden=false;$('feed-empty').textContent='No active participant session. Start pairing to view the local feed.';$('posts').replaceChildren();$('photos').replaceChildren();$('polls')?.replaceChildren();controls();};
+  const clear=()=>{session=null;enabled=false;invalidate();$('counts').textContent='No activity loaded.';$('feed-empty').hidden=false;$('feed-empty').textContent='No active participant session. Start pairing to view the local feed.';$('posts').replaceChildren();$('photos').replaceChildren();$('polls')?.replaceChildren();$('events')?.replaceChildren();$('event-feed')?.replaceChildren();controls();};
   const describe=c=>`${c.posts} posts, ${c.comments} comments, ${c.reactions} reactions, ${c.messages} direct messages${c.photos?`, ${c.photos} photos`:""}`;
   function render(data){
     clear();const p=data.state==='running'&&data.pairing;
@@ -73,6 +74,38 @@
       }
       $('polls')?.append(row);
     }
+    for(const event of p.community.events||[]){
+      const detail=()=>{
+        const row=el('article','community-stack');
+        row.append(el('strong','',event.title),el('p','small muted',`${event.kind} · ${event.cancelled?'Cancelled':'Scheduled'} · ${event.start_utc} UTC`),el('p','small',`Meeting: ${event.meeting}`),el('p','small',event.details),el('p','small muted',`${event.counts.going} going · ${event.counts.maybe} maybe · ${event.counts.declined} declined`));
+        if(event.route){
+          row.append(el('p','small',`Shared route: ${event.route.name} · ${(event.route.distance_m/1000).toFixed(2)} km · Unverified GPX · ${event.route.attribution}`));
+          if(!event.cancelled){const b=el('button','btn outline','View route on map');b.type='button';b.addEventListener('click',()=>run(async()=>{const result=await api({action:'community_event_route_get',value:event.id});if(!window.OpenRFCommunityRouteBridge?.open(result.route))throw Error('Map preview unavailable; finish active navigation or check the map renderer.');}));row.append(b);}
+        }
+        return row;
+      };
+      $('event-feed')?.append(detail());
+      const row=detail();
+      for(const [action,label] of [...(event.cancelled?[]:[['community_event_cancel','Cancel event']]),['community_event_remove','Remove event']]){
+        const b=el('button','btn outline',label);b.type='button';b.addEventListener('click',()=>{if(confirm(label+'?'))run(async()=>render(await api({action,value:event.id})));});row.append(b);
+      }
+      if(event.kind==='hike'&&!event.cancelled){const b=el('button','btn outline',event.route?'Replace shared route':'Attach selected trail');b.type='button';b.disabled=!enabled;b.addEventListener('click',()=>{
+        if(busy||!enabled)return;const trail=trailChoices.find(t=>String(t.id)===$('trail-select').value);
+        if(!trail){$('trail-status').textContent='Load and select an imported trail first.';return;}
+        if(confirm(`Share the exact coordinates, name and source of “${trail.name}” with all granted participants? Previously downloaded copies cannot be recalled.`))run(async()=>render(await api({action:'community_event_route_set',value:{id:event.id,trail_id:trail.id}})));
+      });row.append(b);}
+      if(event.route){const b=el('button','btn outline','Remove shared route');b.type='button';b.addEventListener('click',()=>{if(confirm('Remove shared route? Copies already downloaded remain.'))run(async()=>render(await api({action:'community_event_route_remove',value:event.id})));});row.append(b);}
+      if(Array.isArray(event.attendance)){
+        const section=el('div','community-stack');
+        const completed=event.attendance.filter(a=>a.completed_at).length;
+        section.append(el('strong','','Voluntary attendance · '+(event.checkins_open?'Open':'Closed')),el('p','small muted',`${event.attendance.length} arrival reports · ${completed} completion reports. Self-reported; not GPS-verified or emergency monitoring.`));
+        if(!event.cancelled){const action=event.checkins_open?'community_event_checkins_close':'community_event_checkins_open',label=event.checkins_open?'Close check-ins':'Open check-ins';const b=el('button','btn outline',label);b.type='button';b.disabled=!enabled&&!event.checkins_open;b.addEventListener('click',()=>{if(confirm(label+'? Participants report their own attendance; no location is collected.'))run(async()=>render(await api({action,value:event.id})));});section.append(b);}
+        for(const a of event.attendance)section.append(el('p','small',`${a.name} · Arrived ${a.arrived_at}${a.completed_at?' · Completed '+a.completed_at:''}${a.access_active?'':' · Access inactive'}`));
+        row.append(section);
+      }
+      $('events')?.append(row);
+    }
+    if(!(p.community.events||[]).length)$('event-feed')?.append(el('p','small muted','No group events published.'));
     controls();
   }
   const api=body=>OpenRFCore.requestJSON(endpoint+(body?'/moderate':''),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true,session_id:session,...body})}:{cache:'no-store'});
@@ -89,6 +122,20 @@
   $('toggle').addEventListener('click',()=>{if(!session||busy||!confirm(enabled?'Pause Community?':'Share saved content with all granted participants?'))return;run(async()=>render(await api({action:'community_enable',value:!enabled})));});
   $('export').addEventListener('click',()=>{if(!session||busy||!confirm('Download plaintext shared posts, comments and author names? Keep the file private.'))return;run(async()=>{const data=await api({action:'community_export',value:true});const url=URL.createObjectURL(new Blob([JSON.stringify(data.export,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='openrf-community-feed.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});});
   $('poll-create')?.addEventListener('click',()=>{if(busy||!session||!enabled)return;const title=$('poll-title').value.trim(),choices=$('poll-choices').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(!confirm('Publish these choices to Community?'))return;run(async()=>{await api({action:'community_poll_create',value:{kind:'general',title,choices}});$('poll-title').value='';$('poll-choices').value='';render(await api());});});
+  $('event-create')?.addEventListener('click',()=>{
+    if(busy||!session||!enabled)return;
+    const value=Object.fromEntries(['title','kind','start','meeting','details'].map(k=>[k,$('event-'+k).value.trim()]));
+    if(!confirm('Share this event and meeting point with all granted Community participants?'))return;
+    run(async()=>{await api({action:'community_event_create',value});for(const k of ['title','start','meeting','details'])$('event-'+k).value='';render(await api());});
+  });
+  $('trail-refresh')?.addEventListener('click',()=>run(async()=>{
+    const result=await OpenRFCore.requestJSON('/api/navigation/trails',{cache:'no-store'});
+    trailChoices=result.trails||[];const select=$('trail-select');select.replaceChildren();
+    const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Select a trail';select.append(placeholder);select.value='';
+    for(const trail of trailChoices){const opt=document.createElement('option');opt.value=String(trail.id);opt.textContent=trail.name+' · '+(trail.distance_m/1000).toFixed(2)+' km';select.append(opt);}
+    $('trail-status').textContent=trailChoices.length?'Choose a trail and attach it to a scheduled hike.':'No imported trails. Open the map trail library to import GPX.';
+  }));
+  $('trail-import')?.addEventListener('click',()=>{if(!window.OpenRFCommunityRouteBridge?.open())$('trail-status').textContent='Finish active navigation before opening the map trail library.';});
   $('days').addEventListener('input',()=>{invalidate();controls();});
   $('preview').addEventListener('click',()=>{if(!session||busy||enabled)return;const days=Number($('days').value);if(!Number.isInteger(days)||days<1||days>3650){$('retention-status').textContent='Enter 1–3650 whole days.';return;}run(async()=>{invalidate();const data=await api({action:'community_retention_preview',value:days});preview=data.preview;$('retention-status').textContent=`Before ${preview.cutoff}: ${describe(preview.counts)}. Preview expires in two minutes; pending reports excluded.`;});});
   $('apply').addEventListener('click',()=>{if(!session||busy||enabled||!preview||!confirm(`Permanently remove ${describe(preview.counts)}?`))return;run(async()=>{const token=preview.token;invalidate();const result=await api({action:'community_retention_apply',value:token});await api().then(render);$('retention-status').textContent='Removed '+describe(result.removed)+'.';});});

@@ -7,9 +7,9 @@ The register covers every Phase 0–19, Device Security and Community, all curre
 | Classification | Requirement groups |
 |---|---:|
 | Usable bounded core; acceptance open | 3 |
-| Partial; essential software work or validation open | 31 |
+| Partial; essential software work or validation open | 32 |
 | Hardware/provider-dependent; software gates also open | 4 |
-| Requested integration not implemented | 2 |
+| Requested integration not implemented | 1 |
 | Explicitly deferred optional work | 1 |
 
 ## Proposed completion sequence
@@ -24,7 +24,7 @@ The sequence is a dependency-based planning decision, not a fixed patch count. E
 | D | Backup/recovery, Vault and verified update trust boundaries (D1 isolated rehearsal v0.3.170; D2 guarded main restore v0.3.171; D3 Vault recovery checks v0.3.172; D4 pinned update trust v0.3.173; acceptance open) | F03, F16 |
 | E | Community feed, profiles, comments, reactions, direct messages and moderation (E1 text feed v0.3.174; E2 comments/reactions/editing v0.3.175; E3 direct messaging/blocking/reporting v0.3.176; E4 owner workspace/export/retention v0.3.177; acceptance open) | F38 |
 | F | Community media, polls, slideshows and existing games integration (F1 photos v0.3.178; F2 shared albums v0.3.179; F3 polls v0.3.180; acceptance open) | F37 |
-| G | Group events, hikes, RSVP, route sharing and check-ins | F39 |
+| G | Group events, hikes, RSVP, route sharing and check-ins (G1 events v0.3.183; G2 shared trail snapshots v0.3.184; G3 voluntary check-ins v0.3.185; acceptance open) | F39 |
 | H | Mobile browser/PWA acceptance and versioned guest API; Android/iOS companion development | F40 |
 | I | Team consent/location, local calling and rooms | F32, F33 |
 | J | Reliable peer and mesh exchange, Pocket interoperability | F18, F31 |
@@ -348,11 +348,11 @@ Phase(s): 19, Community · Batch E · Partial; essential software work or valida
 
 ### F39 — Group events and shared hikes
 
-Phase(s): Community · Batch G · Requested integration not implemented
+Phase(s): Community · Batch G · Partial; essential software work or validation open
 
-- **Observed:** Private trip/calendar tools and local check-ins exist; shared event workflow not present.
-- **Acceptance / disposition:** Create invitation with route/time/meeting points; RSVP, explicit check-in, shared route download/open, cancellation/reminders, queued sync; self-report distinct from GPS verification.
-- **Source anchors:** [trip_planning.py](../openrf/trip_planning.py), [field_schedule.py](../openrf/field_schedule.py), [team-checkins.js](../openrf/static/team-checkins.js), [navigation.js](../openrf/static/navigation.js)
+- **Observed:** G1 v0.3.183 adds bounded persistent host-published gatherings and hikes with UTC meeting time, meeting text, aggregate RSVPs, participant self RSVP and cancellation on the isolated HTTPS guest service. Private trip/calendar tools remain separate. G2 v0.3.184 adds host-selected imported GPX snapshots, owner Map preview and authorized guest download/JSON; no automatic tracking. G3 v0.3.185 adds host-controlled attendance windows, voluntary arrival/completion/withdrawal and a host-only named roster; no location collection.
+- **Acceptance / disposition:** G1 tests cover RSVPs, persistence, cancellation, forgetting and permissions. G2 tests cover route isolation, GPX round-trip, replacement, cancellation and owner HTTP consent; simulated overlay checks. G3 real HTTPS lifecycle, permission and cleanup tests plus owner HTTP and simulated UI checks. Actual map/phone acceptance, route creation from other sources, organizer participation, calendar/reminders and queued sync remain open.
+- **Source anchors:** [trip_planning.py](../openrf/trip_planning.py), [field_schedule.py](../openrf/field_schedule.py), [team-checkins.js](../openrf/static/team-checkins.js), [navigation.js](../openrf/static/navigation.js), [community_events.py](../openrf/community_events.py), [test_community_events_v183.py](../tests/test_community_events_v183.py), [test_community_routes_v184.py](../tests/test_community_routes_v184.py), [test_shared_trail_map_v184.js](../tests/test_shared_trail_map_v184.js), [test_community_checkins_v185.py](../tests/test_community_checkins_v185.py), [test_community_checkins_v185.js](../tests/test_community_checkins_v185.js)
 
 ### F40 — Guest browser/PWA and native companion
 

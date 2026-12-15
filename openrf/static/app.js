@@ -180,6 +180,16 @@ bindPickedDestinationActions();
 window.OpenRFMapFeatureInfo={close:closeMapFeatureInfo,show:showMapFeaturePopup,snap:snapToMapFeature,snapButton:makeMapFeatureSnapButton,openSheet:()=>setMapSurveyOpen(true),scrollSheetTo:target=>scrollMapLayerSection(target)};
 // Recovery targets are fixed reported coordinates, never live guidance or a GPS fix.
 const animalRecoveryBlocked=()=>state.navPicking||state.areaChoosing||state.navAvoidPicking||state.navFollowId!==null||state.navDemoActive||state.navPinDragging||window.OpenRFBreadcrumbs?.snapshot?.()?.following===true;
+window.OpenRFCommunityRouteBridge={open:route=>{
+  if(animalRecoveryBlocked())return false;
+  if(route&&(!window.OpenRFOfflineTrails?.canPreview(route)))return false;
+  showPage('map',{autoLocate:false});
+  if(state.activeMapTool!=='gps'||mapToolOverlay.hidden)openMapToolOverlay('gps');
+  const panel=$('offline-trail-library');panel.open=true;
+  panel.scrollIntoView({block:'start'});
+  if(route)window.OpenRFOfflineTrails.previewShared(route);
+  return true;
+}};
 window.OpenRFAnimalMapBridge={redraw:()=>updateMap(),
   open:()=>{if(animalRecoveryBlocked())return false;showPage('map',{autoLocate:false});setMapSurveyOpen(true);scrollMapLayerSection($('map-layer-group-animals'));return true;},
   deviceFix:()=>{

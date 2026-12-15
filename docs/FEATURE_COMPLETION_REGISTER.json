@@ -798,16 +798,22 @@
       "id": "F39",
       "phase": "Community",
       "title": "Group events and shared hikes",
-      "status": "missing",
+      "status": "partial",
       "batch": "G",
       "sources": [
         "openrf/trip_planning.py",
         "openrf/field_schedule.py",
         "openrf/static/team-checkins.js",
-        "openrf/static/navigation.js"
+        "openrf/static/navigation.js",
+        "openrf/community_events.py",
+        "tests/test_community_events_v183.py",
+        "tests/test_community_routes_v184.py",
+        "tests/test_shared_trail_map_v184.js",
+        "tests/test_community_checkins_v185.py",
+        "tests/test_community_checkins_v185.js"
       ],
-      "observed": "Private trip/calendar tools and local check-ins exist; shared event workflow not present.",
-      "acceptance": "Create invitation with route/time/meeting points; RSVP, explicit check-in, shared route download/open, cancellation/reminders, queued sync; self-report distinct from GPS verification.",
+      "observed": "G1 v0.3.183 adds bounded persistent host-published gatherings and hikes with UTC meeting time, meeting text, aggregate RSVPs, participant self RSVP and cancellation on the isolated HTTPS guest service. Private trip/calendar tools remain separate. G2 v0.3.184 adds host-selected imported GPX snapshots, owner Map preview and authorized guest download/JSON; no automatic tracking. G3 v0.3.185 adds host-controlled attendance windows, voluntary arrival/completion/withdrawal and a host-only named roster; no location collection.",
+      "acceptance": "G1 tests cover RSVPs, persistence, cancellation, forgetting and permissions. G2 tests cover route isolation, GPX round-trip, replacement, cancellation and owner HTTP consent; simulated overlay checks. G3 real HTTPS lifecycle, permission and cleanup tests plus owner HTTP and simulated UI checks. Actual map/phone acceptance, route creation from other sources, organizer participation, calendar/reminders and queued sync remain open.",
       "pages": [],
       "routes": []
     },

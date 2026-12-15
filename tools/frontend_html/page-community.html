@@ -17,6 +17,7 @@
             </div>
             <aside class="community-stack" aria-label="Community overview">
               <div class="panel"><div class="panel-title"><h3>Group activity</h3></div><p id="community-counts" class="small muted">No activity loaded.</p><p class="small muted">Latest 50 posts. Refresh to retrieve changes.</p></div>
+              <div class="panel"><div class="panel-title"><h3>Group events</h3></div><div id="community-event-feed" class="community-stack"><p class="muted small">No events loaded.</p></div></div>
               <div class="panel"><div class="panel-title"><h3>About Community</h3></div><p class="small muted">Participants can already share posts, photos, comments, albums, polls and game invitations from their phone browser. The future Companion apps will use the same local service.</p></div>
             </aside>
           </div>
@@ -39,6 +40,14 @@
         </div>
         <div class="panel"><div class="panel-title"><h3>Photo review</h3></div><p class="small muted">Guests attach JPEG or PNG photos to their own posts. View each normalized photo before approving it for Community. Remove unwanted photos here. Shared photos are not private or encrypted at rest.</p><div id="community-photos" class="emergency-records"></div></div>
         <div class="panel"><div class="panel-title"><h3>Camp game invitations</h3></div><p class="small muted">Paired Community guests can invite another player from their phone portal using an existing Camp games ORF1 code. Invitation consent is separate from board acceptance; use Field Toolkit → Media → Camp games for the manual direct-message move exchange. No automatic radio traffic or guest board playback.</p></div>
+        <div class="panel community-stack"><div class="panel-title"><h3>Group events &amp; hikes</h3></div><p class="small muted">Publish a meeting invitation for granted participants. RSVPs are plans, not check-ins. Open voluntary check-ins when ready and review the named self-reports here; no location is collected. Use UTC or an explicit offset in the meeting time. Do not include private addresses unless you intend to share them with all granted participants.</p>
+          <label>Title<input id="community-event-title" class="field" maxlength="80"></label>
+          <label>Type<select id="community-event-kind" class="field"><option value="gathering">Gathering</option><option value="hike">Hike</option></select></label>
+          <label>Meeting time (ISO date/time with UTC offset)<input id="community-event-start" class="field" maxlength="22" placeholder="2026-12-20T09:00-08:00"></label>
+          <label>Meeting point<input id="community-event-meeting" class="field" maxlength="160"></label>
+          <label>Details (optional)<input id="community-event-details" class="field" maxlength="500"></label>
+          <div class="button-line"><button id="community-event-create" class="btn primary" type="button" disabled>Publish event</button></div><div class="community-stack"><label>Imported offline trail to share<select class="field" id="community-trail-select"><option value="">Load imported trails first</option></select></label><div class="button-line"><button id="community-trail-refresh" class="btn outline" type="button">Load imported trails</button><button id="community-trail-import" class="btn outline" type="button">Open map trail library</button></div><p class="small muted" id="community-trail-status">Select an imported GPX trail, then attach it to a scheduled hike below. Only the selected geometry, name and source are shared. Check rights and privacy before sharing. Map previews use your selected basemap; online basemaps may request tiles for the route area.</p></div><div id="community-events" class="community-stack"></div>
+        </div>
         <div class="panel"><div class="panel-title"><h3>Polls &amp; movie night</h3></div><p class="small muted">Publish a local poll for granted participants. One changeable ballot per paired identity; aggregate results are shared. Close or remove polls here. Movie playback stays host controlled.</p><label>Question<input id="community-poll-title" class="field" maxlength="80"></label><label>Choices (2–6, one per line)<textarea id="community-poll-choices" class="field" rows="6" maxlength="300"></textarea></label><button id="community-poll-create" type="button" class="btn primary" disabled>Publish poll</button><div id="community-polls" class="emergency-records"></div></div>
         </div>
       </section>

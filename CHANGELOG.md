@@ -11,6 +11,19 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.185 — Feature Completion G3: Participant check-ins
+
+- Host opens/closes voluntary attendance for events; authorized guests report arrival, completion or withdraw their own report. Named roster is private to the host; no GPS or verified attendance. See [validation](docs/RELEASE_0.3.185_TESTS.md).
+
+## OpenRF v0.3.184 — Feature Completion G2: Shared hiking routes
+
+- Host can attach or replace a selected imported GPX trail as a persistent Community hike snapshot, open it on the existing Map and remove sharing. Authorized guests can download GPX or retrieve the route JSON. Cancellation prevents new downloads; already downloaded copies remain. No automatic tracking or turn-by-turn guidance. See [validation](docs/RELEASE_0.3.184_TESTS.md).
+
+## OpenRF v0.3.183 — Feature Completion G1: Group events & account icon
+
+- Host-published gatherings and hikes, explicit meeting time/point, authenticated participant RSVP, aggregate results, cancellation and removal; local persistent storage and isolated browser/API access. No route sharing or check-in verification yet.
+- Reduce the account silhouette from 24 to 20 pixels, preserving its 44-pixel touch target and the existing header alignment. See [validation](docs/RELEASE_0.3.183_TESTS.md).
+
 ## OpenRF v0.3.182 — Owner feedback: Community layout and login polish
 
 - Feed-first owner Community workspace with separate Manage view, responsive card spacing, author cards, comments, reaction totals and on-demand approved photo previews. Owner participation remains unimplemented; guest browser interactions unchanged.

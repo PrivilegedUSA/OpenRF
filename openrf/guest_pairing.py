@@ -27,6 +27,7 @@ from .community_management import Management
 from .community_albums import Albums
 from .community_polls import Polls
 from .community_games import Games
+from .community_events import Events
 from .survival_sharing import GuestHandler, GuestServer, private_address, session_clock
 from .survival_qr import connection_qr
 from .survival_tls import session_context, private_directory, public_certificate
@@ -154,6 +155,7 @@ class PairingSession:
         self.albums = Albums(self.community)
         self.polls = Polls(self.community)
         self.games = Games(self.community)
+        self.events = Events(self.community)
         self.photo_slot = threading.BoundedSemaphore(1)
         self.management = Management(self.store)
         self.retention_preview = None
@@ -263,6 +265,28 @@ class PairingSession:
                 return {'poll_id': self.polls.create(value)}
             elif action in ('community_poll_close','community_poll_remove'):
                 self.polls.change(value, remove=action=='community_poll_remove')
+            elif action == 'community_event_create':
+                if not self.community_enabled:
+                    raise RequestValidationError('Enable Community before publishing an event')
+                return {'event_id': self.events.create(value)}
+            elif action in ('community_event_cancel','community_event_remove'):
+                self.events.change(value, remove=action=='community_event_remove')
+            elif action in ('community_event_checkins_open','community_event_checkins_close'):
+                opened = action == 'community_event_checkins_open'
+                if opened and not self.community_enabled:
+                    raise RequestValidationError('Enable Community before opening check-ins')
+                self.events.checkin_window(value,opened)
+            elif action == 'community_event_route_set':
+                if not self.community_enabled:
+                    raise RequestValidationError('Enable Community before sharing a route')
+                self.events.set_route(value['id'],value['trail'])
+            elif action == 'community_event_route_get':
+                route = self.events.route(value)
+                if route is None:
+                    raise RequestValidationError('Shared route unavailable')
+                return {'route':route}
+            elif action == 'community_event_route_remove':
+                self.events.remove_route(value)
             elif action == 'community_export':
                 if value is not True:
                     raise RequestValidationError('Explicit feed export confirmation required')
@@ -334,7 +358,7 @@ class PairingSession:
                     'certificate_sha256': self.fingerprint, 'certificate_persistent': True, 'certificate_public_pem': self.certificate, 'qr_png': self.qr, 'file_count': 0,
                     'remaining_seconds': max(0, int(self.deadline-self.clock())), 'pairing': {
                         'session_id': self.id, 'participants': [dict(p, community_granted=p['id'] in grants and not p['revoked']) for p in self.store.list()],
-                        'community': {'enabled': self.community_enabled, **self.community.feed(), 'reports': self.messages.reports(), 'counts': self.management.summary(), 'photos': self.media.listing(), 'albums': self.albums.listing(), 'polls': self.polls.listing(), 'game_invite_count': self.games.count(), 'photo_upload_available': community_media.available()},
+                        'community': {'enabled': self.community_enabled, **self.community.feed(), 'reports': self.messages.reports(), 'counts': self.management.summary(), 'photos': self.media.listing(), 'albums': self.albums.listing(), 'polls': self.polls.listing(), 'game_invite_count': self.games.count(), 'events': self.events.listing(), 'photo_upload_available': community_media.available()},
                         'invitation': {'code': invite[0], 'name': invite[1], 'recovery': bool(invite[3]), 'remaining_seconds': max(0, int(invite[2]-self.clock()))} if invite else None}}
 
 
@@ -383,7 +407,7 @@ class PairingHandler(GuestHandler):
     def community_page(self, profile, before=None):
         s = self.server.session
         result = s.community.feed(profile['id'], before)
-        content = '<p>Signed in as <strong>'+escape(profile['name'])+'</strong>.</p><h2>Community</h2><p>Shared with authorized participants on this base. Posts persist after sharing stops. Not emergency dispatch.</p><p><a href="'+s.path+'messages">Direct messages</a> · <a href="'+s.path+'albums">Shared albums</a> · <a href="'+s.path+'polls">Polls &amp; movie night</a> · <a href="'+s.path+'games">Game invitations</a></p>'
+        content = '<p>Signed in as <strong>'+escape(profile['name'])+'</strong>.</p><h2>Community</h2><p>Shared with authorized participants on this base. Posts persist after sharing stops. Not emergency dispatch.</p><p><a href="'+s.path+'messages">Direct messages</a> · <a href="'+s.path+'albums">Shared albums</a> · <a href="'+s.path+'polls">Polls &amp; movie night</a> · <a href="'+s.path+'games">Game invitations</a> · <a href="'+s.path+'events">Group events</a></p>'
         content += '<form method="post" action="'+s.path+'community/post"><label>New post<textarea name="text" required maxlength="1000" rows="4" style="width:100%;font:inherit"></textarea></label><button>Publish to Community</button></form><p><a href="'+s.path+'">Refresh latest posts</a></p>'
         photos = {p['post_id']:p for p in s.media.listing(profile['id'])}
         for post in result['posts']:
@@ -505,6 +529,35 @@ class PairingHandler(GuestHandler):
             content += '</article>'
         return content
 
+    def events_page(self, profile):
+        s = self.server.session
+        content = '<h2>Group events</h2><p><a href="'+s.path+'">Community feed</a></p><p>Times are UTC. RSVPs are plans, not verified attendance or location. Ask the host for route and safety information.</p>'
+        for event in s.events.listing(profile['id']):
+            content += '<article><h3>'+escape(event['title'])+'</h3><p>'+escape(event['kind'])+' · '+escape(event['start_utc'])+' · '+('Cancelled' if event['cancelled'] else 'Scheduled')+'</p><p>Meeting: '+escape(event['meeting'])+'</p><p>'+escape(event['details'])+'</p>'
+            content += '<p>'+escape(' · '.join(f'{k}: {v}' for k,v in event['counts'].items()))+'</p><p>Your RSVP: '+escape(event['my_rsvp'] or 'None')+'</p>'
+            if event.get('route'):
+                route=event['route']
+                content += '<p>Shared route: '+escape(route['name'])+' · '+str(route['distance_m'])+' m · Unverified GPX. Source: '+escape(route['attribution'])+'</p><p><a href="'+s.path+'community/event_route/'+event['id']+'">Download GPX for offline use</a>. Keep a private copy; check trail access and conditions independently.</p>'
+            if not event['cancelled']:
+                for choice in ('going','maybe','declined','withdraw'):
+                    content += '<form method="post" action="'+s.path+'community/event_rsvp"><input type="hidden" name="id" value="'+event['id']+'"><input type="hidden" name="choice" value="'+choice+'"><button>'+choice.capitalize()+'</button></form>'
+            mine = event['my_checkin']
+            content += '<p>Voluntary attendance: '+('Open' if event['checkins_open'] else 'Closed')+'. Only the host sees your named record. No location is collected; this is not verified attendance or emergency monitoring.</p>'
+            if mine:
+                content += '<p>Your self-report: arrived '+escape(mine['arrived_at'])+(' · completed '+escape(mine['completed_at']) if mine['completed_at'] else '')+'</p>'
+            choices = []
+            if event['checkins_open']:
+                if not mine:
+                    choices.append(('arrive','Report arrival'))
+                elif not mine['completed_at']:
+                    choices.append(('complete','Report completion'))
+            if mine:
+                choices.append(('withdraw','Withdraw attendance report'))
+            for choice,label in choices:
+                content += '<form method="post" action="'+s.path+'community/event_checkin"><input type="hidden" name="id" value="'+event['id']+'"><input type="hidden" name="choice" value="'+choice+'"><button>'+label+'</button></form>'
+            content += '</article>'
+        return content
+
     def games_page(self, profile):
         s = self.server.session
         data = s.games.listing(profile['id'])
@@ -541,7 +594,7 @@ class PairingHandler(GuestHandler):
             raw = self.rfile.read(int(lengths[0]))
             if len(raw)!=int(lengths[0]):
                 raise ValueError()
-            fields = {'post': {'text'}, 'delete': {'id'}, 'edit': {'id','text'}, 'comment': {'id','text'}, 'delete_comment': {'id'}, 'react': {'id','reaction'}, 'send_message': {'peer','text'}, 'block': {'peer'}, 'unblock': {'peer'}, 'report_message': {'id'}, 'delete_message': {'id'}, 'delete_photo': {'id'}, 'album_create': {'title'}, 'album_add': {'id','photo'}, 'album_remove_photo': {'id','photo'}, 'album_delete': {'id'}, 'poll_vote': {'id','choice'}, 'game_invite': {'peer','code'}, 'game_change': {'id','choice'}}[action]
+            fields = {'post': {'text'}, 'delete': {'id'}, 'edit': {'id','text'}, 'comment': {'id','text'}, 'delete_comment': {'id'}, 'react': {'id','reaction'}, 'send_message': {'peer','text'}, 'block': {'peer'}, 'unblock': {'peer'}, 'report_message': {'id'}, 'delete_message': {'id'}, 'delete_photo': {'id'}, 'album_create': {'title'}, 'album_add': {'id','photo'}, 'album_remove_photo': {'id','photo'}, 'album_delete': {'id'}, 'poll_vote': {'id','choice'}, 'game_invite': {'peer','code'}, 'game_change': {'id','choice'}, 'event_rsvp': {'id','choice'}, 'event_checkin': {'id','choice'}}[action]
             if api:
                 def unique(pairs):
                     if len(pairs)!=len(dict(pairs)):
@@ -584,6 +637,10 @@ class PairingHandler(GuestHandler):
                     result=s.games.create(ident,data['peer'],data['code'])
                 elif action=='game_change':
                     result=s.games.change(ident,data['id'],data['choice'])
+                elif action=='event_rsvp':
+                    result=s.events.rsvp(ident,data['id'],data['choice'])
+                elif action=='event_checkin':
+                    result=s.events.checkin(ident,data['id'],data['choice'])
                 elif action=='poll_vote':
                     result=s.polls.vote(ident,data['id'],data['choice'])
                 elif action=='album_create':
@@ -598,7 +655,7 @@ class PairingHandler(GuestHandler):
                     s.community.delete(data['id'],ident); result={'deleted':True}
             if api:
                 return self.json_reply(201 if action in ('post','comment','send_message','album_create','game_invite') else 200,result)
-            return self.reply(303,b'Community updated',[('Location',s.path+'messages' if action in ('send_message','block','unblock','report_message','delete_message') else s.path+'albums' if action.startswith('album_') else s.path+'polls' if action=='poll_vote' else s.path+'games' if action.startswith('game_') else s.path)])
+            return self.reply(303,b'Community updated',[('Location',s.path+'messages' if action in ('send_message','block','unblock','report_message','delete_message') else s.path+'albums' if action.startswith('album_') else s.path+'polls' if action=='poll_vote' else s.path+'games' if action.startswith('game_') else s.path+'events' if action in ('event_rsvp','event_checkin') else s.path)])
         except PermissionError:
             return self.reply(403,b'Community access required')
         except (ValueError, UnicodeError, TypeError, RecursionError):
@@ -708,14 +765,29 @@ class PairingHandler(GuestHandler):
             photo = self.photo_route(path,'photo')
             if photo and not sep:
                 return self.photo_get(*photo)
-            if path in ('/api/guest/v1/community/polls','/api/guest/v1/community/games') and not sep:
+            shared_route = self.photo_route(path,'event_route')
+            if shared_route and not sep:
+                api, eid = shared_route
+                with s.lock:
+                    profile = self.participant(api)
+                    if not profile:
+                        return self.reply(401,b'Participant credential required')
+                    if not s.community_enabled or not s.community.allowed(profile['id']):
+                        return self.reply(403,b'Community access required')
+                    route = s.events.route(eid,profile['id'])
+                    if route is None:
+                        return self.reply(404,b'Shared route unavailable')
+                    if api:
+                        return self.json_reply(200,{'route':route})
+                    return self.reply(200,s.events.gpx(route),[('Content-Disposition','attachment; filename="openrf-shared-hike.gpx"')],mime='application/gpx+xml')
+            if path in ('/api/guest/v1/community/polls','/api/guest/v1/community/games','/api/guest/v1/community/events') and not sep:
                 with s.lock:
                     profile = self.participant(True)
                     if not profile:
                         return self.reply(401,b'Participant credential required')
                     if not s.community_enabled or not s.community.allowed(profile['id']):
                         return self.reply(403,b'Community access required')
-                    return self.json_reply(200,s.games.listing(profile['id']) if path.endswith('/games') else {'polls':s.polls.listing(profile['id'])})
+                    return self.json_reply(200,s.games.listing(profile['id']) if path.endswith('/games') else {'events':s.events.listing(profile['id'])} if path.endswith('/events') else {'polls':s.polls.listing(profile['id'])})
             if path == '/api/guest/v1/community/albums' and not sep:
                 with s.lock:
                     profile = self.participant(True)
@@ -752,17 +824,17 @@ class PairingHandler(GuestHandler):
                     return self.json_reply(200,s.messages.inbox(profile['id'],before) if path.endswith('/messages') else s.community.feed(profile['id'],before))
             if self.path == '/':
                 return self.reply(303, b'Guest portal', [('Location', s.path)])
-            if path not in (s.path,s.path+'messages',s.path+'albums',s.path+'polls',s.path+'games'):
+            if path not in (s.path,s.path+'messages',s.path+'albums',s.path+'polls',s.path+'games',s.path+'events'):
                 return self.reply(404, b'Not found')
             with s.lock:
                 profile = self.participant(False)
                 if profile:
-                    if path in (s.path+'polls',s.path+'games'):
+                    if path in (s.path+'polls',s.path+'games',s.path+'events'):
                         if not s.community_enabled or not s.community.allowed(profile['id']):
                             return self.reply(403,b'Community access required')
                         if sep:
                             return self.reply(400,b'Invalid query')
-                        return self.page(self.games_page(profile) if path.endswith('/games') else self.poll_page(profile))
+                        return self.page(self.games_page(profile) if path.endswith('/games') else self.events_page(profile) if path.endswith('/events') else self.poll_page(profile))
                     if path == s.path+'albums':
                         if not s.community_enabled or not s.community.allowed(profile['id']):
                             return self.reply(403,b'Community access required')
@@ -785,7 +857,7 @@ class PairingHandler(GuestHandler):
         upload = self.photo_route(self.path,'upload')
         if upload:
             return self.photo_upload(*upload)
-        for action in ('post','delete','edit','comment','delete_comment','react','send_message','block','unblock','report_message','delete_message','delete_photo','album_create','album_add','album_remove_photo','album_delete','poll_vote','game_invite','game_change'):
+        for action in ('post','delete','edit','comment','delete_comment','react','send_message','block','unblock','report_message','delete_message','delete_photo','album_create','album_add','album_remove_photo','album_delete','poll_vote','game_invite','game_change','event_rsvp','event_checkin'):
             if self.path in (s.path+'community/'+action, '/api/guest/v1/community/'+action):
                 return self.community_post(self.path.startswith('/api/'),action)
         api = self.path == '/api/guest/v1/pair'
