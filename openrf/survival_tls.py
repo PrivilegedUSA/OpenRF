@@ -32,7 +32,7 @@ def private_directory(path: Path) -> Path:
     return path
 
 
-def _context(cert, key):
+def _context(cert: Path, key: Path) -> tuple[ssl.SSLContext, str]:
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.set_ciphers(TLS12_CIPHERS)
