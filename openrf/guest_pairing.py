@@ -29,6 +29,8 @@ from .community_polls import Polls
 from .community_games import Games
 from .community_events import Events
 from .guest_mobile import render_page, capabilities
+from .companion_trust import public_profile
+from .companion_discovery import PortDiscovery
 from .survival_sharing import GuestHandler, GuestServer, private_address, session_clock
 from .survival_qr import connection_qr
 from .survival_tls import session_context, private_directory, public_certificate
@@ -168,6 +170,7 @@ class PairingSession:
         try:
             self.host = f'{address}:{self.server.server_port}'
             self.origin = 'https://' + self.host
+            self.discovery = PortDiscovery(address, self.server.server_port, self.alive)
             self.qr = connection_qr(self.origin + '/')
             self.worker = threading.Thread(target=self.server.serve_forever, kwargs={'poll_interval': .2}, daemon=True)
             self.monitor = threading.Thread(target=self.watch, daemon=True)
@@ -192,11 +195,12 @@ class PairingSession:
         with self.stop_lock:
             if not self.complete:
                 self.ended.set()
+                discovery_stopped = self.discovery.stop()
                 self.server.disconnect()
                 if self.worker.is_alive():
                     self.server.shutdown()
                 self.server.server_close()
-                if not self.server.drain(timeout):
+                if not self.server.drain(timeout) or not discovery_stopped:
                     return False
                 with self.lock:
                     self.invite = None
@@ -212,7 +216,14 @@ class PairingSession:
         with self.lock:
             if session_id != self.id or not self.alive():
                 raise RequestValidationError('Pairing session ended; refresh status')
-            if action == 'pair_invite':
+            if action == 'pair_discovery':
+                if type(value) is not bool:
+                    raise RequestValidationError('Discovery setting must be boolean')
+                if value:
+                    self.discovery.enable()
+                elif not self.discovery.stop():
+                    raise RequestValidationError('Discovery is still stopping; refresh status')
+            elif action == 'pair_invite':
                 if (not isinstance(value, str) or not 1 <= len(value.strip()) <= 48
                         or not value.isprintable()):
                     raise RequestValidationError('Enter a participant name (1–48 printable characters)')
@@ -356,9 +367,11 @@ class PairingSession:
             invite = self.invite if self.invite and self.clock() < self.invite[2] else None
             grants = self.community.grants()
             return {'state': 'running', 'mode': 'pairing', 'transport': 'https', 'url': self.origin+'/',
-                    'certificate_sha256': self.fingerprint, 'certificate_persistent': True, 'certificate_public_pem': self.certificate, 'qr_png': self.qr, 'file_count': 0,
+                    'certificate_sha256': self.fingerprint, 'certificate_persistent': True, 'certificate_public_pem': self.certificate,
+                    'companion_profile': public_profile(self.origin+'/', self.fingerprint, self.certificate),
+                    'qr_png': self.qr, 'file_count': 0,
                     'remaining_seconds': max(0, int(self.deadline-self.clock())), 'pairing': {
-                        'session_id': self.id, 'participants': [dict(p, community_granted=p['id'] in grants and not p['revoked']) for p in self.store.list()],
+                        'session_id': self.id, 'discovery': self.discovery.status(), 'participants': [dict(p, community_granted=p['id'] in grants and not p['revoked']) for p in self.store.list()],
                         'community': {'enabled': self.community_enabled, **self.community.feed(), 'reports': self.messages.reports(), 'counts': self.management.summary(), 'photos': self.media.listing(), 'albums': self.albums.listing(), 'polls': self.polls.listing(), 'game_invite_count': self.games.count(), 'events': self.events.listing(), 'photo_upload_available': community_media.available()},
                         'invitation': {'code': invite[0], 'name': invite[1], 'recovery': bool(invite[3]), 'remaining_seconds': max(0, int(invite[2]-self.clock()))} if invite else None}}
 

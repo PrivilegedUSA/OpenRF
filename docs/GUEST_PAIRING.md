@@ -39,3 +39,11 @@ Private owner API additions: confirmed `POST /api/emergency/survival-library/sha
 ## H1 mobile guest portal (v0.3.190)
 
 The [mobile guest portal and Companion API contract](GUEST_MOBILE.md) adds responsive authorized participant navigation and an authenticated `GET /api/guest/v1/capabilities`. Existing C2/C3 credentials and trust rules are unchanged. Native trust enrollment remains a separate acceptance gate; never bypass certificate warnings.
+
+## H2 Companion connection profile (v0.3.191)
+
+The existing owner pairing panel now exports a [public-only base trust profile](COMPANION_TRUST.md) with the current private HTTPS origin, leaf and fingerprint. Transfer invitations separately. Verify the pin independently against the owner display; the reference client requires normal TLS and exact leaf verification before credentials. Existing keys and trust/recovery rules are unchanged. This does not configure trust on a phone.
+
+## H3 Companion port discovery (v0.3.192)
+
+The owner pairing panel now offers [explicit, per-session Companion reconnection discovery](COMPANION_DISCOVERY.md). Off by default, bound only to the selected private IPv4 on UDP 43432, returning unauthenticated non-secret HTTPS port hints for an already remembered address. Disable it independently, or stop pairing, to close the listener. All guests still require verifiable HTTPS and existing authentication. No discovery across unknown addresses or automatic trust.

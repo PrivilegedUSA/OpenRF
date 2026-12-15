@@ -117,6 +117,32 @@ class PairingTests(unittest.TestCase):
             invite=json.loads(raw)['pairing']['invitation']['code']
             key=json.loads(self.pair(invite)[1])['key']
             self.assertEqual(owner(endpoint,token=key)[0],401)
+            # H2: the private owner route exports only public trust material.
+            code, raw = owner(endpoint, token=server.admin_token)
+            self.assertEqual(code, 200)
+            profile = json.loads(raw)['companion_profile']
+            self.assertEqual(set(profile), {'format','version','origin','certificate_sha256','certificate_pem'})
+            self.assertNotIn(invite, json.dumps(profile))
+            self.assertNotIn(key, json.dumps(profile))
+            self.assertEqual(self.request(endpoint, headers={'Authorization':'Bearer '+key})[0],404)
+            # H3: discovery is host-confirmed, pairing-session scoped, and default-off.
+            import socket
+            from openrf import companion_discovery
+            discovery = {**action, 'action':'pair_discovery', 'value':True}
+            self.assertEqual(owner(endpoint+'/moderate','POST',discovery,key)[0],401)
+            self.assertEqual(owner(endpoint+'/moderate','POST',{**discovery,'confirm':False},server.admin_token)[0],400)
+            with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as reservation:
+                reservation.bind(('127.0.0.1',0))
+                udp_port=reservation.getsockname()[1]
+            with patch.object(companion_discovery,'DISCOVERY_PORT',udp_port):
+                code,raw=owner(endpoint+'/moderate','POST',discovery,server.admin_token)
+                self.assertEqual(code,200,raw)
+                self.assertEqual(json.loads(raw)['pairing']['discovery']['state'],'running')
+                self.assertEqual(companion_discovery.discover_port('127.0.0.1'),self.port)
+                code,raw=owner(endpoint+'/moderate','POST',{**discovery,'value':False},server.admin_token)
+                self.assertEqual(code,200,raw)
+                self.assertEqual(json.loads(raw)['pairing']['discovery']['state'],'disabled')
+
             self.assertEqual(owner(endpoint+'/recover','POST',{'confirm':True,'address':'127.0.0.1'},key)[0],401)
             self.assertEqual(owner(endpoint+'/recover','POST',{'confirm':True,'address':'127.0.0.1'},server.admin_token)[0],400)
             self.assertEqual(owner(endpoint+'/moderate','POST',action,key)[0],401)

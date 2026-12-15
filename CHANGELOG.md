@@ -11,6 +11,24 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.193 — H4 opt-in offline Companion event snapshot
+
+- Add a Linux reference cache and explicit refresh/offline/clear workflow for a bounded group event schedule and unverified shared-route labels. Scope to the independently verified base IP/certificate and participant; retain no bearer keys, route geometry, messages, media, attendance or check-ins.
+- Refresh authenticates the participant and effective event grant before and after the HTTPS listing; replace the single private plaintext snapshot atomically, clear on observed access denial, and always identify offline content as historical with a 24-hour read limit. No background sync, write queue, replay or new API routes.
+- Document [cache operation, privacy boundaries and remaining work](docs/COMPANION_CACHE.md) and [validation](docs/RELEASE_0.3.193_TESTS.md). Native mobile apps, secure storage, actual offline route geometry and mutation idempotency remain open.
+
+## OpenRF v0.3.192 — H3 opt-in Companion discovery and reconnection
+
+- Add an owner-confirmed, default-disabled UDP port hint to the isolated pairing session at its selected private IPv4 address. Fixed equal-size nonce-correlated packets, global rate cap, no content, credentials, participant or identity metadata; listener stops with session expiry and stop.
+- Extend the reference client/probe with explicit same-address port lookup followed by original certificate and TLS verification before HTTP. No scanning, broadcast, changed IP/leaf, automatic retry or persistent profile edits. Existing guest/owner route inventory and data schemas remain intact.
+- Document [native Companion architecture and discovery](docs/COMPANION_DISCOVERY.md) and [validation](docs/RELEASE_0.3.192_TESTS.md). Wider discovery, native mobile development and physical networking acceptance remain open.
+
+## OpenRF v0.3.191 — H2 Companion trust profiles and reference interoperability
+
+- Export public-only base connection profiles on the existing private participant-pairing page. Independent owner fingerprint verification, exact leaf, private IPv4, and same-identity port refresh are explicit; no invitations or credentials in exported profiles.
+- Add a local Python reference client/probe for verified TLS, one-time pairing and own profile/capabilities reads. No redirects, HTTP fallback, automatic retries, credential files, CA installation or extra dependencies. Existing browser flow, guest permissions and private owner routes unchanged.
+- See [Companion trust](docs/COMPANION_TRUST.md) and [validation](docs/RELEASE_0.3.191_TESTS.md). Native mobile apps, platform trust and discovery remain open.
+
 ## OpenRF v0.3.190 — H1 mobile Community browser and Companion foundation
 
 - Reorganize the isolated guest pages into a responsive, script-free social feed and consistent navigation for messages, albums, polls, games and events; sign out from any participant page. Improve form sizing, card spacing and empty states.

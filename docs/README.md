@@ -72,3 +72,8 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 - [Camp games](CAMP_GAMES.md): initial chess and tic-tac-toe, manual direct-message exchange and explicit saves.
 
 - [Community](COMMUNITY.md), [guest pairing](GUEST_PAIRING.md) and [mobile guest/Companion foundation](GUEST_MOBILE.md): isolated local HTTPS participant access and client contract.
+
+- [Companion trust and reference client](COMPANION_TRUST.md): H2 public connection profile, explicit pin verification and same-identity reconnect.
+
+- [Companion offline event cache](COMPANION_CACHE.md): bounded, optional, private reference snapshots and explicit refresh/read/clear.
+- [Companion discovery and architecture](COMPANION_DISCOVERY.md): per-session remembered-base port hints and certificate-verified reconnection.

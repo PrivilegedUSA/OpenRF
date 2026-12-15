@@ -423,7 +423,28 @@
       if(typeof pem==='string'&&pem.length<=4096&&/^-----BEGIN CERTIFICATE-----\n[A-Za-z0-9+/=\n]+-----END CERTIFICATE-----\n?$/.test(pem)){
         boardHolder.append(makeButton('Download public guest certificate',()=>{const url=URL.createObjectURL(new Blob([pem],{type:'application/x-x509-ca-cert'}));const link=document.createElement('a');link.href=url;link.download='openrf-guest-public.crt';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}));
       }
+      // Export only the explicit public descriptor, never the invitation or full status.
+      const profile=data.companion_profile;
+      if(profile?.format==='openrf-companion-base'&&profile.version===1&&profile.origin===data.url&&
+          /^https:\/\/[0-9.]{7,15}:[1-9][0-9]{0,4}\/$/.test(profile.origin)&&
+          profile.certificate_sha256===data.certificate_sha256&&/^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(profile.certificate_sha256)&&
+          profile.certificate_pem===pem&&typeof pem==='string'&&pem.length<=4096&&/^-----BEGIN CERTIFICATE-----\n[A-Za-z0-9+/=\n]+-----END CERTIFICATE-----\n?$/.test(pem)){
+        const note=document.createElement('p');note.textContent='Companion connection profile contains the public certificate and current address only. Verify the fingerprint independently before using it. Re-export after a restart if the port changes. It does not install trust on a phone.';boardHolder.append(note);
+        boardHolder.append(makeButton('Download Companion connection profile',()=>{
+          const safe={format:profile.format,version:profile.version,origin:profile.origin,certificate_sha256:profile.certificate_sha256,certificate_pem:profile.certificate_pem};
+          const url=URL.createObjectURL(new Blob([JSON.stringify(safe,null,2)+'\n'],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='OpenRF-Companion-base.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+        }));
+      }
       const act=(action,value)=>sharingAction('moderate',{session_id:pairing.session_id,action,...(['pair_cancel','pair_revoke_all'].includes(action)?{}:{value})});
+      const discovery=pairing.discovery;
+      if(discovery&&['disabled','running','stopping'].includes(discovery.state)&&Number.isInteger(discovery.udp_port)&&discovery.scope==='remembered_ipv4'){
+        const enabled=discovery.state==='running', line=document.createElement('p');
+        line.textContent=enabled?'Companion reconnection discovery enabled on UDP '+discovery.udp_port+' at the selected address. Replies contain only the HTTPS port; clients must verify TLS.':discovery.state==='stopping'?'Companion discovery is stopping.':'Companion reconnection discovery is off. Enable only on a trusted local network.';
+        boardHolder.append(line);
+        if(discovery.state!=='stopping')boardHolder.append(makeButton(enabled?'Disable Companion discovery':'Enable Companion discovery',()=>{
+          if(!shareBusy&&confirm(enabled?'Stop answering Companion port-discovery queries?':'Allow unauthenticated, rate-limited local UDP port hints at this base address for this pairing session only? No credentials or Community content are shared.'))act('pair_discovery',!enabled);
+        }));
+      }
       boardHolder.append(makeButton('Create invitation',()=>{if(shareBusy)return;const name=prompt('Participant display name (1–48 characters)');if(name!==null&&name.trim()&&confirm('Issue a new one-time invitation, replacing any pending invitation?'))act('pair_invite',name);}));
       if(pairing.invitation){const p=document.createElement('p');p.textContent=`${pairing.invitation.recovery?'Recovery invitation':'Invitation'} for ${pairing.invitation.name}: ${pairing.invitation.code} · ${Math.ceil(pairing.invitation.remaining_seconds/60)} min left. Give privately to this participant only.`;boardHolder.append(p,makeButton('Cancel invitation',()=>{if(!shareBusy&&confirm('Cancel this invitation?'))act('pair_cancel');}));}
       boardHolder.append(makeButton('Revoke all participants',()=>{if(!shareBusy&&confirm('Permanently revoke every participant key and cancel the pending invitation? Each person must pair again.'))act('pair_revoke_all');}));

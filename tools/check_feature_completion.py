@@ -23,7 +23,7 @@ BATCHES = {
     'E': 'Community feed, profiles, comments, reactions, direct messages and moderation (E1 text feed v0.3.174; E2 comments/reactions/editing v0.3.175; E3 direct messaging/blocking/reporting v0.3.176; E4 owner workspace/export/retention v0.3.177; acceptance open)',
     'F': 'Community media, polls, slideshows and existing games integration (F1 photos v0.3.178; F2 shared albums v0.3.179; F3 polls v0.3.180; acceptance open)',
     'G': 'Group events, hikes, RSVP, route sharing and check-ins (G1 events v0.3.183; G2 shared trail snapshots v0.3.184; G3 voluntary check-ins v0.3.185; acceptance open)',
-    'H': 'Mobile browser/PWA acceptance and versioned guest API; Android/iOS companion development (H1 responsive portal and capability discovery v0.3.190; acceptance open)',
+    'H': 'Mobile browser/PWA acceptance and versioned guest API; Android/iOS companion development (H1 responsive portal and capability discovery v0.3.190; H2 public trust profiles and reference client v0.3.191; H3 opt-in remembered-base discovery and architecture v0.3.192; H4 opt-in offline event snapshot v0.3.193; acceptance open)',
     'I': 'Team consent/location, local calling and rooms',
     'J': 'Reliable peer and mesh exchange, Pocket interoperability',
     'K': 'Calendar, inventory, trip reminders and emergency notification integration',
