@@ -47,7 +47,7 @@ for(const [file,fn,geometry,helper] of [['field-breadcrumbs.js','syncMap','selec
   let updates=0;
   const source={setData(){updates++;}};
   const map={isStyleLoaded:()=>false,getSource:()=>source,setPaintProperty(){}};
-  const context={window:{OpenRFMapReadOnly:()=>map},[geometry]:{},[helper]:()=>({type:'FeatureCollection',features:[]}),reversing:false,status:message=>assert.fail(message)};
+  const context={window:{OpenRFMapReadOnly:()=>map},[geometry]:{},[helper]:()=>({type:'FeatureCollection',features:[]}),reversing:false,sharedFocus:false,status:message=>assert.fail(message)};
   const draw=vm.runInNewContext(src.slice(start,end)+`\n${fn}`,context);
   draw();assert.equal(updates,0);
   draw({type:'style.load'});assert.equal(updates,1);

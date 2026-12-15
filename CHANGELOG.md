@@ -11,6 +11,10 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.187 — CI map regression correction
+
+- Supply the existing shared-route focus flag to the isolated map performance fixture. Extend shared route tests to cover delayed style readiness and cancellation. Reconcile the stale shell title source hash against the intentional v0.3.177 Community title addition. All 354 JavaScript regression scripts passed locally. No runtime feature changes. See [validation](docs/RELEASE_0.3.187_TESTS.md). H1 remains next.
+
 ## OpenRF v0.3.186 — CI inventory regression correction
 
 - Reconcile the library and global route count assertions with the C3 owner recovery endpoint and the optional extras inventory with F1 Community media. Preserve exact count and body-mode checks; explicitly verify the recovery handler and Pillow requirement. No application behavior change. See [validation](docs/RELEASE_0.3.186_TESTS.md). H1 remains next.
