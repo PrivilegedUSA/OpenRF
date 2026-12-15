@@ -16,7 +16,7 @@ import zipfile
 
 from . import local_backup_crypto as crypto
 from .local_backup import (CHUNK, GROUPS, MAX_BYTES, MAX_DEPTH, MAX_ENTRIES,
-                           _allowed, _file, _safe_name, _stamp)
+                           _allowed, _file, _no_sidecars, _safe_name, _stamp)
 from .storage_inventory import directory
 
 MANIFEST_LIMIT = 128 * 1024**2
@@ -291,15 +291,111 @@ def recover(path, destination, *, confirmation=None, expected_review=None, passp
             raise
 
 
+
+def check_copy(path, destination, *, passphrase=None):
+    """Revalidate a completed isolated copy against its original archive.
+
+    The receipt is not a trust anchor. Every archive and recovered member is
+    read again, the exact directory inventory is checked, and SQLite checks
+    run without starting services or writing into the copy.
+    """
+    root = Path(destination).absolute()
+    _require('..' not in root.parts and _safe_name(root.name), 'Unsafe recovery destination')
+    with directory(root) as root_fd:
+        def private(info):
+            _require(info.st_uid == os.getuid() and not info.st_mode & 0o077,
+                     'Recovery copy must be owner-only')
+
+        root_info = os.fstat(root_fd)
+        private(root_info)
+        with _archive(path, passphrase) as archive:
+            rows, report = _review(archive)
+            expected = {row['name']: row for row in rows}
+            receipt_name = 'RECOVERY-COMPLETE.json'
+            dirs = {prefix for name in expected for prefix in
+                    ('/'.join(name.split('/')[:n]) for n in range(1, len(name.split('/'))))}
+            files = set(expected) | {receipt_name}
+            seen = set()
+
+            def inventory(fd, prefix=''):
+                with os.scandir(fd) as scan:
+                    for entry in scan:
+                        name = prefix + entry.name
+                        info = entry.stat(follow_symlinks=False)
+                        private(info)
+                        _require(info.st_dev == root_info.st_dev, 'Nested mount in recovery copy')
+                        if name in dirs and stat.S_ISDIR(info.st_mode):
+                            child = os.open(entry.name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+                            try:
+                                _require(_stamp(os.fstat(child)) == _stamp(info), 'Recovery directory changed')
+                                inventory(child, name + '/')
+                            finally:
+                                os.close(child)
+                        else:
+                            _require(name in files and stat.S_ISREG(info.st_mode) and info.st_nlink == 1,
+                                     'Unexpected or unsafe file in recovery copy')
+                            seen.add(name)
+                return seen
+
+            _require(inventory(root_fd) == files, 'Missing recovered file or completion receipt')
+            with _file(root/receipt_name) as (stream, info):
+                private(info)
+                _require(info.st_size <= MANIFEST_LIMIT, 'Oversized recovery receipt')
+                receipt_stamp = _stamp(info)
+                receipt = json.loads(stream.read(MANIFEST_LIMIT+1), object_pairs_hook=_unique)
+                _require(isinstance(receipt, dict) and receipt.get('recovered') is True
+                         and all(receipt.get(key) == value for key, value in report.items()),
+                         'Recovery receipt does not match original archive')
+            checked = 0
+            stamps = {root/receipt_name: receipt_stamp}
+            groups = {g: {'files_checked': 0, 'sqlite_checked': 0} for g in report['selected']}
+            for row in rows:
+                _copy(archive, row)
+                target = root.joinpath(*row['name'].split('/'))
+                digest = hashlib.sha256()
+                with _file(target) as (stream, info):
+                    private(info)
+                    _require(info.st_size == row['bytes'], 'Recovered member size mismatch')
+                    size = 0
+                    while chunk := stream.read(CHUNK):
+                        size += len(chunk)
+                        _require(size <= row['bytes'], 'Recovered member grew while checking')
+                        digest.update(chunk)
+                    _require(size == row['bytes'] and digest.hexdigest() == row['sha256'], 'Recovered member checksum mismatch')
+                    _require(_stamp(os.fstat(stream.fileno())) == _stamp(info), 'Recovered member changed while checking')
+                    stamps[target] = _stamp(info)
+                group = groups[row['group']]
+                group['files_checked'] += 1
+                if row['name'] == 'data/'+report['database_name'] or target.suffix.lower() in ('.sqlite3', '.mbtiles'):
+                    _no_sidecars(target)
+                    _sqlite_check(target)
+                    checked += 1
+                    group['sqlite_checked'] += 1
+            _require(receipt.get('sqlite_files_checked') == checked, 'Recovery receipt SQLite count mismatch')
+            for target, stamp in stamps.items():
+                with _file(target) as (_, info):
+                    _require(_stamp(info) == stamp, 'Recovered member changed while checking')
+            seen.clear()
+            _require(inventory(root_fd) == files, 'Recovery inventory changed while checking')
+    return dict(report, copy_verified=True, sqlite_files_checked=checked, groups_checked=groups,
+                output=str(root), live_restore_performed=False,
+                warning='Verified isolated copy only. External references and excluded stores still require review; do not start services from this copy.')
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--backup', type=Path, required=True)
-    parser.add_argument('--destination', type=Path, help='New isolated recovery folder under an owned private parent; omit for read-only verification')
+    actions = parser.add_mutually_exclusive_group()
+    actions.add_argument('--destination', type=Path, help='New isolated recovery folder under an owned private parent; omit for read-only verification')
+    actions.add_argument('--check-copy', type=Path, help='Read-only recheck of an existing completed isolated copy against the original archive')
     args = parser.parse_args(argv)
     try:
         with _file(args.backup.absolute()) as (stream, _):
             encrypted = stream.read(len(crypto.MAGIC)) == crypto.MAGIC
         passphrase = crypto.prompt('Backup passphrase: ') if encrypted else None
+        if args.check_copy:
+            print(json.dumps(check_copy(args.backup, args.check_copy, passphrase=passphrase), indent=2))
+            return 0
         report = verify(args.backup, passphrase=passphrase)
         print(json.dumps(report, indent=2))
         if args.destination:

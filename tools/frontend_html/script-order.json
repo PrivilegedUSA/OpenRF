@@ -225,6 +225,10 @@
       "mode": "classic-defer"
     },
     {
+      "path": "/static/community-management.js",
+      "mode": "classic-defer"
+    },
+    {
       "path": "/static/survival-ai.js",
       "mode": "classic-defer"
     },

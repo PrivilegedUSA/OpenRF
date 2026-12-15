@@ -102,7 +102,10 @@ def library_get_migration(self, body):
 def library_get_sharing(self, body):
     path = urlparse(self.path).path
     manager = self.server.survival_sharing
-    return self._json(200,manager.status()) if manager else self._error(503,'Library sharing unavailable')
+    try:
+        return self._json(200,manager.status()) if manager else self._error(503,'Library sharing unavailable')
+    except (OSError, sqlite3.Error):
+        return self._error(503, 'Local participant or library storage unavailable')
 
 
 def reader_saved(self, body):
@@ -261,12 +264,12 @@ def library_post_sharing_start(self, body):
     manager = self.server.survival_sharing
     if self.server.survival_library is None or manager is None:
         return self._error(503, 'Survival Library unavailable')
-    body = _sharing_body(self, {'confirm', 'address', 'files', 'minutes'}, {'transport', 'confirm_cleartext', 'enable_board', 'bulletin', 'allow_posts'})
+    body = _sharing_body(self, {'confirm', 'address', 'files', 'minutes'}, {'transport', 'confirm_cleartext', 'enable_board', 'bulletin', 'allow_posts', 'pairing_only'})
     try:
         return self._json(200, manager.start(body['address'], body['files'], body['minutes'],
             body.get('transport', 'https'), confirm_cleartext=body.get('confirm_cleartext', False),
             enable_board=body.get('enable_board', False), bulletin=body.get('bulletin', ''),
-            allow_posts=body.get('allow_posts', True)))
+            allow_posts=body.get('allow_posts', True), pairing_only=body.get('pairing_only', False)))
     except (OSError, sqlite3.Error):
         return self._error(503, 'Local address, file or storage unavailable')
 
@@ -277,10 +280,24 @@ def library_post_sharing_moderate(self, body):
         return self._error(503, 'Survival Library unavailable')
     body = _sharing_body(self, {'confirm', 'session_id', 'action'}, {'value'})
     action = body['action']
-    if (not isinstance(action, str) or action not in ('set_posting', 'set_notice', 'remove', 'clear')
-            or ('value' in body) != (action != 'clear')):
+    if (not isinstance(action, str) or action not in ('set_posting', 'set_notice', 'remove', 'clear', 'pair_invite', 'pair_revoke', 'pair_cancel', 'pair_suspend', 'pair_resume', 'pair_forget', 'pair_recover', 'pair_revoke_all', 'community_enable', 'community_grant', 'community_ungrant', 'community_remove', 'community_remove_comment', 'community_dismiss_report', 'community_remove_reported_message', 'community_photo_preview', 'community_photo_approve', 'community_photo_remove', 'community_album_remove', 'community_poll_create', 'community_poll_close', 'community_poll_remove', 'community_export', 'community_retention_preview', 'community_retention_apply')
+            or ('value' in body) != (action not in ('clear', 'pair_cancel', 'pair_revoke_all'))):
         raise RequestValidationError('Invalid moderation fields')
-    return self._json(200, manager.moderate(body['session_id'], action, body.get('value')))
+    try:
+        return self._json(200, manager.moderate(body['session_id'], action, body.get('value')))
+    except (OSError, sqlite3.Error):
+        return self._error(503, 'Local participant or board storage unavailable')
+
+
+def library_post_sharing_recover(self, body):
+    manager = self.server.survival_sharing
+    if self.server.survival_library is None or manager is None:
+        return self._error(503, 'Survival Library unavailable')
+    body = _sharing_body(self, {'confirm', 'address'})
+    try:
+        return self._json(200, manager.recover_identity(body['address']))
+    except (OSError, sqlite3.Error):
+        return self._error(503, 'Guest recovery incomplete; credentials may already be revoked. Keep sharing stopped and retry or consult the recovery guide.')
 
 
 def library_post_sharing_stop(self, body):
@@ -528,6 +545,7 @@ ROUTES = (
     Route('POST', '/api/emergency/survival-library/migration/abandon', library_post_migration_preview, stage='early'),
     Route('POST', '/api/emergency/survival-library/sharing/start', library_post_sharing_start, stage='early'),
     Route('POST', '/api/emergency/survival-library/sharing/moderate', library_post_sharing_moderate, stage='early'),
+    Route('POST', '/api/emergency/survival-library/sharing/recover', library_post_sharing_recover, stage='early'),
     Route('POST', '/api/emergency/survival-library/sharing/stop', library_post_sharing_stop, stage='early'),
     Route('POST', '/api/emergency/survival-library/portable/export', library_post_portable_export, stage='early'),
     Route('POST', '/api/emergency/survival-library/portable/restore', library_post_portable_restore, stage='early'),

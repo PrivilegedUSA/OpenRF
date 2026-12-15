@@ -15,3 +15,7 @@ Potential high-priority completion gates: automatic authorized peer exchange and
 ## Subsequent approval (v0.3.155)
 
 The owner approved the [Feature Completion & Integration workstream](FEATURE_COMPLETION_PLAN.md) after Device Security and before Phase 20. The assessment above remains historical; the full audit and completion work are planned.
+
+## v0.3.165 wider audit
+
+See the [module maturity audit](FEATURE_COMPLETION_AUDIT.md) for the current broader requirement-group triage. Counts are not directly comparable to the 27 historical implementation batches above.

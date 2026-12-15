@@ -66,6 +66,7 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 
 - [Camp movie night (19B)](CAMP_MOVIE_NIGHT.md): local video candidates, guest-board ballot posts and host-controlled shared-screen playback.
 - [Camp album & slideshow (19A)](CAMP_ALBUM.md): temporary host-reviewed photos, local clip preview and explicit album export/import; no guest uploads yet.
-- [Feature Completion & Integration](FEATURE_COMPLETION_PLAN.md): approved full-module audit and essential integration work before Phase 20.
+- [Feature Completion & Integration](FEATURE_COMPLETION_PLAN.md): approved work before Phase 20.
+- [Module maturity audit](FEATURE_COMPLETION_AUDIT.md): source-grounded requirement groups, acceptance gates and proposed completion sequence.
 
 - [Camp games](CAMP_GAMES.md): initial chess and tic-tac-toe, manual direct-message exchange and explicit saves.

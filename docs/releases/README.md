@@ -5,8 +5,26 @@ Records before v0.2.320 are grouped by patch range; newer records stay in `docs/
 Missing version numbers are intentional; the source history did not contain a record for every version.
 See the [current changelog](../../CHANGELOG.md) and [documentation index](../README.md).
 
-**432 release validation records.**
+**450 release validation records.**
 
+- [v0.3.181](../RELEASE_0.3.181_TESTS.md)
+- [v0.3.180](../RELEASE_0.3.180_TESTS.md)
+- [v0.3.179](../RELEASE_0.3.179_TESTS.md)
+- [v0.3.178](../RELEASE_0.3.178_TESTS.md)
+- [v0.3.177](../RELEASE_0.3.177_TESTS.md)
+- [v0.3.176](../RELEASE_0.3.176_TESTS.md)
+- [v0.3.175](../RELEASE_0.3.175_TESTS.md)
+- [v0.3.174](../RELEASE_0.3.174_TESTS.md)
+- [v0.3.173](../RELEASE_0.3.173_TESTS.md)
+- [v0.3.172](../RELEASE_0.3.172_TESTS.md)
+- [v0.3.171](../RELEASE_0.3.171_TESTS.md)
+- [v0.3.170](../RELEASE_0.3.170_TESTS.md)
+- [v0.3.169](../RELEASE_0.3.169_TESTS.md)
+- [v0.3.168](../RELEASE_0.3.168_TESTS.md)
+- [v0.3.167](../RELEASE_0.3.167_TESTS.md)
+- [v0.3.166](../RELEASE_0.3.166_TESTS.md)
+- [v0.3.165](../RELEASE_0.3.165_TESTS.md)
+- [v0.3.164](../RELEASE_0.3.164_TESTS.md)
 - [v0.3.163](../RELEASE_0.3.163_TESTS.md)
 - [v0.3.162](../RELEASE_0.3.162_TESTS.md)
 - [v0.3.161](../RELEASE_0.3.161_TESTS.md)

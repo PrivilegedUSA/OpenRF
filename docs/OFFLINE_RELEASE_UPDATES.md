@@ -57,3 +57,28 @@ The candidate must be strictly newer than the trusted installed checkout version
 Before installing: stop OpenRF and external writers, create and verify a local backup, retain the previously trusted source release, review release notes and check free space. The staging tool does not touch live files. If copying the staged ZIP to Windows, compare `Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\path\OpenRF-v0.3.125.zip'` against the verified digest immediately before explicitly selecting that file with the existing updater's `-ZipPath` and `-NoPush` options. Use the existing [updater contract](../BUNDLE_FORMAT.md). A manual hash check and separate updater cannot guarantee protection against subsequent local file replacement; use trusted local storage. For Pi, preserve the prior trusted checkout and use the documented source installation procedure; no transactional Pi installer is implemented here.
 
 If installation fails, use the updater's existing managed-file recovery procedures; user-data recovery is separate in the [backup guide](BACKUP_AND_TROUBLESHOOTING.md). A rollback must be a deliberate reviewed recovery, not a bypass of signed update verification. No automatic downgrade, online fetching, OS update, package installation, persistent trusted key store, HTTP endpoint or claim of official authenticity. Independent security review and real removable media, Windows and Pi testing remain pending.
+
+
+## D4: Persistent trust and verified staging (v0.3.173)
+
+Use the trusted installed `tools/trusted_release.py` with the optional `offline-update` dependency. This is the recommended *operator-controlled* path for signed future releases. There is no official publisher key or signature in this release, and ordinary Windows updates are **not** automatically signature-enforced. Continue using your independently trusted development distribution for unsigned development bundles; never confuse those with verified signed releases.
+
+Initialize once, on a private Linux filesystem outside the managed checkout, backups and shared folders. The parent must belong to the operator and not be group/world writable. Independently authenticate the public-key fingerprint before enrollment. A higher previously trusted version may be provided with `--minimum-version`; it is exclusive until a newer release is staged. The example uses a placeholder for the fingerprint.
+
+```sh
+python3 tools/trusted_release.py --trust-dir "$HOME/.openrf-release-trust" init \
+  --public-key "$HOME/trusted-release-public.pem" --fingerprint YOUR_TRUSTED_64_HEX_FINGERPRINT
+python3 tools/trusted_release.py --trust-dir "$HOME/.openrf-release-trust" status
+mkdir -m 700 "$HOME/openrf-update-stage"
+python3 tools/trusted_release.py --trust-dir "$HOME/.openrf-release-trust" verify \
+  /media/usb/OpenRF-v0.3.174.zip --signature /media/usb/OpenRF-v0.3.174.zip.sig.json
+python3 tools/trusted_release.py --trust-dir "$HOME/.openrf-release-trust" stage \
+  /media/usb/OpenRF-v0.3.174.zip --signature /media/usb/OpenRF-v0.3.174.zip.sig.json \
+  --destination "$HOME/openrf-update-stage/v0.3.174"
+```
+
+`verify` does not advance the recorded floor. `stage` authenticates the signature against the stored key, copies and validates the exact archive, syncs staging files/directories, then records the highest accepted version and exact SHA-256/size in the trust store using a locked atomic replacement. This records **acceptance for staging, not installation**. Lower releases and different bytes for an already accepted version are refused even if validly signed; the exact accepted release may be staged again into a new directory while still newer than the installed checkout. Both commands reject releases at or below the installed version. A failed check does not yield a successful handoff; if staging succeeded but syncing or recording failed, the staged copy may remain for inspection. Do not install that copy until trusted staging succeeds. Existing destinations are never overwritten.
+
+No automatic reset, key rotation, downgrade or missing-state recovery. The stored public key is pinned, so subsequent commands need neither a supplied key nor a supplied fingerprint. Missing/corrupt state, unsafe file permissions, links and competing lock holders are refused. Keep the trust directory and all ancestors under trusted local control; this is not a defense against the same Unix user, root, filesystem snapshots, disk rollback, deletion/re-enrollment or a compromised installed verifier. Store a separately authenticated record of the highest accepted version and pin, outside ordinary content backups. If the state is damaged, lost or the key must rotate, stop and independently review provenance and the highest floor before establishing new trust; never silently recreate trust from candidate media. No automatic key revocation channel or hardware-backed monotonic counter exists.
+
+For installation use the manual handoff above, including backups and comparison of the staged digest immediately before installation. `installer_enforced: false` and `installed: false` are intentional. The old explicit-pin verifier remains available for legacy/operator workflows and does not consult the persistent store. No Windows updater file, runtime API, signing key or production signature is changed or delivered by D4. Installer-level enforcement, official publisher key provisioning/rotation and physical media/power-loss testing remain acceptance gates.

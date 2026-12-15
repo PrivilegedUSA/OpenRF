@@ -85,3 +85,46 @@ The experimental versioned envelope is `OpenRF-backup-v1` followed by NUL, a fre
 | Secrets and exclusions | No generic credential sweep, automatic upload or browser profile copy. A selected database or document can still contain embedded credentials or private content. Inventory and recovery reports include sensitive paths and metadata; do not publish them. |
 
 This feature does not protect an unlocked system against malware, root, other processes with equivalent access, memory/swap inspection, or physical access to an unencrypted live volume. It does not securely erase files, encrypt existing ZIPs, alter existing databases, manage operating-system encryption or rotate existing Vault passwords. No blanket permissions, confidentiality or security certification is claimed. Use OS encryption for live data and recovered copies, keep separate backup generations, and test recovery before reliance.
+
+## Feature Completion D1 — Repeat an isolated recovery rehearsal (v0.3.170)
+
+After verifying and recovering an archive as described above, retain the original archive and check the completed copy again before considering a migration. Stop all writers to the recovered directory and do not launch OpenRF against it. In WSL or Linux:
+
+```sh
+python3 -m openrf.local_recovery --backup "$HOME/openrf-backups/field-backup.orfbackup" --check-copy "$HOME/openrf-backups/recovered-copy"
+```
+
+The new command prompts for the original archive passphrase where applicable, checks the archive itself and all recovered member hashes, requires the matching completion receipt, checks the exact directory inventory and private permissions, and repeats SQLite quick checks. Unexpected files (including SQLite sidecars), directories, links, missing files and changed files fail the check. It reports the checked files and SQLite files by selected group, missing and excluded stores, archive authentication status, and `live_restore_performed: false`. No new receipt or other file is written; a relocated copy can be checked against the original archive. A successful check is evidence for this isolated copy at the time of checking, not a claim of complete backup coverage or proof that the application can safely be launched from the directory.
+
+The authorization stores introduced in Feature Completion B/C are not part of the allowlisted archive; do not restore browser owner credentials, participant grants or TLS private keys from stale snapshots. This does not remove embedded secrets from selected databases (including legacy guest records) or protect against a whole-OS rollback. Library roots, field journal attachments and other external or omitted stores still require a separate recovery plan; verify private storage, external references and the appropriate version before any migration. Treat plaintext ZIPs and recovered files as sensitive and use encrypted storage. Concurrent external modification, OS compromise and untrusted archive origin are outside this check's guarantees. It does not change the existing Emergency or Vault backup formats. D2 adds the scoped stopped-app workflow below; do not overwrite live data based on the D1 report alone.
+
+
+## Feature Completion D2 — Controlled main-database restoration and rollback (v0.3.171)
+
+**Experimental operator CLI, not an automatic update step.** This replaces only an existing main SQLite database; it does not create a missing target or replace separate library indexes, map files, recordings, radio histories, Vault files, browser or guest authorization stores, or native service identities. The main database itself can contain camera credentials, schedules, linked records and private content; an older snapshot can bring back earlier values. Review all such records, links and device-control settings before resuming normal service. A whole-device or linked-store restore is not yet supported. The existing Emergency-specific encrypted restore remains separate.
+
+1. Stop OpenRF, native workers, other SQLite clients and all external writers. Make independent backups and use trusted Linux storage with working permissions, atomic rename and directory fsync. Do not delete WAL, SHM or journal files to bypass checks. Test on disposable data first.
+2. Use D1 to verify your own trusted archive and recover into a fresh private directory outside the live data directory. For a custom database, append `--db /actual/path.sqlite3` to the commands below. The archived basename and exact SQLite schema (including schema SQL, application ID and user version) must match the existing target. Cross-version migrations, damaged or missing targets and mismatched schemas are refused; seek isolated/manual recovery instead.
+3. Preview the replacement. This may create the advisory lock file but does not modify the database:
+
+```bash
+python3 -m openrf.local_restore --backup "$HOME/openrf-backups/field-backup.orfbackup" --recovered "$HOME/openrf-backups/recovered-copy"
+```
+
+4. Only after reviewing the paths, hashes and limitations, run the same command with `--apply`. It prints a fresh plan and requires typing `RESTORE MAIN DATABASE` in an interactive terminal. Encrypted archives require the non-echoed passphrase; plaintext archives lack source authentication. The tool repeats the review under the lock, checks source and target changes, checks available space, creates private byte-for-byte safety and replacement files, checks both SQLite copies and the archive member, writes a durable rollback receipt before replacement, then atomically replaces the main file. No service is started. The normal OpenRF CLI now acquires the same lock before database initialization; arbitrary native or third-party writers are not controlled by that lock.
+5. Record the returned `rollback_directory` privately. It contains `before.sqlite3` and `ROLLBACK.json` under a unique `.openrf-main-restore-*` directory adjacent to the main database. Both are plaintext and require protection. Do not edit them. Verify linked stores, camera credentials, schedules and other settings before restarting. Keep independent archive generations.
+
+To roll back, stop all writers again and use the actual returned directory (example placeholder):
+
+```bash
+python3 -m openrf.local_restore --rollback "$HOME/.local/share/openrf/.openrf-main-restore-REPLACE_WITH_ACTUAL_ID"
+```
+
+Preview is the default. Add `--apply` and type `ROLL BACK MAIN DATABASE` only after reviewing the current and saved hashes. If newer records exist, rollback replaces them but keeps a new private safety copy; this is not a merge. The original rollback directory is retained. Receipts are local integrity metadata, not signed trust anchors. Never accept an untrusted receipt or rollback directory. Keep all copies protected and manage retention manually.
+
+If interrupted or any error occurs, **keep OpenRF stopped**. A transaction directory may contain partial files without a receipt; do not use it for rollback. A complete receipt is written before publication, so it does not prove replacement occurred; compare the live database hash to `before_sha256` and `after_sha256` in the receipt. If it matches neither, or any disk error occurred, preserve all files and obtain assistance before restarting. The CLI does not automatically revert an uncertain post-publication outcome or silently delete safety files. Real power-loss durability, removable storage, Windows-mounted filesystem behavior, full linked-store reconciliation and independent review remain unverified. No HTTP endpoint or graphical restore button is provided.
+
+
+## Feature Completion D3 — Personal Vault recovery checks (v0.3.172)
+
+For a backup including the optional `vault` group, D1 validates the archive and recovered file bytes, not the inner Vault authentication or record schema. After isolated recovery, use `python3 -m openrf.vault_recovery --backup /private/recovered/data/openrf.sqlite3.personal-vault/vault.orfv` (adjust the database basename to the actual recovered path). Enter the separate Vault passphrase, even if the archive was encrypted. Optionally add `--compare /private/openrf-vault-backup.orfv` to compare all records with an independent export. No live data is replaced; an older valid backup is not necessarily current. Keep copies private, use an interactive terminal and disposable data only. See [Personal Vault D3 guide](PERSONAL_VAULT.md).

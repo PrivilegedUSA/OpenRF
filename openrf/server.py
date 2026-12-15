@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import __version__, medical_id, browser_password, browser_sessions, browser_policy, browser_users
+from . import __version__, medical_id, browser_password, browser_sessions, browser_policy, browser_users, browser_bootstrap
 from .router import Router
 from .static_resources import STATIC_RESOURCES, read_resource
 from .request_errors import RequestValidationError
@@ -385,6 +385,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._users_change(sessions, raw)
         if path == '/profile':
             return self._profile_change(sessions, raw)
+        if path == '/login' and self.server.browser_setup is not None:
+            return self._setup_owner(sessions, raw)
         username = 'owner'
         if path == '/login' and self.server.browser_mode == 'shared':
             form = sessions.shared_form(raw, ('username', 'password'))
@@ -411,15 +413,49 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error(403, 'Open mode does not accept credential forms')
             if username == 'owner':
                 verifier = self.server.browser_pin if browser_policy.is_pin(value) else self.server.browser_password
-                role = 'administrator' if verifier is not None and verifier.verify_password(value) else None
+                lane = 'pin' if browser_policy.is_pin(value) else 'password'
+                role = 'administrator' if self._credential_attempt(lane, lambda: verifier is not None and verifier.verify_password(value)) else None
             elif self.server.browser_mode == 'shared' and self.server.browser_users is not None:
-                role = self.server.browser_users.authenticate(username, value)
+                role = self._credential_attempt('restricted', lambda: self.server.browser_users.authenticate(username, value))
             else:
                 role = None
             if role is None:
                 return self._send(303, b'', 'text/plain', {'Location': '/login?failed=1'})
             cookie = sessions.issue(self.headers, (username, role))
         return self._send(303, b'', 'text/plain', {'Location': '/' if role == 'administrator' else '/profile', 'Set-Cookie': cookie})
+
+    def _credential_attempt(self, lane, verify):
+        throttle = self.server.browser_throttle
+        return throttle.run(lane, verify) if throttle is not None else verify()
+
+    def _setup_owner(self, sessions, raw):
+        with self.server.browser_credential_lock:
+            grant = self.server.browser_setup
+            if grant is None or self.server.browser_password is not None:
+                return self._error(403, 'Owner setup already completed')
+            data = sessions.shared_form(raw, ('code', 'name', 'password', 'confirm'))
+            if data is None:
+                return self._error(403, 'Invalid setup form')
+            def failure(message):
+                return self._send(200, sessions.setup_page(message), 'text/html; charset=utf-8')
+            if not grant.permits(data['code']):
+                return failure('Setup code not accepted. If expired or blocked, restart the explicit setup command.')
+            if data['password'] != data['confirm']:
+                return failure('Passwords do not match.')
+            path = self.server.browser_password_file
+            try:
+                name = browser_policy.validate_device_name(data['name'])
+                browser_password.validate_password(data['password'])
+                browser_policy.save_device_name(path.with_suffix('.name'), name)
+                self.server.browser_password = browser_password.provision(path, data['password'])
+            except (ValueError, UnicodeError):
+                return failure('Choose a valid device name and password of at least 12 characters.')
+            grant.consume()
+            self.server.browser_setup = None
+            self.server.browser_device_name = name
+            sessions.revoke_all()
+            sessions.form_token = secrets.token_urlsafe(32)
+            return self._send(303, b'', 'text/plain', {'Location': '/login'})
 
     def _account_change(self, sessions, raw):
         data = sessions.account_form(raw)
@@ -434,7 +470,7 @@ class Handler(BaseHTTPRequestHandler):
             def failure(message):
                 return self._send(200, sessions.account_page(self.server.browser_pin is not None,
                     self.server.browser_mode == 'open', message, shared_mode=self.server.browser_mode == 'shared'), 'text/html; charset=utf-8')
-            if not self.server.browser_password.verify_password(data['current']):
+            if not self._credential_attempt('password', lambda: self.server.browser_password.verify_password(data['current'])):
                 return failure('Owner password not accepted. Check it or wait before retrying.')
             pin_path, _ = browser_policy.paths(path)
             try:
@@ -463,7 +499,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error(403, 'Local account management unavailable')
             # Exact field sets, no extra role or identity parameters accepted.
             variants = {
-                'mode': ('mode',), 'create': ('username', 'role', 'new', 'confirm'),
+                'mode': ('mode',), 'open': ('confirmation',), 'name': ('name',), 'idle': ('minutes',), 'dim': ('minutes',), 'create': ('username', 'role', 'new', 'confirm'),
                 'reset': ('username', 'new', 'confirm'), 'role': ('username', 'role'),
                 'delete': ('username',),
             }
@@ -476,19 +512,38 @@ class Handler(BaseHTTPRequestHandler):
             if data is None:
                 return self._error(403, 'Invalid local account form')
             def failure(message):
-                return self._send(200, sessions.users_page(users.listing(), self.server.browser_mode, message), 'text/html; charset=utf-8')
-            if not self.server.browser_password.verify_password(data['current']):
+                return self._send(200, sessions.users_page(users.listing(), self.server.browser_mode, message, **self._device_security_settings()), 'text/html; charset=utf-8')
+            if not self._credential_attempt('password', lambda: self.server.browser_password.verify_password(data['current'])):
                 return failure('Owner password not accepted. Check it or wait before retrying.')
             try:
-                if data['action'] == 'mode':
-                    mode = data['mode']
-                    if mode not in ('personal', 'shared'):
-                        return failure('Choose Personal or Shared. Open mode requires explicit OS-owner configuration.')
+                if data['action'] == 'name':
+                    browser_policy.save_device_name(path.with_suffix('.name'), data['name'])
+                    self.server.browser_device_name = data['name']
+                    return self._send(303, b'', 'text/plain', {'Location': '/users'})
+                if data['action'] in ('idle', 'dim'):
+                    raw_minutes = data['minutes']
+                    if not raw_minutes.isascii() or not raw_minutes.isdigit() or len(raw_minutes) > 3 or not 0 <= int(raw_minutes) <= 120:
+                        return failure('Choose whole minutes from 0 to 120.')
+                    minutes = int(raw_minutes)
+                    if data['action'] == 'dim':
+                        browser_policy.save_idle_minutes(path.with_suffix('.dim'), minutes)
+                        self.server.browser_dim_minutes = minutes
+                        return self._send(303, b'', 'text/plain', {'Location': '/users'})
+                    browser_policy.save_idle_minutes(path.with_suffix('.idle'), minutes)
+                    self.server.browser_idle_minutes = minutes
+                    sessions.configure_idle(0 if self.server.browser_mode == 'open' else minutes * 60)
+                    return self._send(303, b'', 'text/plain', {'Location': '/login', 'Set-Cookie': sessions.revoke(self.headers)})
+                if data['action'] in ('mode', 'open'):
+                    if data['action'] == 'open' and data['confirmation'] != 'OPEN':
+                        return failure('Type OPEN to confirm password-free local access.')
+                    mode = 'open' if data['action'] == 'open' else data['mode']
+                    if mode not in ('personal', 'shared') and not (mode == 'open' and data['action'] == 'open'):
+                        return failure('Choose Personal or Shared, or use the separate Open mode confirmation.')
                     idle = browser_policy.load_idle_minutes(path.with_suffix('.idle'))
                     browser_policy.save_mode(browser_policy.paths(path)[1], mode)
-                    sessions.revoke_all()
-                    sessions.idle_seconds = idle * 60
                     self.server.browser_mode = mode
+                    self.server.browser_idle_minutes = idle
+                    sessions.configure_idle(0 if mode == 'open' else idle * 60)
                     return self._send(303, b'', 'text/plain', {'Location': '/login', 'Set-Cookie': sessions.revoke(self.headers)})
                 if data.get('new') != data.get('confirm'):
                     return failure('Passwords do not match.')
@@ -497,6 +552,9 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, UnicodeError) as exc:
                 return failure(str(exc))
             return self._send(303, b'', 'text/plain', {'Location': '/users'})
+
+    def _device_security_settings(self):
+        return dict(device_name=self.server.browser_device_name, idle_minutes=self.server.browser_idle_minutes, dim_minutes=self.server.browser_dim_minutes)
 
     def _profile_change(self, sessions, raw):
         with self.server.browser_credential_lock:
@@ -509,7 +567,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error(403, 'Invalid profile form')
             def failure(message):
                 return self._send(200, sessions.profile_page(principal, message), 'text/html; charset=utf-8')
-            if users.authenticate(principal[0], data['current']) != 'standard':
+            if self._credential_attempt('restricted', lambda: users.authenticate(principal[0], data['current'])) != 'standard':
                 return failure('Current password not accepted. Check it or wait before retrying.')
             if data['new'] != data['confirm']:
                 return failure('Passwords do not match.')
@@ -599,7 +657,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, sessions.profile_page(principal), 'text/html; charset=utf-8')
                 if principal != ('owner', 'administrator') or self.server.browser_users is None:
                     return self._error(403, 'Owner session required')
-                return self._send(200, sessions.users_page(self.server.browser_users.listing(), self.server.browser_mode), 'text/html; charset=utf-8')
+                return self._send(200, sessions.users_page(self.server.browser_users.listing(), self.server.browser_mode, **self._device_security_settings()), 'text/html; charset=utf-8')
         if path == '/account':
             sessions = self.server.browser_sessions
             if self.path != path or not self._same_origin_request() or any(v in ('iframe', 'frame', 'object', 'embed') for v in self.headers.get_all('Sec-Fetch-Dest', [])):
@@ -616,6 +674,9 @@ class Handler(BaseHTTPRequestHandler):
             if (self.path not in ('/login', '/login?failed=1', '/login?locked=1') or not self._same_origin_request()
                     or any(v in ('iframe', 'frame', 'object', 'embed') for v in self.headers.get_all('Sec-Fetch-Dest', []))):
                 return self._error(403, 'Owner login request not allowed')
+            with self.server.browser_credential_lock:
+                if self.server.browser_setup is not None:
+                    return self._send(200, sessions.setup_page(), 'text/html; charset=utf-8')
             principal = sessions.principal(self.headers)
             signed_in = principal is not None
             if signed_in and principal[1] != 'administrator':
@@ -633,7 +694,7 @@ class Handler(BaseHTTPRequestHandler):
                     medical_enabled = medical_id.listing(self.repo)['enabled']
                 except (ValueError, OSError, sqlite3.Error):
                     pass
-            return self._send(200, sessions.page(signed_in, self.path.endswith('?failed=1'), pin_enabled=self.server.browser_pin is not None, open_mode=self.server.browser_mode == 'open', locked=self.path.endswith('?locked=1'), medical_enabled=medical_enabled, shared_mode=self.server.browser_mode == 'shared'), 'text/html; charset=utf-8')
+            return self._send(200, sessions.page(signed_in, self.path.endswith('?failed=1'), pin_enabled=self.server.browser_pin is not None, open_mode=self.server.browser_mode == 'open', locked=self.path.endswith('?locked=1'), medical_enabled=medical_enabled, shared_mode=self.server.browser_mode == 'shared', device_name=self.server.browser_device_name, dim_minutes=self.server.browser_dim_minutes), 'text/html; charset=utf-8')
         # A single inert, explicitly enabled, loopback-only emergency document.
         if path == medical_id.PUBLIC_PATH:
             if self.path != medical_id.PUBLIC_PATH or not self._same_origin_request():
@@ -683,7 +744,7 @@ class Handler(BaseHTTPRequestHandler):
                              b'<form method="post" action="/logout"><input type="hidden" name="csrf" value="' + csrf + b'"><button class="btn outline" type="submit">Sign out</button></form>'
                              b'<script src="/static/owner-lock.js" defer></script>')
             else:
-                controls += b'<p>Open mode: no sign-in required.</p>'
+                controls += (b'<p>Open mode: no sign-in required.</p><form id="owner-lock-form" data-session-mode="open" hidden><input type="hidden" name="csrf" value="' + csrf + b'"></form>')
             controls += b'</div></details>'
             if self.server.browser_mode == 'open':
                 controls += b'<script src="/static/owner-lock.js" defer></script>'
@@ -725,21 +786,30 @@ class Handler(BaseHTTPRequestHandler):
 
 
 
-def create_server(repository: Repository, port: int = 8765, *, require_auth: bool = True) -> ThreadingHTTPServer:
+def create_server(repository: Repository | Path, port: int = 8765, *, require_auth: bool = True) -> ThreadingHTTPServer:
     server = OpenRFHTTPServer(('127.0.0.1', port), Handler)
     try:
         server.admin_token = new_token() if require_auth else None
         server.browser_password = None
+        server.browser_setup = None
+        server.browser_throttle = None
         server.browser_sessions = None
         server.browser_credential_lock = threading.Lock()
         server.browser_password_file = None
         server.browser_pin = None
         server.browser_users = None
         server.browser_mode = 'personal'
+        server.browser_device_name = 'OpenRF'
+        server.browser_idle_minutes = 10
+        server.browser_dim_minutes = 0
         server.journal_capture_key = secrets.token_bytes(32)
-        lock = restore_exclusive_lock(repository.path)
+        # For the normal launcher, acquire before Repository initializes or writes.
+        database = repository.path if isinstance(repository, Repository) else Path(repository).expanduser()
+        lock = restore_exclusive_lock(database)
         lock.__enter__()
         server.recovery_lock = lock
+        if not isinstance(repository, Repository):
+            repository = Repository(database)
         _initialize_server(server, repository)
     except BaseException:
         server.server_close()
@@ -869,6 +939,7 @@ def main():
     parser = argparse.ArgumentParser(description='OpenRF Linux Edition — local investigation dashboard')
     parser.add_argument('--port', type=int, default=8765, help='Local HTTP port (default 8765)')
     parser.add_argument('--db', type=Path, default=DEFAULT_DB, help='Local SQLite database path')
+    parser.add_argument('--setup-browser-web', action='store_true', help='Explicit first-run browser setup with a one-time terminal code')
     parser.add_argument('--setup-browser-password', action='store_true', help='Choose a reusable local browser password if not configured')
     parser.add_argument('--reset-browser-password', action='store_true', help='Replace browser password as the local Linux owner')
     pin_options = parser.add_mutually_exclusive_group()
@@ -879,20 +950,23 @@ def main():
     args = parser.parse_args()
     if args.browser_idle_minutes is not None and not 0 <= args.browser_idle_minutes <= 120:
         parser.error('--browser-idle-minutes must be between 0 and 120')
-    if args.reset_browser_password and (args.set_browser_pin or args.browser_mode == 'open'):
+    if args.setup_browser_web and (args.setup_browser_password or args.reset_browser_password or args.set_browser_pin or args.clear_browser_pin or args.browser_mode or args.browser_idle_minutes is not None):
+        parser.error('Use --setup-browser-web alone on an unconfigured device')
+    if args.reset_browser_password and (args.set_browser_pin or args.browser_mode is not None):
         parser.error('Reset restores Personal mode and removes PIN; configure other options separately')
     if not 1 <= args.port <= 65535:
         parser.error('--port must be between 1 and 65535')
-    repo = Repository(args.db)
-    server = create_server(repo, port=args.port)
+    server = create_server(args.db, port=args.port)
+    repo = server.repository
     token_path = credential_path(server.server_port)
     previous_sigterm = signal.getsignal(signal.SIGTERM)
     published = False
     try:
         password_file = browser_password.password_path(token_path)
         server.browser_password_file = password_file
+        server.browser_setup = None
         interactive = sys.stdin.isatty() and sys.stderr.isatty()
-        if (args.setup_browser_password or args.reset_browser_password or args.set_browser_pin or args.clear_browser_pin or args.browser_mode or args.browser_idle_minutes is not None) and not interactive:
+        if (args.setup_browser_web or args.setup_browser_password or args.reset_browser_password or args.set_browser_pin or args.clear_browser_pin or args.browser_mode or args.browser_idle_minutes is not None) and not interactive:
             parser.error('Browser password setup/reset requires an interactive terminal')
         pin_file, mode_file = browser_policy.paths(password_file)
         idle_file = password_file.with_suffix('.idle')
@@ -901,6 +975,9 @@ def main():
         if args.browser_idle_minutes is not None:
             browser_policy.save_idle_minutes(idle_file, args.browser_idle_minutes)
         idle_minutes = browser_policy.load_idle_minutes(idle_file)
+        server.browser_idle_minutes = idle_minutes
+        server.browser_device_name = browser_policy.load_device_name(password_file.with_suffix('.name'))
+        server.browser_dim_minutes = browser_policy.load_dim_minutes(password_file.with_suffix('.dim'))
         # Explicit OS-owner reset is also recovery from an unreadable verifier.
         if not args.reset_browser_password:
             server.browser_password = browser_password.load(password_file)
@@ -909,11 +986,24 @@ def main():
                 server.browser_pin = browser_policy.load_pin(pin_file)
             if server.browser_password is None and (server.browser_pin is not None or server.browser_mode in ('open', 'shared')):
                 raise ValueError('Owner password missing; explicit reset required')
-        if args.reset_browser_password or (server.browser_password is None and interactive):
-            server.browser_password = browser_password.prompt(password_file)
+        throttle_file = password_file.with_suffix('.attempts.json')
         if args.reset_browser_password:
+            # Force the safer mode before replacing any secret; interrupted recovery cannot enable Open mode.
             browser_policy.save_mode(mode_file, 'personal')
             browser_policy.clear_pin(pin_file)
+            server.browser_password = browser_password.prompt_retry(password_file)
+            server.browser_throttle = browser_bootstrap.LoginThrottle.recover(throttle_file)
+        else:
+            try:
+                server.browser_throttle = browser_bootstrap.LoginThrottle(throttle_file)
+            except (OSError, ValueError, TypeError, OverflowError):
+                parser.error('Cannot read private login protection record. Stop OpenRF and use --reset-browser-password as the local OS owner.')
+            if args.setup_browser_web:
+                if server.browser_password is not None:
+                    parser.error('Owner already configured; use My Account or explicit password recovery')
+                server.browser_setup = browser_bootstrap.SetupGrant()
+            elif server.browser_password is None and interactive:
+                server.browser_password = browser_password.prompt_retry(password_file)
         if args.clear_browser_pin:
             browser_policy.clear_pin(pin_file)
         if args.set_browser_pin:
@@ -923,7 +1013,7 @@ def main():
                 raise ValueError('Open mode not confirmed')
             browser_policy.save_mode(mode_file, args.browser_mode)
             server.browser_mode = args.browser_mode
-        if server.browser_password is not None:
+        if server.browser_password is not None or server.browser_setup is not None:
             server.browser_users = browser_users.BrowserUsers(password_file.with_suffix('.users.json'))
             server.browser_sessions = browser_sessions.BrowserSessions(server.server_port, 0 if server.browser_mode == 'open' else idle_minutes * 60)
         publish_token(token_path, server.admin_token)
@@ -937,7 +1027,10 @@ def main():
         print('Valhalla: '+ensure_existing_valhalla(), flush=True)
         print(f'OpenRF v{__version__} — http://localhost:{args.port}')
         print(f'Private database: {repo.path}')
-        if server.browser_password is not None:
+        if server.browser_setup is not None:
+            print('One-time browser setup code (expires in 15 minutes): ' + server.browser_setup.code, flush=True)
+            print(f'Open http://localhost:{args.port}/login to configure the owner.', flush=True)
+        elif server.browser_password is not None:
             print('OpenRF browser mode: ' + server.browser_mode + (' (PIN enabled)' if server.browser_pin is not None else ''), flush=True)
         else:
             print(f'Non-interactive launch without browser password; developer credential file: {token_path}', flush=True)

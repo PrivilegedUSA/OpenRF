@@ -9,3 +9,7 @@ Select any available candidate to select that item in the existing playlist, the
 ## Completion gates
 
 Native poll publication and authenticated per-guest voting, scoped remote controls with host approval/revocation and no exposure of administration, durable movie library/queue and system-wide priority audio, actual multi-phone HTTPS board and HDMI/projector tests, Pi resource testing. Keep individual phone streaming, synchronized playback and automatic transcoding deferred pending hardware performance. Track essential gaps in [Feature Completion & Integration](FEATURE_COMPLETION_PLAN.md).
+
+## F3 authenticated voting
+
+For the new persistent paired-identity poll workflow, see [Community F3](COMMUNITY.md#f3--polls-and-movie-night-v03180). The original board ballot instructions above remain the legacy alternative.

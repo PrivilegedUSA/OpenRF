@@ -64,7 +64,7 @@ def _runtime_fd(parent: Path) -> int:
     return fd
 
 
-def publish_token(path: Path, token: str) -> None:
+def publish_token(path: Path, token: str, *, durable: bool = False) -> None:
     """Atomically replace a credential inside a verified private directory."""
     parent = path.parent
     parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -77,7 +77,12 @@ def publish_token(path: Path, token: str) -> None:
         created = True
         with os.fdopen(fd, 'w', encoding='ascii') as file:
             file.write(token + '\n')
+            if durable:
+                file.flush()
+                os.fsync(file.fileno())
         os.replace(name, path.name, src_dir_fd=directory, dst_dir_fd=directory)
+        if durable:
+            os.fsync(directory)
     finally:
         try:
             if created:

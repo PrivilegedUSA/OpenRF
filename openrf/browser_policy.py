@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import getpass
+import json
 import os
 import stat
 import warnings
@@ -15,7 +16,7 @@ def paths(password_file: Path) -> tuple[Path, Path]:
     return password_file.with_suffix('.pin.json'), password_file.with_suffix('.mode')
 
 
-def _load_private_record(path: Path, default: bytes) -> bytes:
+def _load_private_record(path: Path, default: bytes | None, *, max_bytes: int = 16) -> bytes | None:
     try:
         directory = _runtime_fd(path.parent)
     except FileNotFoundError:
@@ -27,9 +28,9 @@ def _load_private_record(path: Path, default: bytes) -> bytes:
             return default
         with os.fdopen(fd, 'rb') as stream:
             info = os.fstat(stream.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077 or info.st_size > 16:
+            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077 or info.st_size > max_bytes:
                 raise PermissionError('Browser mode record must be private and regular')
-            value = stream.read(17)
+            value = stream.read(max_bytes + 1)
         return value
     finally:
         os.close(directory)
@@ -58,7 +59,7 @@ def save_idle_minutes(path: Path, minutes: int) -> None:
 def save_mode(path: Path, mode: str) -> None:
     if mode not in ('personal', 'open', 'shared'):
         raise ValueError('Unsupported browser mode')
-    publish_token(path, mode)
+    publish_token(path, mode, durable=True)
 
 
 def is_pin(value: str) -> bool:
@@ -102,7 +103,32 @@ def clear_pin(path: Path) -> None:
     try:
         try:
             os.unlink(path.name, dir_fd=directory)
+            os.fsync(directory)
         except FileNotFoundError:
             pass
     finally:
         os.close(directory)
+
+
+def validate_device_name(name: str) -> str:
+    if not isinstance(name, str) or not 1 <= len(name) <= 48 or name != name.strip() or not all(c.isprintable() for c in name):
+        raise ValueError('Choose a device name of 1–48 printable characters, without surrounding spaces')
+    return name
+
+
+def load_device_name(path: Path) -> str:
+    raw = _load_private_record(path, b'"OpenRF"\n', max_bytes=600)
+    if not raw.endswith(b'\n'):
+        raise ValueError('Invalid device name record')
+    return validate_device_name(json.loads(raw))
+
+
+def save_device_name(path: Path, name: str) -> None:
+    publish_token(path, json.dumps(validate_device_name(name), ensure_ascii=True))
+
+
+def load_dim_minutes(path: Path) -> int:
+    value = _load_private_record(path, b'0\n')
+    if not value.endswith(b'\n') or not value[:-1].isdigit() or not 0 <= int(value[:-1]) <= 120:
+        raise ValueError('Invalid lock-screen dim timeout')
+    return int(value[:-1])

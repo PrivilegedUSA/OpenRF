@@ -1,0 +1,846 @@
+{
+  "baseline": "0.3.164",
+  "records": [
+    {
+      "id": "F01",
+      "phase": "0, Security",
+      "title": "Owner authentication, lock, recovery",
+      "status": "partial",
+      "batch": "B",
+      "sources": [
+        "openrf/server.py",
+        "openrf/browser_policy.py",
+        "openrf/browser_password.py",
+        "openrf/browser_sessions.py",
+        "openrf/browser_users.py",
+        "openrf/local_auth.py",
+        "openrf/static/owner-lock.js",
+        "openrf/browser_bootstrap.py"
+      ],
+      "observed": "Loopback owner gate, role-bound sessions, keypad and graphical policy; v0.3.166 adds OS-authorized one-time browser provisioning, persistent per-category throttle, and OS-owner recovery.",
+      "acceptance": "Initial B implementation delivered in v0.3.166; independent review, native kiosk/bootstrap and physical controls, full browser acceptance, low-entropy verifier protection and residual recovery/lock surface checks remain.",
+      "pages": [
+        "settings"
+      ],
+      "routes": [
+        "system"
+      ]
+    },
+    {
+      "id": "F02",
+      "phase": "0, 7, Security",
+      "title": "Restricted accounts and guest service isolation",
+      "status": "partial",
+      "batch": "C",
+      "sources": [
+        "openrf/browser_users.py",
+        "openrf/survival_sharing.py",
+        "openrf/survival_guest_portal.py",
+        "openrf/survival_tls.py",
+        "openrf/survival_guest_board.py",
+        "openrf/guest_pairing.py",
+        "docs/GUEST_PAIRING.md"
+      ],
+      "observed": "Restricted local profiles have no owner API access; separate temporary guest sharing and board. v0.3.167 adds isolated HTTPS pairing, durable hashed participant credentials and revocation, and self-profile-only grant/API. v0.3.168 adds persistent per-address TLS, suspend/resume, revoke-all, forget, browser logout and separate authorization storage. v0.3.169 adds public-only certificate export, stopped-only certificate reset with global revocation and same-identity key recovery.",
+      "acceptance": "Separate durable participant identities/grants and revocation, authenticated guest-only API, cross-role and cross-listener negative tests, trusted HTTPS pairing; no owner data in guest exports. Initial C1 tests cover cross-listener credentials and restart; C2 loopback tests cover persistent certificate trust, grant lifecycle and content rollback; C3 tests exercise lost-key invalidation and rotation; full OS snapshot recovery, mobile trust enrollment and real mobile acceptance remain open.",
+      "pages": [],
+      "routes": [
+        "library"
+      ]
+    },
+    {
+      "id": "F03",
+      "phase": "0, 15",
+      "title": "Backup, restore, encryption and updates",
+      "status": "partial",
+      "batch": "D",
+      "sources": [
+        "openrf/local_backup.py",
+        "openrf/local_recovery.py",
+        "openrf/local_backup_crypto.py",
+        "openrf/local_auth.py",
+        "openrf/restore.py",
+        "tools/offline_release.py",
+        "openrf/local_restore.py",
+        "tools/trusted_release.py"
+      ],
+      "observed": "Stopped-app archive; isolated recovery; encrypted optional archive and signed release staging. v0.3.170 adds read-only exact inventory, receipt, hashes, permissions and SQLite revalidation. v0.3.171 adds explicit reviewed main-database replacement and rollback with durable private safety copies, exact schema match, and launcher locking before initialization. v0.3.172 validates encrypted outer archive recovery and separately authenticates the inner Vault. v0.3.173 adds persistent independently pinned Ed25519 trust, locked monotonic staging and same-version digest protection.",
+      "acceptance": "D1 rehearsal, scoped D2 main-database replacement/rollback, D3 Vault recovery checks and D4 operator-pinned verified staging delivered; no automatic overwrite or multi-store transaction. Linked-store migration, official signing/key rotation and installer enforcement/rollback remain open. Real storage, independent review and operational acceptance remain open.",
+      "pages": [],
+      "routes": [
+        "deletions"
+      ]
+    },
+    {
+      "id": "F04",
+      "phase": "0, 15",
+      "title": "Shell, browser, diagnostics and packaging",
+      "status": "partial",
+      "batch": "R",
+      "sources": [
+        "openrf/static/app-settings.js",
+        "openrf/static/feature-search.js",
+        "openrf/static/overview-layout.js",
+        "openrf/static/browser-workspace.js",
+        "openrf/device_diagnostics.py",
+        "openrf/optional_features.py",
+        "openrf/storage_inventory.py"
+      ],
+      "observed": "Feature directory, dashboard, self-test, restricted browser and optional Electron shell.",
+      "acceptance": "Authenticated browser journeys including navigation, resource limits, accessibility, offline startup and safe cleanup; reproducible packaging and upgrade; native kiosk acceptance in Phase 21.",
+      "pages": [
+        "overview",
+        "browser"
+      ],
+      "routes": []
+    },
+    {
+      "id": "F05",
+      "phase": "0, 17",
+      "title": "Observations, sessions and investigation exports",
+      "status": "partial",
+      "batch": "Q",
+      "sources": [
+        "openrf/storage.py",
+        "openrf/reports.py",
+        "openrf/static/history-analysis.js",
+        "openrf/static/survey_map.js",
+        "openrf/static/investigations-workspace.mjs"
+      ],
+      "observed": "Private local records, survey maps and export paths.",
+      "acceptance": "Round-trip create/search/link/export/delete; preserve receiver vs source provenance and invalid/stale evidence; no guest leakage; test large histories.",
+      "pages": [
+        "scanner",
+        "sessions",
+        "discoveries"
+      ],
+      "routes": [
+        "survey"
+      ]
+    },
+    {
+      "id": "F06",
+      "phase": "0, 3",
+      "title": "Wireless and local network discovery",
+      "status": "partial",
+      "batch": "Q",
+      "sources": [
+        "openrf/drivers/wifi_nmcli.py",
+        "openrf/drivers/ble_bluez.py",
+        "openrf/network_inventory.py",
+        "openrf/network_diagnostics.py",
+        "openrf/network_history.py",
+        "openrf/wireless_channels.py",
+        "openrf/bluetooth_files.py"
+      ],
+      "observed": "Explicit Linux-visible inventory, channel analysis, diagnostics and history. Explicit Bluetooth file sharing is a separate optional local path.",
+      "acceptance": "Verify no-hardware/unavailable states, time bounds, disconnect, history opt-in; test compatible USB Wi-Fi/BLE on Pi, no Windows monitor-mode claim. Validate authorized file transfer, size limits and cancellation.",
+      "pages": [],
+      "routes": [
+        "network",
+        "bluetooth"
+      ]
+    },
+    {
+      "id": "F07",
+      "phase": "0, 4, 5",
+      "title": "Maps, routing, GNSS and offline navigation",
+      "status": "partial",
+      "batch": "P",
+      "sources": [
+        "openrf/navigation.py",
+        "openrf/routing.py",
+        "openrf/gnss.py",
+        "openrf/offline_maps.py",
+        "openrf/vector_maps.py",
+        "openrf/offline_navigation_readiness.py",
+        "openrf/static/navigation.js"
+      ],
+      "observed": "Local map data and explicit providers, route review/follow and GPSd bridge.",
+      "acceptance": "Disconnected real regional routing with installed data, route failure/recovery, downloaded map provenance, stale GPS, re-route and camera overlay uncertainty; verify walking route usability.",
+      "pages": [
+        "map",
+        "trips"
+      ],
+      "routes": [
+        "maps",
+        "navigation"
+      ]
+    },
+    {
+      "id": "F08",
+      "phase": "0, 4",
+      "title": "Camera and cellular reference catalogs",
+      "status": "partial",
+      "batch": "P",
+      "sources": [
+        "openrf/camera_catalog.py",
+        "openrf/camera_jobs.py",
+        "openrf/national_alpr.py",
+        "openrf/national_traffic.py",
+        "openrf/cellular_catalog.py",
+        "openrf/fcc_coverage.py",
+        "openrf/coverage_nationwide.py"
+      ],
+      "observed": "Explicit imports and reference datasets, coverage compiler; not live detections.",
+      "acceptance": "Interrupt/resume imports and verify integrity, source/date and attribution, large nationwide DB workload, actual availability of datasets, no guaranteed route avoidance.",
+      "pages": [],
+      "routes": [
+        "cameras",
+        "cellular"
+      ]
+    },
+    {
+      "id": "F09",
+      "phase": "1, 16",
+      "title": "Offline calculators and field estimates",
+      "status": "core",
+      "batch": "R",
+      "sources": [
+        "openrf/static/field-calculations.js",
+        "openrf/static/field-toolkit.js",
+        "openrf/gnss.py",
+        "openrf/terrain_hgt.py"
+      ],
+      "observed": "Offline standard/scientific, conversions, camping, construction and natural-building calculations with bounded estimate scope.",
+      "acceptance": "Independent numerical/unit fixtures and touch UI; reject impossible inputs, preserve estimate warnings; physical compass/material verification separate.",
+      "pages": [
+        "field-toolkit"
+      ],
+      "routes": []
+    },
+    {
+      "id": "F10",
+      "phase": "2",
+      "title": "Field Journal",
+      "status": "core",
+      "batch": "R",
+      "sources": [
+        "openrf/field_journal.py",
+        "openrf/journal_links.py",
+        "openrf/journal_export.py",
+        "openrf/static/field-journal.js"
+      ],
+      "observed": "Private local entries, links, bounded media, map and explicit export.",
+      "acceptance": "Offline end-to-end create/attach/link/export/reopen/delete, no path escape, backup recovery and physical audio/photo capture.",
+      "pages": [
+        "field-journal"
+      ],
+      "routes": [
+        "journal"
+      ]
+    },
+    {
+      "id": "F11",
+      "phase": "4",
+      "title": "Map Intelligence reference layers",
+      "status": "partial",
+      "batch": "P",
+      "sources": [
+        "openrf/map_intelligence.py",
+        "openrf/map_intelligence_status.py",
+        "openrf/map_hazards.py",
+        "openrf/offline_trails.py",
+        "openrf/terrain_hgt.py",
+        "openrf/static/map-intelligence.js"
+      ],
+      "observed": "Offline imports and source status across hazard/facility/reference layers and trails.",
+      "acceptance": "Show missing/stale source distinctly; validate representative data and offline trail downloads; automatic feeds separately authorized, no live claim from snapshots.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F12",
+      "phase": "5",
+      "title": "Offline Area Manager",
+      "status": "partial",
+      "batch": "P",
+      "sources": [
+        "openrf/offline_area_manager.py",
+        "openrf/area_region_presets.py",
+        "openrf/map_areas.py",
+        "openrf/regional_raster_update.py",
+        "openrf/area_readiness.py"
+      ],
+      "observed": "Area manifests, estimates, resumable regional raster work and readiness reports.",
+      "acceptance": "Full regional acquisition/resume/cancel/integrity and deletion without harming other packs; offline launch, disk exhaustion, no false readiness.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F13",
+      "phase": "6",
+      "title": "Radio propagation",
+      "status": "core",
+      "batch": "Q",
+      "sources": [
+        "openrf/radio_propagation.py",
+        "openrf/route_elevation.py",
+        "openrf/terrain_hgt.py"
+      ],
+      "observed": "Terrain, line-of-sight and modeled link-budget tools, not measured coverage.",
+      "acceptance": "Cross-check numerical fixtures and missing terrain; distinguish modeled vs surveyed values, field comparisons later.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F14",
+      "phase": "7",
+      "title": "Hotspot, sharing and local networking",
+      "status": "partial",
+      "batch": "C",
+      "sources": [
+        "openrf/field_hotspot.py",
+        "openrf/field_network.py",
+        "openrf/wifi_halow.py",
+        "openrf/halow_diagnostics.py",
+        "openrf/survival_peer_sync.py",
+        "openrf/survival_guest_zim.py",
+        "openrf/guest_pairing.py"
+      ],
+      "observed": "Explicit AP control/readiness, sharing and manual peer-copy foundations. v0.3.167 adds explicitly started participant-only HTTPS listener, reusing bounded guest connection handling; legacy library mode separate.",
+      "acceptance": "Actual guest isolation, authenticated access and constrained resource use on LAN; native AP/HaLow/relay and mesh failover Phase 21, no promise of multi-hop reach.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F15",
+      "phase": "8, 16",
+      "title": "Automation, inventory, calendar and trip reminders",
+      "status": "partial",
+      "batch": "K",
+      "sources": [
+        "openrf/automation.py",
+        "openrf/automation_scheduler.py",
+        "openrf/automation_notifications.py",
+        "openrf/supply_inventory.py",
+        "openrf/field_schedule.py",
+        "openrf/trip_planning.py"
+      ],
+      "observed": "Armed storage checks, persistent local reminders and overdue monitoring.",
+      "acceptance": "Reliable scheduling through restart, sleep/time changes, duplicate suppression and cancellation; link trip/calendar/inventory notifications, explicit device-off limits.",
+      "pages": [],
+      "routes": [
+        "automation"
+      ]
+    },
+    {
+      "id": "F16",
+      "phase": "9",
+      "title": "Personal Vault",
+      "status": "partial",
+      "batch": "D",
+      "sources": [
+        "openrf/personal_vault.py",
+        "openrf/vault_crypto.py",
+        "openrf/vault_records.py",
+        "openrf/vault_recovery.py"
+      ],
+      "observed": "Experimental encrypted private records and recovery/rotation. v0.3.172 adds offline backup authentication, strict schema checks and comparison of independently encrypted recovered records; disposable outer archive recovery and rotation tested.",
+      "acceptance": "D3 scoped software checks delivered; independent crypto/security review, rendered-browser and native ARM64/Pi testing, storage durability, KDF calibration and operational acceptance remain open. No freshness or rollback guarantee, no full-disk encryption; disposable data only.",
+      "pages": [],
+      "routes": [
+        "vault"
+      ]
+    },
+    {
+      "id": "F17",
+      "phase": "10",
+      "title": "Satellite and digital radio",
+      "status": "blocked",
+      "batch": "N",
+      "sources": [
+        "openrf/satellite_orbit.py",
+        "openrf/satellite_passes.py",
+        "openrf/digital_telemetry.py",
+        "openrf/satellite_text.py",
+        "openrf/satellite_queue.py",
+        "openrf/satellite_checkin.py",
+        "openrf/satellite_gateway.py",
+        "openrf/satellite_cost.py"
+      ],
+      "observed": "Optional SGP4, historical decoder and candidate SBD codec, local draft queue and manual handoff.",
+      "acceptance": "Validate offline engine against known reference; transport adapter with simulated acknowledgments, explicit cost/authorization; real compatible modem/service and RF Phase 21, not monitored SOS.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F18",
+      "phase": "11",
+      "title": "Device ecosystem and Pocket",
+      "status": "partial",
+      "batch": "J",
+      "sources": [
+        "openrf/device_profile.py",
+        "openrf/device_peers.py",
+        "openrf/device_messages.py",
+        "openrf/device_sync.py",
+        "openrf/device_sensors.py"
+      ],
+      "observed": "Local profiles, manual peer cards, pair-key envelopes and historical exchange; not discovery or verified delivery.",
+      "acceptance": "Authenticated opt-in pairing, replay/duplicate rejection, transport and restart-safe queue; distinguish manual transfer and receipt; real Pocket compatibility later.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F19",
+      "phase": "12",
+      "title": "Hardware and sensors",
+      "status": "blocked",
+      "batch": "N",
+      "sources": [
+        "openrf/hardware.py",
+        "openrf/hardware_manager.py",
+        "openrf/sensor_connections.py",
+        "openrf/drivers/expansion.py",
+        "openrf/thermal_serial.py",
+        "openrf/hazard_serial.py",
+        "openrf/power_serial.py",
+        "openrf/hardware_validation.py"
+      ],
+      "observed": "Optional typed drivers and telemetry readers, no hardware implied by inventory.",
+      "acceptance": "Capability negotiation, valid/stale/error units/timestamps, safe disconnect and mocked failures; actual sensors, calibration, power and firmware Phase 21.",
+      "pages": [
+        "hardware"
+      ],
+      "routes": [
+        "hardware"
+      ]
+    },
+    {
+      "id": "F20",
+      "phase": "12",
+      "title": "Universal remote and device control",
+      "status": "blocked",
+      "batch": "N",
+      "sources": [
+        "openrf/remote_profiles.py",
+        "openrf/remote_layouts.py",
+        "openrf/ir_remote.py",
+        "openrf/subghz_pairing.py",
+        "openrf/garage_gate.py",
+        "openrf/smart_home.py",
+        "openrf/external_controller.py",
+        "openrf/wireless_remote.py"
+      ],
+      "observed": "Profiles and selected authorized bridge/control scaffolding.",
+      "acceptance": "Owned equipment only; validate explicit pairing and confirmations, fail-safe timeouts and no replay/bypass; actual manufacturer-compatible hardware and safety acceptance later.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F21",
+      "phase": "13",
+      "title": "Vehicle diagnostics",
+      "status": "partial",
+      "batch": "O",
+      "sources": [
+        "openrf/vehicle_diagnostics/protocol.py",
+        "openrf/vehicle_diagnostics/usb.py",
+        "openrf/vehicle_diagnostics/wireless.py",
+        "openrf/vehicle_diagnostics/history.py",
+        "openrf/static/vehicle-garage.js"
+      ],
+      "observed": "Native read-only OBD foundation, configured probes, bounded samples/history.",
+      "acceptance": "Continuous bounded sampling, VIN/multi-frame and reference coverage where supported, reconnect and private export; actual ELM/vehicle compatibility and safety gates.",
+      "pages": [
+        "vehicle"
+      ],
+      "routes": []
+    },
+    {
+      "id": "F22",
+      "phase": "14",
+      "title": "Animal tracking and RoamRF",
+      "status": "partial",
+      "batch": "O",
+      "sources": [
+        "openrf/animal_tracking/positions.py",
+        "openrf/animal_tracking/direct_wifi.py",
+        "openrf/animal_tracking/gateway.py",
+        "openrf/animal_tracking/zones.py",
+        "openrf/static/animal-tracking.js",
+        "openrf/static/animal-map.js"
+      ],
+      "observed": "Native animal data and map layer; manual/polling gateway and safe-zone records.",
+      "acceptance": "Authorized automatic transport with stale/fix provenance and duplicate handling, alerts and map focus, compatible RoamRF exchange; collar firmware and field tests Phase 21.",
+      "pages": [
+        "animal-tracking"
+      ],
+      "routes": [
+        "animals"
+      ]
+    },
+    {
+      "id": "F23",
+      "phase": "15",
+      "title": "Platform storage, search and extensibility",
+      "status": "partial",
+      "batch": "R",
+      "sources": [
+        "openrf/record_search.py",
+        "openrf/storage_inventory.py",
+        "openrf/coverage_manage.py",
+        "openrf/drivers/sdk.py",
+        "openrf/static/feature-search.js"
+      ],
+      "observed": "Bounded private search, storage inventory and experimental source-level SDK.",
+      "acceptance": "Resource and permission regression, real large-data workloads and explicit cleanup; external runtime SDK support deferred until safe boundary defined.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F24",
+      "phase": "16",
+      "title": "Local media and audio arbitration",
+      "status": "partial",
+      "batch": "L",
+      "sources": [
+        "openrf/static/field-media.js"
+      ],
+      "observed": "Browser-local file queue, explicit re-selection; no server media library.",
+      "acceptance": "Durable authorized local media catalog, offline playback/error handling, priority audio and no private media exposed to guests; actual codec/device tests.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F25",
+      "phase": "16",
+      "title": "Emergency Medical ID and readiness",
+      "status": "partial",
+      "batch": "K",
+      "sources": [
+        "openrf/medical_id.py",
+        "openrf/emergency_dashboard.py",
+        "openrf/emergency_protocol.py",
+        "openrf/emergency_sos.py",
+        "openrf/emergency_packs.py",
+        "openrf/emergency_backup.py"
+      ],
+      "observed": "Local opt-in Medical ID and emergency readiness/records, not monitored dispatch.",
+      "acceptance": "Validate privacy defaults, limited emergency view and revocation; verify local alerts and backup recovery; distinguish sent/queued and no emergency-service guarantee.",
+      "pages": [
+        "emergency"
+      ],
+      "routes": [
+        "emergency"
+      ]
+    },
+    {
+      "id": "F26",
+      "phase": "16",
+      "title": "NOAA/SAME weather warnings",
+      "status": "partial",
+      "batch": "L",
+      "sources": [
+        "openrf/weather_same.py",
+        "openrf/radio.py",
+        "openrf/static/weather-same.js"
+      ],
+      "observed": "Bounded local RTL-FM audio sample and experimental decode, no continuous monitor.",
+      "acceptance": "Long-running receive lifecycle with synthetic known frames, stale/error visibility and audio arbitration; actual NOAA receiver and alarm audibility later.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F27",
+      "phase": "0, 16",
+      "title": "Weather, storm/fire and tide references",
+      "status": "partial",
+      "batch": "L",
+      "sources": [
+        "openrf/weather.py",
+        "openrf/weather_recording.py",
+        "openrf/weather_ecowitt.py",
+        "openrf/weather_serial.py",
+        "openrf/tide_tables.py",
+        "openrf/static/weather-storm.js",
+        "openrf/static/weather-tides.js"
+      ],
+      "observed": "Compatible readings and sessions, on-demand estimates, explicit NOAA station-year downloads.",
+      "acceptance": "Background source-age checks, offline tide cache/station and timezone accuracy, validation against published fixtures; no automatic official warning or navigation safety claim.",
+      "pages": [
+        "weather"
+      ],
+      "routes": [
+        "weather"
+      ]
+    },
+    {
+      "id": "F28",
+      "phase": "0, 17",
+      "title": "SDR, spectrum and radio receiver",
+      "status": "partial",
+      "batch": "Q",
+      "sources": [
+        "openrf/sdr.py",
+        "openrf/sdr_capture.py",
+        "openrf/sdr_survey.py",
+        "openrf/radio.py",
+        "openrf/static/spectrum-analysis.js",
+        "openrf/static/sdr-history.js"
+      ],
+      "observed": "Bounded rtl_power sweeps and rtl_fm clips; saved baseline comparison and observer location association.",
+      "acceptance": "Receiver identity, units, settings and comparable measurements, cancellation/restart and calibrated hardware checks; no inferred range/direction.",
+      "pages": [
+        "spectrum",
+        "radio"
+      ],
+      "routes": [
+        "sdr",
+        "radio"
+      ]
+    },
+    {
+      "id": "F29",
+      "phase": "17",
+      "title": "Bearing, unwanted tracker and Remote ID",
+      "status": "partial",
+      "batch": "Q",
+      "sources": [
+        "openrf/static/rf-bearing.js",
+        "openrf/static/tracker-safety.js",
+        "openrf/static/drone-remote-id.js",
+        "openrf/drivers/drone_remote_id.py"
+      ],
+      "observed": "Manual authorized beacon bearings, temporary aggregate tracker-marker review, aircraft-only cached sample.",
+      "acceptance": "Validate uncertainty and stale state, authorized fixed beacon and compatible receive hardware, privacy limits and no tracking identities; no safety guarantee.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F30",
+      "phase": "0, 17",
+      "title": "Ham radio, Winlink and study",
+      "status": "partial",
+      "batch": "M",
+      "sources": [
+        "openrf/ham_native.py",
+        "openrf/ham_operating.py",
+        "openrf/ham_cat.py",
+        "openrf/ham_aprs.py",
+        "openrf/ham_logbook.py",
+        "openrf/winlink_mail.py",
+        "openrf/static/ham-study.js"
+      ],
+      "observed": "Operating plans, optional CAT/APRS paths, local log and manual Pat handoff, sample study and pool import.",
+      "acceptance": "Complete permitted official pool distribution/versioning; real Pat local handoff/receipt with explicit send, authorized bench PTT/interlocks and receive/audio test; no license or transmission assumption.",
+      "pages": [
+        "hamradio"
+      ],
+      "routes": []
+    },
+    {
+      "id": "F31",
+      "phase": "0, 11, 18",
+      "title": "Mesh messaging and histories",
+      "status": "partial",
+      "batch": "J",
+      "sources": [
+        "openrf/mesh.py",
+        "openrf/meshcore_radio.py",
+        "openrf/reticulum_lan.py",
+        "openrf/mesh_history.py",
+        "openrf/reticulum_history.py",
+        "openrf/mesh_dashboard.py",
+        "openrf/public_mesh.py"
+      ],
+      "observed": "Separate optional transport managers and local histories/public directories.",
+      "acceptance": "Test lifecycle, restart, addressing and receipt semantics, bounded queues, reconnect and explicit gateways; real radios and Pocket interoperability later.",
+      "pages": [
+        "messages",
+        "meshcore",
+        "reticulum",
+        "mesh-network"
+      ],
+      "routes": [
+        "mesh"
+      ]
+    },
+    {
+      "id": "F32",
+      "phase": "18",
+      "title": "Team check-ins and location sharing",
+      "status": "partial",
+      "batch": "I",
+      "sources": [
+        "openrf/static/team-checkins.js",
+        "openrf/trip_planning.py"
+      ],
+      "observed": "Local temporary consent-scoped check-in board without identity or transport.",
+      "acceptance": "Authenticated event/team members, explicit consent expiry/revoke, queue/resync and stale labels; no continuous tracking by default.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F33",
+      "phase": "18",
+      "title": "Local voice/video and rooms",
+      "status": "partial",
+      "batch": "I",
+      "sources": [
+        "openrf/static/local-voice.js"
+      ],
+      "observed": "WebRTC with manual signaling and private small room exchanges.",
+      "acceptance": "Authenticated local invitations and signaling, disconnect/leave cleanup, actual media across two devices, secure context and permission denial; no cloud signaling requirement.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F34",
+      "phase": "18",
+      "title": "Offline speech, voice commands, translation",
+      "status": "partial",
+      "batch": "L",
+      "sources": [
+        "openrf/offline_speech.py",
+        "openrf/offline_translation.py",
+        "openrf/static/offline-speech.js",
+        "openrf/static/offline-translation.js"
+      ],
+      "observed": "Optional local CLIs and bounded manual flows, no proven native inference.",
+      "acceptance": "Validated local pack/model install, disconnected inference, microphone/speaker permissions, reviewed commands and native audio arbitration; no cloud fallback.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F35",
+      "phase": "0, 7",
+      "title": "Survival Library, education and AI",
+      "status": "partial",
+      "batch": "L",
+      "sources": [
+        "openrf/survival_kiwix.py",
+        "openrf/kiwix_isolation.py",
+        "openrf/survival_library.py",
+        "openrf/survival_models.py",
+        "openrf/survival_ai.py",
+        "openrf/survival_education.py",
+        "openrf/survival_documents.py"
+      ],
+      "observed": "Local library/optional readers, model and education integrations.",
+      "acceptance": "Resolve native isolation or disable unsafe path; explicit model/pack install and disconnected reading/inference, no cloud fallback or resource starvation.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F36",
+      "phase": "0",
+      "title": "Surveillance and recording",
+      "status": "blocked",
+      "batch": "N",
+      "sources": [
+        "openrf/surveillance.py",
+        "openrf/surveillance_recording.py",
+        "openrf/surveillance_motion.py",
+        "openrf/surveillance_live_motion.py",
+        "openrf/surveillance_schedules.py"
+      ],
+      "observed": "Private compatible camera preview, motion clips and scheduling paths.",
+      "acceptance": "Authorized devices, restart and storage limits, stop/release and event timestamps; real camera/codec and motion validation later.",
+      "pages": [
+        "surveillance"
+      ],
+      "routes": [
+        "surveillance"
+      ]
+    },
+    {
+      "id": "F37",
+      "phase": "19",
+      "title": "Camp album, movie polls and games",
+      "status": "partial",
+      "batch": "F",
+      "sources": [
+        "openrf/static/camp-album.js",
+        "openrf/static/field-media.js",
+        "openrf/static/camp-games.js",
+        "openrf/community_media.py",
+        "openrf/guest_pairing.py",
+        "openrf/community_albums.py",
+        "openrf/community_games.py"
+      ],
+      "observed": "Temporary host-reviewed album, manual movie ballot exchange, board-game rules and manual message exchange. F1 v0.3.178 adds persistent host-reviewed Community post photo attachments with optional JPEG/PNG decode, metadata-stripped JPEG copies, authenticated upload/read/delete, bounded quotas and retention cascade. F2 v0.3.179 adds persistent shared albums with author-controlled contributions, approved-photo references, creator/host removal and manual browser slideshows. F3 v0.3.180 adds host-published persistent polls, one changeable ballot per paired identity and movie candidate publication from Media. F4 v0.3.181 adds bounded authenticated player invitations, consent and manual ORF1 handoff; no automated move transport.",
+      "acceptance": "F1 loopback tests cover photo permission checks, pending visibility, sanitization, persistence, browser multipart upload and deletion/retention; F2 initial album and slideshow implementation requires real mobile usability acceptance; timed playback, video, media backup/export, physical per-identity ballot and host playback acceptance, scoped guest remote controls, invitation usability, authenticated move transport, state/resync, emergency priority and real phone/Pi acceptance remain open; preserve offline standalone tools.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F38",
+      "phase": "19, Community",
+      "title": "Community feed and private messages",
+      "status": "partial",
+      "batch": "E",
+      "sources": [
+        "openrf/survival_guest_board.py",
+        "openrf/survival_guest_portal.py",
+        "openrf/browser_users.py",
+        "openrf/static/camp-games.js",
+        "openrf/community.py",
+        "openrf/guest_pairing.py",
+        "openrf/static/survival-library.js",
+        "docs/COMMUNITY.md",
+        "tests/test_community_v174.py",
+        "tests/test_community_v175.py",
+        "openrf/community_management.py",
+        "openrf/static/community-management.js",
+        "tools/frontend_html/page-community.html",
+        "tests/test_community_v177.py"
+      ],
+      "observed": "E1 v0.3.174 adds persistent text posts, explicit per-participant grants and per-session enable, author-only deletion, host moderation, bounded paging and safe browser/API rendering on the isolated HTTPS participant service. E2 v0.3.175 adds bounded comments, per-participant reactions, author post editing, and host comment removal. E3 v0.3.176 adds participant-scoped direct messages, bilateral send blocking and explicit recipient reports for host moderation. E4 v0.3.177 adds a dedicated owner page, shared-only JSON export and paused-only previewed transactional retention.",
+      "acceptance": "E1 live loopback tests cover access, authorship, persistence, paging, limits, deletion and escaping. E2 loopback tests cover additive migration, edits, comment authorization, reactions, restart persistence, cascade and safe forms. E3 loopback tests cover recipient isolation, permission checks, persistence, blocks, reports, quotas and escaped forms. E4 loopback tests cover shared-only export, preview scope and expiry, recent threads and pending report preservation; restorable backup, owner participation, actual device/browser acceptance remain open; no E2EE claim.",
+      "pages": [
+        "community"
+      ],
+      "routes": []
+    },
+    {
+      "id": "F39",
+      "phase": "Community",
+      "title": "Group events and shared hikes",
+      "status": "missing",
+      "batch": "G",
+      "sources": [
+        "openrf/trip_planning.py",
+        "openrf/field_schedule.py",
+        "openrf/static/team-checkins.js",
+        "openrf/static/navigation.js"
+      ],
+      "observed": "Private trip/calendar tools and local check-ins exist; shared event workflow not present.",
+      "acceptance": "Create invitation with route/time/meeting points; RSVP, explicit check-in, shared route download/open, cancellation/reminders, queued sync; self-report distinct from GPS verification.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F40",
+      "phase": "Community",
+      "title": "Guest browser/PWA and native companion",
+      "status": "missing",
+      "batch": "H",
+      "sources": [
+        "openrf/survival_guest_portal.py",
+        "openrf/survival_sharing.py",
+        "openrf/static/feature-search.js"
+      ],
+      "observed": "Temporary guest portal exists; versioned Community guest API, app-like portal and Android/iOS clients not delivered.",
+      "acceptance": "One base with ordinary phones, QR pairing/manual fallback, per-base identities and offline data lifecycle; browser-first; separate native Android/iOS repo and real device acceptance, no radio hardware requirement or WAN promise.",
+      "pages": [],
+      "routes": []
+    },
+    {
+      "id": "F41",
+      "phase": "0, 16, 19",
+      "title": "Explicitly postponed optional expansion",
+      "status": "deferred",
+      "batch": "S",
+      "sources": [
+        "docs/FIELD_EXPANSION_ROADMAP.md",
+        "docs/EXPANSION_ROADMAP.md"
+      ],
+      "observed": "Owner deferred species recognition, general hotspot party games, global operating mode and other listed optional expansion.",
+      "acceptance": "Retain explicit deferrals and owner review; do not silently convert them into prerequisites or remove existing standalone games.",
+      "pages": [],
+      "routes": []
+    }
+  ]
+}

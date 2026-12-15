@@ -1,5 +1,7 @@
 # Third-party components and attributions
 
+- **Pillow**: optional separately installed Python imaging library (Pillow/HPND license; https://pypi.org/project/Pillow/). Used to decode and normalize bounded Community JPEG/PNG uploads. Not bundled; consult upstream license notices including codec dependencies in the installed distribution.
+
 - **python-sgp4**: optional, separately installed MIT-licensed package, https://pypi.org/project/sgp4/ (not bundled). Experimental orbital prediction uses its TLE parser and propagation API; historical reference fixture from its documentation. No orbital catalog redistributed.
 
 - **MeshCore Python Companion SDK:** Optional `meshcore` Python package (official [`meshcore-dev/meshcore_py`](https://github.com/meshcore-dev/meshcore_py), MIT license). Not bundled in OpenRF; operator installs separately in the active Linux Python interpreter. `MeshCore.create_serial()`, contact retrieval, receive events and expected-ACK matching are used only after explicit radio connection. MeshCore Companion firmware is independently installed on compatible hardware; OpenRF does not redistribute it. See `docs/MESHCORE_INTEGRATION_PLAN.md`.

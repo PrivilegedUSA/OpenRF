@@ -17,3 +17,7 @@ ASCII `ORF1 <24 lowercase hex game ID> I <c|t>` invites; `A` accepts; `M <ply> <
 ## Completion gates
 
 Persistent automatic saves, authenticated peer association and transport adapters, direct-only enforcement at the transport layer, deduplicated retry/ack scheduling, resynchronization, emergency traffic prioritization in the scheduler, complete chess adjudication and actual multi-device radio tests remain outstanding. No guest portal changes or new privileges. See [Feature Completion & Integration](FEATURE_COMPLETION_PLAN.md).
+
+## Community invitation coordination (F4)
+
+Use the paired Community portal → Game invitations to privately share a prepared ORF1 invitation with an authorized player and collect consent before importing the code in the recipient game client. The actual board acceptance, moves, acknowledgments, save/resume and recovery are still manual as above. See [Community F4](COMMUNITY.md). The guest browser does not contain the board engine. No radio traffic is automatic.

@@ -367,6 +367,8 @@
     $('share-board').disabled=shareBusy||shareRunning||shareStopping||sharePaused;
     $('share-bulletin').disabled=$('share-board').disabled||!$('share-board').checked;
     $('share-posting').disabled=$('share-bulletin').disabled;
+    $('pair-start').disabled=shareBusy||shareRunning||shareStopping||sharePaused;
+    $('pair-recover-identity').disabled=$('pair-start').disabled;
     $('share-start').disabled=shareBusy||shareRunning||shareStopping||sharePaused||!shareSelected.size;
     $('share-stop').disabled=shareBusy||!(shareRunning||shareStopping||sharePaused);
     $('portable-export').disabled=shareBusy||!shareSelected.size;
@@ -390,18 +392,18 @@
       if(value){const img=document.createElement('img');img.alt='QR code for the temporary guest library address';img.src=value;img.className='survival-share-qr';holder.append(img);}
     }
     holder.hidden=!value;
-    note.textContent=data?.state==='running'?(/^https?:\/\/127\./.test(data.url||'')?'Loopback address: only this device can open it. Select a LAN address for phones.':(value?'Scan with a phone on the same trusted Wi-Fi. The username and password are still required.':'QR unavailable; enter the guest address manually.')):'';
+    note.textContent=data?.state==='running'?(/^https?:\/\/127\./.test(data.url||'')?'Loopback address: only this device can open it. Select a LAN address for phones.':(value?(data.mode==='pairing'?'Scan with a phone on the same trusted Wi-Fi. Verify the certificate, then enter the invitation or participant key.':'Scan with a phone on the same trusted Wi-Fi. The username and password are still required.'):'QR unavailable; enter the guest address manually.')):'';
   }
   function clearShareConnection(){
     $('share-board-status').replaceChildren();$('share-board-status').hidden=true;$('share-connection').hidden=true;$('share-password').textContent='';$('share-url').textContent='';$('share-security').textContent='';$('share-fingerprint').textContent='';renderShareQr(null);
   }
   function renderShare(data){
     shareRunning=data.state==='running';shareStopping=data.state==='stopping';sharePaused=data.state==='paused';$('share-connection').hidden=!shareRunning;
-    $('share-url').textContent=shareRunning?data.url:'';$('share-password').textContent=shareRunning?data.password:'';renderShareQr(data);
+    $('share-url').textContent=shareRunning?data.url:'';$('share-basic').hidden=data.mode==='pairing';$('share-password').textContent=shareRunning&&data.mode!=='pairing'?data.password:'';renderShareQr(data);
     const tls=shareRunning&&data.transport==='https';
     $('share-security').textContent=shareRunning?(tls?'HTTPS: self-signed certificate. Compare the guest device certificate SHA-256 fingerprint with the host value using a trusted local display before entering the password. Do not proceed if it differs or cannot be inspected.':'HTTP: unencrypted. Password and content are visible to network observers.') : '';
-    $('share-fingerprint').textContent=tls?'Certificate SHA-256: '+(data.certificate_sha256||'Unavailable — do not connect'):'';
-    const boardHolder=$('share-board-status');boardHolder.replaceChildren();boardHolder.hidden=!shareRunning||!data.board;
+    $('share-fingerprint').textContent=tls?(data.certificate_persistent?'Persistent certificate SHA-256 (same address): ':'Certificate SHA-256: ')+(data.certificate_sha256||'Unavailable — do not connect'):'';
+    const boardHolder=$('share-board-status');boardHolder.replaceChildren();boardHolder.hidden=!shareRunning||!(data.board||data.pairing);
     if(shareRunning&&data.board){
       const board=data.board,heading=document.createElement('strong');heading.textContent='Shared bulletin board (session only)';boardHolder.append(heading);
       const notice=document.createElement('p');notice.textContent='Host notice: '+board.bulletin;boardHolder.append(notice);
@@ -415,8 +417,40 @@
       }
       for(const item of board.messages||[]){const row=document.createElement('p');row.textContent=`Guest (unverified) · ${item.time}: ${item.text}`;boardHolder.append(row);if(typeof board.session_id==='string'&&typeof item.id==='string')boardHolder.append(makeButton('Remove message',()=>moderate('remove',item.id,'Remove this guest message from the board?')));}
     }
+    if(shareRunning&&data.pairing){
+      const pairing=data.pairing, heading=document.createElement('strong');heading.textContent='Participant pairing';boardHolder.append(heading);
+      const pem=data.certificate_public_pem;
+      if(typeof pem==='string'&&pem.length<=4096&&/^-----BEGIN CERTIFICATE-----\n[A-Za-z0-9+/=\n]+-----END CERTIFICATE-----\n?$/.test(pem)){
+        boardHolder.append(makeButton('Download public guest certificate',()=>{const url=URL.createObjectURL(new Blob([pem],{type:'application/x-x509-ca-cert'}));const link=document.createElement('a');link.href=url;link.download='openrf-guest-public.crt';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}));
+      }
+      const act=(action,value)=>sharingAction('moderate',{session_id:pairing.session_id,action,...(['pair_cancel','pair_revoke_all'].includes(action)?{}:{value})});
+      boardHolder.append(makeButton('Create invitation',()=>{if(shareBusy)return;const name=prompt('Participant display name (1–48 characters)');if(name!==null&&name.trim()&&confirm('Issue a new one-time invitation, replacing any pending invitation?'))act('pair_invite',name);}));
+      if(pairing.invitation){const p=document.createElement('p');p.textContent=`${pairing.invitation.recovery?'Recovery invitation':'Invitation'} for ${pairing.invitation.name}: ${pairing.invitation.code} · ${Math.ceil(pairing.invitation.remaining_seconds/60)} min left. Give privately to this participant only.`;boardHolder.append(p,makeButton('Cancel invitation',()=>{if(!shareBusy&&confirm('Cancel this invitation?'))act('pair_cancel');}));}
+      boardHolder.append(makeButton('Revoke all participants',()=>{if(!shareBusy&&confirm('Permanently revoke every participant key and cancel the pending invitation? Each person must pair again.'))act('pair_revoke_all');}));
+      if(pairing.community){
+        const info=document.createElement('p');info.textContent=pairing.community.enabled?'Community feed enabled for explicitly granted participants.':'Community feed paused. Saved posts remain on this base.';boardHolder.append(info);
+        boardHolder.append(makeButton(pairing.community.enabled?'Pause Community':'Enable Community',()=>{if(!shareBusy&&confirm(pairing.community.enabled?'Pause shared feed access for this session?':'Share all saved Community posts with participants who have Community access?'))act('community_enable',!pairing.community.enabled);}));
+        for(const post of pairing.community.posts||[]){const row=document.createElement('p');row.textContent=`Community #${post.id} · ${post.author_name} · ${post.created_at}${post.edited_at?' (edited)':''}: ${post.text}`;boardHolder.append(row,makeButton('Remove post #'+post.id,()=>{if(!shareBusy&&confirm('Remove this post for everyone? Copies already seen cannot be recalled.'))act('community_remove',post.id);}));
+          for(const comment of post.comments||[]){const line=document.createElement('p');line.textContent=`Comment #${comment.id} on post #${post.id} · ${comment.author_name}: ${comment.text}`;boardHolder.append(line,makeButton('Remove comment #'+comment.id,()=>{if(!shareBusy&&confirm('Remove this comment for everyone?'))act('community_remove_comment',comment.id);}));}
+        }
+        for(const report of pairing.community.reports||[]){const line=document.createElement('p');line.textContent=`Reported direct message #${report.id} · ${report.sender_name} → ${report.recipient_name} · ${report.text}`;boardHolder.append(line,makeButton('Dismiss report #'+report.id,()=>{if(!shareBusy&&confirm('Dismiss this report and retain the message?'))act('community_dismiss_report',report.id);}),makeButton('Remove reported message #'+report.id,()=>{if(!shareBusy&&confirm('Remove this message from both histories?'))act('community_remove_reported_message',report.id);}));}
+        boardHolder.append(makeButton('Remove comment by ID',()=>{if(shareBusy)return;const id=prompt('Comment ID to remove');if(id&&/^[1-9][0-9]{0,14}$/.test(id)&&confirm('Remove this comment for everyone?'))act('community_remove_comment',id);}));
+        if(pairing.community.next_before)boardHolder.append(makeButton('Remove older post by ID',()=>{if(shareBusy)return;const id=prompt('Post ID to remove');if(id&&/^[1-9][0-9]{0,14}$/.test(id)&&confirm('Remove this post for everyone?'))act('community_remove',id);}));
+      }
+      for(const item of pairing.participants||[]){
+        const row=document.createElement('p');row.textContent=`${item.name} · ${item.id.slice(0,8)} · ${item.revoked?'Revoked':item.recovery_required?'Recovery required':item.enabled===false?'Suspended':item.community_granted?'Profile + Community grant':'Profile access only'}`;boardHolder.append(row);
+        if(item.revoked)boardHolder.append(makeButton('Forget '+item.name,()=>{if(!shareBusy&&confirm('Remove this revoked identity? Its old key will remain invalid.'))act('pair_forget',item.id);}));
+        else {
+          const suspended=item.enabled===false;
+          if(pairing.community&&(item.community_granted||(!suspended&&!item.recovery_required)))boardHolder.append(makeButton((item.community_granted?'Remove Community access for ':'Grant Community access to ')+item.name,()=>{if(!shareBusy&&confirm(item.community_granted?'Remove access to the shared feed? Existing posts remain.':'Allow this participant to read existing and future shared posts and publish their own?'))act(item.community_granted?'community_ungrant':'community_grant',item.id);}));
+          if(!item.recovery_required)boardHolder.append(makeButton((suspended?'Resume ':'Suspend ')+item.name,()=>{if(!shareBusy&&confirm(suspended?'Restore profile access using the existing participant key?':'Suspend all access for this participant until explicitly resumed?'))act(suspended?'pair_resume':'pair_suspend',item.id);}));
+          boardHolder.append(makeButton('Recover key for '+item.name,()=>{if(!shareBusy&&confirm('Verify this participant in person. Permanently invalidate their old key and browser session, replace any pending invitation, and issue a one-use recovery code?'))act('pair_recover',item.id);}));
+          boardHolder.append(makeButton('Revoke '+item.name,()=>{if(!shareBusy&&confirm('Permanently revoke this participant key and browser access?'))act('pair_revoke',item.id);}));
+        }
+      }
+    }
     if(typeof data.https_available==='boolean')$('share-tls-ready').textContent=data.https_available?'OpenSSL detected; HTTPS can be attempted.':'OpenSSL missing; HTTPS cannot start. Install OpenSSL or explicitly select HTTP on a trusted network.';
-    $('share-status').textContent=shareRunning?`Sharing ${data.file_count} selected file(s) · ${Math.ceil(data.remaining_seconds/60)} minutes remaining. Trusted LAN only.`:shareStopping?'Sharing is stopping. Cleanup will retry automatically.':sharePaused?'Sharing temporarily paused: storage is unavailable. Access resumes only after validation. You can stop the session.':'Sharing stopped.';
+    $('share-status').textContent=shareRunning?`${data.mode==='pairing'?'Participant pairing':`Sharing ${data.file_count} selected file(s)`} · ${Math.ceil(data.remaining_seconds/60)} minutes remaining. Trusted LAN only.`:shareStopping?'Sharing is stopping. Cleanup will retry automatically.':sharePaused?'Sharing temporarily paused: storage is unavailable. Access resumes only after validation. You can stop the session.':'Sharing stopped.';
     if(Array.isArray(data.addresses)){
       $('share-addresses').replaceChildren();for(const address of data.addresses){const option=document.createElement('option');option.value=address;$('share-addresses').append(option);}
       if(!$('share-address').value)$('share-address').value=data.addresses.find(a=>!a.startsWith('127.'))||'';
@@ -432,13 +466,15 @@
   }
   async function sharingAction(action,body){
     if(shareBusy)return;shareBusy=true;++shareSeq;renderShareSelection();
-    try{renderShare(await api('/sharing/'+action,{confirm:true,...body}));}
+    try{const data=await api('/sharing/'+action,{confirm:true,...body});renderShare(data);if(data.recovery_complete)$('share-status').textContent='Certificate replaced; all participant keys revoked. Sharing remains stopped. Start pairing and verify the new fingerprint before joining.';}
     catch(e){$('share-status').textContent=e.message;clearShareConnection();}
     finally{shareBusy=false;renderShareSelection();clearTimeout(shareTimer);if($('sharing-panel').open)shareTimer=setTimeout(refreshSharing,5000);}
   }
   $('share-clear').addEventListener('click',()=>{shareSelected.clear();renderShareSelection();load();});
   $('share-board').addEventListener('change',renderShareSelection);
   $('share-start').addEventListener('click',()=>{const transport=$('share-transport').value==='http'?'http':'https';const enableBoard=$('share-board').checked===true;if(enableBoard&&transport!=='https'){$('share-status').textContent='The shared board requires HTTPS.';return;}if(enableBoard&&!confirm('Enable a temporary shared board? All authenticated guests can read messages; posting is allowed only if selected. No private messages or emergency dispatch.'))return;if(!shareSelected.size||!confirm(transport==='https'?'Share the complete contents of the selected files (including any embedded locations or metadata) using a temporary HTTPS certificate? Guests must verify its fingerprint before entering credentials.':'Share the complete contents of the selected files (including any embedded locations or metadata) over unencrypted HTTP? Anyone able to intercept this network traffic can see the password and files. Continue only on a trusted private network.'))return;sharingAction('start',{transport,...(enableBoard?{enable_board:true,bulletin:$('share-bulletin').value,allow_posts:$('share-posting').checked===true}:{}),...(transport==='http'?{confirm_cleartext:true}:{}),address:$('share-address').value.trim(),minutes:Number($('share-minutes').value),files:[...shareSelected.values()]});});
+  $('pair-start').addEventListener('click',()=>{if(confirm('Start HTTPS-only participant pairing on this private address? No library files or owner controls will be shared.'))sharingAction('start',{address:$('share-address').value.trim(),minutes:Number($('share-minutes').value),transport:'https',files:[],pairing_only:true});});
+  $('pair-recover-identity').addEventListener('click',()=>{if(confirm('Replace the certificate for the selected address and permanently revoke ALL participant keys, even for other addresses? Sharing will remain stopped. Every guest must verify the new certificate and pair again.'))sharingAction('recover',{address:$('share-address').value.trim()});});
   $('share-stop').addEventListener('click',()=>sharingAction('stop',{}));
   $('share-refresh').addEventListener('click',refreshSharing);
   $('sharing-panel').addEventListener('toggle',()=>{if($('sharing-panel').open)refreshSharing();else{++shareSeq;clearTimeout(shareTimer);clearShareConnection();}});

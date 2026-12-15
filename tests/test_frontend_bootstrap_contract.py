@@ -69,8 +69,12 @@ class BootstrapContractTests(unittest.TestCase):
         self.assertTrue(all(version == __version__ for _, version in imports))
         module_paths = {name for name, _ in imports}
         self.assertEqual(module_paths | {'navigation-workspaces.mjs'} | set(event_dependencies()), {p.name for p in STATIC_DIR.glob('*.mjs')})
-        # Every first-party JavaScript file is either a parser entry or a native dependency.
-        self.assertEqual({p.name for p in STATIC_DIR.glob('*.js')}, {Path(x).name for x in paths if x.endswith('.js') and '/vendor/' not in x})
+        # The owner lock script is injected by the server into authenticated
+        # pages and login documents, not the static startup graph.
+        for source in ('openrf/browser_sessions.py', 'openrf/server.py'):
+            self.assertIn('/static/owner-lock.js', (ROOT/source).read_text())
+        self.assertNotIn('/static/owner-lock.js', paths)
+        self.assertEqual({p.name for p in STATIC_DIR.glob('*.js')}, {Path(x).name for x in paths if x.endswith('.js') and '/vendor/' not in x} | {'owner-lock.js'})
         for path in paths:
             self.assertTrue((STATIC_DIR/path.removeprefix('/static/')).is_file(), path)
         for name in module_paths | set(event_dependencies()):

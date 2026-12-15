@@ -29,6 +29,7 @@
   "/static/camp-games.js": "camp-games.js",
   "/static/cellular-map.js": "cellular-map.js",
   "/static/chirp-import.js": "chirp-import.js",
+  "/static/community-management.js": "community-management.js",
   "/static/coverage-downloads.js": "coverage-downloads.js",
   "/static/coverage-trip.js": "coverage-trip.js",
   "/static/destination-map-workspace.mjs": "destination-map-workspace.mjs",

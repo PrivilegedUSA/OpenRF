@@ -103,14 +103,14 @@ class GuestServer(ThreadingHTTPServer):
     block_on_close = False
     allow_reuse_address = False
 
-    def __init__(self, address, session, context=None):
+    def __init__(self, address, session, context=None, *, handler=None):
         self.context = context
         self.session = session
         self.connections = {}
         self.connections_lock = threading.Condition()
         self.accepting = True
         self.last_error_log = None
-        super().__init__(address, GuestHandler)
+        super().__init__(address, handler or GuestHandler)
 
     def process_request(self, request, address):
         with self.connections_lock:
@@ -177,6 +177,7 @@ class GuestServer(ThreadingHTTPServer):
 
 
 class GuestHandler(BaseHTTPRequestHandler):
+    guest_csp = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
     def setup(self):
         self.request.settimeout(10)
         super().setup()
@@ -195,7 +196,7 @@ class GuestHandler(BaseHTTPRequestHandler):
     def headers_for(self,status,size,mime,extra=(),*,referrer="no-referrer"):
         self.response_started=True
         self.send_response(status)
-        for k,v in [('Content-Type',mime),('Content-Length',str(size)),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy',referrer),('Cross-Origin-Resource-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"),('Connection','close'),*extra]:self.send_header(k,v)
+        for k,v in [('Content-Type',mime),('Content-Length',str(size)),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy',referrer),('Cross-Origin-Resource-Policy','same-origin'),('X-Frame-Options','DENY'),('Content-Security-Policy',self.guest_csp),('Connection','close'),*extra]:self.send_header(k,v)
         self.end_headers();self.close_connection=True
     def reply(self,status,body,extra=(),mime='text/plain; charset=utf-8',*,referrer='no-referrer'):
         self.headers_for(status,len(body),mime,extra,referrer=referrer);self.wfile.write(body)
@@ -514,7 +515,11 @@ class Sharing:
     def __init__(self,library):self.library=library;self.lock=threading.RLock();self.session=None;self.closed=False
     def status(self):
         with self.lock:return {**(self.session.status() if self.session else {'state':'stopped'}),'addresses':local_addresses(),'https_available':survival_tls.available()}
-    def start(self,address,files,minutes,transport="https",*,confirm_cleartext=False,enable_board=False,bulletin="",allow_posts=True):
+    def start(self,address,files,minutes,transport="https",*,confirm_cleartext=False,enable_board=False,bulletin="",allow_posts=True,pairing_only=False):
+        if type(pairing_only) is not bool:
+            raise RequestValidationError("Pairing consent must be a boolean")
+        if pairing_only and (transport != "https" or files != [] or enable_board or bulletin or confirm_cleartext or not allow_posts):
+            raise RequestValidationError("Pairing requires HTTPS, no shared files or bulletin board")
         if type(enable_board) is not bool:
             raise RequestValidationError('Board consent must be a boolean')
         if type(allow_posts) is not bool or (not enable_board and not allow_posts):
@@ -532,9 +537,13 @@ class Sharing:
             if self.closed:raise RequestValidationError('Sharing service is shutting down')
             if self.session and self.session.alive():raise RequestValidationError('Stop the current sharing session before starting another')
             if self.stop()['state'] != 'stopped':raise RequestValidationError('Previous sharing session is still stopping; retry shortly')
-            with self.library.lock:
-                selected=selections(self.library,files)
-                self.session=Session(self.library,address,selected,minutes,transport,GuestBoard(bulletin, allow_posts) if enable_board else None)
+            if pairing_only:
+                from .guest_pairing import PairingSession
+                self.session=PairingSession(self.library,address,minutes)
+            else:
+                with self.library.lock:
+                    selected=selections(self.library,files)
+                    self.session=Session(self.library,address,selected,minutes,transport,GuestBoard(bulletin, allow_posts) if enable_board else None)
             # Publish ownership before launching threads. If startup only
             # partly succeeds, an incomplete cleanup remains retryable.
             try:
@@ -543,9 +552,32 @@ class Sharing:
                 self.stop()
                 raise
             return self.session.status()
+    def recover_identity(self, address):
+        """Stopped-only destructive trust reset. Never open a listener here."""
+        from .guest_pairing import Participants
+        address = private_address(address)
+        with self.lock:
+            if self.closed or self.session is not None:
+                raise RequestValidationError('Stop sharing and wait for cleanup before certificate recovery')
+            if not survival_tls.available():
+                raise RequestValidationError('OpenSSL is required for certificate recovery')
+            store = Participants(self.library.db_path)
+            identity = store.directory / ('tls-' + address + '.pem')
+            # Unlink only the fixed, address-derived path. Never follow a symlink.
+            # Revoke before changing trust; failures remain fail-closed.
+            store.revoke_all()
+            identity.unlink(missing_ok=True)
+            try:
+                _, fingerprint = survival_tls.session_context(address, identity)
+            except RequestValidationError as exc:
+                raise RequestValidationError('Participant keys revoked, but certificate replacement failed. Keep sharing stopped and retry recovery.') from exc
+            return {'state': 'stopped', 'recovery_complete': True, 'certificate_sha256': fingerprint}
+
     def moderate(self, session_id, action, value=None):
         with self.lock:
             session = self.session
+            if session is not None and hasattr(session, "store"):
+                return session.moderate(session_id, action, value)
             if (session is None or session.board is None or session.validity() != 'running'):
                 raise RequestValidationError('No available board session; refresh status')
             session.board.moderate(session, session_id, action, value)

@@ -204,6 +204,11 @@ def sign_release(source, private_key, output):
 def verify_release(source, sidecar, public_key, pin, *, installed, floor=None, destination=None):
     raw = read_small(sidecar)
     p = authenticate(raw, load_public(public_key), pin, installed, floor)
+    return verify_authenticated(source, raw, p, destination=destination)
+
+
+def verify_authenticated(source, raw, p, *, destination=None):
+    """Internal helper: callers must authenticate the exact raw envelope first."""
     if destination is None:
         with tempfile.TemporaryDirectory(prefix='openrf-verify-') as tmp:
             return checked_copy(source, Path(tmp), p)

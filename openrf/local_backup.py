@@ -24,7 +24,7 @@ MAX_BYTES = 256 * 1024**3
 MAX_DEPTH = 16
 CHUNK = 1024**2
 EXCLUSIONS = ['Browser profile and preferences', 'Reticulum identities, keys, runtime and LXMF store',
-              'Authentication tokens, signing keys, arbitrary data directories and OS credentials',
+              'Authentication tokens, signing keys, guest security identities and authorization, arbitrary data directories and OS credentials',
               'External routing containers, model and education stores, and unrecognized files',
               'Derived FCC overview cache and temporary/partial downloads']
 

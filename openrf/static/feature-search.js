@@ -9,6 +9,7 @@
     ['messages','Meshtastic','Messaging → Meshtastic','lora mesh text inbox'],
     ['reticulum','Reticulum','Messaging → Reticulum','lxmf mesh text file inbox'],
     ['meshcore','MeshCore','Messaging → MeshCore','lora mesh text inbox'],
+    ['community','Community','Community → local feed management','participant posts comments reactions export retention moderation'],
     ['mesh-network','Mesh Network','Mesh Network dashboard','nodes topology telemetry'],
     ['emergency','Emergency readiness','Emergency workspace','sos family preparedness'],
     ['scanner','Analysis','Wireless analysis workspace','scanner wifi wi-fi bluetooth ble rf'],

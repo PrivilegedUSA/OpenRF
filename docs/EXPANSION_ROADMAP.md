@@ -29,6 +29,7 @@ This is an additional roadmap, not a replacement for previous emergency, coverag
 18. **Communications and Interaction:** 18A initial [local consent-scoped check-ins](TEAM_CHECKINS.md) delivered v0.3.148; next 18B.
 19. **Camp Life and Entertainment:** 19A–19C.
    - After Phase 19, before Phase 20: approved [Device Security & User Management](DEVICE_SECURITY_PLAN.md); no renumbering.
+   - After Device Security: [Feature Completion & Integration](FEATURE_COMPLETION_PLAN.md); initial [audit and register](FEATURE_COMPLETION_AUDIT.md) delivered v0.3.165.
 20. **Comprehensive Software Review:** regression, independent review, security and dependency validation.
 21. **Physical Device Development:** Raspberry Pi, hardware, firmware, enclosure, battery, USB-C input/output, solar, and field acceptance.
 

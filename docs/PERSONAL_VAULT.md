@@ -66,3 +66,19 @@ The private vault API and decrypted record parser reject duplicate object fields
 Adversarial tests cover ambiguous authenticated JSON, duplicate record IDs, invalid Unicode, noncanonical base64, hard links, FIFOs, unsafe directory permissions, oversized requests, unauthorized/cross-site recovery, and an actual authenticated HTTP restore/export roundtrip within eight bytes of the 512 KiB serialized content limit. The software review is not independent. The browser checks are JS simulations, not rendered-browser validation.
 
 The scoped Phase 9 implementation is complete, but the vault remains experimental. Do not use real secrets yet. Independent security review, rendered-browser and native ARM64/Pi testing, storage durability/power-loss recovery, KDF calibration and filesystem compatibility remain explicit acceptance gates. Recovery is missing-vault-only; backups cannot prevent rollback or forgotten passphrases. No change to encryption parameters, format or mandatory dependencies.
+
+
+## Feature Completion D3 (v0.3.172) — authenticate and compare disposable recovery copies
+
+The Linux/WSL terminal tool verifies the existing encrypted v1 envelope and strict record schema without a running OpenRF server or live restore. Install the existing optional `personal-vault` crypto extra if needed. Stop OpenRF before making a multi-store backup; use stable exported or isolated recovered copies, not an actively changing live vault. Keep all files on private storage. Run from the source root in an interactive terminal:
+
+```bash
+python3 -m openrf.vault_recovery --backup /private/openrf-vault-backup.orfv
+python3 -m openrf.vault_recovery --backup /private/openrf-vault-backup.orfv --compare /private/recovered/vault.orfv
+```
+
+Enter each copy's own passphrase at the hidden prompt (including the original passphrase for an older export). Never put a passphrase in a command or environment variable. The optional comparison authenticates both copies and checks the ordered records, including IDs, titles, types, content and document bytes, even when encryption salt/nonce and passwords differ. JSON results contain only verification flags, not record data, filenames, counts or passwords. Exit 0 means valid, and matching if compared; 1 means verification could not complete; 2 means both authenticated but records differ. A matching result does not prove freshness, provenance beyond passphrase authentication, or that the files remain unchanged afterward. The verifier rejects symlinks, hard links, nonregular files, out-of-bound sizes, observed changes during read and visible-input fallback. It accepts portable encrypted export permissions; it does not certify filesystem privacy. File reads may update access times. No plaintext files are created; plaintext exists in memory and may be exposed through OS caches, swap or compromised runtime.
+
+For a recovery drill, export disposable notes, records and documents through App Settings → Personal vault, verify the export, restore into a separate installation with no Vault, stop it and compare its recovered ciphertext against the export. Re-run comparison after rotation using the respective passphrases. Do not delete or overwrite the only valid copy. If using the multi-store backup `vault` group, first verify and extract the archive using D1, then authenticate the recovered `data/<database>.personal-vault/vault.orfv` separately using the Vault passphrase, not necessarily the outer archive passphrase. See [backup guide](BACKUP_AND_TROUBLESHOOTING.md). Outer archive verification alone does not verify the inner Vault's passphrase or record schema.
+
+The D3 software rehearsal is delivered; the Vault remains experimental and disposable-data-only. Independent crypto/security review, graphical verification controls, rendered-browser, native Pi, storage/power-loss testing and KDF calibration are still open. No new API, format, automatic recovery or forgotten-passphrase reset.

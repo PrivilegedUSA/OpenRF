@@ -111,17 +111,21 @@ def load(path: Path) -> BrowserPassword | None:
         os.close(directory)
 
 
-def provision(path: Path, password: str) -> BrowserPassword:
+def validate_password(password: str) -> bytes:
     raw = password.encode('utf-8')
     if not 12 <= len(password) or len(raw) > 128 or not password.strip() or any(ord(c) < 32 or ord(c) == 127 for c in password):
         raise ValueError('Choose at least 12 characters, at most 128 UTF-8 bytes, without control characters')
-    return _provision_bytes(path, raw)
+    return raw
+
+
+def provision(path: Path, password: str) -> BrowserPassword:
+    return _provision_bytes(path, validate_password(password))
 
 
 def _provision_bytes(path: Path, raw: bytes) -> BrowserPassword:
     salt = secrets.token_bytes(16)
     digest = derive(raw, salt)
-    publish_token(path, json.dumps({'version': 1, 'salt': salt.hex(), 'digest': digest.hex()}, separators=(',', ':')))
+    publish_token(path, json.dumps({'version': 1, 'salt': salt.hex(), 'digest': digest.hex()}, separators=(',', ':')), durable=True)
     return BrowserPassword(salt, digest)
 
 
@@ -132,5 +136,13 @@ def prompt(path: Path) -> BrowserPassword:
         first = getpass.getpass('Choose your OpenRF browser password (12+ characters): ')
         second = getpass.getpass('Confirm your OpenRF browser password: ')
     if first != second:
-        raise ValueError('Passwords do not match; restart to try again')
+        raise ValueError('Passwords do not match')
     return provision(path, first)
+
+
+def prompt_retry(path: Path) -> BrowserPassword:
+    while True:
+        try:
+            return prompt(path)
+        except (ValueError, UnicodeError) as exc:
+            print(str(exc) + '. Try again, or press Ctrl+C to cancel.')

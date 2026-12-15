@@ -10,6 +10,22 @@
     };
     update(); setInterval(update, 1000);
   }
+  const dim = document.getElementById('lock-dim-minutes');
+  if (dim) {
+    const minutes = Number(dim.textContent);
+    if (Number.isInteger(minutes) && minutes > 0 && minutes <= 120) {
+      let timer;
+      const wake = () => {
+        document.body.classList.remove('lock-dimmed');
+        clearTimeout(timer);
+        timer = setTimeout(() => document.body.classList.add('lock-dimmed'), minutes * 60000);
+      };
+      for (const type of ['pointerdown','keydown','touchstart','wheel']) {
+        document.addEventListener(type, event => { if (event.isTrusted) wake(); }, {passive:true,capture:true});
+      }
+      wake();
+    }
+  }
   const pad = document.getElementById('pin-pad');
   if (pad) {
     const input = document.getElementById('password');
@@ -58,7 +74,7 @@
   const conceal = () => { document.documentElement.style.visibility = 'hidden'; };
   const lock = () => {
     if (locked) return;
-    locked = true; conceal(); location.replace('/login?locked=1');
+    locked = true; conceal(); location.replace(form.dataset?.sessionMode === 'open' ? '/login' : '/login?locked=1');
   };
   const check = async (activity = false) => {
     if (locked || (activity && busy)) return;

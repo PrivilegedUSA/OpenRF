@@ -1,0 +1,23 @@
+      <section class="page" id="page-community" aria-label="Local Community management">
+        <div class="section-heading"><div><h2>Community</h2><p>Manage the local participant feed and retention. No Internet account or cloud service.</p></div><span class="pill">LOCAL · OWNER</span></div>
+        <div class="panel">
+          <div class="panel-title"><h3>Community management</h3></div>
+          <p class="small muted">Start the HTTPS participant service and invite guests in Emergency → Survival Library → Offline information portal, participant pairing &amp; portable library. Access remains opt-in for each session and each participant.</p>
+          <div class="button-line"><button class="btn outline" type="button" data-jump="emergency">Open Emergency / pairing</button><button class="btn outline" type="button" id="community-refresh">Refresh</button><button class="btn outline" type="button" id="community-toggle" disabled>Enable Community</button></div>
+          <p id="community-status" role="status" class="small">Refresh to check the participant service.</p>
+          <p id="community-counts" class="small"></p>
+          <div class="button-line"><button class="btn outline" type="button" id="community-export" disabled>Export shared feed (JSON)</button></div>
+          <p class="small muted">Export includes shared posts, comments, author names and aggregate reactions only. It is plaintext, not a restorable backup; it excludes photos, direct messages, reports and credentials. Keep it private.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><h3>Content retention</h3></div>
+          <p class="small muted">Manual cleanup only, based on the host UTC clock. Pause Community first. Old posts with newer edits or comments are kept; removed posts lose their comments, reactions and photos; recently attached photos preserve a thread. Unreported old direct messages are also removed from both histories. Pending reports are preserved. Deletion cannot recall copies already seen and cannot be undone here.</p>
+          <label>Remove eligible content older than (days)<input type="number" class="field" id="community-days" min="1" max="3650" step="1" value="90"></label>
+          <div class="button-line"><button type="button" class="btn outline" id="community-preview" disabled>Preview cleanup</button><button type="button" class="btn outline" id="community-apply" disabled>Apply reviewed cleanup</button></div>
+          <p id="community-retention-status" class="small" role="status">No preview prepared.</p>
+        </div>
+        <div class="panel"><div class="panel-title"><h3>Photo review</h3></div><p class="small muted">Guests attach JPEG or PNG photos to their own posts. View each normalized photo before approving it for Community. Remove unwanted photos here. Shared photos are not private or encrypted at rest.</p><div id="community-photos" class="emergency-records"></div></div>
+        <div class="panel"><div class="panel-title"><h3>Camp game invitations</h3></div><p class="small muted">Paired Community guests can invite another player from their phone portal using an existing Camp games ORF1 code. Invitation consent is separate from board acceptance; use Field Toolkit → Media → Camp games for the manual direct-message move exchange. No automatic radio traffic or guest board playback.</p></div>
+        <div class="panel"><div class="panel-title"><h3>Polls &amp; movie night</h3></div><p class="small muted">Publish a local poll for granted participants. One changeable ballot per paired identity; aggregate results are shared. Close or remove polls here. Movie playback stays host controlled.</p><label>Question<input id="community-poll-title" class="field" maxlength="80"></label><label>Choices (2–6, one per line)<textarea id="community-poll-choices" class="field" rows="6" maxlength="300"></textarea></label><button id="community-poll-create" type="button" class="btn primary" disabled>Publish poll</button><div id="community-polls" class="emergency-records"></div></div>
+        <div class="panel"><div class="panel-title"><h3>Recent shared posts</h3></div><p class="small muted">Most recent 50 posts. For participant management and reported-message moderation, use the pairing controls.</p><div id="community-posts" class="emergency-records"></div></div>
+      </section>

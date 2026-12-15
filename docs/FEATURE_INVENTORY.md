@@ -1,6 +1,6 @@
 # Feature inventory — Phase 0L source review
 
-This inventory describes the software present in v0.2.330, not independently verified physical operation. The listed sidebar workspaces are present in the frontend source. User reports and test records may provide narrower evidence; no live radio, GPS, camera or coverage measurements are implied.
+For the current broader requirement-group review, see the [v0.3.165 module maturity audit](FEATURE_COMPLETION_AUDIT.md). This historical inventory describes the software present in v0.2.330, not independently verified physical operation. The listed sidebar workspaces are present in the frontend source. User reports and test records may provide narrower evidence; no live radio, GPS, camera or coverage measurements are implied.
 
 | Workspace / area | Present in source | Important boundary |
 |---|---|---|

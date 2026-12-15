@@ -11,6 +11,79 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.181 — Feature Completion F4: Community game invitations
+
+- Add persistent, participant-scoped chess and tic-tac-toe invitations using the existing ORF1 game codes, explicit recipient consent, cancellation and cleanup. Respect Community grants and message blocks; expose only aggregate invitation count in owner status.
+- Add phone-browser invitation forms and Camp Games/Community workflow guidance. Existing standalone game rules and manual direct-message transport unchanged; no guest game boards or automatic mesh transport. See [validation](docs/RELEASE_0.3.181_TESTS.md).
+
+## OpenRF v0.3.180 — Feature Completion F3: Community polls & movie night
+
+- Host-published persistent polls with changeable per-identity votes, aggregate results, close/delete controls and movie candidate publication from the existing Media player. [Guide](docs/COMMUNITY.md), [validation](docs/RELEASE_0.3.180_TESTS.md).
+
+## OpenRF v0.3.179 — Feature Completion F2: Community shared albums
+
+- Add persistent collaborative albums referencing approved photos, contributor consent, creator/host moderation, manual browser slideshows, and automatic membership cleanup on photo deletion. No duplicate photo storage or timed playback. [Guide](docs/COMMUNITY.md), [validation](docs/RELEASE_0.3.179_TESTS.md).
+
+## OpenRF v0.3.178 — Feature Completion F1: Community photo foundation
+
+- Add bounded JPEG/PNG post attachments with optional Pillow normalization, metadata removal, explicit host review, participant authorization, persistent storage and retention cascade. No video, album or media backup yet. [Guide](docs/COMMUNITY.md), [validation](docs/RELEASE_0.3.178_TESTS.md).
+
+## OpenRF v0.3.177 — Feature Completion E4: Community management
+
+- Add a dedicated owner Community page with shared-feed export (no private messages, reports or credentials), content counts and paused-only previewed age-based cleanup preserving pending reports and active threads. No automatic deletion or restore. [Guide](docs/COMMUNITY.md), [validation](docs/RELEASE_0.3.177_TESTS.md).
+
+## OpenRF v0.3.176 — Feature Completion E3: direct messaging and moderation
+
+- Add bounded persistent direct messages with authenticated sender/recipient scope, explicit recipient reports, bilateral send blocking, sender removal and host report resolution. Guest browser and API support; no E2EE, content export or native acceptance claim. [Guide](docs/COMMUNITY.md), [validation](docs/RELEASE_0.3.176_TESTS.md).
+
+## OpenRF v0.3.175 — Feature Completion E2: Community interactions
+
+- Persistent bounded comments and reactions, author-only post edits with timestamps, author/host comment removal and transactional post-child deletion. Existing keys and posts retained; [guide](docs/COMMUNITY.md), [validation](docs/RELEASE_0.3.175_TESTS.md).
+
+## OpenRF v0.3.174 — Feature Completion E1: Community foundation
+
+- Persistent local text feed, individual Community grants, session opt-in, authenticated authorship, paging, participant deletion and host moderation. Existing C2/C3 keys retained. [Guide](docs/COMMUNITY.md), [validation](docs/RELEASE_0.3.174_TESTS.md).
+
+## OpenRF v0.3.173 — Feature Completion D4: verified update trust
+
+- Add optional `tools/trusted_release.py` for one-time independent key enrollment, private persistent trust, locked version-floor and exact accepted-digest enforcement, verification and explicit verified staging. No production key, automatic install or Windows updater enforcement. [Guide](docs/OFFLINE_RELEASE_UPDATES.md), [validation](docs/RELEASE_0.3.173_TESTS.md).
+
+## OpenRF v0.3.172 — Feature Completion D3: Personal Vault recovery validation
+
+- Add offline read-only `vault_recovery` to authenticate exported or isolated recovered Vault ciphertext and validate the record schema; optionally compare all decrypted records across different ciphertext and passphrases without displaying contents. Reject unsafe file types, links, changed inputs and insecure terminal fallback. Test disposable restore, rotation and encrypted multi-store backup recovery. No overwrite, format change or claim of production security. [Guide](docs/PERSONAL_VAULT.md), [validation](docs/RELEASE_0.3.172_TESTS.md).
+
+## OpenRF v0.3.171 — Feature Completion D2: controlled restoration and rollback
+
+- Add stopped-app `local_restore` with D1 archive/copy revalidation, exact database schema matching, reviewed source and target hashes, typed confirmation, private durable pre-replacement copies and atomic main-file replacement. Rollback preserves displaced newer records in a fresh safety copy. Acquire the recovery lock before normal CLI database initialization; reject unsafe lock files. External stores and authorization files are untouched; no multi-store restore. [Guide](docs/BACKUP_AND_TROUBLESHOOTING.md), [validation](docs/RELEASE_0.3.171_TESTS.md).
+
+## OpenRF v0.3.170 — Feature Completion D1: backup and recovery rehearsal
+
+- Add read-only `local_recovery --check-copy` to reauthenticate and revalidate the original archive, completion receipt, exact recovered inventory, file hashes, private permissions and SQLite quick checks. Report per-group checks and excluded stores without starting services or replacing live data. [Guide](docs/BACKUP_AND_TROUBLESHOOTING.md), [validation](docs/RELEASE_0.3.170_TESTS.md).
+
+## OpenRF v0.3.169 — Feature Completion C3: guest onboarding and recovery
+
+- Add public-only validated TLS certificate export, stopped-only certificate reset with prior global participant revocation, and confirmed lost-key recovery retaining participant identity. Pending/expired/cancelled recovery never restores old keys; C2 keys otherwise remain valid. Mobile trust and operational acceptance remain open. [Guide](docs/GUEST_PAIRING.md), [validation](docs/RELEASE_0.3.169_TESTS.md).
+
+## OpenRF v0.3.168 — Feature Completion C2: guest security, trust and permissions
+
+- Persist pairing-only TLS identity per address, refuse corrupt/mismatched/near-expiry certificates, support explicit suspend/resume, revoke all, forget revoked records and browser sign-out. Separate guest credentials from content backup; C1 keys intentionally require re-pairing. Legacy sharing unchanged. [Guide](docs/GUEST_PAIRING.md), [validation](docs/RELEASE_0.3.168_TESTS.md). Real mobile trust enrollment remains open.
+
+## OpenRF v0.3.167 — Feature Completion C1: participant pairing foundation
+
+- Adds explicit isolated HTTPS participant-only listener, one-use invitations, durable hashed participant keys, self-profile guest v1 API, responsive join/reconnect page and owner revocation controls. No shared content or private admin access. Existing library sharing remains separate. [Guide](docs/GUEST_PAIRING.md), [validation](docs/RELEASE_0.3.167_TESTS.md). C trust and operational acceptance remain open.
+
+## OpenRF v0.3.166 — Feature Completion B: owner bootstrap and authentication
+
+- Add explicit OS-owner-authorized browser first-run setup with a short-lived, single-use terminal code, local device name and confirmed password. Add durable, bounded restart-persistent password/PIN/restricted-account attempt counters across login and credential-change forms; preserve developer token and guest isolation. Explicit OS-owner recovery restores Personal mode, removes PIN and clears the ledger; password prompt retries invalid entries. No native kiosk or guest listener changes. [Security guide](docs/DEVICE_SECURITY_PLAN.md), [validation](docs/RELEASE_0.3.166_TESTS.md).
+
+## OpenRF v0.3.165 — Feature Completion A: module maturity audit
+
+- Review baseline source and earlier acceptance registers; add a 41-group completion register covering Phases 0–19, Device Security and Community, all current workspace fragments and private route groups. Record observed scope, unresolved gates and proposed dependency order; add structural coverage checks to the regression suite. No new runtime feature, security policy, database or dependency. [Audit](docs/FEATURE_COMPLETION_AUDIT.md), [validation](docs/RELEASE_0.3.165_TESTS.md).
+
+## OpenRF v0.3.164 — Device Security F: graphical device integration
+
+- Add owner-password-confirmed graphical device name, idle and lock-page visual dim timeouts; enable Open mode with typed confirmation alongside Personal and Shared. Persist private per-port settings, revoke sessions on timeout/mode changes, and extend session monitoring to account and profile pages and Open-mode shell. Browser dimming is not physical power control. Document recovery/backup boundaries and carry forward outstanding first-run, role/module and hardware/security acceptance. Record Group Events and approved native Android/iOS OpenRF Companion within Feature Completion & Integration. [Security guide](docs/DEVICE_SECURITY_PLAN.md), [validation](docs/RELEASE_0.3.164_TESTS.md).
+
 ## OpenRF v0.3.163 — Device Security E: restricted local accounts
 
 - Introduce Shared mode, owner-managed standard and guest identities, role-bound revocable sessions, owner-only API and console, restricted profile pages and standard-user password changes. Account reset, role change and removal revoke affected sessions. Personal and Open modes remain available. Correct the sidebar: App Settings is fixed immediately below the scrollable workspace list, with all connection/privacy status text beneath it and no active stripe. [Security guide](docs/DEVICE_SECURITY_PLAN.md), [validation](docs/RELEASE_0.3.163_TESTS.md). Shared services and guest portal identity integration remain outstanding.
