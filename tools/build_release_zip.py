@@ -32,6 +32,8 @@ def generated_path(parts: list[str] | tuple[str, ...]) -> bool:
     return (any(part in CACHES or part in GENERATED or part.startswith('.coverage.')
                 or part.endswith(GENERATED_SUFFIXES) for part in lower)
             or bool(lower and (lower[0] in ('build', 'dist') or lower[0].endswith('.egg-info')))
+            or bool(lower and lower[0] == 'companion')
+            or lower == ('.github', 'workflows', 'openrf-companion.yml')
             or (lower[:2] == ('tools', 'openrf-electron') and len(lower) >= 3
                 and lower[2] in ('dist', 'release')))
 

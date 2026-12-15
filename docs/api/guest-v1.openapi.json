@@ -1,0 +1,3211 @@
+{
+  "components": {
+    "schemas": {
+      "Album": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "type": "string"
+          },
+          "creator_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "photos": {
+            "items": {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "creator_id",
+          "title",
+          "created_at",
+          "photos"
+        ],
+        "type": "object"
+      },
+      "AlbumAddRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "photo": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "photo"
+        ],
+        "type": "object"
+      },
+      "AlbumCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "AlbumDeleteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "AlbumRemovePhotoRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "photo": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "photo"
+        ],
+        "type": "object"
+      },
+      "Albums": {
+        "additionalProperties": false,
+        "properties": {
+          "albums": {
+            "items": {
+              "$ref": "#/components/schemas/Album"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "albums"
+        ],
+        "type": "object"
+      },
+      "BaseProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "certificate_pem": {
+            "type": "string"
+          },
+          "certificate_sha256": {
+            "pattern": "^(?:[A-Fa-f0-9]{64}|(?:[A-Fa-f0-9]{2}:){31}[A-Fa-f0-9]{2})$",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "openrf-companion-base"
+            ],
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "version": {
+            "enum": [
+              1
+            ],
+            "type": "integer"
+          }
+        },
+        "required": [
+          "format",
+          "version",
+          "origin",
+          "certificate_sha256",
+          "certificate_pem"
+        ],
+        "type": "object"
+      },
+      "BlockRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "peer": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "peer"
+        ],
+        "type": "object"
+      },
+      "Capabilities": {
+        "additionalProperties": false,
+        "properties": {
+          "api_version": {
+            "enum": [
+              1
+            ],
+            "type": "integer"
+          },
+          "community_available": {
+            "type": "boolean"
+          },
+          "features": {
+            "$ref": "#/components/schemas/CommunityFeatures"
+          },
+          "offline_action_queue": {
+            "type": "boolean"
+          },
+          "participant_profile": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "api_version",
+          "participant_profile",
+          "community_available",
+          "features",
+          "offline_action_queue"
+        ],
+        "type": "object"
+      },
+      "Checkin": {
+        "additionalProperties": false,
+        "properties": {
+          "arrived_at": {
+            "type": "string"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "arrived_at",
+          "completed_at"
+        ],
+        "type": "object"
+      },
+      "Comment": {
+        "additionalProperties": false,
+        "properties": {
+          "author_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "author_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author_id",
+          "author_name",
+          "created_at",
+          "text"
+        ],
+        "type": "object"
+      },
+      "CommentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "CommunityFeatures": {
+        "additionalProperties": false,
+        "properties": {
+          "albums": {
+            "type": "boolean"
+          },
+          "comments": {
+            "type": "boolean"
+          },
+          "event_checkins": {
+            "type": "boolean"
+          },
+          "event_routes": {
+            "type": "boolean"
+          },
+          "events": {
+            "type": "boolean"
+          },
+          "feed": {
+            "type": "boolean"
+          },
+          "game_invitations": {
+            "type": "boolean"
+          },
+          "messages": {
+            "type": "boolean"
+          },
+          "photo_upload": {
+            "type": "boolean"
+          },
+          "photos": {
+            "type": "boolean"
+          },
+          "polls": {
+            "type": "boolean"
+          },
+          "reactions": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "feed",
+          "comments",
+          "reactions",
+          "messages",
+          "photos",
+          "albums",
+          "polls",
+          "game_invitations",
+          "events",
+          "event_routes",
+          "event_checkins",
+          "photo_upload"
+        ],
+        "type": "object"
+      },
+      "CreatedId": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "DeleteCommentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "DeleteMessageRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "DeletePhotoRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "DeleteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Deleted": {
+        "additionalProperties": false,
+        "properties": {
+          "deleted": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deleted"
+        ],
+        "type": "object"
+      },
+      "EditRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "EditedPost": {
+        "additionalProperties": false,
+        "properties": {
+          "edited_at": {
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "edited_at"
+        ],
+        "type": "object"
+      },
+      "EventCheckinRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "enum": [
+              "arrive",
+              "complete",
+              "withdraw"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "choice"
+        ],
+        "type": "object"
+      },
+      "EventRsvpRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "enum": [
+              "going",
+              "maybe",
+              "declined",
+              "withdraw"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "choice"
+        ],
+        "type": "object"
+      },
+      "Events": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/GuestEvent"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "type": "object"
+      },
+      "Feed": {
+        "additionalProperties": false,
+        "properties": {
+          "next_before": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,14}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "posts": {
+            "items": {
+              "$ref": "#/components/schemas/FeedPost"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "posts",
+          "next_before"
+        ],
+        "type": "object"
+      },
+      "FeedPost": {
+        "additionalProperties": false,
+        "properties": {
+          "author_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "author_name": {
+            "type": "string"
+          },
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/Comment"
+            },
+            "type": "array"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "edited_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          },
+          "my_reaction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "like",
+                  "thanks",
+                  "support"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reactions": {
+            "$ref": "#/components/schemas/ReactionCounts"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author_id",
+          "author_name",
+          "created_at",
+          "text",
+          "edited_at",
+          "comments",
+          "reactions",
+          "my_reaction"
+        ],
+        "type": "object"
+      },
+      "GameChangeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "enum": [
+              "accept",
+              "decline",
+              "cancel",
+              "remove"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "choice"
+        ],
+        "type": "object"
+      },
+      "GameInvite": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "game": {
+            "enum": [
+              "chess",
+              "tic-tac-toe"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "outgoing": {
+            "type": "boolean"
+          },
+          "peer": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "peer_available": {
+            "type": "boolean"
+          },
+          "peer_name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "peer",
+          "peer_name",
+          "outgoing",
+          "game",
+          "created_at",
+          "state",
+          "peer_available",
+          "code"
+        ],
+        "type": "object"
+      },
+      "GameInviteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "peer": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "peer",
+          "code"
+        ],
+        "type": "object"
+      },
+      "Games": {
+        "additionalProperties": false,
+        "properties": {
+          "invites": {
+            "items": {
+              "$ref": "#/components/schemas/GameInvite"
+            },
+            "type": "array"
+          },
+          "peers": {
+            "items": {
+              "$ref": "#/components/schemas/Peer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "invites",
+          "peers"
+        ],
+        "type": "object"
+      },
+      "GuestEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "cancelled": {
+            "type": "boolean"
+          },
+          "checkins_open": {
+            "type": "boolean"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/RsvpCounts"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "gathering",
+              "hike"
+            ],
+            "type": "string"
+          },
+          "meeting": {
+            "type": "string"
+          },
+          "my_checkin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Checkin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "my_rsvp": {
+            "anyOf": [
+              {
+                "enum": [
+                  "going",
+                  "maybe",
+                  "declined"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "route": {
+            "$ref": "#/components/schemas/RouteSummary"
+          },
+          "start_utc": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "start_utc",
+          "meeting",
+          "details",
+          "created_at",
+          "cancelled",
+          "counts",
+          "checkins_open",
+          "my_rsvp",
+          "my_checkin"
+        ],
+        "type": "object"
+      },
+      "Inbox": {
+        "additionalProperties": false,
+        "properties": {
+          "blocked": {
+            "items": {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "pattern": "^[1-9][0-9]{0,14}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "peers": {
+            "items": {
+              "$ref": "#/components/schemas/Peer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "messages",
+          "peers",
+          "blocked",
+          "next_before"
+        ],
+        "type": "object"
+      },
+      "Message": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          },
+          "recipient": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "recipient_name": {
+            "type": "string"
+          },
+          "sender": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "sender_name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sender",
+          "recipient",
+          "sender_name",
+          "recipient_name",
+          "created_at",
+          "text"
+        ],
+        "type": "object"
+      },
+      "PairRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "pattern": "^[A-Za-z0-9_-]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "PairResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "type": "string"
+          },
+          "participant": {
+            "$ref": "#/components/schemas/Participant"
+          }
+        },
+        "required": [
+          "participant",
+          "key"
+        ],
+        "type": "object"
+      },
+      "Participant": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "enum": [
+                "profile:read:self",
+                "community:feed"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "recovery_required": {
+            "type": "boolean"
+          },
+          "revoked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "permissions",
+          "revoked",
+          "enabled",
+          "recovery_required"
+        ],
+        "type": "object"
+      },
+      "Peer": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "Photo": {
+        "additionalProperties": false,
+        "properties": {
+          "approved": {
+            "type": "boolean"
+          },
+          "bytes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "height": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "post_id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          },
+          "width": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "post_id",
+          "created_at",
+          "approved",
+          "width",
+          "height",
+          "bytes"
+        ],
+        "type": "object"
+      },
+      "Photos": {
+        "additionalProperties": false,
+        "properties": {
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/Photo"
+            },
+            "type": "array"
+          },
+          "upload_available": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "photos",
+          "upload_available"
+        ],
+        "type": "object"
+      },
+      "Poll": {
+        "additionalProperties": false,
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "counts": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "my_vote": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "choices",
+          "created_at",
+          "closed",
+          "counts",
+          "my_vote"
+        ],
+        "type": "object"
+      },
+      "PollVoteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "enum": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "withdraw"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "choice"
+        ],
+        "type": "object"
+      },
+      "Polls": {
+        "additionalProperties": false,
+        "properties": {
+          "polls": {
+            "items": {
+              "$ref": "#/components/schemas/Poll"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "polls"
+        ],
+        "type": "object"
+      },
+      "PostRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "PublishedComment": {
+        "additionalProperties": false,
+        "properties": {
+          "author_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "author_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          },
+          "post_id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author_id",
+          "author_name",
+          "created_at",
+          "text",
+          "post_id"
+        ],
+        "type": "object"
+      },
+      "PublishedPost": {
+        "additionalProperties": false,
+        "properties": {
+          "author_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "author_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author_id",
+          "author_name",
+          "created_at",
+          "text"
+        ],
+        "type": "object"
+      },
+      "ReactRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          },
+          "reaction": {
+            "enum": [
+              "like",
+              "thanks",
+              "support",
+              "none"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reaction"
+        ],
+        "type": "object"
+      },
+      "ReactionCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "like": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "support": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "thanks": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "like",
+          "thanks",
+          "support"
+        ],
+        "type": "object"
+      },
+      "ReactionResult": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          },
+          "my_reaction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "like",
+                  "thanks",
+                  "support"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "my_reaction"
+        ],
+        "type": "object"
+      },
+      "ReportMessageRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[1-9][0-9]{0,14}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Reported": {
+        "additionalProperties": false,
+        "properties": {
+          "reported": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reported"
+        ],
+        "type": "object"
+      },
+      "RouteResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "route": {
+            "$ref": "#/components/schemas/SharedRoute"
+          }
+        },
+        "required": [
+          "route",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "RouteSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "attribution": {
+            "type": "string"
+          },
+          "bounds": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "distance_m": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "point_count": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "shared_at": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "USER_IMPORTED_GPX_UNVERIFIED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "attribution",
+          "point_count",
+          "distance_m",
+          "bounds",
+          "source",
+          "shared_at",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "RsvpCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "declined": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "going": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maybe": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "going",
+          "maybe",
+          "declined"
+        ],
+        "type": "object"
+      },
+      "RsvpIntent": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "enum": [
+              "going",
+              "maybe",
+              "declined",
+              "withdraw"
+            ],
+            "type": "string"
+          },
+          "epoch": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "event_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "expected_revision": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "expires_tick": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "operation_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "participant_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "prior_choice": {
+            "anyOf": [
+              {
+                "enum": [
+                  "going",
+                  "maybe",
+                  "declined"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proof": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "operation_id",
+          "choice",
+          "epoch",
+          "participant_id",
+          "expected_revision",
+          "prior_choice",
+          "expires_tick",
+          "proof"
+        ],
+        "type": "object"
+      },
+      "RsvpIntentResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "intent": {
+            "$ref": "#/components/schemas/RsvpIntent"
+          }
+        },
+        "required": [
+          "intent"
+        ],
+        "type": "object"
+      },
+      "RsvpPrepareRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "enum": [
+              "going",
+              "maybe",
+              "declined",
+              "withdraw"
+            ],
+            "type": "string"
+          },
+          "event_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "operation_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "operation_id",
+          "choice"
+        ],
+        "type": "object"
+      },
+      "RsvpReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "enum": [
+              "going",
+              "maybe",
+              "declined",
+              "withdraw"
+            ],
+            "type": "string"
+          },
+          "committed_at": {
+            "type": "string"
+          },
+          "epoch": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "event_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "expected_revision": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "operation_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "applied"
+            ],
+            "type": "string"
+          },
+          "participant_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "operation_id",
+          "choice",
+          "epoch",
+          "participant_id",
+          "expected_revision",
+          "revision",
+          "committed_at",
+          "outcome"
+        ],
+        "type": "object"
+      },
+      "RsvpReceiptResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "receipt": {
+            "$ref": "#/components/schemas/RsvpReceipt"
+          }
+        },
+        "required": [
+          "receipt"
+        ],
+        "type": "object"
+      },
+      "SendMessageRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "peer": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "peer",
+          "text"
+        ],
+        "type": "object"
+      },
+      "SharedRoute": {
+        "additionalProperties": false,
+        "properties": {
+          "attribution": {
+            "type": "string"
+          },
+          "bounds": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "type": "array"
+          },
+          "distance_m": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "point_count": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "segments": {
+            "items": {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "minItems": 2,
+              "type": "array"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "shared_at": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "USER_IMPORTED_GPX_UNVERIFIED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "attribution",
+          "point_count",
+          "distance_m",
+          "bounds",
+          "source",
+          "shared_at",
+          "segments"
+        ],
+        "type": "object"
+      },
+      "UnblockRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "peer": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "peer"
+        ],
+        "type": "object"
+      },
+      "Updated": {
+        "additionalProperties": false,
+        "properties": {
+          "updated": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "updated"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "guestBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Local HTTPS only. Verify independently enrolled leaf and IP/validity BEFORE sending secrets. No redirects, no owner endpoints. Schema describes wire shapes; server authorization and semantic constraints remain authoritative.",
+    "title": "OpenRF isolated guest API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/guest/v1/capabilities": {
+      "get": {
+        "operationId": "capabilities",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Capabilities"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/album_add": {
+      "post": {
+        "operationId": "album_add",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlbumAddRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Updated"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/album_create": {
+      "post": {
+        "operationId": "album_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlbumCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedId"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/album_delete": {
+      "post": {
+        "operationId": "album_delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlbumDeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Updated"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/album_remove_photo": {
+      "post": {
+        "operationId": "album_remove_photo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlbumRemovePhotoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Updated"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/albums": {
+      "get": {
+        "operationId": "albums",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Albums"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/block": {
+      "post": {
+        "operationId": "block",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Updated"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/comment": {
+      "post": {
+        "operationId": "comment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedComment"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/delete": {
+      "post": {
+        "operationId": "delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/delete_comment": {
+      "post": {
+        "operationId": "delete_comment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteCommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/delete_message": {
+      "post": {
+        "operationId": "delete_message",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/delete_photo": {
+      "post": {
+        "operationId": "delete_photo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletePhotoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/edit": {
+      "post": {
+        "operationId": "edit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditedPost"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/event_checkin": {
+      "post": {
+        "operationId": "event_checkin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventCheckinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Updated"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/event_route/{id}": {
+      "get": {
+        "operationId": "eventRoute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/event_rsvp": {
+      "post": {
+        "operationId": "event_rsvp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventRsvpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Updated"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/events": {
+      "get": {
+        "operationId": "events",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Events"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/feed": {
+      "get": {
+        "operationId": "feed",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "pattern": "^[1-9][0-9]{0,14}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Feed"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/game_change": {
+      "post": {
+        "operationId": "game_change",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GameChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Updated"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/game_invite": {
+      "post": {
+        "operationId": "game_invite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GameInviteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedId"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/games": {
+      "get": {
+        "operationId": "games",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Games"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/messages": {
+      "get": {
+        "operationId": "messages",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "pattern": "^[1-9][0-9]{0,14}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inbox"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/photo/{id}": {
+      "get": {
+        "operationId": "photo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/photos": {
+      "get": {
+        "operationId": "photos",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Photos"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/poll_vote": {
+      "post": {
+        "operationId": "poll_vote",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PollVoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Updated"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/polls": {
+      "get": {
+        "operationId": "polls",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Polls"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/post": {
+      "post": {
+        "operationId": "post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedPost"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/react": {
+      "post": {
+        "operationId": "react",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReactionResult"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/report_message": {
+      "post": {
+        "operationId": "report_message",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reported"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/rsvp_prepare": {
+      "post": {
+        "operationId": "rsvpPrepare",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RsvpPrepareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RsvpIntentResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/rsvp_receipt/{epoch}/{operation_id}": {
+      "get": {
+        "operationId": "rsvpReceipt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "epoch",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "operation_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RsvpReceiptResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/rsvp_submit": {
+      "post": {
+        "operationId": "rsvpSubmit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RsvpIntent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RsvpReceiptResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/send_message": {
+      "post": {
+        "operationId": "send_message",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/unblock": {
+      "post": {
+        "operationId": "unblock",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnblockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Updated"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/community/upload/{id}": {
+      "post": {
+        "operationId": "uploadPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[1-9][0-9]{0,14}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "description": "Raw image bytes, maximum 4194304 bytes; host approval required.",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Photo"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/me": {
+      "get": {
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Participant"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": [
+          {
+            "guestBearer": []
+          }
+        ]
+      }
+    },
+    "/api/guest/v1/pair": {
+      "post": {
+        "operationId": "pair",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairResponse"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Failure; plain text, no success model. May include 400, 401, 403, 404, 409, 410, 503."
+          }
+        },
+        "security": []
+      }
+    }
+  }
+}

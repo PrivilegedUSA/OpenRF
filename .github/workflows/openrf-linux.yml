@@ -2,6 +2,9 @@ name: OpenRF Linux Tests
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - companion/**
+      - .github/workflows/openrf-companion.yml
   workflow_dispatch:
     inputs:
       build_deb:

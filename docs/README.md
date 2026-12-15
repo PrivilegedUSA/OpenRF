@@ -73,6 +73,8 @@ The historical [README snapshot](../README_HISTORY.md) includes detailed release
 
 - [Community](COMMUNITY.md), [guest pairing](GUEST_PAIRING.md) and [mobile guest/Companion foundation](GUEST_MOBILE.md): isolated local HTTPS participant access and client contract.
 
+- [Native Companion plan and shared guest API](COMPANION_NATIVE_PLAN.md): H7 Flutter foundation, separate source release, physical trust and Android-first gates.
+
 - [Companion trust and reference client](COMPANION_TRUST.md): H2 public connection profile, explicit pin verification and same-identity reconnect.
 
 - [Companion selected hike cache](COMPANION_ROUTE_CACHE.md): separately consented unverified offline route geometry and current-revision checks.

@@ -51,3 +51,5 @@ No participant IDs, content, server configuration, certificate or owner metadata
 H5 adds an opaque route revision to authorized guest event listing route summaries, and a sibling revision in the existing guest route JSON response. The reference client compares these before retaining [one explicitly selected route](COMPANION_ROUTE_CACHE.md); the browser experience, capability schema and offline action queue flag are unchanged.
 
 H6 adds a separate guest-bearer-only [RSVP prepare, submit and receipt protocol](COMPANION_RSVP.md). Existing direct RSVP and browser forms remain; the general queue capability stays false.
+
+PWA evaluation closed in H7: secure contexts and local certificate trust make ordinary guest PWA enrollment impractical; retain the basic browser portal and prioritize the [approved Flutter client](COMPANION_NATIVE_PLAN.md).

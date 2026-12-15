@@ -19,7 +19,7 @@ project/
 {
   "project": "OpenRF",
   "formatVersion": 1,
-  "version": "0.3.195"
+  "version": "0.3.196"
 }
 ```
 
@@ -44,3 +44,5 @@ Validation records before v0.2.320 are moved into version-range folders under `d
 The root changelog retains recent entries; six linked files preserve the older sequence. Preflight validates the history index and local Markdown destinations. Complete bundle verification checks that indexed records and archived changelog entries are present and that the bundled regional offline map remains included. Known generated caches, coverage outputs and installer artifacts are excluded from source releases; these filename rules are not a comprehensive secret scanner.
 
 Optional detached release signature verification and private staging are documented in the [offline update guide](docs/OFFLINE_RELEASE_UPDATES.md). The ZIP format and existing updater are unchanged; the updater does not automatically enforce signatures.
+
+The independently versioned native Companion is distributed as a separate source overlay. The Pi ZIP excludes `companion/` and `.github/workflows/openrf-companion.yml`; the updater must not manage those paths. Shared API schema and generation tooling remain managed Pi source. See [Companion native plan](docs/COMPANION_NATIVE_PLAN.md).

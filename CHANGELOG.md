@@ -11,6 +11,12 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.196 — H7 Companion Flutter source and guest API contract
+
+- Publish guest API v1 OpenAPI with all 37 guest operations, 62 model schemas, shared validation fixtures, real HTTPS contract tests and deterministic Dart model generation. No new routes or runtime dependencies.
+- Separate independently versioned Flutter Companion source overlay, unpaired mobile navigation, local address review, secure transport/storage adapter boundaries, its own CI and platform bootstrap. Exclude mobile project/workflow from Pi ZIP. No native build or physical acceptance claimed.
+- Record Flutter approval, PWA non-selection, app-first reuse safeguards, offline notification constraints, platform distribution and moderation requirements. H8 physical Samsung/iPhone trust acceptance precedes Android-first H9 and campsite testing. See [native plan](docs/COMPANION_NATIVE_PLAN.md) and [validation](docs/RELEASE_0.3.196_TESTS.md).
+
 ## OpenRF v0.3.195 — H6 explicit RSVP synchronization and atomic receipts
 
 - Add a narrow participant-only RSVP prepare/submit/receipt protocol with server-generated, credential-bound five-minute intent proofs, expected own RSVP revisions including withdrawal, one active session epoch and atomic RSVP/revision/receipt commit. Exact duplicate submissions return matching historical receipts while authorized; changed intents, stale revisions, expired/fenced operations and invalid credentials fail closed.

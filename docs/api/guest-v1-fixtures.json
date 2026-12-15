@@ -1,0 +1,2240 @@
+{
+  "Album": {
+    "invalid": [
+      {
+        "created_at": "example",
+        "creator_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "photos": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "title": "example"
+      },
+      {
+        "created_at": "example",
+        "creator_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "photos": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "title": "example",
+        "unexpected": true
+      },
+      {
+        "created_at": "example",
+        "creator_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "id": {},
+        "photos": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "title": "example"
+      }
+    ],
+    "valid": {
+      "created_at": "example",
+      "creator_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "photos": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "title": "example"
+    }
+  },
+  "AlbumAddRequest": {
+    "invalid": [
+      {
+        "photo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "photo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "id": {},
+        "photo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ],
+    "valid": {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "photo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "AlbumCreateRequest": {
+    "invalid": [
+      {},
+      {
+        "title": "example",
+        "unexpected": true
+      },
+      {
+        "title": {}
+      }
+    ],
+    "valid": {
+      "title": "example"
+    }
+  },
+  "AlbumDeleteRequest": {
+    "invalid": [
+      {},
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "id": {}
+      }
+    ],
+    "valid": {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "AlbumRemovePhotoRequest": {
+    "invalid": [
+      {
+        "photo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "photo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "id": {},
+        "photo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ],
+    "valid": {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "photo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "Albums": {
+    "invalid": [
+      {},
+      {
+        "albums": [
+          {
+            "created_at": "example",
+            "creator_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "photos": [
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            ],
+            "title": "example"
+          }
+        ],
+        "unexpected": true
+      },
+      {
+        "albums": {}
+      }
+    ],
+    "valid": {
+      "albums": [
+        {
+          "created_at": "example",
+          "creator_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "photos": [
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ],
+          "title": "example"
+        }
+      ]
+    }
+  },
+  "BaseProfile": {
+    "invalid": [
+      {
+        "certificate_pem": "example",
+        "certificate_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "origin": "example",
+        "version": 1
+      },
+      {
+        "certificate_pem": "example",
+        "certificate_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "format": "openrf-companion-base",
+        "origin": "example",
+        "unexpected": true,
+        "version": 1
+      },
+      {
+        "certificate_pem": "example",
+        "certificate_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "format": {},
+        "origin": "example",
+        "version": 1
+      }
+    ],
+    "valid": {
+      "certificate_pem": "example",
+      "certificate_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "format": "openrf-companion-base",
+      "origin": "example",
+      "version": 1
+    }
+  },
+  "BlockRequest": {
+    "invalid": [
+      {},
+      {
+        "peer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "peer": {}
+      }
+    ],
+    "valid": {
+      "peer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "Capabilities": {
+    "invalid": [
+      {
+        "community_available": false,
+        "features": {
+          "albums": false,
+          "comments": false,
+          "event_checkins": false,
+          "event_routes": false,
+          "events": false,
+          "feed": false,
+          "game_invitations": false,
+          "messages": false,
+          "photo_upload": false,
+          "photos": false,
+          "polls": false,
+          "reactions": false
+        },
+        "offline_action_queue": false,
+        "participant_profile": true
+      },
+      {
+        "api_version": 1,
+        "community_available": false,
+        "features": {
+          "albums": false,
+          "comments": false,
+          "event_checkins": false,
+          "event_routes": false,
+          "events": false,
+          "feed": false,
+          "game_invitations": false,
+          "messages": false,
+          "photo_upload": false,
+          "photos": false,
+          "polls": false,
+          "reactions": false
+        },
+        "offline_action_queue": false,
+        "participant_profile": true,
+        "unexpected": true
+      },
+      {
+        "api_version": {},
+        "community_available": false,
+        "features": {
+          "albums": false,
+          "comments": false,
+          "event_checkins": false,
+          "event_routes": false,
+          "events": false,
+          "feed": false,
+          "game_invitations": false,
+          "messages": false,
+          "photo_upload": false,
+          "photos": false,
+          "polls": false,
+          "reactions": false
+        },
+        "offline_action_queue": false,
+        "participant_profile": true
+      }
+    ],
+    "valid": {
+      "api_version": 1,
+      "community_available": false,
+      "features": {
+        "albums": false,
+        "comments": false,
+        "event_checkins": false,
+        "event_routes": false,
+        "events": false,
+        "feed": false,
+        "game_invitations": false,
+        "messages": false,
+        "photo_upload": false,
+        "photos": false,
+        "polls": false,
+        "reactions": false
+      },
+      "offline_action_queue": false,
+      "participant_profile": true
+    }
+  },
+  "Checkin": {
+    "invalid": [
+      {
+        "completed_at": null
+      },
+      {
+        "arrived_at": "example",
+        "completed_at": null,
+        "unexpected": true
+      },
+      {
+        "arrived_at": {},
+        "completed_at": null
+      }
+    ],
+    "valid": {
+      "arrived_at": "example",
+      "completed_at": null
+    }
+  },
+  "Comment": {
+    "invalid": [
+      {
+        "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "author_name": "example",
+        "created_at": "example",
+        "text": "example"
+      },
+      {
+        "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "author_name": "example",
+        "created_at": "example",
+        "id": "1",
+        "text": "example",
+        "unexpected": true
+      },
+      {
+        "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "author_name": "example",
+        "created_at": "example",
+        "id": {},
+        "text": "example"
+      }
+    ],
+    "valid": {
+      "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "author_name": "example",
+      "created_at": "example",
+      "id": "1",
+      "text": "example"
+    }
+  },
+  "CommentRequest": {
+    "invalid": [
+      {
+        "text": "example"
+      },
+      {
+        "id": "1",
+        "text": "example",
+        "unexpected": true
+      },
+      {
+        "id": {},
+        "text": "example"
+      }
+    ],
+    "valid": {
+      "id": "1",
+      "text": "example"
+    }
+  },
+  "CommunityFeatures": {
+    "invalid": [
+      {
+        "albums": false,
+        "comments": false,
+        "event_checkins": false,
+        "event_routes": false,
+        "events": false,
+        "game_invitations": false,
+        "messages": false,
+        "photo_upload": false,
+        "photos": false,
+        "polls": false,
+        "reactions": false
+      },
+      {
+        "albums": false,
+        "comments": false,
+        "event_checkins": false,
+        "event_routes": false,
+        "events": false,
+        "feed": false,
+        "game_invitations": false,
+        "messages": false,
+        "photo_upload": false,
+        "photos": false,
+        "polls": false,
+        "reactions": false,
+        "unexpected": true
+      },
+      {
+        "albums": false,
+        "comments": false,
+        "event_checkins": false,
+        "event_routes": false,
+        "events": false,
+        "feed": {},
+        "game_invitations": false,
+        "messages": false,
+        "photo_upload": false,
+        "photos": false,
+        "polls": false,
+        "reactions": false
+      }
+    ],
+    "valid": {
+      "albums": false,
+      "comments": false,
+      "event_checkins": false,
+      "event_routes": false,
+      "events": false,
+      "feed": false,
+      "game_invitations": false,
+      "messages": false,
+      "photo_upload": false,
+      "photos": false,
+      "polls": false,
+      "reactions": false
+    }
+  },
+  "CreatedId": {
+    "invalid": [
+      {},
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "id": {}
+      }
+    ],
+    "valid": {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "DeleteCommentRequest": {
+    "invalid": [
+      {},
+      {
+        "id": "1",
+        "unexpected": true
+      },
+      {
+        "id": {}
+      }
+    ],
+    "valid": {
+      "id": "1"
+    }
+  },
+  "DeleteMessageRequest": {
+    "invalid": [
+      {},
+      {
+        "id": "1",
+        "unexpected": true
+      },
+      {
+        "id": {}
+      }
+    ],
+    "valid": {
+      "id": "1"
+    }
+  },
+  "DeletePhotoRequest": {
+    "invalid": [
+      {},
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "id": {}
+      }
+    ],
+    "valid": {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "DeleteRequest": {
+    "invalid": [
+      {},
+      {
+        "id": "1",
+        "unexpected": true
+      },
+      {
+        "id": {}
+      }
+    ],
+    "valid": {
+      "id": "1"
+    }
+  },
+  "Deleted": {
+    "invalid": [
+      {},
+      {
+        "deleted": true,
+        "unexpected": true
+      },
+      {
+        "deleted": {}
+      }
+    ],
+    "valid": {
+      "deleted": true
+    }
+  },
+  "EditRequest": {
+    "invalid": [
+      {
+        "text": "example"
+      },
+      {
+        "id": "1",
+        "text": "example",
+        "unexpected": true
+      },
+      {
+        "id": {},
+        "text": "example"
+      }
+    ],
+    "valid": {
+      "id": "1",
+      "text": "example"
+    }
+  },
+  "EditedPost": {
+    "invalid": [
+      {
+        "edited_at": "example",
+        "text": "example"
+      },
+      {
+        "edited_at": "example",
+        "id": "1",
+        "text": "example",
+        "unexpected": true
+      },
+      {
+        "edited_at": "example",
+        "id": {},
+        "text": "example"
+      }
+    ],
+    "valid": {
+      "edited_at": "example",
+      "id": "1",
+      "text": "example"
+    }
+  },
+  "EventCheckinRequest": {
+    "invalid": [
+      {
+        "choice": "arrive"
+      },
+      {
+        "choice": "arrive",
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "choice": "arrive",
+        "id": {}
+      }
+    ],
+    "valid": {
+      "choice": "arrive",
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "EventRsvpRequest": {
+    "invalid": [
+      {
+        "choice": "going"
+      },
+      {
+        "choice": "going",
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "choice": "going",
+        "id": {}
+      }
+    ],
+    "valid": {
+      "choice": "going",
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "Events": {
+    "invalid": [
+      {},
+      {
+        "events": [
+          {
+            "cancelled": false,
+            "checkins_open": false,
+            "counts": {
+              "declined": 1,
+              "going": 1,
+              "maybe": 1
+            },
+            "created_at": "example",
+            "details": "example",
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "kind": "gathering",
+            "meeting": "example",
+            "my_checkin": null,
+            "my_rsvp": null,
+            "route": {
+              "attribution": "example",
+              "bounds": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "distance_m": 1,
+              "name": "example",
+              "point_count": 1,
+              "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "shared_at": "example",
+              "source": "USER_IMPORTED_GPX_UNVERIFIED"
+            },
+            "start_utc": "example",
+            "title": "example"
+          }
+        ],
+        "unexpected": true
+      },
+      {
+        "events": {}
+      }
+    ],
+    "valid": {
+      "events": [
+        {
+          "cancelled": false,
+          "checkins_open": false,
+          "counts": {
+            "declined": 1,
+            "going": 1,
+            "maybe": 1
+          },
+          "created_at": "example",
+          "details": "example",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "kind": "gathering",
+          "meeting": "example",
+          "my_checkin": null,
+          "my_rsvp": null,
+          "route": {
+            "attribution": "example",
+            "bounds": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "distance_m": 1,
+            "name": "example",
+            "point_count": 1,
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "shared_at": "example",
+            "source": "USER_IMPORTED_GPX_UNVERIFIED"
+          },
+          "start_utc": "example",
+          "title": "example"
+        }
+      ]
+    }
+  },
+  "Feed": {
+    "invalid": [
+      {
+        "next_before": null
+      },
+      {
+        "next_before": null,
+        "posts": [
+          {
+            "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "author_name": "example",
+            "comments": [
+              {
+                "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "author_name": "example",
+                "created_at": "example",
+                "id": "1",
+                "text": "example"
+              }
+            ],
+            "created_at": "example",
+            "edited_at": null,
+            "id": "1",
+            "my_reaction": null,
+            "reactions": {
+              "like": 1,
+              "support": 1,
+              "thanks": 1
+            },
+            "text": "example"
+          }
+        ],
+        "unexpected": true
+      },
+      {
+        "next_before": null,
+        "posts": {}
+      }
+    ],
+    "valid": {
+      "next_before": null,
+      "posts": [
+        {
+          "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "author_name": "example",
+          "comments": [
+            {
+              "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "author_name": "example",
+              "created_at": "example",
+              "id": "1",
+              "text": "example"
+            }
+          ],
+          "created_at": "example",
+          "edited_at": null,
+          "id": "1",
+          "my_reaction": null,
+          "reactions": {
+            "like": 1,
+            "support": 1,
+            "thanks": 1
+          },
+          "text": "example"
+        }
+      ]
+    }
+  },
+  "FeedPost": {
+    "invalid": [
+      {
+        "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "author_name": "example",
+        "comments": [
+          {
+            "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "author_name": "example",
+            "created_at": "example",
+            "id": "1",
+            "text": "example"
+          }
+        ],
+        "created_at": "example",
+        "edited_at": null,
+        "my_reaction": null,
+        "reactions": {
+          "like": 1,
+          "support": 1,
+          "thanks": 1
+        },
+        "text": "example"
+      },
+      {
+        "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "author_name": "example",
+        "comments": [
+          {
+            "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "author_name": "example",
+            "created_at": "example",
+            "id": "1",
+            "text": "example"
+          }
+        ],
+        "created_at": "example",
+        "edited_at": null,
+        "id": "1",
+        "my_reaction": null,
+        "reactions": {
+          "like": 1,
+          "support": 1,
+          "thanks": 1
+        },
+        "text": "example",
+        "unexpected": true
+      },
+      {
+        "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "author_name": "example",
+        "comments": [
+          {
+            "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "author_name": "example",
+            "created_at": "example",
+            "id": "1",
+            "text": "example"
+          }
+        ],
+        "created_at": "example",
+        "edited_at": null,
+        "id": {},
+        "my_reaction": null,
+        "reactions": {
+          "like": 1,
+          "support": 1,
+          "thanks": 1
+        },
+        "text": "example"
+      }
+    ],
+    "valid": {
+      "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "author_name": "example",
+      "comments": [
+        {
+          "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "author_name": "example",
+          "created_at": "example",
+          "id": "1",
+          "text": "example"
+        }
+      ],
+      "created_at": "example",
+      "edited_at": null,
+      "id": "1",
+      "my_reaction": null,
+      "reactions": {
+        "like": 1,
+        "support": 1,
+        "thanks": 1
+      },
+      "text": "example"
+    }
+  },
+  "GameChangeRequest": {
+    "invalid": [
+      {
+        "choice": "accept"
+      },
+      {
+        "choice": "accept",
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "choice": "accept",
+        "id": {}
+      }
+    ],
+    "valid": {
+      "choice": "accept",
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "GameInvite": {
+    "invalid": [
+      {
+        "code": null,
+        "created_at": "example",
+        "game": "chess",
+        "outgoing": false,
+        "peer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "peer_available": false,
+        "peer_name": "example",
+        "state": "example"
+      },
+      {
+        "code": null,
+        "created_at": "example",
+        "game": "chess",
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "outgoing": false,
+        "peer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "peer_available": false,
+        "peer_name": "example",
+        "state": "example",
+        "unexpected": true
+      },
+      {
+        "code": null,
+        "created_at": "example",
+        "game": "chess",
+        "id": {},
+        "outgoing": false,
+        "peer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "peer_available": false,
+        "peer_name": "example",
+        "state": "example"
+      }
+    ],
+    "valid": {
+      "code": null,
+      "created_at": "example",
+      "game": "chess",
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "outgoing": false,
+      "peer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "peer_available": false,
+      "peer_name": "example",
+      "state": "example"
+    }
+  },
+  "GameInviteRequest": {
+    "invalid": [
+      {
+        "code": "example"
+      },
+      {
+        "code": "example",
+        "peer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "code": "example",
+        "peer": {}
+      }
+    ],
+    "valid": {
+      "code": "example",
+      "peer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "Games": {
+    "invalid": [
+      {
+        "peers": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "name": "example"
+          }
+        ]
+      },
+      {
+        "invites": [
+          {
+            "code": null,
+            "created_at": "example",
+            "game": "chess",
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "outgoing": false,
+            "peer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "peer_available": false,
+            "peer_name": "example",
+            "state": "example"
+          }
+        ],
+        "peers": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "name": "example"
+          }
+        ],
+        "unexpected": true
+      },
+      {
+        "invites": {},
+        "peers": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "name": "example"
+          }
+        ]
+      }
+    ],
+    "valid": {
+      "invites": [
+        {
+          "code": null,
+          "created_at": "example",
+          "game": "chess",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "outgoing": false,
+          "peer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "peer_available": false,
+          "peer_name": "example",
+          "state": "example"
+        }
+      ],
+      "peers": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "name": "example"
+        }
+      ]
+    }
+  },
+  "GuestEvent": {
+    "invalid": [
+      {
+        "cancelled": false,
+        "checkins_open": false,
+        "counts": {
+          "declined": 1,
+          "going": 1,
+          "maybe": 1
+        },
+        "created_at": "example",
+        "details": "example",
+        "kind": "gathering",
+        "meeting": "example",
+        "my_checkin": null,
+        "my_rsvp": null,
+        "route": {
+          "attribution": "example",
+          "bounds": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "distance_m": 1,
+          "name": "example",
+          "point_count": 1,
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "shared_at": "example",
+          "source": "USER_IMPORTED_GPX_UNVERIFIED"
+        },
+        "start_utc": "example",
+        "title": "example"
+      },
+      {
+        "cancelled": false,
+        "checkins_open": false,
+        "counts": {
+          "declined": 1,
+          "going": 1,
+          "maybe": 1
+        },
+        "created_at": "example",
+        "details": "example",
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "kind": "gathering",
+        "meeting": "example",
+        "my_checkin": null,
+        "my_rsvp": null,
+        "route": {
+          "attribution": "example",
+          "bounds": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "distance_m": 1,
+          "name": "example",
+          "point_count": 1,
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "shared_at": "example",
+          "source": "USER_IMPORTED_GPX_UNVERIFIED"
+        },
+        "start_utc": "example",
+        "title": "example",
+        "unexpected": true
+      },
+      {
+        "cancelled": false,
+        "checkins_open": false,
+        "counts": {
+          "declined": 1,
+          "going": 1,
+          "maybe": 1
+        },
+        "created_at": "example",
+        "details": "example",
+        "id": {},
+        "kind": "gathering",
+        "meeting": "example",
+        "my_checkin": null,
+        "my_rsvp": null,
+        "route": {
+          "attribution": "example",
+          "bounds": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "distance_m": 1,
+          "name": "example",
+          "point_count": 1,
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "shared_at": "example",
+          "source": "USER_IMPORTED_GPX_UNVERIFIED"
+        },
+        "start_utc": "example",
+        "title": "example"
+      }
+    ],
+    "valid": {
+      "cancelled": false,
+      "checkins_open": false,
+      "counts": {
+        "declined": 1,
+        "going": 1,
+        "maybe": 1
+      },
+      "created_at": "example",
+      "details": "example",
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "gathering",
+      "meeting": "example",
+      "my_checkin": null,
+      "my_rsvp": null,
+      "route": {
+        "attribution": "example",
+        "bounds": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "distance_m": 1,
+        "name": "example",
+        "point_count": 1,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "shared_at": "example",
+        "source": "USER_IMPORTED_GPX_UNVERIFIED"
+      },
+      "start_utc": "example",
+      "title": "example"
+    }
+  },
+  "Inbox": {
+    "invalid": [
+      {
+        "blocked": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "next_before": null,
+        "peers": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "name": "example"
+          }
+        ]
+      },
+      {
+        "blocked": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "messages": [
+          {
+            "created_at": "example",
+            "id": "1",
+            "recipient": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "recipient_name": "example",
+            "sender": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sender_name": "example",
+            "text": "example"
+          }
+        ],
+        "next_before": null,
+        "peers": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "name": "example"
+          }
+        ],
+        "unexpected": true
+      },
+      {
+        "blocked": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "messages": {},
+        "next_before": null,
+        "peers": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "name": "example"
+          }
+        ]
+      }
+    ],
+    "valid": {
+      "blocked": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "messages": [
+        {
+          "created_at": "example",
+          "id": "1",
+          "recipient": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "recipient_name": "example",
+          "sender": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "sender_name": "example",
+          "text": "example"
+        }
+      ],
+      "next_before": null,
+      "peers": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "name": "example"
+        }
+      ]
+    }
+  },
+  "Message": {
+    "invalid": [
+      {
+        "created_at": "example",
+        "recipient": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "recipient_name": "example",
+        "sender": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sender_name": "example",
+        "text": "example"
+      },
+      {
+        "created_at": "example",
+        "id": "1",
+        "recipient": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "recipient_name": "example",
+        "sender": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sender_name": "example",
+        "text": "example",
+        "unexpected": true
+      },
+      {
+        "created_at": "example",
+        "id": {},
+        "recipient": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "recipient_name": "example",
+        "sender": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "sender_name": "example",
+        "text": "example"
+      }
+    ],
+    "valid": {
+      "created_at": "example",
+      "id": "1",
+      "recipient": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "recipient_name": "example",
+      "sender": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sender_name": "example",
+      "text": "example"
+    }
+  },
+  "PairRequest": {
+    "invalid": [
+      {},
+      {
+        "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "code": {}
+      }
+    ],
+    "valid": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "PairResponse": {
+    "invalid": [
+      {
+        "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "participant": {
+          "enabled": false,
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "name": "example",
+          "permissions": [
+            "profile:read:self"
+          ],
+          "recovery_required": false,
+          "revoked": false
+        },
+        "unexpected": true
+      },
+      {
+        "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "participant": {}
+      }
+    ],
+    "valid": {
+      "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "participant": {
+        "enabled": false,
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "name": "example",
+        "permissions": [
+          "profile:read:self"
+        ],
+        "recovery_required": false,
+        "revoked": false
+      }
+    }
+  },
+  "Participant": {
+    "invalid": [
+      {
+        "enabled": false,
+        "name": "example",
+        "permissions": [
+          "profile:read:self"
+        ],
+        "recovery_required": false,
+        "revoked": false
+      },
+      {
+        "enabled": false,
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "name": "example",
+        "permissions": [
+          "profile:read:self"
+        ],
+        "recovery_required": false,
+        "revoked": false,
+        "unexpected": true
+      },
+      {
+        "enabled": false,
+        "id": {},
+        "name": "example",
+        "permissions": [
+          "profile:read:self"
+        ],
+        "recovery_required": false,
+        "revoked": false
+      }
+    ],
+    "valid": {
+      "enabled": false,
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "example",
+      "permissions": [
+        "profile:read:self"
+      ],
+      "recovery_required": false,
+      "revoked": false
+    }
+  },
+  "Peer": {
+    "invalid": [
+      {
+        "name": "example"
+      },
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "name": "example",
+        "unexpected": true
+      },
+      {
+        "id": {},
+        "name": "example"
+      }
+    ],
+    "valid": {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "example"
+    }
+  },
+  "Photo": {
+    "invalid": [
+      {
+        "approved": false,
+        "bytes": 1,
+        "created_at": "example",
+        "height": 1,
+        "post_id": "1",
+        "width": 1
+      },
+      {
+        "approved": false,
+        "bytes": 1,
+        "created_at": "example",
+        "height": 1,
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "post_id": "1",
+        "unexpected": true,
+        "width": 1
+      },
+      {
+        "approved": false,
+        "bytes": 1,
+        "created_at": "example",
+        "height": 1,
+        "id": {},
+        "post_id": "1",
+        "width": 1
+      }
+    ],
+    "valid": {
+      "approved": false,
+      "bytes": 1,
+      "created_at": "example",
+      "height": 1,
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "post_id": "1",
+      "width": 1
+    }
+  },
+  "Photos": {
+    "invalid": [
+      {
+        "upload_available": false
+      },
+      {
+        "photos": [
+          {
+            "approved": false,
+            "bytes": 1,
+            "created_at": "example",
+            "height": 1,
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "post_id": "1",
+            "width": 1
+          }
+        ],
+        "unexpected": true,
+        "upload_available": false
+      },
+      {
+        "photos": {},
+        "upload_available": false
+      }
+    ],
+    "valid": {
+      "photos": [
+        {
+          "approved": false,
+          "bytes": 1,
+          "created_at": "example",
+          "height": 1,
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "post_id": "1",
+          "width": 1
+        }
+      ],
+      "upload_available": false
+    }
+  },
+  "Poll": {
+    "invalid": [
+      {
+        "choices": [
+          "example"
+        ],
+        "closed": false,
+        "counts": [
+          1
+        ],
+        "created_at": "example",
+        "kind": "example",
+        "my_vote": null,
+        "title": "example"
+      },
+      {
+        "choices": [
+          "example"
+        ],
+        "closed": false,
+        "counts": [
+          1
+        ],
+        "created_at": "example",
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "kind": "example",
+        "my_vote": null,
+        "title": "example",
+        "unexpected": true
+      },
+      {
+        "choices": [
+          "example"
+        ],
+        "closed": false,
+        "counts": [
+          1
+        ],
+        "created_at": "example",
+        "id": {},
+        "kind": "example",
+        "my_vote": null,
+        "title": "example"
+      }
+    ],
+    "valid": {
+      "choices": [
+        "example"
+      ],
+      "closed": false,
+      "counts": [
+        1
+      ],
+      "created_at": "example",
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "example",
+      "my_vote": null,
+      "title": "example"
+    }
+  },
+  "PollVoteRequest": {
+    "invalid": [
+      {
+        "choice": "0"
+      },
+      {
+        "choice": "0",
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "choice": "0",
+        "id": {}
+      }
+    ],
+    "valid": {
+      "choice": "0",
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "Polls": {
+    "invalid": [
+      {},
+      {
+        "polls": [
+          {
+            "choices": [
+              "example"
+            ],
+            "closed": false,
+            "counts": [
+              1
+            ],
+            "created_at": "example",
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "kind": "example",
+            "my_vote": null,
+            "title": "example"
+          }
+        ],
+        "unexpected": true
+      },
+      {
+        "polls": {}
+      }
+    ],
+    "valid": {
+      "polls": [
+        {
+          "choices": [
+            "example"
+          ],
+          "closed": false,
+          "counts": [
+            1
+          ],
+          "created_at": "example",
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "kind": "example",
+          "my_vote": null,
+          "title": "example"
+        }
+      ]
+    }
+  },
+  "PostRequest": {
+    "invalid": [
+      {},
+      {
+        "text": "example",
+        "unexpected": true
+      },
+      {
+        "text": {}
+      }
+    ],
+    "valid": {
+      "text": "example"
+    }
+  },
+  "PublishedComment": {
+    "invalid": [
+      {
+        "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "author_name": "example",
+        "created_at": "example",
+        "post_id": "1",
+        "text": "example"
+      },
+      {
+        "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "author_name": "example",
+        "created_at": "example",
+        "id": "1",
+        "post_id": "1",
+        "text": "example",
+        "unexpected": true
+      },
+      {
+        "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "author_name": "example",
+        "created_at": "example",
+        "id": {},
+        "post_id": "1",
+        "text": "example"
+      }
+    ],
+    "valid": {
+      "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "author_name": "example",
+      "created_at": "example",
+      "id": "1",
+      "post_id": "1",
+      "text": "example"
+    }
+  },
+  "PublishedPost": {
+    "invalid": [
+      {
+        "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "author_name": "example",
+        "created_at": "example",
+        "text": "example"
+      },
+      {
+        "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "author_name": "example",
+        "created_at": "example",
+        "id": "1",
+        "text": "example",
+        "unexpected": true
+      },
+      {
+        "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "author_name": "example",
+        "created_at": "example",
+        "id": {},
+        "text": "example"
+      }
+    ],
+    "valid": {
+      "author_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "author_name": "example",
+      "created_at": "example",
+      "id": "1",
+      "text": "example"
+    }
+  },
+  "ReactRequest": {
+    "invalid": [
+      {
+        "reaction": "like"
+      },
+      {
+        "id": "1",
+        "reaction": "like",
+        "unexpected": true
+      },
+      {
+        "id": {},
+        "reaction": "like"
+      }
+    ],
+    "valid": {
+      "id": "1",
+      "reaction": "like"
+    }
+  },
+  "ReactionCounts": {
+    "invalid": [
+      {
+        "support": 1,
+        "thanks": 1
+      },
+      {
+        "like": 1,
+        "support": 1,
+        "thanks": 1,
+        "unexpected": true
+      },
+      {
+        "like": {},
+        "support": 1,
+        "thanks": 1
+      }
+    ],
+    "valid": {
+      "like": 1,
+      "support": 1,
+      "thanks": 1
+    }
+  },
+  "ReactionResult": {
+    "invalid": [
+      {
+        "my_reaction": null
+      },
+      {
+        "id": "1",
+        "my_reaction": null,
+        "unexpected": true
+      },
+      {
+        "id": {},
+        "my_reaction": null
+      }
+    ],
+    "valid": {
+      "id": "1",
+      "my_reaction": null
+    }
+  },
+  "ReportMessageRequest": {
+    "invalid": [
+      {},
+      {
+        "id": "1",
+        "unexpected": true
+      },
+      {
+        "id": {}
+      }
+    ],
+    "valid": {
+      "id": "1"
+    }
+  },
+  "Reported": {
+    "invalid": [
+      {},
+      {
+        "reported": true,
+        "unexpected": true
+      },
+      {
+        "reported": {}
+      }
+    ],
+    "valid": {
+      "reported": true
+    }
+  },
+  "RouteResponse": {
+    "invalid": [
+      {
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "route": {
+          "attribution": "example",
+          "bounds": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "distance_m": 1,
+          "name": "example",
+          "point_count": 1,
+          "segments": [
+            [
+              [
+                1,
+                1
+              ],
+              [
+                1,
+                1
+              ]
+            ]
+          ],
+          "shared_at": "example",
+          "source": "USER_IMPORTED_GPX_UNVERIFIED"
+        },
+        "unexpected": true
+      },
+      {
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "route": {}
+      }
+    ],
+    "valid": {
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "route": {
+        "attribution": "example",
+        "bounds": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "distance_m": 1,
+        "name": "example",
+        "point_count": 1,
+        "segments": [
+          [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        ],
+        "shared_at": "example",
+        "source": "USER_IMPORTED_GPX_UNVERIFIED"
+      }
+    }
+  },
+  "RouteSummary": {
+    "invalid": [
+      {
+        "attribution": "example",
+        "bounds": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "distance_m": 1,
+        "point_count": 1,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "shared_at": "example",
+        "source": "USER_IMPORTED_GPX_UNVERIFIED"
+      },
+      {
+        "attribution": "example",
+        "bounds": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "distance_m": 1,
+        "name": "example",
+        "point_count": 1,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "shared_at": "example",
+        "source": "USER_IMPORTED_GPX_UNVERIFIED",
+        "unexpected": true
+      },
+      {
+        "attribution": "example",
+        "bounds": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "distance_m": 1,
+        "name": {},
+        "point_count": 1,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "shared_at": "example",
+        "source": "USER_IMPORTED_GPX_UNVERIFIED"
+      }
+    ],
+    "valid": {
+      "attribution": "example",
+      "bounds": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "distance_m": 1,
+      "name": "example",
+      "point_count": 1,
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "shared_at": "example",
+      "source": "USER_IMPORTED_GPX_UNVERIFIED"
+    }
+  },
+  "RsvpCounts": {
+    "invalid": [
+      {
+        "declined": 1,
+        "maybe": 1
+      },
+      {
+        "declined": 1,
+        "going": 1,
+        "maybe": 1,
+        "unexpected": true
+      },
+      {
+        "declined": 1,
+        "going": {},
+        "maybe": 1
+      }
+    ],
+    "valid": {
+      "declined": 1,
+      "going": 1,
+      "maybe": 1
+    }
+  },
+  "RsvpIntent": {
+    "invalid": [
+      {
+        "choice": "going",
+        "epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expires_tick": 1,
+        "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "participant_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "prior_choice": null,
+        "proof": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "choice": "going",
+        "epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expires_tick": 1,
+        "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "participant_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "prior_choice": null,
+        "proof": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "choice": "going",
+        "epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "event_id": {},
+        "expected_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expires_tick": 1,
+        "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "participant_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "prior_choice": null,
+        "proof": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ],
+    "valid": {
+      "choice": "going",
+      "epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expires_tick": 1,
+      "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "participant_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "prior_choice": null,
+      "proof": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "RsvpIntentResponse": {
+    "invalid": [
+      {},
+      {
+        "intent": {
+          "choice": "going",
+          "epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "expected_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "expires_tick": 1,
+          "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "participant_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "prior_choice": null,
+          "proof": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "unexpected": true
+      },
+      {
+        "intent": {}
+      }
+    ],
+    "valid": {
+      "intent": {
+        "choice": "going",
+        "epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expires_tick": 1,
+        "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "participant_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "prior_choice": null,
+        "proof": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  "RsvpPrepareRequest": {
+    "invalid": [
+      {
+        "choice": "going",
+        "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "choice": "going",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "choice": "going",
+        "event_id": {},
+        "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ],
+    "valid": {
+      "choice": "going",
+      "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "RsvpReceipt": {
+    "invalid": [
+      {
+        "choice": "going",
+        "committed_at": "example",
+        "epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "outcome": "applied",
+        "participant_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "choice": "going",
+        "committed_at": "example",
+        "epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "outcome": "applied",
+        "participant_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "choice": "going",
+        "committed_at": "example",
+        "epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "event_id": {},
+        "expected_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "outcome": "applied",
+        "participant_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ],
+    "valid": {
+      "choice": "going",
+      "committed_at": "example",
+      "epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "outcome": "applied",
+      "participant_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "RsvpReceiptResponse": {
+    "invalid": [
+      {},
+      {
+        "receipt": {
+          "choice": "going",
+          "committed_at": "example",
+          "epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "expected_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "outcome": "applied",
+          "participant_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "unexpected": true
+      },
+      {
+        "receipt": {}
+      }
+    ],
+    "valid": {
+      "receipt": {
+        "choice": "going",
+        "committed_at": "example",
+        "epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "event_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "operation_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "outcome": "applied",
+        "participant_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  "SendMessageRequest": {
+    "invalid": [
+      {
+        "text": "example"
+      },
+      {
+        "peer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "example",
+        "unexpected": true
+      },
+      {
+        "peer": {},
+        "text": "example"
+      }
+    ],
+    "valid": {
+      "peer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "text": "example"
+    }
+  },
+  "SharedRoute": {
+    "invalid": [
+      {
+        "attribution": "example",
+        "bounds": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "distance_m": 1,
+        "point_count": 1,
+        "segments": [
+          [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        ],
+        "shared_at": "example",
+        "source": "USER_IMPORTED_GPX_UNVERIFIED"
+      },
+      {
+        "attribution": "example",
+        "bounds": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "distance_m": 1,
+        "name": "example",
+        "point_count": 1,
+        "segments": [
+          [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        ],
+        "shared_at": "example",
+        "source": "USER_IMPORTED_GPX_UNVERIFIED",
+        "unexpected": true
+      },
+      {
+        "attribution": "example",
+        "bounds": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "distance_m": 1,
+        "name": {},
+        "point_count": 1,
+        "segments": [
+          [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        ],
+        "shared_at": "example",
+        "source": "USER_IMPORTED_GPX_UNVERIFIED"
+      }
+    ],
+    "valid": {
+      "attribution": "example",
+      "bounds": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "distance_m": 1,
+      "name": "example",
+      "point_count": 1,
+      "segments": [
+        [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      ],
+      "shared_at": "example",
+      "source": "USER_IMPORTED_GPX_UNVERIFIED"
+    }
+  },
+  "UnblockRequest": {
+    "invalid": [
+      {},
+      {
+        "peer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "unexpected": true
+      },
+      {
+        "peer": {}
+      }
+    ],
+    "valid": {
+      "peer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "Updated": {
+    "invalid": [
+      {},
+      {
+        "unexpected": true,
+        "updated": true
+      },
+      {
+        "updated": {}
+      }
+    ],
+    "valid": {
+      "updated": true
+    }
+  }
+}
