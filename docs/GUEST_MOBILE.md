@@ -4,7 +4,7 @@ The base runs the existing isolated, opt-in HTTPS participant service. Use an or
 
 ## Use on a phone
 
-1. In the owner's Community or Survival Library pairing controls, choose an assigned private IPv4 address, start participant pairing, and explicitly enable Community.
+1. In **Community → Manage → Participants & Pairing** on the base, choose an assigned private IPv4 address, start participant pairing, and explicitly enable Community.
 2. Create a one-time invitation for the intended person. Privately supply the code; the URL-only QR or displayed address opens the guest service. Grant Community to the paired participant after they join.
 3. Verify the presented certificate against the owner's fingerprint **before** submitting any invitation or durable participant key. Follow [guest pairing and trust recovery](GUEST_PAIRING.md). Do not bypass certificate warnings; ordinary phone browsers may not support trusting the current self-signed server leaf. If verification is unavailable, do not proceed.
 4. Join by invitation or reconnect with the saved participant key. The portal shows the signed-in identity and a six-section navigation grid: Feed, Messages, Albums, Polls, Games and Events. All use the same scoped browser cookie and existing permission checks. Sign out from every section; this ends the browser session, not the participant key.

@@ -3,22 +3,35 @@
   const $=id=>document.getElementById('community-'+id);
   if(!$('refresh'))return;
   const endpoint='/api/emergency/survival-library/sharing';
-  let session=null,enabled=false,preview=null,busy=false,trailChoices=[];
+  let session=null,hasCommunity=false,enabled=false,preview=null,busy=false,trailChoices=[];
   const controls=()=>{
+    pairing?.controls();
     $('manage-status').textContent=$('status').textContent;
-    for(const id of ['toggle','export'])$(id).disabled=busy||!session;
+    for(const id of ['toggle','export'])$(id).disabled=busy||!hasCommunity;
     if($('event-create'))$('event-create').disabled=busy||!session||!enabled;
     if($('poll-create'))$('poll-create').disabled=busy||!session||!enabled;
-    $('refresh').disabled=busy;$('manage-refresh').disabled=busy;$('days').disabled=busy;$('preview').disabled=busy||!session||enabled;
-    $('apply').disabled=busy||!session||enabled||!preview;
+    $('refresh').disabled=busy;$('manage-refresh').disabled=busy;$('days').disabled=busy;$('preview').disabled=busy||!hasCommunity||enabled;
+    $('apply').disabled=busy||!hasCommunity||enabled||!preview;
   };
   const invalidate=()=>{preview=null;$('retention-status').textContent='No preview prepared.';};
-  const clear=()=>{session=null;enabled=false;invalidate();$('counts').textContent='No activity loaded.';$('feed-empty').hidden=false;$('feed-empty').textContent='No active participant session. Start pairing to view the local feed.';$('posts').replaceChildren();$('photos').replaceChildren();$('polls')?.replaceChildren();$('events')?.replaceChildren();$('event-feed')?.replaceChildren();controls();};
+  const clear=()=>{renderModeration(null);session=null;hasCommunity=false;enabled=false;invalidate();$('counts').textContent='No activity loaded.';$('feed-empty').hidden=false;$('feed-empty').textContent='No active participant session. Start pairing to view the local feed.';$('posts').replaceChildren();$('photos').replaceChildren();$('polls')?.replaceChildren();$('events')?.replaceChildren();$('event-feed')?.replaceChildren();controls();};
   const describe=c=>`${c.posts} posts, ${c.comments} comments, ${c.reactions} reactions, ${c.messages} direct messages${c.photos?`, ${c.photos} photos`:""}`;
-  function render(data){
-    clear();const p=data.state==='running'&&data.pairing;
-    if(!p?.community){$('status').textContent='No active participant session. Start pairing to manage Community.';controls();return;}
-    session=p.session_id;enabled=p.community.enabled;
+  function render(data, polling = false){
+    const p=data.state==='running'&&data.pairing;
+    monitor = data.state !== 'stopped';
+    if (managing()) pairing.render(data);
+    // A live clock update must not clear a retention preview or a photo under review.
+    if (polling && p?.community && p.session_id === session && p.community.enabled === enabled) return;
+    clear();
+    if (managing()) renderModeration(p?.community);
+    session=p?.session_id || null;
+    hasCommunity=Boolean(session && p.community);
+    if(!hasCommunity){
+      $('status').textContent=session ? 'Community is unavailable for this session.' : 'No active participant session. Start pairing to manage Community.';
+      controls();
+      return;
+    }
+    enabled=p.community.enabled;
     $('status').textContent=enabled?'Community enabled for granted participants.':'Community paused; saved content remains.';
     $('toggle').textContent=enabled?'Pause Community':'Enable Community';
     const counts=p.community.counts;
@@ -108,17 +121,192 @@
     if(!(p.community.events||[]).length)$('event-feed')?.append(el('p','small muted','No group events published.'));
     controls();
   }
-  const api=body=>OpenRFCore.requestJSON(endpoint+(body?'/moderate':''),body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true,session_id:session,...body})}:{cache:'no-store'});
-  async function run(task){if(busy)return;busy=true;controls();try{await task();}catch(e){clear();$('status').textContent='Community action failed: '+e.message;}finally{busy=false;controls();}}
-  const refresh=()=>run(async()=>render(await api()));
-  $('manage-refresh').addEventListener('click',refresh);
-  const switchView=manage=>{
-    $('feed-view').hidden=manage;$('manage-view').hidden=!manage;
-    $('feed-tab').setAttribute?.('aria-pressed',String(!manage));$('manage-tab').setAttribute?.('aria-pressed',String(manage));
+  function renderModeration(community) {
+    const posts = community?.posts || [], reports = community?.reports || [];
+    const reportList = $('reports'), review = $('moderation');
+    reportList.replaceChildren();
+    review.replaceChildren();
+    $('review').hidden = !community;
+    $('review-status').textContent = community
+      ? reports.length + ' pending reports · ' + posts.length + ' recent posts'
+      : 'Start pairing to review posts and reports.';
+    const item = (container, description) => {
+      const row = document.createElement('div');
+      const line = document.createElement('p');
+      line.textContent = description;
+      row.append(line);
+      container.append(row);
+      return row;
+    };
+    const add = (row, label, question, action, id) => {
+      const control = document.createElement('button');
+      control.type = 'button';
+      control.className = 'btn outline';
+      control.textContent = label;
+      control.addEventListener('click', () => {
+        if (busy) return;
+        const target = id ?? prompt('Enter the numeric ID to remove');
+        if (target && (id != null || /^[1-9][0-9]{0,14}$/.test(target)) && confirm(question)) {
+          moderate(action, target);
+        }
+      });
+      row.append(control);
+    };
+    for (const report of reports) {
+      const row = item(reportList, 'Reported message #' + report.id + ' · ' + report.sender_name +
+        ' → ' + report.recipient_name + ' · ' + report.text);
+      add(row, 'Dismiss report #' + report.id, 'Dismiss this report and retain the message?', 'community_dismiss_report', report.id);
+      add(row, 'Remove reported message #' + report.id, 'Remove this message from both histories?', 'community_remove_reported_message', report.id);
+    }
+    if (!community) return;
+    const options = document.createElement('div');
+    review.append(options);
+    const removePost = 'Remove this post for everyone? Previously seen copies cannot be recalled.';
+    const removeComment = 'Remove this comment for everyone?';
+    add(options, 'Remove comment by ID', removeComment, 'community_remove_comment');
+    if (community.next_before) add(options, 'Remove older post by ID', removePost, 'community_remove');
+    for (const post of posts) {
+      const row = item(review, 'Post #' + post.id + ' · ' + post.author_name + ' · ' + post.created_at +
+        (post.edited_at ? ' (edited)' : '') + ' · ' + post.text);
+      add(row, 'Remove post #' + post.id, removePost, 'community_remove', post.id);
+      for (const comment of post.comments || []) {
+        const line = document.createElement('p');
+        line.textContent = 'Comment #' + comment.id + ' · ' + comment.author_name + ' · ' + comment.text;
+        row.append(line);
+        add(row, 'Remove comment #' + comment.id, removeComment, 'community_remove_comment', comment.id);
+      }
+    }
+  }
+
+  const postOwner = (path, body) => OpenRFCore.requestJSON(endpoint + '/' + path, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({confirm:true, ...body})
+  });
+  const api = body => body
+    ? postOwner('moderate', {session_id:session, ...body})
+    : OpenRFCore.requestJSON(endpoint + '?view=pairing', {cache:'no-store'});
+  const page = document.getElementById('page-community');
+  const visible = () => !document.hidden && page.classList.contains('active');
+  const managing = () => pairing && visible() && !$('manage-view').hidden;
+  let pollTimer, pendingRefresh = false, monitor = false, generation = 0;
+  function failed(error) {
+    clear();
+    monitor = false;
+    pairing?.hide();
+    $('status').textContent = 'Community action failed. ' + error.message;
+    if (managing()) pairing.feedback($('status').textContent + ' Refresh to check the current session.');
+  }
+  function schedule() {
+    if (!pairing) return;
+    clearTimeout(pollTimer);
+    if (monitor && managing()) pollTimer = setTimeout(poll, 5000);
+  }
+  // A background read must never swallow a tap or undo a newer owner action.
+  async function poll() {
+    if (busy || !managing()) return;
+    const current = generation;
+    try {
+      const data = await api();
+      if (current === generation && managing()) render(data, true);
+    } catch (error) {
+      if (current === generation && managing()) failed(error);
+    } finally {
+      if (current === generation) {
+        controls();
+        schedule();
+      }
+    }
+  }
+  async function run(task) {
+    if (busy) return;
+    ++generation;
+    busy = true;
+    controls();
+    pairing?.feedback();
+    try {
+      await task();
+    } catch (error) {
+      failed(error);
+    } finally {
+      busy = false;
+      controls();
+      if (pendingRefresh) {
+        pendingRefresh = false;
+        if (visible()) return refresh();
+      }
+      schedule();
+    }
+  }
+  function refresh() {
+    if (busy) {
+      pendingRefresh = true;
+      return;
+    }
+    return run(async () => render(await api()));
+  }
+  function moderate(action, value) {
+    if (!session || busy) return;
+    return run(async () => {
+      const result = await api({action, value});
+      if (action === 'pair_invite') $('pair-name').value = '';
+      render(result);
+      if (action === 'pair_recover' && managing()) $('pair-pending').scrollIntoView({block:'nearest'});
+    });
+  }
+  function service(path, body) {
+    return run(async () => {
+      let result;
+      try {
+        result = await postOwner(path, body);
+      } catch (error) {
+        if (path !== 'start' || !managing()) throw error;
+        // A lost start reply does not establish failure. Read status once, never replay the start.
+        const actual = await api();
+        render(actual);
+        if (managing()) pairing.feedback(actual.state === 'stopped' ? error.message :
+          'The start request was not confirmed. Check the current session below before trying again.');
+        return;
+      }
+      render(result);
+      if (managing() && result.recovery_complete) {
+        pairing.feedback('Certificate replaced and all participant keys revoked. Start pairing and verify the new fingerprint.');
+      }
+    });
+  }
+  const pairing = globalThis.OpenRFCommunityPairing?.({moderate, service, isBusy:() => busy});
+  const switchView = (manage, focus = false) => {
+    $('feed-view').hidden = manage;
+    $('manage-view').hidden = !manage;
+    $('feed-tab').setAttribute('aria-pressed', String(!manage));
+    $('manage-tab').setAttribute('aria-pressed', String(manage));
+    window.scrollTo(0, 0);
+    if (focus) $('pair-title').focus({preventScroll:true});
+    if (!manage) {
+      pairing?.hide();
+      renderModeration(null);
+    }
+    refresh();
   };
-  $('feed-tab').addEventListener('click',()=>switchView(false));$('manage-tab').addEventListener('click',()=>switchView(true));
-  $('refresh').addEventListener('click',refresh);
-  document.addEventListener('openrf:community-shown',refresh);
+  $('setup').addEventListener('click', () => switchView(true, true));
+  $('feed-tab').addEventListener('click', () => switchView(false));
+  $('manage-tab').addEventListener('click', () => switchView(true));
+  $('manage-refresh').addEventListener('click', () => refresh());
+  $('refresh').addEventListener('click', () => refresh());
+  document.addEventListener('openrf:community-shown', () => refresh());
+  if (pairing) {
+    // Never keep a live invitation or polling loop on a hidden workspace.
+    function onLeave() {
+      if (visible()) return;
+      ++generation;
+      clearTimeout(pollTimer);
+      pairing.hide();
+      renderModeration(null);
+    }
+    new MutationObserver(onLeave).observe(page, {attributes:true, attributeFilter:['class']});
+    document.addEventListener('visibilitychange', () => visible() ? refresh() : onLeave());
+    document.getElementById('survival-library-open-pairing').addEventListener('click', () => {
+      setTimeout(() => { if (visible()) switchView(true, true); }, 0);
+    });
+  }
   $('toggle').addEventListener('click',()=>{if(!session||busy||!confirm(enabled?'Pause Community?':'Share saved content with all granted participants?'))return;run(async()=>render(await api({action:'community_enable',value:!enabled})));});
   $('export').addEventListener('click',()=>{if(!session||busy||!confirm('Download plaintext shared posts, comments and author names? Keep the file private.'))return;run(async()=>{const data=await api({action:'community_export',value:true});const url=URL.createObjectURL(new Blob([JSON.stringify(data.export,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='openrf-community-feed.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);});});
   $('poll-create')?.addEventListener('click',()=>{if(busy||!session||!enabled)return;const title=$('poll-title').value.trim(),choices=$('poll-choices').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(!confirm('Publish these choices to Community?'))return;run(async()=>{await api({action:'community_poll_create',value:{kind:'general',title,choices}});$('poll-title').value='';$('poll-choices').value='';render(await api());});});

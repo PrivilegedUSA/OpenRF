@@ -9,7 +9,7 @@
     ['messages','Meshtastic','Messaging → Meshtastic','lora mesh text inbox'],
     ['reticulum','Reticulum','Messaging → Reticulum','lxmf mesh text file inbox'],
     ['meshcore','MeshCore','Messaging → MeshCore','lora mesh text inbox'],
-    ['community','Community','Community → local feed management','participant posts comments reactions export retention moderation'],
+    ['community','Community','Community → Feed and Manage','posts comments reactions export retention moderation'],
     ['mesh-network','Mesh Network','Mesh Network dashboard','nodes topology telemetry'],
     ['emergency','Emergency readiness','Emergency workspace','sos family preparedness'],
     ['scanner','Analysis','Wireless analysis workspace','scanner wifi wi-fi bluetooth ble rf'],
@@ -55,6 +55,7 @@
     ['hardware','Universal remote controls','Hardware workspace','infrared ir subghz garage gate smart home'],
     ['hardware','Satellite and digital radio','Hardware workspace','satellite messaging orbit pass telemetry'],
     ['hardware','Network Toolkit','Hardware → Radios & Networks → Field network','network inventory connectivity wireless channels history'],
+    ['community','Participants & Pairing','Community → Manage','invite invitation participants guest pairing qr code certificate companion profile access key discovery'],
   ].map(([page, title, detail, keywords]) => Object.freeze({page, title, detail, keywords})));
   const normalize = value => String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   function search(query, available = catalog) {
@@ -114,6 +115,10 @@
           if (renderedGeneration!==generation || !dialog.open || !validPage(entry.page) || !get('page-'+entry.page)) return;
           restoreFocus=false; dialog.close();
           navigate(entry.page);
+          if(entry.page==='community' && entry.title==='Participants & Pairing'){
+            get('community-setup')?.click();
+            return;
+          }
           if(entry.page==='settings'){
             const tab={'Personal Vault':'vault','Device storage':'storage','Offline field readiness':'system','System self-test':'system','Local notification inbox':'notifications','Automation rules':'automation','Device ecosystem':'devices'}[entry.title]||'appearance';
             window.OpenRFSettingsTabs?.open(tab);

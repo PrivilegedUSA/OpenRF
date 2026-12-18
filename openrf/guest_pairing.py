@@ -6,6 +6,7 @@ from contextlib import closing
 from hashlib import sha256
 from html import escape
 import base64
+import errno
 from email import policy
 from email.parser import BytesParser
 import hmac
@@ -67,6 +68,28 @@ class Participants:
                 id TEXT PRIMARY KEY, name TEXT NOT NULL, secret_hash TEXT NOT NULL UNIQUE,
                 revoked INTEGER NOT NULL DEFAULT 0 CHECK(revoked IN (0,1)),
                 enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1)))''')
+
+            db.execute("""CREATE TABLE IF NOT EXISTS guest_endpoint_v1 (
+                singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                address TEXT NOT NULL, fingerprint TEXT NOT NULL,
+                preferred_port INTEGER NOT NULL CHECK(preferred_port=0 OR preferred_port BETWEEN 1024 AND 65535),
+                bound_port INTEGER NOT NULL CHECK(bound_port BETWEEN 1 AND 65535))""")
+
+    def last_endpoint(self):
+        with closing(self.connect()) as db:
+            row = db.execute("""SELECT address, fingerprint, preferred_port, bound_port
+                                FROM guest_endpoint_v1 WHERE singleton=1""").fetchone()
+        if not row:
+            return None
+        return dict(address=private_address(row[0]), fingerprint=row[1],
+                    preferred_port=row[2], bound_port=row[3])
+
+    def remember_endpoint(self, address, fingerprint, preferred, bound):
+        # Deliberately outside the content backup. Never save codes, profiles or keys.
+        with closing(self.connect()) as db, db:
+            db.execute("""INSERT OR REPLACE INTO guest_endpoint_v1
+                          (singleton,address,fingerprint,preferred_port,bound_port)
+                          VALUES (1,?,?,?,?)""", (address, fingerprint, preferred, bound))
 
     def connect(self):
         return sqlite3.connect(self.uri, uri=True, timeout=.2)
@@ -141,8 +164,25 @@ class Participants:
         return self.public(row) if row else None
 
 
+def stopped_endpoint(path):
+    # Do not provision participant storage on a visit to the owner Feed.
+    directory = path.parent / ('.' + path.name + '.guest-security')
+    if not (directory / 'participants.sqlite3').exists():
+        return None
+    previous = Participants(path).last_endpoint()
+    if previous:
+        previous.pop('fingerprint')
+    return previous
+
+
+class PairingServer(GuestServer):
+    # Permit a rapid rebind after a previous session's sockets enter TIME_WAIT.
+    # SO_REUSEPORT stays off. An occupied listening socket must fail the start.
+    allow_reuse_address = True
+
+
 class PairingSession:
-    def __init__(self, library, address, minutes):
+    def __init__(self, library, address, minutes, pairing_port=None):
         self.clock = session_clock()
         self.deadline = self.clock() + minutes * 60
         self.ended = threading.Event()
@@ -154,6 +194,9 @@ class PairingSession:
         self.id = secrets.token_hex(16)
         self.path = '/guest/' + self.id + '/'
         self.store = Participants(library.db_path)
+        previous = self.store.last_endpoint()
+        if pairing_port is None:
+            pairing_port = previous['preferred_port'] if previous else 0
         self.community = Community(self.store)
         self.messages = Messages(self.community)
         self.media = community_media.Media(self.community)
@@ -169,9 +212,34 @@ class PairingSession:
         identity = self.store.directory / ('tls-' + address + '.pem')
         context, self.fingerprint = session_context(address, identity)
         self.certificate = public_certificate(identity, self.fingerprint)
-        self.server = GuestServer((address, 0), self, context, handler=PairingHandler)
         try:
-            self.host = f'{address}:{self.server.server_port}'
+            self.server = PairingServer((address, pairing_port), self, context, handler=PairingHandler)
+        except OSError as exc:
+            if exc.errno == errno.EADDRINUSE:
+                raise RequestValidationError(
+                    'HTTPS port is in use. Choose another port or clear the field for Automatic. No session started.') from exc
+            if exc.errno in (errno.EADDRNOTAVAIL, errno.ENODEV):
+                raise RequestValidationError(
+                    'This address is no longer assigned. Reconnect Wi-Fi, refresh and choose the current local address.') from exc
+            if exc.errno in (errno.EACCES, errno.EPERM):
+                raise RequestValidationError(
+                    'Permission denied for this address or port. Choose an available local port or Automatic.') from exc
+            raise
+        try:
+            port = self.server.server_port
+            change = 'first'
+            if previous:
+                if previous['address'] != address:
+                    change = 'address'
+                elif previous['fingerprint'] != self.fingerprint:
+                    change = 'certificate'
+                elif previous['bound_port'] != port:
+                    change = 'port'
+                else:
+                    change = 'unchanged'
+            self.endpoint = dict(address=address, preferred_port=pairing_port,
+                                 bound_port=port, change=change)
+            self.host = f'{address}:{port}'
             self.origin = 'https://' + self.host
             self.discovery = PortDiscovery(address, self.server.server_port, self.alive)
             self.qr = connection_qr(self.origin + '/')
@@ -187,6 +255,8 @@ class PairingSession:
     def launch(self):
         self.worker.start()
         self.monitor.start()
+        self.store.remember_endpoint(self.endpoint['address'], self.fingerprint,
+                                     self.endpoint['preferred_port'], self.endpoint['bound_port'])
 
     def watch(self):
         while self.alive():
@@ -365,16 +435,19 @@ class PairingSession:
 
     def status(self):
         if not self.alive():
-            return {'state': 'stopped' if self.complete else 'stopping'}
+            return {'state': 'stopped' if self.complete else 'stopping',
+                    'pairing_expired': self.clock() >= self.deadline}
         with self.lock:
             invite = self.invite if self.invite and self.clock() < self.invite[2] else None
             grants = self.community.grants()
             return {'state': 'running', 'mode': 'pairing', 'transport': 'https', 'url': self.origin+'/',
+                    'pairing_endpoint': dict(self.endpoint),
                     'certificate_sha256': self.fingerprint, 'certificate_persistent': True, 'certificate_public_pem': self.certificate,
                     'companion_profile': public_profile(self.origin+'/', self.fingerprint, self.certificate),
                     'qr_png': self.qr, 'file_count': 0,
                     'remaining_seconds': max(0, int(self.deadline-self.clock())), 'pairing': {
-                        'session_id': self.id, 'discovery': self.discovery.status(), 'participants': [dict(p, community_granted=p['id'] in grants and not p['revoked']) for p in self.store.list()],
+                        'session_id': self.id, 'invitation_expired': self.invite is not None and invite is None,
+                        'discovery': self.discovery.status(), 'participants': [dict(p, community_granted=p['id'] in grants and not p['revoked']) for p in self.store.list()],
                         'community': {'enabled': self.community_enabled, **self.community.feed(), 'reports': self.messages.reports(), 'counts': self.management.summary(), 'photos': self.media.listing(), 'albums': self.albums.listing(), 'polls': self.polls.listing(), 'game_invite_count': self.games.count(), 'events': self.events.listing(), 'photo_upload_available': community_media.available()},
                         'invitation': {'code': invite[0], 'name': invite[1], 'recovery': bool(invite[3]), 'remaining_seconds': max(0, int(invite[2]-self.clock()))} if invite else None}}
 

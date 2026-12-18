@@ -1,12 +1,14 @@
 # Community — E1–E4 feed, interactions, messages and management (v0.3.177)
 
+**December 18 checkpoint.** [H8B](PAIRING_CONNECTION.md) adds a saved HTTPS port in **Community → Manage → Participants & Pairing** and connection diagnostics in Companion v0.1.2. The [remaining roadmap](REMAINING_ROADMAP.md) places QR enrollment and returning guests next, then real-phone acceptance.
+
 Community is a local, persistent shared feed for participants invited by the OpenRF host. It is not a public Internet service or emergency dispatch. A single base and ordinary browser clients on its trusted local network suffice, subject to network reachability and verified HTTPS trust.
 
 ## Host and participant workflow
 
-1. In Emergency → Survival Library → Offline information portal, participant pairing & portable library, start participant pairing on the intended local address. Verify the public certificate fingerprint independently on each client before providing a one-time invitation. See [Guest pairing](GUEST_PAIRING.md).
+1. In **Community → Manage → Participants & Pairing**, start participant pairing on the intended local address. Verify the public certificate fingerprint independently on each client before providing a one-time invitation. See [Guest pairing](GUEST_PAIRING.md).
 2. Invite participants individually. Each saves their private participant key and signs in. Existing C2/C3 keys still work. Pairing alone grants self-profile access only.
-3. Select **Grant Community access to [name]** for intended participants. This grants reading ALL existing shared posts, publishing new ones and using direct messages with other active granted participants. Select **Enable Community** to activate the feed for the current sharing session. The session starts with Community disabled every time, even if grants persist.
+3. Select **Grant Community access** on the participant’s row for intended participants. This grants reading ALL existing shared posts, publishing new ones and using direct messages with other active granted participants. Select **Enable Community** to activate the feed for the current sharing session. The session starts with Community disabled every time, even if grants persist.
 4. Guests refresh their signed-in page. They can publish plain text, refresh the feed, browse older posts and delete their own posts. Authors are bound to the authenticated participant ID; display names are host-assigned labels, not verified identity. Posts show UTC time from the base clock and newest insertion first.
 5. Host controls can pause Community, remove an individual grant, or remove a post (including older posts by ID). Suspend/revoke blocks all participant access; resuming or successful same-identity recovery restores any retained Community grant, unless the host removed it. Revoked/forgotten identities cannot use old credentials. Past posts remain until deleted; removing a post cannot recall a copy already seen. Host moderation is available while pairing is running, even with the feed paused.
 
@@ -50,7 +52,7 @@ Guest API under `/api/guest/v1/community/` (same authorization and strict field 
 
 ## Owner Community workspace (E4)
 
-Open **Community** in the main sidebar. Start the participant service through the existing Emergency → Survival Library pairing controls; this page uses that same session and does not start another listener. Refresh to check enable/pause status, counts of shared posts/comments/reactions and direct messages/reports, and the latest 50 shared posts. Participant invitations, grants and individual moderation remain in the pairing panel. Feature search finds the new workspace.
+Open **Community** in the main sidebar. Use **Set up / invite participants** on the Feed to open Manage directly. The service starts only after confirmation. Refresh to check enable/pause status, counts of shared posts/comments/reactions and direct messages/reports, and the latest 50 shared posts. Invitations and grants are in Participants & Pairing. Feed moderation & export holds message reports and post and comment removal. Search for “pairing” to open Manage directly.
 
 **Export shared feed (JSON)** downloads all shared posts and comments in insertion order, display names, UTC timestamps and aggregate reaction counts, including older pages. It excludes participant identifiers, individual reactions, credential hashes/keys, private messages and reports. This is a plaintext human-readable export, not a restorable backup; protect it and do not distribute without permission. Text authors could themselves have included private data. No export is automatic.
 

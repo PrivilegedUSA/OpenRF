@@ -1,6 +1,8 @@
 # OpenRF Companion — approved native architecture and H7 foundation
 
-Approved by the owner December 15, 2026. Companion 0.1.0 is a separate Flutter source project in the same repository, not a port of the Linux owner console. Pi release v0.3.196 delivers the shared guest API contract; the Companion source archive is separately installed into the repository.
+**December 18 checkpoint.** [H8B](PAIRING_CONNECTION.md) adds a saved HTTPS port in **Community → Manage → Participants & Pairing** and connection diagnostics in Companion v0.1.2. The [remaining roadmap](REMAINING_ROADMAP.md) places QR enrollment and returning guests next, then real-phone acceptance.
+
+Approved by the owner December 15, 2026. Companion is a separate Flutter client in the same repository. H8B version 0.1.2 adds manual trust review, pinned connection diagnostics, verified key storage and guidance for an uncertain pairing result. The home screen remains a preview. The pairing test uses guest v1 only. Pi release v0.3.196 delivers the shared guest API contract; the Companion source archive is separately installed into the repository.
 
 ## Why Flutter and why native
 
@@ -39,7 +41,7 @@ Official references (reviewed December 15, 2026):
 
 | Patch | Scope |
 |---|---|
-| H7 | Flutter source/startup shell, shared OpenAPI, generated Dart models, dual tests and separate CI/release foundation. Source delivered; actual build pending. |
+| H7 | Flutter source/startup shell, shared OpenAPI, generated Dart models, dual tests and separate CI/release foundation. Source delivered. Owner built the subsequent Android preview. |
 | H8 | Implement native verified TLS transport and secure storage, profile import/independent fingerprint confirmation, local discovery/manual address, minimal pair/me/capabilities. **Gate: successful pairing, wrong-pin rejection before credentials, restart/reconnect, revoke and no-internet tests on owner's Samsung AND real iPhone.** No feed/messaging development until gate passes or owner explicitly changes order. |
 | H9 | Android-first Community feed and messaging, native social/notifications foundation and real campsite field test without internet. Verify offline reconnect, access changes, battery and honest delivery state. Do not expand serious iOS feature work until Android H9 and campsite acceptance. |
 | H10 | Media, polls, safe embedded game reuse/manual handoff; app-first and limited basic browser. |
@@ -48,6 +50,6 @@ Official references (reviewed December 15, 2026):
 | H13 | iOS feature parity, platform lifecycle, privacy and release/distribution preparation. |
 | H14 | Cross-platform regression, field acceptance, moderation/distribution and release readiness. |
 
-H8 is next; if real hardware cannot be accessed, stop at the test gate, keep H8 pending and ask the owner before changing sequence. OpenRF Pocket stays independent. No blanket claim of production readiness.
+H8 is active; if real hardware cannot be accessed, stop at the test gate, keep H8 pending and ask the owner before changing sequence. OpenRF Pocket stays independent. No blanket claim of production readiness.
 
 Progress at H7 source delivery: 7/14 H source milestones (50%); A–G initial batches delivered, H active (7/19 Feature Completion batches, 36.8%); 21/24 major initial-development milestones reached (87.5%, Phases 0–19 and Device Security, not a statement of hardware or final acceptance). Feature Completion itself and Phases 20–21 remain open.

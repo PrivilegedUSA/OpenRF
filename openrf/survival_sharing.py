@@ -513,9 +513,32 @@ class Session:
 
 class Sharing:
     def __init__(self,library):self.library=library;self.lock=threading.RLock();self.session=None;self.closed=False
-    def status(self):
-        with self.lock:return {**(self.session.status() if self.session else {'state':'stopped'}),'addresses':local_addresses(),'https_available':survival_tls.available()}
-    def start(self,address,files,minutes,transport="https",*,confirm_cleartext=False,enable_board=False,bulletin="",allow_posts=True,pairing_only=False):
+
+    def _owner_result(self, result, view=None):
+        # Called under the manager lock. A stop applies to the listener that
+        # was shown in the confirmation, even if another owner tab restarted it.
+        if not self.session or result.get('state') not in ('running', 'paused', 'stopping'):
+            return result
+        mode = 'pairing' if hasattr(self.session, 'store') else 'library'
+        if view and view != mode:
+            # The other workspace needs a busy signal, never its credentials.
+            result = {k: result[k] for k in ('state', 'remaining_seconds') if k in result}
+        return {**result, 'mode': mode, 'listener_id': self.listener_id}
+
+    def status(self, view=None):
+        with self.lock:
+            result = self.session.status() if self.session else {'state': 'stopped'}
+            if view == 'pairing' and result['state'] == 'stopped':
+                from .guest_pairing import stopped_endpoint
+                result['pairing_endpoint'] = stopped_endpoint(self.library.db_path)
+            return {**self._owner_result(result, view), 'addresses': local_addresses(),
+                    'https_available': survival_tls.available()}
+
+
+    def start(self,address,files,minutes,transport="https",*,confirm_cleartext=False,enable_board=False,bulletin="",allow_posts=True,pairing_only=False,pairing_port=None):
+        if pairing_port is not None and (not pairing_only or type(pairing_port) is not int or
+                                         not (pairing_port == 0 or 1024 <= pairing_port <= 65535)):
+            raise RequestValidationError('Use Automatic or a pairing HTTPS port from 1024 to 65535')
         if type(pairing_only) is not bool:
             raise RequestValidationError("Pairing consent must be a boolean")
         if pairing_only and (transport != "https" or files != [] or enable_board or bulletin or confirm_cleartext or not allow_posts):
@@ -539,11 +562,12 @@ class Sharing:
             if self.stop()['state'] != 'stopped':raise RequestValidationError('Previous sharing session is still stopping; retry shortly')
             if pairing_only:
                 from .guest_pairing import PairingSession
-                self.session=PairingSession(self.library,address,minutes)
+                self.session=PairingSession(self.library,address,minutes,pairing_port)
             else:
                 with self.library.lock:
                     selected=selections(self.library,files)
                     self.session=Session(self.library,address,selected,minutes,transport,GuestBoard(bulletin, allow_posts) if enable_board else None)
+            self.listener_id = secrets.token_hex(16)
             # Publish ownership before launching threads. If startup only
             # partly succeeds, an incomplete cleanup remains retryable.
             try:
@@ -551,12 +575,15 @@ class Sharing:
             except BaseException:
                 self.stop()
                 raise
-            return self.session.status()
+            return self._owner_result(self.session.status())
     def recover_identity(self, address):
         """Stopped-only destructive trust reset. Never open a listener here."""
         from .guest_pairing import Participants
         address = private_address(address)
         with self.lock:
+            # The session monitor can finish before the owner opens recovery.
+            if self.session is not None and self.session.complete:
+                self.stop()
             if self.closed or self.session is not None:
                 raise RequestValidationError('Stop sharing and wait for cleanup before certificate recovery')
             if not survival_tls.available():
@@ -577,16 +604,19 @@ class Sharing:
         with self.lock:
             session = self.session
             if session is not None and hasattr(session, "store"):
-                return session.moderate(session_id, action, value)
+                return self._owner_result(session.moderate(session_id, action, value))
             if (session is None or session.board is None or session.validity() != 'running'):
                 raise RequestValidationError('No available board session; refresh status')
             session.board.moderate(session, session_id, action, value)
-            return session.status()
+            return self._owner_result(session.status())
 
-    def stop(self):
+    def stop(self, listener_id=None):
         with self.lock:
+            if listener_id is not None and (not self.session or listener_id != self.listener_id):
+                raise RequestValidationError('The active session changed. Refresh before stopping it.')
             if self.session:
-                if not self.session.stop():return {'state':'stopping'}
+                if not self.session.stop():
+                    return self._owner_result({'state': 'stopping'})
                 self.session=None
             return {'state':'stopped'}
     def close(self):

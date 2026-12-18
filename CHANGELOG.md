@@ -11,6 +11,22 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.199 — H8B Predictable guest HTTPS and connection diagnostics
+
+- Save an optional HTTPS port for Community pairing on this base. Leave it blank for automatic selection. A failed start keeps the previous preference and never silently changes the port.
+- Show the actual endpoint, expired service and invitation states, and changes to the address, port or certificate. Retain the certificate across port-only changes.
+- Pair with the separately distributed Companion v0.1.2 for connection diagnostics and recovery after a lost response. Guest API v1 is unchanged. See [setup and troubleshooting](docs/PAIRING_CONNECTION.md) and [validation and limits](docs/RELEASE_0.3.199_TESTS.md).
+
+## OpenRF v0.3.198 — H8A Community participant management
+
+- Move setup, invitations, public trust files, discovery, permissions and recovery to Community → Manage → Participants & Pairing. Link directly from the Feed and feature search.
+- Keep file sharing, bulletin boards and portable library tools in Survival Library. Show the other session as busy and require an explicit stop before switching. Reject a stale stop if the active session changed.
+- Move post, comment and reported-message review to Manage alongside existing Community controls. Preserve identities, guest API v1, opt-in grants and the separate Companion project. See [validation and limits](docs/RELEASE_0.3.198_TESTS.md).
+
+## OpenRF v0.3.197 — Remaining roadmap and Samsung checkpoint
+
+- Record owner-reported Samsung preview results, Community → Manage placement, H8–H14 acceptance, A–S follow-up, all 41 groups and Phases 20–21. Planning only. See [roadmap](docs/REMAINING_ROADMAP.md) and [validation](docs/RELEASE_0.3.197_TESTS.md).
+
 ## OpenRF v0.3.196 — H7 Companion Flutter source and guest API contract
 
 - Publish guest API v1 OpenAPI with all 37 guest operations, 62 model schemas, shared validation fixtures, real HTTPS contract tests and deterministic Dart model generation. No new routes or runtime dependencies.

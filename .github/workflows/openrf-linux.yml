@@ -65,6 +65,9 @@ jobs:
       - name: Run isolated Community and shared header layout matrix
         if: matrix.python == '3.11'
         run: python tools/check_community_layout.py
+      - name: Exercise the authenticated Community owner and loopback guest
+        if: matrix.python == '3.11'
+        run: python tools/check_community_pairing.py
       - name: Run guest mobile browser layout and navigation
         if: matrix.python == '3.11'
         run: python tools/check_guest_mobile_layout.py

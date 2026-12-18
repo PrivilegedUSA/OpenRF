@@ -10,7 +10,7 @@
               <div class="panel community-feed-intro"><div class="panel-title"><h3>Local feed</h3><button class="btn outline" type="button" id="community-refresh">Refresh</button></div>
                 <p id="community-status" role="status" class="small">Checking the participant service…</p>
                 <p class="small muted">This is the owner's shared-feed view. Posting, reactions and direct messages currently use a paired participant browser; owner participation is not yet implemented.</p>
-                <div class="button-line"><button class="btn outline" type="button" id="community-setup" data-jump="emergency">Set up / invite participants</button></div>
+                <div class="button-line"><button class="btn outline" type="button" id="community-setup" aria-controls="community-manage-view">Set up / invite participants</button></div>
               </div>
               <div id="community-feed-empty" class="panel empty">No feed loaded yet.</div>
               <div id="community-posts" class="community-stack" aria-label="Recent shared posts"></div>
@@ -23,14 +23,99 @@
           </div>
         </div>
         <div class="community-view community-stack" id="community-manage-view" hidden>
-        <div class="panel">
-          <div class="panel-title"><h3>Community management</h3><button class="btn outline" type="button" id="community-manage-refresh">Refresh</button></div>
-          <p id="community-manage-status" class="small" role="status">Checking the participant service…</p>
-          <p class="small muted">Start the HTTPS participant service and invite guests in Emergency → Survival Library → Offline information portal, participant pairing &amp; portable library. Access remains opt-in for each session and each participant.</p>
-          <div class="button-line"><button class="btn outline" type="button" data-jump="emergency">Open Emergency / pairing</button><button class="btn outline" type="button" id="community-toggle" disabled>Enable Community</button></div>
-          <div class="button-line"><button class="btn outline" type="button" id="community-export" disabled>Export shared feed (JSON)</button></div>
-          <p class="small muted">Export includes shared posts, comments, author names and aggregate reactions only. It is plaintext, not a restorable backup; it excludes photos, direct messages, reports and credentials. Keep it private.</p>
-        </div>
+          <section class="panel" id="community-pairing" aria-labelledby="community-pair-title">
+            <div class="panel-title">
+              <h3 id="community-pair-title" tabindex="-1">Participants &amp; Pairing</h3>
+              <div class="pair-actions">
+                <span class="pill" id="community-pair-state">Checking</span>
+                <button class="btn outline" type="button" id="community-manage-refresh">Refresh</button>
+              </div>
+            </div>
+            <div class="pair-service">
+              <p id="community-pair-status" class="small" role="status">Checking the local service…</p>
+              <button class="btn outline" type="button" id="community-pair-stop" hidden>Stop pairing</button>
+            </div>
+            <p class="small" role="alert" id="community-pair-result" hidden></p>
+            <form id="community-pair-start-form" class="pair-fields" hidden>
+              <label>Local IPv4 address
+                <input class="field" id="community-pair-address" list="community-pair-addresses" inputmode="decimal" placeholder="192.168.4.1" required autocomplete="off" spellcheck="false">
+                <datalist id="community-pair-addresses"></datalist>
+              </label>
+              <label>HTTPS port
+                <input class="field" id="community-pair-port" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Automatic" aria-describedby="community-pair-port-help">
+              </label>
+              <label>Session duration
+                <select class="field" id="community-pair-minutes"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option></select>
+              </label>
+              <button type="submit" class="btn primary" id="community-pair-start" disabled>Start participant pairing</button>
+            </form>
+            <p id="community-pair-port-help" class="small muted" hidden>Enter 1024–65535 for a fixed port or leave blank for Automatic. This base saves your choice after a successful start.</p>
+            <p id="community-pair-change" class="small pair-code" role="status" hidden></p>
+            <div id="community-pair-live" hidden>
+              <div class="pair-columns">
+                <div class="pair-box">
+                  <h4>Connect a phone</h4>
+                  <div class="pair-connect">
+                    <img id="community-pair-qr" alt="Guest browser address only" hidden>
+                    <div>
+                      <strong id="community-pair-url"></strong>
+                      <p id="community-pair-hint" class="small muted"></p>
+                    </div>
+                  </div>
+                  <p class="small">Check the SHA-256 fingerprint before entering a code or key. Stop if it differs or you cannot verify it.</p>
+                  <code id="community-pair-fingerprint"></code>
+                </div>
+                <div class="pair-box">
+                  <h4>Invite a participant</h4>
+                  <p class="small muted">One person at a time. New participants start with profile access only.</p>
+                  <form class="pair-invite" id="community-pair-invite-form">
+                    <label>Display name<input type="text" class="field" id="community-pair-name" required maxlength="48" autocomplete="off" placeholder="Guest name"></label>
+                    <button type="submit" class="btn primary" id="community-pair-invite">Create invitation</button>
+                  </form>
+                  <p id="community-pair-expired" class="small" role="status" hidden>The invitation expired. Create a new one or use Recover key for an existing participant.</p>
+                  <div class="pair-code" id="community-pair-pending" hidden>
+                    <strong id="community-pair-invite-label"></strong>
+                    <code id="community-pair-code"></code>
+                    <p class="small">Give this one-time code privately to the named person.</p>
+                    <button class="btn outline" type="button" id="community-pair-cancel">Cancel invitation</button>
+                  </div>
+                </div>
+              </div>
+              <details class="pair-options" id="community-pair-tools">
+                <summary>Companion profile, certificate &amp; discovery</summary>
+                <p class="small muted">The public profile includes the address and public certificate. Verify the fingerprint independently and download a fresh profile if the port changes.</p>
+                <div class="pair-actions" id="community-pair-downloads"></div>
+                <div id="community-pair-discovery"></div>
+              </details>
+              <div class="pair-service pair-access">
+                <div>
+                  <h4>Community access</h4>
+                  <p id="community-manage-status" class="small" role="status"></p>
+                  <p class="small muted">Enable for this session and grant each person access below. New grants include previous shared posts.</p>
+                </div>
+                <button class="btn outline" type="button" id="community-toggle" disabled>Enable Community</button>
+              </div>
+              <h4 id="community-pair-count">Participants</h4>
+              <div id="community-pair-list" class="emergency-records" aria-labelledby="community-pair-count"></div>
+            </div>
+            <details class="pair-options" id="community-pair-danger" hidden>
+              <summary>Revoke all keys or reset certificate</summary>
+              <p id="community-pair-warning" class="small"></p>
+              <button class="btn outline" type="button" id="community-pair-revoke-all" hidden>Revoke all participants</button>
+              <button class="btn outline" type="button" id="community-pair-recover-identity" disabled>Reset guest certificate and revoke all keys</button>
+            </details>
+          </section>
+          <div class="panel">
+            <div class="panel-title"><h3>Feed moderation &amp; export</h3></div>
+            <p class="small muted" id="community-review-status">Start pairing to review posts and reports.</p>
+            <div id="community-reports" class="emergency-records"></div>
+            <details class="pair-options" id="community-review" hidden>
+              <summary>Review posts and comments</summary>
+              <div id="community-moderation" class="emergency-records"></div>
+            </details>
+            <div class="button-line"><button class="btn outline" type="button" id="community-export" disabled>Export shared feed (JSON)</button></div>
+            <p class="small muted">This plaintext export includes shared posts, comments, author names and aggregate reactions. It excludes photos, direct messages, reports and credentials. Keep it private.</p>
+          </div>
         <div class="panel">
           <div class="panel-title"><h3>Content retention</h3></div>
           <p class="small muted">Manual cleanup only, based on the host UTC clock. Pause Community first. Old posts with newer edits or comments are kept; removed posts lose their comments, reactions and photos; recently attached photos preserve a thread. Unreported old direct messages are also removed from both histories. Pending reports are preserved. Deletion cannot recall copies already seen and cannot be undone here.</p>

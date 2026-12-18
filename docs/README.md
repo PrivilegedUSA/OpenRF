@@ -1,5 +1,7 @@
 # OpenRF documentation index
 
+**December 18 checkpoint.** [H8B](PAIRING_CONNECTION.md) adds a saved HTTPS port in **Community → Manage → Participants & Pairing** and connection diagnostics in Companion v0.1.2. The [remaining roadmap](REMAINING_ROADMAP.md) places QR enrollment and returning guests next, then real-phone acceptance.
+
 Start with the [project README](../README.md), [roadmap](../ROADMAP.md), [feature inventory](FEATURE_INVENTORY.md), and [changelog](../CHANGELOG.md). The [release validation index](releases/README.md) locates all version-specific `RELEASE_*_TESTS.md` records; their limitations apply to their release. Use current source and the latest record rather than treating old instructions as current.
 
 | Topic | Guides |

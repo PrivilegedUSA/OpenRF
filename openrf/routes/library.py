@@ -100,10 +100,12 @@ def library_get_migration(self, body):
 
 
 def library_get_sharing(self, body):
-    path = urlparse(self.path).path
+    views = parse_qs(urlparse(self.path).query, keep_blank_values=True).get('view')
+    if views is not None and views not in (['library'], ['pairing']):
+        raise RequestValidationError('Choose the library or pairing view')
     manager = self.server.survival_sharing
     try:
-        return self._json(200,manager.status()) if manager else self._error(503,'Library sharing unavailable')
+        return self._json(200, manager.status(views[0] if views else None)) if manager else self._error(503,'Library sharing unavailable')
     except (OSError, sqlite3.Error):
         return self._error(503, 'Local participant or library storage unavailable')
 
@@ -264,12 +266,15 @@ def library_post_sharing_start(self, body):
     manager = self.server.survival_sharing
     if self.server.survival_library is None or manager is None:
         return self._error(503, 'Survival Library unavailable')
-    body = _sharing_body(self, {'confirm', 'address', 'files', 'minutes'}, {'transport', 'confirm_cleartext', 'enable_board', 'bulletin', 'allow_posts', 'pairing_only'})
+    body = _sharing_body(self, {'confirm', 'address', 'files', 'minutes'}, {'transport', 'confirm_cleartext', 'enable_board', 'bulletin', 'allow_posts', 'pairing_only', 'pairing_port'})
+    if 'pairing_port' in body and type(body['pairing_port']) is not int:
+        raise RequestValidationError('Pairing port must be an integer')
     try:
         return self._json(200, manager.start(body['address'], body['files'], body['minutes'],
             body.get('transport', 'https'), confirm_cleartext=body.get('confirm_cleartext', False),
             enable_board=body.get('enable_board', False), bulletin=body.get('bulletin', ''),
-            allow_posts=body.get('allow_posts', True), pairing_only=body.get('pairing_only', False)))
+            allow_posts=body.get('allow_posts', True), pairing_only=body.get('pairing_only', False),
+            pairing_port=body.get('pairing_port')))
     except (OSError, sqlite3.Error):
         return self._error(503, 'Local address, file or storage unavailable')
 
@@ -310,9 +315,12 @@ def library_post_sharing_stop(self, body):
     manager = self.server.survival_sharing
     if self.server.survival_library is None or manager is None:
         return self._error(503, 'Survival Library unavailable')
-    _sharing_body(self, {'confirm'})
+    body = _sharing_body(self, {'confirm'}, {'listener_id'})
+    if 'listener_id' in body and (not isinstance(body['listener_id'], str)
+                                  or not re.fullmatch(r'[0-9a-f]{32}', body['listener_id'])):
+        raise RequestValidationError('Invalid sharing session. Refresh and try again.')
     try:
-        return self._json(200, manager.stop())
+        return self._json(200, manager.stop(body.get('listener_id')))
     except (OSError, sqlite3.Error):
         return self._error(503, 'Local address, file or storage unavailable')
 

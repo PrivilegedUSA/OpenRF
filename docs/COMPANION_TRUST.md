@@ -5,7 +5,7 @@ Version 0.3.191 adds a public-only connection profile on the existing isolated p
 ## Export a connection profile
 
 1. Start participant pairing on the base. Choose an assigned private LAN IPv4 address for another device (loopback is local only). Start the existing HTTPS listener; do not expose the private owner console.
-2. In Emergency → Survival Library → participant pairing, choose **Download Companion connection profile**. The exported `OpenRF-Companion-base.json` contains the current guest HTTPS address, public leaf and its SHA-256 fingerprint only. It does not carry invitation codes, session IDs, participant keys, owner credentials, participant records or content. Keep it with the intended recipient; it reveals the base address.
+2. In Community → Manage → Participants & Pairing → Companion profile, certificate & discovery, choose **Download Companion connection profile**. The exported `OpenRF-Companion-base.json` contains the current guest HTTPS address, public leaf and its SHA-256 fingerprint only. It does not carry invitation codes, session IDs, participant keys, owner credentials, participant records or content. Keep it with the intended recipient; it reveals the base address.
 3. Independently compare the entire certificate fingerprint with the value displayed by the owner on a trusted screen or verbally/in person. A QR URL or a profile received over an untrusted channel is not proof of identity. The profile is not signed by an external identity authority.
 4. Issue a separate invitation for the intended participant. The profile does not grant access; pairing and Community grants are still independent. Issuing invites, recovery, suspension and revocation work as before.
 
@@ -21,7 +21,7 @@ Schema (illustrative placeholders only; use the actual exported profile):
 }
 ```
 
-A remembered base in this contract is the **same IPv4 address and exact leaf SHA-256 fingerprint**. The listener port may change when sharing restarts. Re-export the profile from the owner after restart; compare against the previously verified profile. A changed address or certificate must be treated as a different trust enrollment; do not accept replacement trust automatically. Certificate reset and credential revocation remain the existing [host-controlled procedures](GUEST_PAIRING.md). The profile requires an explicit private IPv4 HTTPS origin with port and trailing slash, no credentials, query, path or fragment; no public address or HTTP fallback.
+A remembered base in this contract is the **same IPv4 address and exact leaf SHA-256 fingerprint**. In v0.3.199 the owner can [save a fixed port](PAIRING_CONNECTION.md) or use automatic selection. Compare the endpoint after a restart. If the port changes, export a fresh profile and check it against the previously verified address and fingerprint. A changed address or certificate must be treated as a different trust enrollment; do not accept replacement trust automatically. Certificate reset and credential revocation remain the existing [host-controlled procedures](GUEST_PAIRING.md). The profile requires an explicit private IPv4 HTTPS origin with port and trailing slash, no credentials, query, path or fragment; no public address or HTTP fallback.
 
 ## Reference client (developer/WSL)
 
