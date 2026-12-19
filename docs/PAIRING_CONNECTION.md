@@ -1,16 +1,36 @@
-# Guest HTTPS connection checklist
+# Join an OpenRF community
 
-OpenRF v0.3.199 and Companion v0.1.2 · H8B
+OpenRF v0.3.200 and Companion v0.1.3 · H8C
 
-## Connect or return
+## On the base
 
-1. On the owner console, open **Community → Manage → Participants & Pairing**. Choose the base’s current private Wi-Fi IPv4 address. Loopback works only on the base. The service stays off until you start it.
-2. Leave **HTTPS port** blank for automatic selection, or enter an available port from 1024 to 65535. For a development setup with an existing rule for TCP 48085, choose **48085**. Select a duration and start pairing. Check the actual HTTPS address, port and remaining time. Only a successful start saves the choice. If the port is busy, choose a different one or wait for it to become available.
-3. On the same Wi-Fi, open the Companion secure pairing test. Under **Companion profile, certificate & discovery** on the base, download the current public profile. Transfer it privately. Compare the app’s address and the **full fingerprint** with the trusted display. The fingerprint must come independently from the base. Choose **Verify HTTPS**. This check sends no invitation or key. Every subsequent request checks the actual certificate again.
-4. **Returning guest** — Leave the invitation empty. Use the participant ID saved when you paired and choose **Reconnect with stored key**. Keep this ID private. If the port alone changed, refresh the public profile. The same address and certificate retain the stored credential scope. A changed address or certificate requires a fresh trust review with the owner. A previously stored key remains scoped to its original fingerprint and ID.
-5. **New guest** — After verifying HTTPS, ask the owner for a one-time invitation, enter it privately and choose **Pair securely** once. Save the returned participant ID for this manual preview. The key stays in platform secure storage. The owner must explicitly enable Community for the session and grant the participant access. Signing in alone gives no feed permission.
+1. Open **Community → Manage → Participants & Pairing**. Select the current private Wi-Fi address. Use an available fixed HTTPS port to keep the address stable between sessions, or leave it blank for Automatic. A developer with an existing rule for 48085 can reuse that port.
+2. Choose 15 or 30 minutes, 1, 2, 4, 8, 12 or 24 hours, or **Until stopped**. The default stays 30 minutes. Start pairing. Check the address and remaining time. Until stopped runs while the base process stays active, even when the browser tab closes. Stop it from Manage when finished. It does not restart automatically after an exit, reboot or update. Library file sharing retains its two-hour limit.
+3. Enter a community name and the guest’s display name. Leave **Include Community access** off for profile only. Checking it grants access to earlier posts and publishing when Community is enabled. **Enable Community** separately for the current session. Existing grants survive a normal restart, but the Community switch resets.
+4. Choose **Create invitation** and show the **private QR** only to that guest. It is usable once, for at most five minutes, including during an unlimited session. Starting another invitation, cancelling or stopping invalidates the previous one. Treat the QR and fallback text like private credentials. Never post or save screenshots of live invitations.
 
-This is the manual test screen. The QR displayed today opens the browser address only. Single-use native enrollment and remembered communities are [H8C](REMAINING_ROADMAP.md). Ordinary guests do not need ADB, firewall commands or a system trust change on their phones.
+## On the phone
+
+Join the same Wi-Fi, open Companion and tap **Scan invitation**. Scan the private QR beside the guest’s name. The browser QR opens the basic website only. Compare the displayed community, address, name, access and short check with the trusted owner screen, then tap **Join**. If the camera is unavailable, use **Use invitation text** and transfer the private Companion text from **Browser code or no camera** in person. Compare the check before confirming. No system certificate installation is needed.
+
+The selected community reconnects when Companion opens or resumes. The status reflects the last check. Tap **Check connection** to refresh it. Tap a saved entry to switch. Duplicate names are allowed. **Forget** removes that profile and its key from the phone. It leaves other communities and server permissions intact. The owner can revoke access on the base. No shared feed or route content is cached by this build.
+
+**Returning from v0.1.2 or a replacement phone** — Manual test keys do not include a saved community profile. To keep an existing participant and their grants, the owner can select **Recover key** for that person after checking identity. This immediately invalidates the old key, even if the new invitation expires. Scan the recovery QR and confirm. For a new disposable test identity, use a new invitation instead. The original manual profile and fingerprint screen remains under **More → Manual pairing test**.
+
+## Changed address or failed join
+
+- If only the port changed, the owner can enable discovery in **Companion profile, certificate & discovery**. Choose **Find port on this base** on the offline card. This sends a single local query to the selected private IP. A reply is only a hint. The app verifies the original identity and account before saving a new port. A fixed port avoids needing discovery.
+- An address or certificate change needs fresh review with the owner. The app never moves a key to another certificate on the strength of a matching name. A certificate reset revokes all participant keys. Avoid resetting it to diagnose ordinary connectivity.
+- If a reply was lost, check the roster first. If the phone saved the key, reconnect or retry saving. Otherwise recover the existing person. Create a new invitation only if enrollment never took place. No invitation is resubmitted automatically.
+- Connect and troubleshoot locally. Guests do not need firewall commands. The developer-only WSL instructions below apply to the host PC.
+
+## Protocol and storage
+
+The private ORF1 ticket consists of pipe-separated ASCII fields in this order. Version, private IPv4 address with port, SHA-256 leaf fingerprint, UTC expiry in seconds, fresh 24-byte base64url nonce, two unpadded base64url UTF-8 labels (community and person), Community grant bit, then a recovery participant ID or a dash. The first 24 bytes of the SHA-256 digest over the exact ticket, encoded as unpadded base64url, form the existing guest v1 pairing code. A changed ticket produces a different code. The short check helps compare the two screens. The owner display is the trust source. A self-contained QR from an untrusted party cannot identify the intended base.
+
+The phone makes a credential-free probe for the public certificate. The probe rejects the untrusted handshake, keeping only a leaf matching the invitation pin. The normal connection separately checks the IP, dates and exact leaf before sending guest v1 data. The server checks its active invitation and monotonic deadline under the pairing lock, commits the new identity and optional grant together, and consumes the invitation. A recovery keeps the participant ID and existing grant. Neither ticket nor invitation code contains a reusable participant key.
+
+The secure index stores trusted public profiles, selection, identity and last verified time. The key remains separately scoped by certificate fingerprint and participant ID. There is no plaintext fallback. No automatic subnet scanning or background service runs. Phone acceptance remains open in the [roadmap](REMAINING_ROADMAP.md).
 
 ## What a failure means
 
@@ -24,7 +44,7 @@ This is the manual test screen. The QR displayed today opens the browser address
 | Invitation declined | The code may be incorrect, expired, cancelled or used. A single rejection does not distinguish those causes. Check the pending invitation and roster with the owner. |
 | Pairing result unknown | The invitation may have been consumed. The app makes no automatic second attempt. Refresh the participant list first. If the intended participant exists, verify their identity and use **Recover key** if needed. Recovery invalidates their previous key. Issue a new invitation only if no participant was created. |
 | Key storage unconfirmed | Keep the ID. Unlock the device, verify HTTPS, then try the saved key first. If it was lost, arrange recovery with the owner. Never store a key in notes or logs. |
-| Key saved but follow-up failed | Restore the connection, review HTTPS and reconnect with the ID. The key can survive a failed API check. |
+| Key saved but follow-up failed | Restore the connection and tap Reconnect. The key can survive a failed API check. |
 | No local key or access unavailable | Check the original base, fingerprint, ID, suspension, key replacement and revocation. Removing the key locally and revoking the participant on the base are separate actions. |
 | Guest API error | Confirm the correct guest service and compatible v1 build. Truncated data, redirects and incompatible response formats fail closed. |
 
@@ -40,20 +60,20 @@ Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object 
 wsl.exe -e ss -lnt
 ~~~
 
-Continue only for mirrored WSL, on a trusted network where you can manage the firewall. Confirm the guest address and port are listening. Try **Verify HTTPS** first. If the current rule already works, skip rule creation. For a blocked inbound guest port, use elevated PowerShell. Replace both example addresses and the port with the current values. Use a unique rule name and retain it for cleanup.
+Continue only for mirrored WSL, on a trusted network where you can manage the firewall. Confirm the guest address and port are listening. Try reconnecting first. If the current rule already works, skip rule creation. For a blocked inbound guest port, use elevated PowerShell. Replace both example addresses and the port with the current values. Use a unique rule name and retain it for cleanup.
 
 ~~~powershell
 $baseIP = '192.168.4.1'
 $phoneIP = '192.168.4.2'
 $guestPort = 48085
-$rule = 'OpenRF-Companion-Temporary-H8B'
+$rule = 'OpenRF-Companion-Temporary-H8C'
 New-NetFirewallHyperVRule -Name $rule -DisplayName 'OpenRF Companion temporary guest test' -Direction Inbound -Action Allow -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -Protocol TCP -LocalAddresses $baseIP -RemoteAddresses $phoneIP -LocalPorts $guestPort
 ~~~
 
 Verify the current profile again on the phone. If the addresses change, revisit the rule and the base profile. Stop the session after testing. The rule outlives the session and can match another program using that port. Remove only the temporary rule you created. If its creation failed or its name already belonged to another rule, leave that rule untouched.
 
 ~~~powershell
-Remove-NetFirewallHyperVRule -Name 'OpenRF-Companion-Temporary-H8B'
+Remove-NetFirewallHyperVRule -Name 'OpenRF-Companion-Temporary-H8C'
 ~~~
 
 Microsoft references for [WSL networking](https://learn.microsoft.com/en-us/windows/wsl/networking), [creating a scoped Hyper-V rule](https://learn.microsoft.com/en-us/powershell/module/netsecurity/new-netfirewallhypervrule) and [removing a named rule](https://learn.microsoft.com/en-us/powershell/module/netsecurity/remove-netfirewallhypervrule).

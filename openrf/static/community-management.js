@@ -247,9 +247,12 @@
     if (!session || busy) return;
     return run(async () => {
       const result = await api({action, value});
-      if (action === 'pair_invite') $('pair-name').value = '';
+      if (action === 'pair_invite' || action === 'pair_invite_phone') {
+        $('pair-name').value = '';
+        $('pair-grant').checked = false;
+      }
       render(result);
-      if (action === 'pair_recover' && managing()) $('pair-pending').scrollIntoView({block:'nearest'});
+      if (['pair_recover','pair_invite','pair_invite_phone'].includes(action) && managing()) $('pair-pending').scrollIntoView({block:'nearest'});
     });
   }
   function service(path, body) {

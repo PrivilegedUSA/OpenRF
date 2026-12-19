@@ -555,7 +555,10 @@ class Sharing:
         if transport == 'http' and confirm_cleartext is not True:
             raise RequestValidationError('Unencrypted HTTP requires explicit cleartext confirmation')
         address=private_address(address)
-        if type(minutes) is not int or minutes not in (15,30,60,120):raise RequestValidationError('Choose a 15, 30, 60 or 120 minute session')
+        durations = (15, 30, 60, 120, 240, 480, 720, 1440) if pairing_only else (15, 30, 60, 120)
+        if not (pairing_only and minutes == 'until_stopped') and (type(minutes) is not int or minutes not in durations):
+            raise RequestValidationError('Choose 15 or 30 minutes, or 1, 2, 4, 8, 12 or 24 hours' if pairing_only
+                                         else 'Choose a 15, 30, 60 or 120 minute session')
         with self.lock:
             if self.closed:raise RequestValidationError('Sharing service is shutting down')
             if self.session and self.session.alive():raise RequestValidationError('Stop the current sharing session before starting another')

@@ -1,14 +1,14 @@
 # OpenRF | Remaining development roadmap
 
-**December 18, 2026 · H8B delivered in OpenRF v0.3.199 and Companion v0.1.2**  
-**Resume at H8C.** The last physical phone test used OpenRF v0.3.196 on Windows/WSL and Companion v0.1.1 preview on a Samsung. The base controls are now in **Community → Manage → Participants & Pairing**. Use the [connection checklist](PAIRING_CONNECTION.md) with this release. QR enrollment and remembered communities are next.
+**December 18, 2026 · H8C delivered in OpenRF v0.3.200 and Companion v0.1.3**
+
+**Resume at H8D.** The owner built and installed Companion v0.1.2 on Samsung and started a base v0.3.199 session. The stored-key test on the manual preview was deferred in favor of testing the final join flow. Earlier Samsung verification and pairing used Companion v0.1.1 with OpenRF v0.3.196.
 
 ## Where to resume
 
-1. Keep the test participant ID private. Restart the Samsung app and use **Reconnect with stored key** with the same verified profile and an empty invitation field. Record whether the existing identity returns. If the listener restarted, use the current exported profile and recheck the address, port and fingerprint.
-2. Try suspend → denied, resume → allowed, then revoke → denied using a disposable test participant. Repeat after a server restart. Revoke last because it invalidates the credential permanently. Confirm a missing Community grant still permits only authorized profile access.
-3. Use the new Manage controls to test a predictable address and port, then simplify onboarding for a first-time guest. Keep the manual flow available in advanced diagnostics while testing. Repeat the trust tests on the finished flow.
-4. Arrange access to a real iPhone and a Mac/Xcode or hosted macOS build route early. Limit this work to pairing and trust until the Android campsite test passes. Keep H9 on hold while either phone has outstanding trust tests.
+1. Use [the QR connection checklist](PAIRING_CONNECTION.md). On Samsung, scan a private invitation, confirm the check and guest name, join, fully exit and reopen. Check that the same community reconnects without another invitation.
+2. Test offline Wi-Fi, denied permissions, port changes, switching, revocation, recovery and identity changes with disposable guests. Confirm the owner can stop a session set to Until stopped and that a restart leaves pairing off.
+3. Repeat the matrix below on a physical iPhone. Keep H9 on hold until trust and reconnect are verified on both phones. Serious iOS feature work follows the Android campsite test.
 
 **After a test session.** Stop the guest session when finished. Remove any temporary test-only firewall exception you created once testing is complete. The pairing session and the firewall rule have separate lifetimes. Never store private keys, invitation codes, real profiles, local logs or identifying test details in Git. Check the Companion source and its workflow are backed up or committed separately before switching machines.
 
@@ -19,9 +19,9 @@
 | Overall | 21/24 · 87.5% | Feature Completion & Integration, Phase 20, Phase 21 |
 | Feature Completion & Integration | 7/19 · 36.8% | H active, I–S follow |
 | Batch H | 7/14 · 50% | H8 active, H9–H14 follow |
-| H8 work packages | 2/4 · 50% | H8A and H8B delivered, H8C next, H8D pending |
+| H8 work packages | 3/4 · 75% | H8A–H8C delivered, H8D physical acceptance next |
 
-The major denominator counts Phases 0–21 plus Device Security and Feature Completion. Phase 0P falls inside Phase 0. Percentages count initial milestones equally. They cannot predict effort or production readiness. H8 subdivisions are work items inside one milestone. H8A and H8B count as two of four work packages within H8. H8 remains open through physical acceptance.
+The major denominator counts Phases 0–21 plus Device Security and Feature Completion. Phase 0P falls inside Phase 0. Percentages count initial milestones equally. They cannot predict effort or production readiness. H8 subdivisions are work items inside one milestone. H8A through H8C count as three of four work packages within H8. H8 remains open through physical acceptance.
 
 For each patch report the current versions, all three fractions and percentages, current subphase, last item in the batch, tests actually run, failures, blocked physical tests, and next action. Keep one focused subphase per cumulative release. Update only the affected product. Keep independent Companion versioning, CI and source distribution in the same repository. Keep companion/ outside the Pi ZIP and updater.
 
@@ -51,12 +51,14 @@ The v0.3.198 Linux check used authenticated Chromium sessions at 1280×800 and 1
 
 The Linux tests used loopback HTTPS and temporary credentials. The Dart client paired with the Python server, read guest v1, reconnected after restart and rejected revoked access. A separate TLS fixture presented another certificate and observed no guest HTTP requests. Socket failures and an interrupted response were simulated. Real Wi-Fi, operating-system key storage and both physical-device checks remain open.
 
-### H8C · First visit and returning guests
+### H8C · First visit and returning guests — [v0.3.200](RELEASE_0.3.200_TESTS.md) and Companion v0.1.3
 
-- [ ] Owner chooses a participant name and permissions, then displays a short-lived, single-use pairing QR on the trusted base screen. Design a versioned invitation separate from the existing URL-only browser QR. Bind enrollment to the intended base and invitation, verify the live certificate before sending secrets, and reject expired, cancelled, reused or changed invitations. Never encode a reusable key. Offer manual confirmation if camera permission is declined.
-- [ ] Target the flow **Join Wi-Fi → Scan → Confirm community → Join**. Show host, identity and requested permissions. Preserve the basic browser portal. Keep JSON, raw fingerprints and IDs out of normal interaction. Public profile import alone must never authorize a participant.
-- [ ] Remember multiple bases with separate participant identities and platform-protected credentials. Reconnect to the selected trusted base when active and reachable. Treat discovery as an address hint only. Show offline, checking, access denied, last verified time and changed identity clearly. No background scanning by default.
-- [ ] Add switch and forget actions. Clear that profile, local key and private cache without disturbing another community. Explain that local removal and server revocation are independent. Test two bases with the same display name, recovery, device replacement and a lost response.
+- [x] Owner chooses a participant name and permissions, then displays a short-lived, single-use pairing QR on the trusted base screen. Design a versioned invitation separate from the existing URL-only browser QR. Bind enrollment to the intended base and invitation, verify the live certificate before sending secrets, and reject expired, cancelled, reused or changed invitations. Never encode a reusable key. Offer manual confirmation if camera permission is declined.
+- [x] Target the flow **Join Wi-Fi → Scan → Confirm community → Join**. Show host, identity and requested permissions. Preserve the basic browser portal. Keep JSON, raw fingerprints and IDs out of normal interaction. Public profile import alone must never authorize a participant.
+- [x] Remember multiple bases with separate participant identities and platform-protected credentials. Reconnect to the selected trusted base when active and reachable. Treat discovery as an address hint only. Show offline, checking, access denied, last verified time and changed identity clearly. No background scanning by default.
+- [x] Add switch and forget actions. Clear that profile, local key and private cache without disturbing another community. Explain that local removal and server revocation are independent. Test two bases with the same display name, recovery, device replacement and a lost response.
+
+The Linux suite checked real TLS with simulated phone storage, invitation replay and modification, recovery and reconnection. The browser QR and invitation are separate. Timer options now include 4, 8, 12 and 24 hours and Until stopped. Phone camera and platform storage acceptance are still pending.
 
 ### H8D · Two-phone acceptance
 

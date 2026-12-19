@@ -1,8 +1,8 @@
 # OpenRF Companion — approved native architecture and H7 foundation
 
-**December 18 checkpoint.** [H8B](PAIRING_CONNECTION.md) adds a saved HTTPS port in **Community → Manage → Participants & Pairing** and connection diagnostics in Companion v0.1.2. The [remaining roadmap](REMAINING_ROADMAP.md) places QR enrollment and returning guests next, then real-phone acceptance.
+**December 18 checkpoint.** [H8C](PAIRING_CONNECTION.md) adds private Companion invitations, saved communities and longer pairing sessions in OpenRF v0.3.200 with Companion v0.1.3. The [remaining roadmap](REMAINING_ROADMAP.md) tracks H8D phone acceptance.
 
-Approved by the owner December 15, 2026. Companion is a separate Flutter client in the same repository. H8B version 0.1.2 adds manual trust review, pinned connection diagnostics, verified key storage and guidance for an uncertain pairing result. The home screen remains a preview. The pairing test uses guest v1 only. Pi release v0.3.196 delivers the shared guest API contract; the Companion source archive is separately installed into the repository.
+Approved by the owner December 15, 2026. Companion is a separate Flutter client in the same repository. H8B version 0.1.2 adds manual trust review, pinned connection diagnostics, verified key storage and guidance for an uncertain pairing result. H8C moves manual entry to More. Companion v0.1.3 scans an in-person invitation, verifies guest v1, and remembers the selected community for foreground reconnect. Native Feed and Messages remain gated on H8D. Pi release v0.3.196 delivers the shared guest API contract; the Companion source archive is separately installed into the repository.
 
 ## Why Flutter and why native
 

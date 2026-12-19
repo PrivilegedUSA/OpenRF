@@ -3694,7 +3694,15 @@ body.map-workspace .topbar .header-actions{gap:7px}
 #page-community #community-pairing h4 {font-size:15px;margin:0 0 6px}
 #page-community #community-pairing .field {width:100%;min-width:0;min-height:44px}
 #page-community .pair-fields,#page-community .pair-invite {display:grid;gap:12px;align-items:end;grid-template-columns:minmax(0,1.5fr) minmax(116px,.7fr) minmax(140px,1fr) auto;margin:14px 0}
-#page-community .pair-invite {grid-template-columns:minmax(0,1fr) auto}
+#page-community .pair-invite {grid-template-columns:repeat(2,minmax(0,1fr))}
+#page-community .pair-invite :is(.pair-opt,p,button) {grid-column:1/-1}
+#page-community .pair-opt {display:flex;align-items:center;gap:10px;min-height:44px}
+#page-community .pair-opt input {width:20px;height:20px}
+#community-pair-private {width:min(100%,336px);height:auto;image-rendering:pixelated;margin:12px auto}
+#community-pair-private:not([hidden]) {display:block}
+#community-pair-fallback {margin:12px 0}
+#community-pair-fallback summary {cursor:pointer;padding:12px 0}
+#community-pair-fallback code {display:block;overflow-wrap:anywhere;white-space:pre-wrap;user-select:all}
 #page-community .pair-fields label,#page-community .pair-invite label {margin:0}
 #page-community .pair-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}
 #page-community .pair-box {border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}

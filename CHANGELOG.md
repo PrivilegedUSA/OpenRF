@@ -11,6 +11,13 @@ Recent releases (v0.2.320 onward). Earlier entries are archived in original orde
 - [Part 05 — v0.2.0–v0.2.173](docs/changelog/PART_05.md) (60 entries)
 - [Part 06 — v0.2.174–v0.2.177](docs/changelog/PART_06.md) (4 entries)
 
+## OpenRF v0.3.200 — H8C Companion invitations and saved communities
+
+- Keep the 30-minute default and add 4, 8, 12, 24 hours or Until stopped. A restart leaves pairing off. File sharing retains the two-hour maximum and invitations retain the five-minute maximum.
+- Create one-time Companion QR invitations under Community → Manage. Choose the guest name, community label and access. Keep browser access separate and profile-only access as the default.
+- Companion v0.1.3 adds camera scanning, confirmation and foreground reconnect for saved communities. The separate app archive includes its own tests and release notes.
+- See [release checks and limits](docs/RELEASE_0.3.200_TESTS.md).
+
 ## OpenRF v0.3.199 — H8B Predictable guest HTTPS and connection diagnostics
 
 - Save an optional HTTPS port for Community pairing on this base. Leave it blank for automatic selection. A failed start keeps the previous preference and never silently changes the port.

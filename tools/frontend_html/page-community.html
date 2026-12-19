@@ -45,7 +45,7 @@
                 <input class="field" id="community-pair-port" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Automatic" aria-describedby="community-pair-port-help">
               </label>
               <label>Session duration
-                <select class="field" id="community-pair-minutes"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option></select>
+                <select class="field" id="community-pair-minutes"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option><option value="480">8 hours</option><option value="720">12 hours</option><option value="1440">24 hours</option><option value="until_stopped">Until stopped</option></select>
               </label>
               <button type="submit" class="btn primary" id="community-pair-start" disabled>Start participant pairing</button>
             </form>
@@ -54,7 +54,8 @@
             <div id="community-pair-live" hidden>
               <div class="pair-columns">
                 <div class="pair-box">
-                  <h4>Connect a phone</h4>
+                  <h4>Browser access</h4>
+                  <p class="small muted">Opens the guest website only. For Companion, create a private invitation.</p>
                   <div class="pair-connect">
                     <img id="community-pair-qr" alt="Guest browser address only" hidden>
                     <div>
@@ -67,16 +68,26 @@
                 </div>
                 <div class="pair-box">
                   <h4>Invite a participant</h4>
-                  <p class="small muted">One person at a time. New participants start with profile access only.</p>
+                  <p class="small muted">Use the private QR with OpenRF Companion. It works once for up to five minutes.</p>
                   <form class="pair-invite" id="community-pair-invite-form">
+                    <label>Community name<input type="text" class="field" id="community-pair-label" maxlength="32" autocomplete="off" placeholder="OpenRF"></label>
                     <label>Display name<input type="text" class="field" id="community-pair-name" required maxlength="48" autocomplete="off" placeholder="Guest name"></label>
+                    <label class="pair-opt"><input type="checkbox" id="community-pair-grant"> Include Community access</label>
+                    <p class="small muted">Off gives profile access only. Community access includes earlier shared posts and requires an enabled session.</p>
                     <button type="submit" class="btn primary" id="community-pair-invite">Create invitation</button>
                   </form>
                   <p id="community-pair-expired" class="small" role="status" hidden>The invitation expired. Create a new one or use Recover key for an existing participant.</p>
                   <div class="pair-code" id="community-pair-pending" hidden>
                     <strong id="community-pair-invite-label"></strong>
-                    <code id="community-pair-code"></code>
-                    <p class="small">Give this one-time code privately to the named person.</p>
+                    <img id="community-pair-private" alt="Single-use Companion invitation" hidden>
+                    <p id="community-pair-compare" class="small"></p>
+                    <details id="community-pair-fallback">
+                      <summary>Browser code or no camera</summary>
+                      <p class="small">Browser or advanced pairing code</p>
+                      <code id="community-pair-code"></code>
+                      <p class="small">Companion without a camera · transfer privately and compare the check number in person.</p>
+                      <code id="community-pair-ticket"></code>
+                    </details>
                     <button class="btn outline" type="button" id="community-pair-cancel">Cancel invitation</button>
                   </div>
                 </div>

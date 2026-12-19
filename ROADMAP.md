@@ -2,9 +2,9 @@
 
 This is the entry point for the existing roadmap, not a replacement or renumbering. The authoritative detailed plans are [Phase 0](docs/PHASE_0_ROADMAP.md) and the [December 4 expansion roadmap](docs/EXPANSION_ROADMAP.md). The latter already preserves all phases 1–13 and 7A–7J. The December 9 additions below update its earlier vehicle diagnostics deferral.
 
-## Current sequence (v0.3.199)
+## Current sequence (v0.3.200)
 
-[Remaining roadmap and device acceptance checklist](docs/REMAINING_ROADMAP.md) · H8 in progress. H8A places Participants & Pairing in Community → Manage. [H8B](docs/PAIRING_CONNECTION.md) adds saved HTTPS ports in v0.3.199 and connection diagnostics in Companion v0.1.2. H8C is next for QR enrollment and returning guests. The real-phone acceptance gate remains open.
+[Remaining roadmap and device acceptance checklist](docs/REMAINING_ROADMAP.md) · H8 in progress. H8A places Participants & Pairing in Community → Manage. [H8B](docs/PAIRING_CONNECTION.md) adds saved HTTPS ports in v0.3.199 and connection diagnostics in Companion v0.1.2. H8C adds single-use enrollment, saved communities and extended sessions. Next is H8D, the real-phone acceptance gate.
 
 Phase 1A shipped in v0.2.269. All planned Phase 0A–0N and Phase 0P-A–H implementation batches have been delivered. The operator confirmed v0.2.350 installed cleanly and passed GitHub CI, and explicitly chose to defer another independent review and close the foundation development phase. v0.3.0 records that scoped decision; it is not production or security certification. See the [acceptance decision](docs/PHASE_0P_ACCEPTANCE.md) and [milestone validation](docs/RELEASE_0.3.0_TESTS.md). New-release installation and CI must be confirmed separately.
 

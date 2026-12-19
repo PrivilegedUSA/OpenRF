@@ -88,6 +88,7 @@ def exercise(browser, server, width, height, root, screenshot):
             select('#community-pair-address').blur()
             select('#community-pairing').screenshot(path=screenshot)
         # A busy port must leave the selected port editable and the service off.
+        select('#community-pair-minutes').select_option('until_stopped')
         with socket.socket() as busy:
             busy.bind(('127.0.0.1', 0))
             busy.listen(1)
@@ -105,14 +106,24 @@ def exercise(browser, server, width, height, root, screenshot):
         profile = connection_profile()
         assert urlsplit(profile['origin']).port == port
         expect(select('#community-pair-status')).to_contain_text(f'{port} (fixed)')
+        expect(select('#community-pair-status')).to_contain_text('Until stopped')
         name = 'Synthetic guest ' + str(width)
         for cancel in (True, False):
             select('#community-pair-name').fill(name)
+            select('#community-pair-label').fill('Field camp')
+            select('#community-pair-grant').set_checked(cancel)
             click('#community-pair-invite')
             expect(select('#community-pair-pending')).to_be_visible()
+            expect(select('#community-pair-private')).to_be_visible()
+            expect(select('#community-pair-compare')).to_contain_text('Profile + Community' if cancel else 'Profile only')
+            assert select('#community-pair-private').evaluate('img => img.naturalWidth > 200')
+            assert select('#community-pair-ticket').text_content().startswith('ORF1|')
+            assert select('#community-pair-private').get_attribute('src') != select('#community-pair-qr').get_attribute('src')
             if cancel:
                 click('#community-pair-cancel')
                 expect(select('#community-pair-pending')).to_be_hidden()
+                assert not select('#community-pair-private').get_attribute('src')
+                assert not select('#community-pair-ticket').text_content()
         key = pair(profile)
         expect(select('#community-pair-list')).to_contain_text('Profile access only')
         assert guest(profile, 'community/feed', key)[0] == 403

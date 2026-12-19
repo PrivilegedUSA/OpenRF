@@ -1,6 +1,6 @@
 # Community — E1–E4 feed, interactions, messages and management (v0.3.177)
 
-**December 18 checkpoint.** [H8B](PAIRING_CONNECTION.md) adds a saved HTTPS port in **Community → Manage → Participants & Pairing** and connection diagnostics in Companion v0.1.2. The [remaining roadmap](REMAINING_ROADMAP.md) places QR enrollment and returning guests next, then real-phone acceptance.
+**December 18 checkpoint.** [H8C](PAIRING_CONNECTION.md) adds private Companion invitations, saved communities and longer pairing sessions in OpenRF v0.3.200 with Companion v0.1.3. The [remaining roadmap](REMAINING_ROADMAP.md) tracks H8D phone acceptance.
 
 Community is a local, persistent shared feed for participants invited by the OpenRF host. It is not a public Internet service or emergency dispatch. A single base and ordinary browser clients on its trusted local network suffice, subject to network reachability and verified HTTPS trust.
 

@@ -17,6 +17,7 @@ import re
 import secrets
 import sqlite3
 import threading
+from typing import NamedTuple
 import time
 from urllib.parse import parse_qs
 
@@ -35,7 +36,7 @@ from .guest_mobile import render_page, capabilities
 from .companion_trust import public_profile
 from .companion_discovery import PortDiscovery
 from .survival_sharing import GuestHandler, GuestServer, private_address, session_clock
-from .survival_qr import connection_qr
+from .survival_qr import connection_qr, _render_png
 from .survival_tls import session_context, private_directory, public_certificate
 
 LIMIT = 128
@@ -46,6 +47,32 @@ GRANT = 'profile:read:self'
 
 def digest(value):
     return sha256(value.encode('ascii')).hexdigest()
+
+
+class Invitation(NamedTuple):
+    code: str
+    name: str
+    deadline: float
+    recovery: str | None
+    community: bool
+    ticket: str
+    image: str
+
+
+def phone_invitation(host, fingerprint, label, name, community, recovery, clock, deadline):
+    # All fields contribute to the existing guest v1 redemption code.
+    # No participant key, owner credential or public browser URL is encoded.
+    def field(value):
+        return base64.urlsafe_b64encode(value.encode()).decode().rstrip('=')
+
+    now = clock()
+    until = min(deadline, now + 300)
+    fields = ('ORF1', host, fingerprint.replace(':', '').lower(),
+              str(int(time.time() + until - now)), secrets.token_urlsafe(24),
+              field(label), field(name), '1' if community else '0', recovery or '-')
+    ticket = '|'.join(fields)
+    code = base64.urlsafe_b64encode(sha256(ticket.encode('ascii')).digest()[:24]).decode()
+    return Invitation(code, name, until, recovery, community, ticket, _render_png(ticket))
 
 
 class Participants:
@@ -102,7 +129,7 @@ class Participants:
         with closing(self.connect()) as db:
             return [self.public(r) for r in db.execute('SELECT id,name,revoked,enabled,secret_hash LIKE \'recovery:%\' FROM guest_participants_v2 ORDER BY name,id LIMIT ?', (LIMIT,))]
 
-    def create(self, name):
+    def create(self, name, *, community=False):
         token = secrets.token_urlsafe(32)
         ident = secrets.token_hex(16)
         with closing(self.connect()) as db, db:
@@ -110,6 +137,8 @@ class Participants:
             if db.execute('SELECT count(*) FROM guest_participants_v2').fetchone()[0] >= LIMIT:
                 raise RequestValidationError('Participant capacity reached')
             db.execute('INSERT INTO guest_participants_v2 VALUES (?,?,?,0,1)', (ident, name, digest(token)))
+            if community:
+                db.execute('INSERT INTO community_grants VALUES (?)', (ident,))
         return self.public((ident, name, 0, 1)), token
 
     def begin_recovery(self, ident):
@@ -184,11 +213,13 @@ class PairingServer(GuestServer):
 class PairingSession:
     def __init__(self, library, address, minutes, pairing_port=None):
         self.clock = session_clock()
-        self.deadline = self.clock() + minutes * 60
+        self.until_stopped = minutes == 'until_stopped'
+        self.deadline = float('inf') if self.until_stopped else self.clock() + minutes * 60
         self.ended = threading.Event()
         self.stop_lock = threading.Lock()
         self.lock = threading.RLock()
         self.complete = False
+        self.base_label = "OpenRF"
         self.invite = None
         self.browser = {}
         self.id = secrets.token_hex(16)
@@ -296,11 +327,22 @@ class PairingSession:
                     self.discovery.enable()
                 elif not self.discovery.stop():
                     raise RequestValidationError('Discovery is still stopping; refresh status')
-            elif action == 'pair_invite':
+            elif action in ('pair_invite', 'pair_invite_phone'):
+                community = False
+                label = self.base_label
+                if action == 'pair_invite_phone':
+                    if (not isinstance(value, dict) or set(value) != {'name', 'label', 'community'}
+                            or type(value['community']) is not bool
+                            or not isinstance(value['label'], str) or not value['label'].isprintable()
+                            or not 1 <= len(value['label'].strip()) <= 32):
+                        raise RequestValidationError('Check community name and invitation permissions')
+                    community, label, value = value['community'], value['label'].strip(), value['name']
                 if (not isinstance(value, str) or not 1 <= len(value.strip()) <= 48
                         or not value.isprintable()):
                     raise RequestValidationError('Enter a participant name (1–48 printable characters)')
-                self.invite = (secrets.token_urlsafe(24), value.strip(), self.clock()+300, None)
+                self.invite = phone_invitation(self.host, self.fingerprint, label, value.strip(),
+                                               community, None, self.clock, self.deadline)
+                self.base_label = label
             elif action == 'pair_cancel':
                 self.invite = None
             elif action in ('pair_revoke', 'pair_suspend', 'pair_resume', 'pair_forget', 'pair_recover'):
@@ -308,7 +350,9 @@ class PairingSession:
                     raise RequestValidationError('Invalid participant ID')
                 if action == 'pair_recover':
                     name = self.store.begin_recovery(value)
-                    self.invite = (secrets.token_urlsafe(24), name, self.clock()+300, value)
+                    self.invite = None
+                    self.invite = phone_invitation(self.host, self.fingerprint, self.base_label, name,
+                                                   value in self.community.grants(), value, self.clock, self.deadline)
                 elif action == 'pair_revoke':
                     self.store.revoke(value)
                 elif action == 'pair_forget':
@@ -329,6 +373,8 @@ class PairingSession:
                 if not isinstance(value, str) or not re.fullmatch(r'[0-9a-f]{32}', value):
                     raise RequestValidationError('Invalid participant ID')
                 self.community.grant(value, action == 'community_grant')
+                if self.invite and self.invite.recovery == value:
+                    self.invite = None
             elif action == 'community_remove':
                 self.community.delete(value)
             elif action == 'community_remove_comment':
@@ -403,10 +449,10 @@ class PairingSession:
         with self.lock:
             if not self.alive() or not INVITE.fullmatch(code) or not self.invite:
                 return None
-            expected, name, expires, recovery_id = self.invite
+            expected, name, expires, recovery_id = self.invite[:4]
             if self.clock() >= expires or not hmac.compare_digest(code, expected):
                 return None
-            profile, token = self.store.finish_recovery(recovery_id) if recovery_id else self.store.create(name)
+            profile, token = self.store.finish_recovery(recovery_id) if recovery_id else self.store.create(name, community=self.invite.community)
             self.invite = None
             return profile, token
 
@@ -445,11 +491,15 @@ class PairingSession:
                     'certificate_sha256': self.fingerprint, 'certificate_persistent': True, 'certificate_public_pem': self.certificate,
                     'companion_profile': public_profile(self.origin+'/', self.fingerprint, self.certificate),
                     'qr_png': self.qr, 'file_count': 0,
-                    'remaining_seconds': max(0, int(self.deadline-self.clock())), 'pairing': {
+                    'until_stopped': self.until_stopped,
+                    'remaining_seconds': None if self.until_stopped else max(0, int(self.deadline-self.clock())),
+                    'pairing': {
                         'session_id': self.id, 'invitation_expired': self.invite is not None and invite is None,
                         'discovery': self.discovery.status(), 'participants': [dict(p, community_granted=p['id'] in grants and not p['revoked']) for p in self.store.list()],
                         'community': {'enabled': self.community_enabled, **self.community.feed(), 'reports': self.messages.reports(), 'counts': self.management.summary(), 'photos': self.media.listing(), 'albums': self.albums.listing(), 'polls': self.polls.listing(), 'game_invite_count': self.games.count(), 'events': self.events.listing(), 'photo_upload_available': community_media.available()},
-                        'invitation': {'code': invite[0], 'name': invite[1], 'recovery': bool(invite[3]), 'remaining_seconds': max(0, int(invite[2]-self.clock()))} if invite else None}}
+                        'base_label': self.base_label,
+                        'invitation': {'ticket': invite.ticket, 'qr_png': invite.image, 'community': invite.community,
+                                       'code': invite[0], 'name': invite[1], 'recovery': bool(invite[3]), 'remaining_seconds': max(0, int(invite[2]-self.clock()))} if invite else None}}
 
 
 class PairingHandler(GuestHandler):

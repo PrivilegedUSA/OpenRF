@@ -2,6 +2,10 @@
 
 Version 0.3.191 adds a public-only connection profile on the existing isolated participant service and a Linux/WSL Python reference client. This is **not** an Android/iOS app, OS trust installer, CA, automatic discovery service or proof that a phone browser accepts the existing self-signed leaf.
 
+## Companion enrollment and manual diagnostics
+
+The [H8C private invitation](PAIRING_CONNECTION.md) carries a pin from the trusted owner display. It is separate from the public browser QR. Use the steps below only for the reference client or advanced manual diagnostics.
+
 ## Export a connection profile
 
 1. Start participant pairing on the base. Choose an assigned private LAN IPv4 address for another device (loopback is local only). Start the existing HTTPS listener; do not expose the private owner console.

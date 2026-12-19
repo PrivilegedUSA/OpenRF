@@ -139,7 +139,7 @@ class RSVPSync:
             prior, revision = self._state(db, ident, value['event_id'])
             if self._existing(db, ident, value['operation_id']):
                 raise SyncConflict('Operation ID already committed; look up receipt')
-            expires = min(int(self.clock())+TTL_SECONDS,int(self.deadline))
+            expires = int(min(self.clock() + TTL_SECONDS, self.deadline))
             if expires <= self.clock():
                 raise SyncConflict('RSVP authorization expired')
             intent = {**value, 'epoch':self.epoch,'participant_id':ident,'expected_revision':revision,

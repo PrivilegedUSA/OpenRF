@@ -43,12 +43,16 @@ globalThis.OpenRFCommunityPairing = function ({moderate, service, isBusy}) {
       $('port').focus();
       return;
     }
+    const unlimited = $('minutes').value === 'until_stopped';
+    const minutes = unlimited ? 'until_stopped' : Number($('minutes').value);
+    const duration = unlimited ? ' until you stop pairing or exit OpenRF' :
+      minutes >= 60 ? ' for ' + minutes / 60 + (minutes === 60 ? ' hour' : ' hours') : ' for ' + minutes + ' minutes';
     const changed = lastAddress && address() !== lastAddress;
     const review = changed ? 'The previous address was ' + lastAddress +
       '. This address has its own certificate. Review the new fingerprint on each phone. ' : '';
     if (!confirm(review + 'Start HTTPS pairing on ' + address() + (raw ? ':' + raw : ' with an automatic port') +
-        '? No files or owner controls will be shared.')) return;
-    service('start', {address:address(), minutes:Number($('minutes').value), transport:'https',
+        duration + '? No files or owner controls will be shared.')) return;
+    service('start', {address:address(), minutes, transport:'https',
                       files:[], pairing_only:true, pairing_port:Number(raw)});
   });
   $('stop').addEventListener('click', () => {
@@ -62,8 +66,12 @@ globalThis.OpenRFCommunityPairing = function ({moderate, service, isBusy}) {
     event.preventDefault();
     const name = $('name').value.trim();
     if (!active || isBusy() || !name) return;
-    if (confirm('Create a one-time invitation for ' + name + '? This replaces any pending invitation.')) {
-      moderate('pair_invite', name);
+    const label = $('label').value.trim();
+    const community = Boolean($('grant').checked);
+    const access = community ? 'Profile and Community access, including earlier shared posts.' : 'Profile access only.';
+    if (confirm('Create a one-time invitation for ' + name + '? ' + access + ' This replaces any pending invitation.')) {
+      if (label || community) moderate('pair_invite_phone', {name, label: label || 'OpenRF', community});
+      else moderate('pair_invite', name);
     }
   });
   $('cancel').addEventListener('click', () => {
@@ -185,7 +193,12 @@ globalThis.OpenRFCommunityPairing = function ({moderate, service, isBusy}) {
     $('live').hidden = $('pending').hidden = $('qr').hidden = $('expired').hidden = true;
     $('qr').removeAttribute('src');
     $('tools').open = false;
-    $('name').value = '';
+    $('name').value = $('label').value = '';
+    $('grant').checked = false;
+    $('private').hidden = true;
+    $('private').removeAttribute('src');
+    $('fallback').open = false;
+    $('ticket').textContent = $('compare').textContent = '';
     for (const id of ['url','hint','fingerprint','code','invite-label','count']) $(id).textContent = '';
     for (const id of ['list','discovery','downloads']) $(id).replaceChildren();
   }
@@ -252,6 +265,7 @@ globalThis.OpenRFCommunityPairing = function ({moderate, service, isBusy}) {
     $('change').hidden = !notice;
     $('change').textContent = notice;
     const minutes = Math.ceil(data.remaining_seconds / 60);
+    const remaining = minutes >= 60 ? Math.floor(minutes / 60) + ' h ' + minutes % 60 + ' min' : minutes + ' min';
     const missingTLS = data.https_available === false;
     canStart = stopped && !missingTLS;
     $('start-form').hidden = !stopped;
@@ -268,7 +282,7 @@ globalThis.OpenRFCommunityPairing = function ({moderate, service, isBusy}) {
     $('state').toggleAttribute('data-running', active);
     $('status').textContent = active
       ? (endpoint ? 'HTTPS port ' + endpoint.bound_port + (endpoint.preferred_port ? ' (fixed)' : ' (automatic)') : 'Pairing is on') +
-        ' · ' + minutes + ' min remaining. Only invited participants can join.'
+        ' · ' + (data.until_stopped ? 'Until stopped or OpenRF exits' : remaining + ' remaining') + '. Only invited participants can join.'
       : stopped ? (missingTLS ? 'OpenSSL is required for HTTPS pairing. Install it on the base and refresh.'
         : 'Choose the base address on your trusted Wi-Fi. HTTPS pairing shares no library files or owner controls.')
       : data.state === 'stopping' ? 'The previous session is closing. Pairing can start when cleanup finishes.'
@@ -283,8 +297,21 @@ globalThis.OpenRFCommunityPairing = function ({moderate, service, isBusy}) {
       const invite = pair.invitation;
       $('pending').hidden = !invite;
       $('invite-label').textContent = invite ? (invite.recovery ? 'Recovery for ' : 'Invitation for ') + invite.name +
-        ' · ' + Math.ceil(Math.min(invite.remaining_seconds, data.remaining_seconds) / 60) + ' min left' : '';
+        ' · ' + Math.ceil(Math.min(invite.remaining_seconds, data.remaining_seconds ?? Infinity) / 60) + ' min left' : '';
+      if (!$('label').value && pair.base_label && document.activeElement !== $('label')) $('label').value = pair.base_label;
       const value = invite ? invite.code : '';
+      if ($('code').textContent !== value) {
+        $('fallback').open = false;
+        const valid = invite && typeof invite.ticket === 'string' && invite.ticket.startsWith('ORF1|') &&
+          typeof invite.qr_png === 'string' && invite.qr_png.length < 65536 &&
+          /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(invite.qr_png);
+        $('private').hidden = !valid;
+        if (valid) $('private').src = invite.qr_png;
+        else $('private').removeAttribute('src');
+        $('ticket').textContent = valid ? invite.ticket : '';
+        $('compare').textContent = valid ? (invite.community ? 'Profile + Community' : 'Profile only') +
+          ' · Check ' + value.slice(0,8) + '. Show only to this guest. Scan inside Companion on the same Wi-Fi.' : '';
+      }
       if ($('code').textContent !== value) $('code').textContent = value;
     }
     controls();
